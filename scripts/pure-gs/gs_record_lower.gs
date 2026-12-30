@@ -1,4 +1,8 @@
 import "std/slice.gs"
+
+/// Returns standard error file descriptor (2) for diagnostic output.
+fn gs_record_lower_stderr_fd() -> int = 2;
+
 // Pure-GS zero-libc replacement for scripts/gs-record-lower.sh awk analyzer.
 // CLI: gs_record_lower.elf <0=lower|1=check> <in_file> [schema1 schema2 ...]
 // Zero recursion, explicit sys_exit, deterministic.
@@ -187,23 +191,23 @@ fn w21_4eb0f8_wr_u(b:int, v:int) -> int =
 /// Writes a short fatal error marker and exits with code msg_code.
 effect(write, exit_group)
 fn die_simple(msg_code:int) -> int =
-  let w = sys_write(2, "GS_RECORD_ERROR: ", 17) in
-  let m = msg_code == 1 ? sys_write(2, "missing input file\n", 19) :
-          msg_code == 2 ? sys_write(2, "duplicate record/view\n", 22) :
-          msg_code == 3 ? sys_write(2, "unterminated record/view\n", 25) :
-          msg_code == 4 ? sys_write(2, "malformed field\n", 16) :
-          msg_code == 5 ? sys_write(2, "invalid field name\n", 19) :
-          msg_code == 6 ? sys_write(2, "duplicate field\n", 16) :
-          msg_code == 7 ? sys_write(2, "invalid array length\n", 21) :
-          msg_code == 8 ? sys_write(2, "unsupported field type\n", 23) :
-          msg_code == 9 ? sys_write(2, "invalid bitfield parent\n", 24) :
-          msg_code == 10 ? sys_write(2, "invalid bit range\n", 18) :
-          msg_code == 11 ? sys_write(2, "unknown record/view\n", 20) :
-          msg_code == 12 ? sys_write(2, "unmatched parenthesis\n", 22) :
-          msg_code == 13 ? sys_write(2, "unknown field\n", 14) :
-          msg_code == 14 ? sys_write(2, "bad arg count\n", 14) :
-          msg_code == 15 ? sys_write(2, "array in scalar projection\n", 27) :
-          sys_write(2, "unknown projection\n", 19) in
+  let w = sys_write(gs_record_lower_stderr_fd(), "GS_RECORD_ERROR: ", 17) in
+  let m = msg_code == 1 ? sys_write(gs_record_lower_stderr_fd(), "missing input file\n", 19) :
+          msg_code == 2 ? sys_write(gs_record_lower_stderr_fd(), "duplicate record/view\n", 22) :
+          msg_code == 3 ? sys_write(gs_record_lower_stderr_fd(), "unterminated record/view\n", 25) :
+          msg_code == 4 ? sys_write(gs_record_lower_stderr_fd(), "malformed field\n", 16) :
+          msg_code == 5 ? sys_write(gs_record_lower_stderr_fd(), "invalid field name\n", 19) :
+          msg_code == 6 ? sys_write(gs_record_lower_stderr_fd(), "duplicate field\n", 16) :
+          msg_code == 7 ? sys_write(gs_record_lower_stderr_fd(), "invalid array length\n", 21) :
+          msg_code == 8 ? sys_write(gs_record_lower_stderr_fd(), "unsupported field type\n", 23) :
+          msg_code == 9 ? sys_write(gs_record_lower_stderr_fd(), "invalid bitfield parent\n", 24) :
+          msg_code == 10 ? sys_write(gs_record_lower_stderr_fd(), "invalid bit range\n", 18) :
+          msg_code == 11 ? sys_write(gs_record_lower_stderr_fd(), "unknown record/view\n", 20) :
+          msg_code == 12 ? sys_write(gs_record_lower_stderr_fd(), "unmatched parenthesis\n", 22) :
+          msg_code == 13 ? sys_write(gs_record_lower_stderr_fd(), "unknown field\n", 14) :
+          msg_code == 14 ? sys_write(gs_record_lower_stderr_fd(), "bad arg count\n", 14) :
+          msg_code == 15 ? sys_write(gs_record_lower_stderr_fd(), "array in scalar projection\n", 27) :
+          sys_write(gs_record_lower_stderr_fd(), "unknown projection\n", 19) in
   sys_exit(1 + (w + m) * 0);
 
 /// Doubles accumulator value for one step of integer power-of-two calculation.

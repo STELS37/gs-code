@@ -2,6 +2,10 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 import "std/slice.gs"
 import "std/hash_io.gs"
 
+/// Returns standard error file descriptor (2) for diagnostic output.
+fn gs_release_seal_stderr_fd() -> int = 2;
+
+
 // Pure-GS ABI v2 zero-libc Release Checksum Seal (replaces scripts/gs-release-check.sh subprocess loop).
 // Modes:
 //   gs_release_seal.elf [--root <repo>]
@@ -607,9 +611,9 @@ fn check_gen_one(b:int, name_off:int) -> int =
   _jd < 0 ? wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) :
   sha256_file_hex(b, b + 10256) == 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
-     let _w0 = sys_write(2, "GS_SEAL_NATIVE_RUNTIME=FAIL (missing ", 37) in
-     let _w1 = sys_write(2, b + 10256, bslice_cstr_len(b + 10256, 512)) in
-     let _w2 = sys_write(2, ")\n", 2) in (_wf+_w0+_w1+_w2) & 0) :
+     let _w0 = sys_write(gs_release_seal_stderr_fd(), "GS_SEAL_NATIVE_RUNTIME=FAIL (missing ", 37) in
+     let _w1 = sys_write(gs_release_seal_stderr_fd(), b + 10256, bslice_cstr_len(b + 10256, 512)) in
+     let _w2 = sys_write(gs_release_seal_stderr_fd(), ")\n", 2) in (_wf+_w0+_w1+_w2) & 0) :
   let sz = rd_u64_le(b, 4096 + 48) in
   let _as = append_seal_line(b, name_off) in
   let _tb = wr_u64_le(b + (_as & 0), 8600, rd_u64_le(b + (_as & 0), 8600) + sz) in
@@ -835,13 +839,13 @@ fn run_pqc_level5(b:int, root:int) -> int =
   let _pk = put_pqc_l5_kem(rel) in
   let _jk = w22_gs_release_seal_5bb55a_join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
   (_jk < 0 || sha256_file_hex(b0, b0 + 10256) == 0) ?
-    (let _e = sys_write(2, "GS_RELEASE_PQC_L5=FAIL\n", 23) in sys_exit((_e & 0) + 1)) :
+    (let _e = sys_write(gs_release_seal_stderr_fd(), "GS_RELEASE_PQC_L5=FAIL\n", 23) in sys_exit((_e & 0) + 1)) :
   let _sv = bslice_copy_n(b0 + 262144, 0, b0 + 240, 0, 64) in
   let b1 = b0 + (_sv & 0) in
   let _pd = put_pqc_l5_dsa(rel) in
   let _jd = w22_gs_release_seal_5bb55a_join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
   (_jd < 0 || sha256_file_hex(b1, b1 + 10256) == 0) ?
-    (let _e = sys_write(2, "GS_RELEASE_PQC_L5=FAIL\n", 23) in sys_exit((_e & 0) + 1)) :
+    (let _e = sys_write(gs_release_seal_stderr_fd(), "GS_RELEASE_PQC_L5=FAIL\n", 23) in sys_exit((_e & 0) + 1)) :
   let _w0 = sys_write(1, "GS_RELEASE_PQC_L5=PASS MLKEM1024_SHA256=", 40) in
   let _w1 = sys_write(1, b1 + 262144, 64) in
   let _w2 = sys_write(1, " MLDSA87_SHA256=", 16) in
@@ -873,19 +877,19 @@ fn run_pqc_trifecta(b:int, root:int) -> int =
   let _pk = put_pqc_l5_kem(rel) in
   let _jk = w22_gs_release_seal_5bb55a_join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
   (_jk < 0 || sha256_file_hex(b0, b0 + 10256) == 0) ?
-    (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
+    (let _e = sys_write(gs_release_seal_stderr_fd(), "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
   let _svk = bslice_copy_n(b0 + 262144, 0, b0 + 240, 0, 64) in
   let b1 = b0 + (_svk & 0) in
   let _pd = put_pqc_l5_dsa(rel) in
   let _jd = w22_gs_release_seal_5bb55a_join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
   (_jd < 0 || sha256_file_hex(b1, b1 + 10256) == 0) ?
-    (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
+    (let _e = sys_write(gs_release_seal_stderr_fd(), "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
   let _svd = bslice_copy_n(b1 + 262208, 0, b1 + 240, 0, 64) in
   let b2 = b1 + (_svd & 0) in
   let _ps = put_pqc_slhdsa(rel) in
   let _js = w22_gs_release_seal_5bb55a_join_into(b2 + 10256, b2 + 8720, rel + (_ps & 0)) in
   (_js < 0 || sha256_file_hex(b2, b2 + 10256) == 0) ?
-    (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
+    (let _e = sys_write(gs_release_seal_stderr_fd(), "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
   let _w0 = sys_write(1, "GS_RELEASE_PQC_TRIFECTA=PASS MLKEM1024_SHA256=", 46) in
   let _w1 = sys_write(1, b2 + 262144, 64) in
   let _w2 = sys_write(1, " MLDSA87_SHA256=", 16) in
@@ -934,5 +938,5 @@ fn main(x:int) -> int =
     run_pqc_trifecta(b, cli_argv_ptr(2)) :
   (ac >= 3 && eq_stat_sig_flag(cli_argv_ptr(1)) == 1) ?
     run_stat_sig(b) :
-  (let _w = sys_write(2, "GS_RELEASE_SEAL=FAIL bad_args\n", 30) in
+  (let _w = sys_write(gs_release_seal_stderr_fd(), "GS_RELEASE_SEAL=FAIL bad_args\n", 30) in
    sys_exit((_w & 0) + 2));

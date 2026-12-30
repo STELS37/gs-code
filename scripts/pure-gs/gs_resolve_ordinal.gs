@@ -1,6 +1,10 @@
 import "std/slice.gs"
 import "std/arena.gs"
 
+/// Returns standard error file descriptor (2) for diagnostic output.
+fn gs_resolve_ordinal_stderr_fd() -> int = 2;
+
+
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_get_u64_le, k_put_u32_le)
 
@@ -115,14 +119,14 @@ fn emit_resolve(cnt:int, found:int, ord:int) -> int =
     sys_exit((w0 > 0 && w1 == 1) ? 0 : 1)
   ) :
   cnt == 0 ? (
-    let w0 = sys_write(2, "gs-resolve-ordinal: function not found (scanned ", 48) in
+    let w0 = sys_write(gs_resolve_ordinal_stderr_fd(), "gs-resolve-ordinal: function not found (scanned ", 48) in
     let w1 = sys_write_i64(2, ord) in
-    let w2 = sys_write(2, " fns)\n", 6) in
+    let w2 = sys_write(gs_resolve_ordinal_stderr_fd(), " fns)\n", 6) in
     sys_exit((w0 + w1 + w2) >= 0 ? 1 : 1)
   ) : (
-    let w0 = sys_write(2, "gs-resolve-ordinal: function is ambiguous (", 43) in
+    let w0 = sys_write(gs_resolve_ordinal_stderr_fd(), "gs-resolve-ordinal: function is ambiguous (", 43) in
     let w1 = sys_write_i64(2, cnt) in
-    let w2 = sys_write(2, " matches)\n", 10) in
+    let w2 = sys_write(gs_resolve_ordinal_stderr_fd(), " matches)\n", 10) in
     sys_exit((w0 + w1 + w2) >= 0 ? 1 : 1)
   );
 
@@ -131,7 +135,7 @@ effect(openat, read, write, close, mmap, exit_group)
 fn run_resolve(path:int, tptr:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (
-    let w = sys_write(2, "gs-resolve-ordinal: missing file\n", 33) in
+    let w = sys_write(gs_resolve_ordinal_stderr_fd(), "gs-resolve-ordinal: missing file\n", 33) in
     sys_exit(w >= 0 ? 1 : 1)
   ) :
   let fst = sys_fstat(fd, b) in
@@ -141,7 +145,7 @@ fn run_resolve(path:int, tptr:int, b:int) -> int =
   let got = is_reg == 1 ? sys_read(fd, b + 8192, sz) : 0 in
   let cl = sys_close(fd) in
   (is_reg == 0 || got != sz || cl != 0) ? (
-    let w = sys_write(2, "gs-resolve-ordinal: read failed\n", 32) in
+    let w = sys_write(gs_resolve_ordinal_stderr_fd(), "gs-resolve-ordinal: read failed\n", 32) in
     sys_exit(w >= 0 ? 1 : 1)
   ) :
   let tlen = bslice_cstr_len(tptr, 256) in
@@ -158,7 +162,7 @@ fn run_resolve(path:int, tptr:int, b:int) -> int =
 /// Report invalid CLI args.
 effect(openat, read, write, close, mmap, exit_group)
 fn w23_gs_resolve_ordinal_94bf74_bad_args(x:int) -> int =
-  let w = sys_write(2, "Usage: gs_resolve_ordinal.elf <file.gs> <fn_name>\n", 50) in
+  let w = sys_write(gs_resolve_ordinal_stderr_fd(), "Usage: gs_resolve_ordinal.elf <file.gs> <fn_name>\n", 50) in
   sys_exit(w >= 0 ? 2 : 2);
 
 /// Dispatch ordinal resolution mode.

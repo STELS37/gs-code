@@ -1,5 +1,9 @@
 import "std/slice.gs"
 
+/// Returns standard error file descriptor (2) for diagnostic output.
+fn gs_impact_stderr_fd() -> int = 2;
+
+
 // Pure-GS zero-libc symbol impact analyzer (zero recursion).
 // Usage: gs_impact.elf <file.gs> <symbol> [--json]
 
@@ -562,11 +566,11 @@ fn wr_list_json_step(acc:int, i:int, b:int) -> int =
 /// Emits symbol-not-found diagnostic for sym_p in file_p.
 effect(write, exit_group, mmap)
 fn emit_not_found(file_p:int, sym_p:int) -> int =
-  let w0 = sys_write(2, "GS_IMPACT=FAIL reason=symbol_not_found symbol=", 46) in
+  let w0 = sys_write(gs_impact_stderr_fd(), "GS_IMPACT=FAIL reason=symbol_not_found symbol=", 46) in
   let w1 = w22_gs_impact_197516_wr_cstr(2, sym_p) in
-  let w2 = sys_write(2, " file=", 6) in
+  let w2 = sys_write(gs_impact_stderr_fd(), " file=", 6) in
   let w3 = w22_gs_impact_197516_wr_cstr(2, file_p) in
-  let w4 = sys_write(2, "\n", 1) in
+  let w4 = sys_write(gs_impact_stderr_fd(), "\n", 1) in
   sys_exit((w0 + w1 + w2 + w3 + w4) >= 0 ? 1 : 1);
 
 /// Writes a single lowercase hex digit (0..15) to stdout.

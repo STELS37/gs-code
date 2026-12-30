@@ -6,6 +6,10 @@
 // Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
+/// Returns standard error file descriptor (2) for diagnostic output.
+fn gs_semantic_lower_stderr_fd() -> int = 2;
+
+
 // Pure-GS zero-libc Pillar-5 Semantic Lowering & Static Verification Pass
 // Replaces awk analyzer in scripts/gs-semantic-lower.sh.
 // CLI: gs_semantic_lower.elf <lower|check|check-topology> <in_file> [schema1 ...]
@@ -432,325 +436,325 @@ fn app_l14(b:int, cur_slot:int) -> int =
 /// Die s0 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s0(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "duplicate enum variant: ", 24) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "duplicate enum variant: ", 24) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s1 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s1(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "invalid enum value: ", 20) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "invalid enum value: ", 20) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s2 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s2(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "invalid enum variant name: ", 27) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "invalid enum variant name: ", 27) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s3 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s3(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "invalid machine state: ", 23) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "invalid machine state: ", 23) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s4 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s4(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "duplicate state: ", 17) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "duplicate state: ", 17) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s5 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s5(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "malformed transition: ", 22) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "malformed transition: ", 22) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s6 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s6(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unknown statement in machine: ", 30) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unknown statement in machine: ", 30) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die t7 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_t7(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
-  let w1 = sys_write(2, "invalid node name: ", 19) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "invalid node name: ", 19) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die t8 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_t8(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
-  let w1 = sys_write(2, "malformed edge: ", 16) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "malformed edge: ", 16) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die t9 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_t9(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
-  let w1 = sys_write(2, "malformed forbid: ", 18) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "malformed forbid: ", 18) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die t10 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_t10(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
-  let w1 = sys_write(2, "unknown statement in topology: ", 31) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unknown statement in topology: ", 31) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s11 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s11(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "machine transition source undeclared: ", 38) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "machine transition source undeclared: ", 38) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s12 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s12(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "machine transition target undeclared: ", 38) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "machine transition target undeclared: ", 38) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s13 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s13(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "machine has unreachable state: ", 31) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "machine has unreachable state: ", 31) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s14 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s14(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "machine has deadlock non-terminal state: ", 41) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "machine has deadlock non-terminal state: ", 41) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s15 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s15(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "machine missing initial state: ", 31) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "machine missing initial state: ", 31) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s16 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s16(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "machine initial state undeclared: ", 34) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "machine initial state undeclared: ", 34) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die t17 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_t17(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
-  let w1 = sys_write(2, "fn assigned to undeclared node: ", 32) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "fn assigned to undeclared node: ", 32) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s18 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s18(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "duplicate enum: ", 16) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "duplicate enum: ", 16) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s19 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s19(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "duplicate machine: ", 19) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "duplicate machine: ", 19) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s20 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s20(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unknown machine in can_transition: ", 35) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unknown machine in can_transition: ", 35) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s21 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s21(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "malformed can_transition args: ", 31) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "malformed can_transition args: ", 31) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s22 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s22(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unknown enum variant: ", 22) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unknown enum variant: ", 22) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s23 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s23(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "non-exhaustive match missing variant: ", 38) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "non-exhaustive match missing variant: ", 38) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s24 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s24(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "malformed match arm (missing =>): ", 34) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "malformed match arm (missing =>): ", 34) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s25 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s25(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "duplicate wildcard _ in match", 29) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "duplicate wildcard _ in match", 29) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s26 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s26(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unknown enum in match: ", 23) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unknown enum in match: ", 23) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s27 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s27(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unknown enum variant in match: ", 31) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unknown enum variant in match: ", 31) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s28 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s28(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "mixed enums in match: ", 22) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "mixed enums in match: ", 22) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s29 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s29(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unsupported match pattern: ", 27) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unsupported match pattern: ", 27) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s30 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s30(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "non-exhaustive match on enum, missing: ", 39) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "non-exhaustive match on enum, missing: ", 39) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s31 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s31(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unterminated match scrutinee", 28) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unterminated match scrutinee", 28) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s32 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s32(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "expected { after match scrutinee", 32) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "expected { after match scrutinee", 32) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s33 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s33(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "unterminated match { ... } block", 32) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "unterminated match { ... } block", 32) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s34 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s34(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "empty match block", 17) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "empty match block", 17) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 /// Die s35 (b, s_off, s_len) -> int.
 effect(write, exit_group)
 fn die_s35(b:int, s_off:int, s_len:int) -> int =
-  let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
-  let w1 = sys_write(2, "non-exhaustive integer match without _", 38) in
+  let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: ", 19) in
+  let w1 = sys_write(gs_semantic_lower_stderr_fd(), "non-exhaustive integer match without _", 38) in
   let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
-  let w3 = sys_write(2, "\n", 1) in
+  let w3 = sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 // --- String compare helpers ---
@@ -1652,18 +1656,18 @@ fn w22_gs_semantic_lower_619967_bfs_pop_step(acc:int, k:int, b:int) -> int =
     let n2o = bslice_get_u32_le(b, cfa + 8) in
     w21_619967_eq_bb(b, n1o, n1l, n2o, n2l) == 1 ? (acc + u0 * 0) :
     has_tforb(b, n1o, n1l, n2o, n2l) == 1 ? (
-      let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: forbidden call from node ", 44) in
+      let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: forbidden call from node ", 44) in
       let w1 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) in
-      let w2 = sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, sfa), bslice_get_u32_le(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
-      let w3 = w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, cfa), bslice_get_u32_le(b, cfa + 4)) + sys_write(2, ")\n", 2) in
+      let w2 = sys_write(gs_semantic_lower_stderr_fd(), " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, sfa), bslice_get_u32_le(b, sfa + 4)) + sys_write(gs_semantic_lower_stderr_fd(), ") to node ", 10) in
+      let w3 = w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(gs_semantic_lower_stderr_fd(), " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, cfa), bslice_get_u32_le(b, cfa + 4)) + sys_write(gs_semantic_lower_stderr_fd(), ")\n", 2) in
       sys_exit(1 + (w0 + w1 + w2 + w3) * 0)
     ) :
     has_tedge(b, n1o, n1l, n2o, n2l) == 0 ? (
-      let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: undeclared cross-node call from node ", 56) in
+      let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_TOPOLOGY_ERROR: undeclared cross-node call from node ", 56) in
       let w1 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) in
-      let w2 = sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, sfa), bslice_get_u32_le(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
-      let w3 = w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, cfa), bslice_get_u32_le(b, cfa + 4)) + sys_write(2, "); add edge ", 12) in
-      let w4 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) + sys_write(2, " -> ", 4) + w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(2, "\n", 1) in
+      let w2 = sys_write(gs_semantic_lower_stderr_fd(), " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, sfa), bslice_get_u32_le(b, sfa + 4)) + sys_write(gs_semantic_lower_stderr_fd(), ") to node ", 10) in
+      let w3 = w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(gs_semantic_lower_stderr_fd(), " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, bslice_get_u32_le(b, cfa), bslice_get_u32_le(b, cfa + 4)) + sys_write(gs_semantic_lower_stderr_fd(), "); add edge ", 12) in
+      let w4 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) + sys_write(gs_semantic_lower_stderr_fd(), " -> ", 4) + w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(gs_semantic_lower_stderr_fd(), "\n", 1) in
       sys_exit(1 + (w0 + w1 + w2 + w3 + w4) * 0)
     ) : (acc + u0 * 0)
   ) : (
@@ -1886,7 +1890,7 @@ effect(openat, read, write, close, exit_group, mmap)
 fn w21_619967_parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   let fd = sys_openat(-100, path_ptr, 655360, 0) in
   fd < 0 ? (
-    let w0 = sys_write(2, "GS_SEMANTIC_ERROR: missing input file\n", 38) in
+    let w0 = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: missing input file\n", 38) in
     sys_exit(1 + w0 * 0)
   ) :
   let n = sys_read(fd, b + 3407872, 2097150) in
@@ -2234,7 +2238,7 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let argc = cli_argc() + x * 0 in
   argc < 3 ? (
-    let e = sys_write(2, "GS_SEMANTIC_ERROR: usage\n", 25) in
+    let e = sys_write(gs_semantic_lower_stderr_fd(), "GS_SEMANTIC_ERROR: usage\n", 25) in
     sys_exit(2 + e * 0)
   ) :
   let b = sys_mmap_rw(16777216) in

@@ -6303,74 +6303,75 @@ scripts/pure-gs/gs_effect_bpf_cli.gs:116	init_g_3	(p:int) -> int	buf	Initializes
 scripts/pure-gs/gs_effect_bpf_cli.gs:118	init_t_0	(p:int) -> int	buf	Initializes embedded script pool tier 0 by invoking group initializers init_g_0 through init_g_3.
 scripts/pure-gs/gs_effect_bpf_cli.gs:120	init_pool	(p:int) -> int	buf	Populates the full embedded script pool buffer by invoking init_t_0.
 scripts/pure-gs/gs_effect_bpf_cli.gs:123	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run effect BPF verifier CLI.
-scripts/pure-gs/gs_impact.gs:10	wr_u16	(b:int, off:int, v:int) -> int	-	Writes a little-endian 16-bit unsigned integer into buffer b at offset off.
-scripts/pure-gs/gs_impact.gs:20	w22_gs_impact_197516_is_alnum	(c:int) -> int	-	Returns 1 if byte c is an ASCII letter, digit, or underscore.
-scripts/pure-gs/gs_impact.gs:24	w22_gs_impact_197516_pow2	(e:int) -> int	-	Computes 2 raised to integer exponent e.
-scripts/pure-gs/gs_impact.gs:35	or_u32_step	(acc:int, i:int, b:int) -> int	-	Bitwise-ORs one 32-bit word pair across effect mask arrays.
-scripts/pure-gs/gs_impact.gs:42	or_u32	(b:int, a:int, c:int) -> int	-	Bitwise-ORs multi-word effect masks from c into a inside buffer b.
-scripts/pure-gs/gs_impact.gs:51	w22_gs_impact_197516_wr_cstr	(fd:int, p:int) -> int	write, buf	Writes NUL-terminated string at pointer p to file descriptor fd.
-scripts/pure-gs/gs_impact.gs:56	w22_gs_impact_197516_skip_ws_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one whitespace byte if present.
-scripts/pure-gs/gs_impact.gs:64	w22_gs_impact_197516_skip_ws	(b:int, p:int, e:int) -> int	-	Skips leading whitespace in buffer range [p, e).
-scripts/pure-gs/gs_impact.gs:69	trim_end_step	(acc:int, k:int, b:int) -> int	-	Decrements end cursor past one trailing whitespace byte if present.
-scripts/pure-gs/gs_impact.gs:77	trim_end_ws	(b:int, s:int, e:int) -> int	-	Trims trailing whitespace in buffer range [s, e).
-scripts/pure-gs/gs_impact.gs:82	w22_gs_impact_197516_skip_ident_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one identifier character if valid.
-scripts/pure-gs/gs_impact.gs:90	w22_gs_impact_197516_skip_ident	(b:int, p:int, e:int) -> int	-	Skips identifier characters in buffer range [p, e).
-scripts/pure-gs/gs_impact.gs:95	w22_gs_impact_197516_find_ch_step	(acc:int, k:int, b:int) -> int	-	Scans one byte forward searching for delimiter character.
-scripts/pure-gs/gs_impact.gs:105	w22_gs_impact_197516_find_char	(b:int, p:int, e:int, ch:int) -> int	-	Returns offset of first occurrence of byte ch in [p, e), or -1.
-scripts/pure-gs/gs_impact.gs:112	strip_cmt_step	(acc:int, k:int, b:int) -> int	-	Scans for a double-slash line comment marker.
-scripts/pure-gs/gs_impact.gs:121	line_strip_comment	(b:int, s:int, e:int) -> int	-	Returns effective end offset of [s, e) with trailing line comment stripped.
-scripts/pure-gs/gs_impact.gs:128	w22_gs_impact_197516_eq_step	(acc:int, k:int, b:int) -> int	-	Compares one byte pair and clears equality state on mismatch.
-scripts/pure-gs/gs_impact.gs:135	w22_gs_impact_197516_copy_b_step	(acc:int, k:int, b:int) -> int	-	Copies one byte within buffer b during bounded copy.
-scripts/pure-gs/gs_impact.gs:142	match_entry	(b:int, abs_s:int, len:int, ent:int) -> int	-	Returns 1 if slice [abs_s, len) matches symbol table entry ent.
-scripts/pure-gs/gs_impact.gs:149	find_tbl_step	(acc:int, i:int, b:int) -> int	-	Checks table entry i for a match against query slice.
-scripts/pure-gs/gs_impact.gs:157	tbl_lookup_abs	(b:int, base:int, cnt:int, abs_s:int, len:int) -> int	-	Looks up slice [abs_s, len) in table [base, cnt) and returns index or -1.
-scripts/pure-gs/gs_impact.gs:166	cmp_step	(acc:int, k:int, b:int) -> int	-	Compares one byte pair for lexicographical ordering of table entries.
-scripts/pure-gs/gs_impact.gs:175	entry_lt	(b:int, ea:int, eb:int) -> int	-	Returns 1 if table entry ea sorts lexicographically before eb.
-scripts/pure-gs/gs_impact.gs:186	eff_add_abs	(b:int, abs_s:int, len:int) -> int	-	Registers effect token [abs_s, len) if absent and returns its effect index.
-scripts/pure-gs/gs_impact.gs:202	is_pure_abs	(b:int, abs_s:int, len:int) -> int	-	Returns 1 if slice [abs_s, len) equals the pure effect keyword.
-scripts/pure-gs/gs_impact.gs:208	copy_eff_strip_step	(acc:int, k:int, b:int) -> int	-	Copies one non-whitespace byte of an effect annotation slice.
-scripts/pure-gs/gs_impact.gs:217	save_pending_eff	(b:int, s:int, e:int) -> int	-	Stores pending effect annotation range [s, e) for the upcoming fn declaration.
-scripts/pure-gs/gs_impact.gs:223	add_eff_tokens_step	(acc:int, k:int, b:int) -> int	-	Splits and records one effect token from the pending effect clause.
-scripts/pure-gs/gs_impact.gs:240	find_ch_eff_step	(acc:int, k:int, b:int) -> int	-	Scans for delimiter inside a pending effect clause.
-scripts/pure-gs/gs_impact.gs:249	apply_pending_eff	(b:int, fi:int) -> int	-	Attaches saved pending effect annotations to function entry fi.
-scripts/pure-gs/gs_impact.gs:271	is_kw_law	(b:int, p:int, e:int) -> int	-	Returns 1 if slice [p, e) equals the keyword "law".
-scripts/pure-gs/gs_impact.gs:276	is_kw_effect	(b:int, p:int, e:int) -> int	-	Returns 1 if slice [p, e) equals the keyword "effect".
-scripts/pure-gs/gs_impact.gs:282	is_kw_fn	(b:int, p:int, e:int) -> int	-	Returns 1 if slice [p, e) equals the keyword "fn".
-scripts/pure-gs/gs_impact.gs:287	fn_add	(b:int, s:int, len:int, nr:int, e:int) -> int	-	Registers a function symbol entry with body bounds [nr, e) in buffer b.
-scripts/pure-gs/gs_impact.gs:307	law_add	(b:int, s:int, len:int, ls:int, le:int) -> int	-	Registers a law declaration entry with body bounds [ls, le) in buffer b.
-scripts/pure-gs/gs_impact.gs:320	parse_fn_decl	(b:int, s:int, e:int, nr:int) -> int	-	Parses a function declaration line and attaches any pending effects.
-scripts/pure-gs/gs_impact.gs:327	w22_gs_impact_197516_parse_line	(b:int, s0:int, e0:int, nr:int) -> int	-	Classifies and parses one source line for effect, fn, or law declarations.
-scripts/pure-gs/gs_impact.gs:353	lines_step	(acc:int, k:int, b:int) -> int	-	Scans source buffer in one pass and parses each line at newline or EOF.
-scripts/pure-gs/gs_impact.gs:364	w22_gs_impact_197516_add_edge	(b:int, u:int, v:int) -> int	-	Records a directed call graph edge from caller u to callee v.
-scripts/pure-gs/gs_impact.gs:373	w22_gs_impact_197516_find_eq_step	(acc:int, k:int, b:int) -> int	-	Scans forward for the first equals sign in a function declaration.
-scripts/pure-gs/gs_impact.gs:382	find_first_eq	(b:int, p:int, e:int) -> int	-	Returns offset of first '=' in [p, e), or -1 if absent.
-scripts/pure-gs/gs_impact.gs:388	w22_gs_impact_197516_scan_calls_step	(acc:int, k:int, b:int) -> int	-	Scans one identifier token inside a function body for callee edges.
-scripts/pure-gs/gs_impact.gs:408	scan_fn_calls_step	(acc:int, fi:int, b:int) -> int	-	Extracts all callee references inside function entry fi.
-scripts/pure-gs/gs_impact.gs:420	copy_eff_step	(acc:int, fi:int, b:int) -> int	-	Copies direct effects of function fi into its transitive effect mask.
-scripts/pure-gs/gs_impact.gs:425	prop_eff_step	(acc:int, i:int, b:int) -> int	-	Propagates callee transitive effects across one call graph edge i.
-scripts/pure-gs/gs_impact.gs:434	prop_eff_pass	(acc:int, p:int, b:int) -> int	-	Runs one fixed-point transitive effect propagation pass.
-scripts/pure-gs/gs_impact.gs:440	has_u16_step	(acc:int, k:int, b:int) -> int	-	Checks whether 16-bit entry k equals target value val.
-scripts/pure-gs/gs_impact.gs:447	add_unique_u16	(b:int, base:int, cnt_off:int, val:int) -> int	-	Appends val to unique 16-bit array at base if not already present.
-scripts/pure-gs/gs_impact.gs:457	collect_cc_step	(acc:int, i:int, b:int) -> int	-	Collects transitive callers or callees for impact reachability step i.
-scripts/pure-gs/gs_impact.gs:467	law_match_step	(acc:int, k:int, b:int) -> int	-	Checks whether law li references any impacted function symbol.
-scripts/pure-gs/gs_impact.gs:481	collect_laws_step	(acc:int, li:int, b:int) -> int	-	Appends law li to the impacted law list if it references an impacted symbol.
-scripts/pure-gs/gs_impact.gs:492	w22_gs_impact_197516_sort_inner_step	(acc:int, j:int, b:int) -> int	-	Performs one inner selection/insertion comparison for sorting u16 indices.
-scripts/pure-gs/gs_impact.gs:506	w22_gs_impact_197516_sort_outer_step	(acc:int, i:int, b:int) -> int	-	Runs one outer pass of lexicographical index sorting.
-scripts/pure-gs/gs_impact.gs:514	sort_u16_by_tbl	(b:int, arr:int, cnt:int, tbl:int) -> int	-	Sorts u16 index array [arr, cnt) lexicographically by symbol table tbl.
-scripts/pure-gs/gs_impact.gs:523	collect_teff_step	(acc:int, ei:int, b:int) -> int	-	Collects transitive effect index ei into the output effect list.
-scripts/pure-gs/gs_impact.gs:530	wr_entry	(b:int, ent:int) -> int	write	Writes the name string of table entry ent to stdout.
-scripts/pure-gs/gs_impact.gs:535	wr_eff_list_step	(acc:int, i:int, b:int) -> int	write, buf	Writes formatted effect entry i in impact output.
-scripts/pure-gs/gs_impact.gs:543	wr_list_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Writes plain-text impact list entry i to stdout.
-scripts/pure-gs/gs_impact.gs:553	wr_list_json_step	(acc:int, i:int, b:int) -> int	write, buf	Writes JSON-formatted impact list entry i to stdout.
-scripts/pure-gs/gs_impact.gs:564	emit_not_found	(file_p:int, sym_p:int) -> int	write, exit_group, buf	Emits symbol-not-found diagnostic for sym_p in file_p.
-scripts/pure-gs/gs_impact.gs:573	wr_json_hex_nib	(n:int) -> int	-	Writes a single lowercase hex digit (0..15) to stdout.
-scripts/pure-gs/gs_impact.gs:584	wr_json_byte_step	(acc:int, i:int, p:int) -> int	-	Writes one byte of a JSON string value, escaping quotes, backslashes, and control bytes (< 0x20).
-scripts/pure-gs/gs_impact.gs:605	wr_json_slice	(p:int, len:int) -> int	-	Writes len bytes from p to stdout as JSON-escaped string content.
-scripts/pure-gs/gs_impact.gs:610	emit_json	(b:int, file_p:int, sym_p:int, ti:int) -> int	write, exit_group, buf	Writes full impact analysis report for target function ti as JSON.
-scripts/pure-gs/gs_impact.gs:644	emit_text	(b:int, file_p:int, sym_p:int, ti:int) -> int	write, exit_group, buf	Writes full impact analysis report for target function ti as plain text.
-scripts/pure-gs/gs_impact.gs:677	copy_sym_step	(acc:int, k:int, b:int) -> int	-	Copies one byte of the target CLI symbol argument into buffer b.
-scripts/pure-gs/gs_impact.gs:686	run_impact	(file_p:int, sym_p:int, is_json:int, b:int) -> int	openat, read, write, close, buf, exit_group	Loads file_p, builds call/effect/law graphs, and emits impact report for sym_p.
-scripts/pure-gs/gs_impact.gs:722	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entrypoint parsing CLI arguments and running gs_impact analysis.
+scripts/pure-gs/gs_impact.gs:4	gs_impact_stderr_fd	() -> int	-	Returns standard error file descriptor (2) for diagnostic output.
+scripts/pure-gs/gs_impact.gs:14	wr_u16	(b:int, off:int, v:int) -> int	-	Writes a little-endian 16-bit unsigned integer into buffer b at offset off.
+scripts/pure-gs/gs_impact.gs:24	w22_gs_impact_197516_is_alnum	(c:int) -> int	-	Returns 1 if byte c is an ASCII letter, digit, or underscore.
+scripts/pure-gs/gs_impact.gs:28	w22_gs_impact_197516_pow2	(e:int) -> int	-	Computes 2 raised to integer exponent e.
+scripts/pure-gs/gs_impact.gs:39	or_u32_step	(acc:int, i:int, b:int) -> int	-	Bitwise-ORs one 32-bit word pair across effect mask arrays.
+scripts/pure-gs/gs_impact.gs:46	or_u32	(b:int, a:int, c:int) -> int	-	Bitwise-ORs multi-word effect masks from c into a inside buffer b.
+scripts/pure-gs/gs_impact.gs:55	w22_gs_impact_197516_wr_cstr	(fd:int, p:int) -> int	write, buf	Writes NUL-terminated string at pointer p to file descriptor fd.
+scripts/pure-gs/gs_impact.gs:60	w22_gs_impact_197516_skip_ws_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one whitespace byte if present.
+scripts/pure-gs/gs_impact.gs:68	w22_gs_impact_197516_skip_ws	(b:int, p:int, e:int) -> int	-	Skips leading whitespace in buffer range [p, e).
+scripts/pure-gs/gs_impact.gs:73	trim_end_step	(acc:int, k:int, b:int) -> int	-	Decrements end cursor past one trailing whitespace byte if present.
+scripts/pure-gs/gs_impact.gs:81	trim_end_ws	(b:int, s:int, e:int) -> int	-	Trims trailing whitespace in buffer range [s, e).
+scripts/pure-gs/gs_impact.gs:86	w22_gs_impact_197516_skip_ident_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one identifier character if valid.
+scripts/pure-gs/gs_impact.gs:94	w22_gs_impact_197516_skip_ident	(b:int, p:int, e:int) -> int	-	Skips identifier characters in buffer range [p, e).
+scripts/pure-gs/gs_impact.gs:99	w22_gs_impact_197516_find_ch_step	(acc:int, k:int, b:int) -> int	-	Scans one byte forward searching for delimiter character.
+scripts/pure-gs/gs_impact.gs:109	w22_gs_impact_197516_find_char	(b:int, p:int, e:int, ch:int) -> int	-	Returns offset of first occurrence of byte ch in [p, e), or -1.
+scripts/pure-gs/gs_impact.gs:116	strip_cmt_step	(acc:int, k:int, b:int) -> int	-	Scans for a double-slash line comment marker.
+scripts/pure-gs/gs_impact.gs:125	line_strip_comment	(b:int, s:int, e:int) -> int	-	Returns effective end offset of [s, e) with trailing line comment stripped.
+scripts/pure-gs/gs_impact.gs:132	w22_gs_impact_197516_eq_step	(acc:int, k:int, b:int) -> int	-	Compares one byte pair and clears equality state on mismatch.
+scripts/pure-gs/gs_impact.gs:139	w22_gs_impact_197516_copy_b_step	(acc:int, k:int, b:int) -> int	-	Copies one byte within buffer b during bounded copy.
+scripts/pure-gs/gs_impact.gs:146	match_entry	(b:int, abs_s:int, len:int, ent:int) -> int	-	Returns 1 if slice [abs_s, len) matches symbol table entry ent.
+scripts/pure-gs/gs_impact.gs:153	find_tbl_step	(acc:int, i:int, b:int) -> int	-	Checks table entry i for a match against query slice.
+scripts/pure-gs/gs_impact.gs:161	tbl_lookup_abs	(b:int, base:int, cnt:int, abs_s:int, len:int) -> int	-	Looks up slice [abs_s, len) in table [base, cnt) and returns index or -1.
+scripts/pure-gs/gs_impact.gs:170	cmp_step	(acc:int, k:int, b:int) -> int	-	Compares one byte pair for lexicographical ordering of table entries.
+scripts/pure-gs/gs_impact.gs:179	entry_lt	(b:int, ea:int, eb:int) -> int	-	Returns 1 if table entry ea sorts lexicographically before eb.
+scripts/pure-gs/gs_impact.gs:190	eff_add_abs	(b:int, abs_s:int, len:int) -> int	-	Registers effect token [abs_s, len) if absent and returns its effect index.
+scripts/pure-gs/gs_impact.gs:206	is_pure_abs	(b:int, abs_s:int, len:int) -> int	-	Returns 1 if slice [abs_s, len) equals the pure effect keyword.
+scripts/pure-gs/gs_impact.gs:212	copy_eff_strip_step	(acc:int, k:int, b:int) -> int	-	Copies one non-whitespace byte of an effect annotation slice.
+scripts/pure-gs/gs_impact.gs:221	save_pending_eff	(b:int, s:int, e:int) -> int	-	Stores pending effect annotation range [s, e) for the upcoming fn declaration.
+scripts/pure-gs/gs_impact.gs:227	add_eff_tokens_step	(acc:int, k:int, b:int) -> int	-	Splits and records one effect token from the pending effect clause.
+scripts/pure-gs/gs_impact.gs:244	find_ch_eff_step	(acc:int, k:int, b:int) -> int	-	Scans for delimiter inside a pending effect clause.
+scripts/pure-gs/gs_impact.gs:253	apply_pending_eff	(b:int, fi:int) -> int	-	Attaches saved pending effect annotations to function entry fi.
+scripts/pure-gs/gs_impact.gs:275	is_kw_law	(b:int, p:int, e:int) -> int	-	Returns 1 if slice [p, e) equals the keyword "law".
+scripts/pure-gs/gs_impact.gs:280	is_kw_effect	(b:int, p:int, e:int) -> int	-	Returns 1 if slice [p, e) equals the keyword "effect".
+scripts/pure-gs/gs_impact.gs:286	is_kw_fn	(b:int, p:int, e:int) -> int	-	Returns 1 if slice [p, e) equals the keyword "fn".
+scripts/pure-gs/gs_impact.gs:291	fn_add	(b:int, s:int, len:int, nr:int, e:int) -> int	-	Registers a function symbol entry with body bounds [nr, e) in buffer b.
+scripts/pure-gs/gs_impact.gs:311	law_add	(b:int, s:int, len:int, ls:int, le:int) -> int	-	Registers a law declaration entry with body bounds [ls, le) in buffer b.
+scripts/pure-gs/gs_impact.gs:324	parse_fn_decl	(b:int, s:int, e:int, nr:int) -> int	-	Parses a function declaration line and attaches any pending effects.
+scripts/pure-gs/gs_impact.gs:331	w22_gs_impact_197516_parse_line	(b:int, s0:int, e0:int, nr:int) -> int	-	Classifies and parses one source line for effect, fn, or law declarations.
+scripts/pure-gs/gs_impact.gs:357	lines_step	(acc:int, k:int, b:int) -> int	-	Scans source buffer in one pass and parses each line at newline or EOF.
+scripts/pure-gs/gs_impact.gs:368	w22_gs_impact_197516_add_edge	(b:int, u:int, v:int) -> int	-	Records a directed call graph edge from caller u to callee v.
+scripts/pure-gs/gs_impact.gs:377	w22_gs_impact_197516_find_eq_step	(acc:int, k:int, b:int) -> int	-	Scans forward for the first equals sign in a function declaration.
+scripts/pure-gs/gs_impact.gs:386	find_first_eq	(b:int, p:int, e:int) -> int	-	Returns offset of first '=' in [p, e), or -1 if absent.
+scripts/pure-gs/gs_impact.gs:392	w22_gs_impact_197516_scan_calls_step	(acc:int, k:int, b:int) -> int	-	Scans one identifier token inside a function body for callee edges.
+scripts/pure-gs/gs_impact.gs:412	scan_fn_calls_step	(acc:int, fi:int, b:int) -> int	-	Extracts all callee references inside function entry fi.
+scripts/pure-gs/gs_impact.gs:424	copy_eff_step	(acc:int, fi:int, b:int) -> int	-	Copies direct effects of function fi into its transitive effect mask.
+scripts/pure-gs/gs_impact.gs:429	prop_eff_step	(acc:int, i:int, b:int) -> int	-	Propagates callee transitive effects across one call graph edge i.
+scripts/pure-gs/gs_impact.gs:438	prop_eff_pass	(acc:int, p:int, b:int) -> int	-	Runs one fixed-point transitive effect propagation pass.
+scripts/pure-gs/gs_impact.gs:444	has_u16_step	(acc:int, k:int, b:int) -> int	-	Checks whether 16-bit entry k equals target value val.
+scripts/pure-gs/gs_impact.gs:451	add_unique_u16	(b:int, base:int, cnt_off:int, val:int) -> int	-	Appends val to unique 16-bit array at base if not already present.
+scripts/pure-gs/gs_impact.gs:461	collect_cc_step	(acc:int, i:int, b:int) -> int	-	Collects transitive callers or callees for impact reachability step i.
+scripts/pure-gs/gs_impact.gs:471	law_match_step	(acc:int, k:int, b:int) -> int	-	Checks whether law li references any impacted function symbol.
+scripts/pure-gs/gs_impact.gs:485	collect_laws_step	(acc:int, li:int, b:int) -> int	-	Appends law li to the impacted law list if it references an impacted symbol.
+scripts/pure-gs/gs_impact.gs:496	w22_gs_impact_197516_sort_inner_step	(acc:int, j:int, b:int) -> int	-	Performs one inner selection/insertion comparison for sorting u16 indices.
+scripts/pure-gs/gs_impact.gs:510	w22_gs_impact_197516_sort_outer_step	(acc:int, i:int, b:int) -> int	-	Runs one outer pass of lexicographical index sorting.
+scripts/pure-gs/gs_impact.gs:518	sort_u16_by_tbl	(b:int, arr:int, cnt:int, tbl:int) -> int	-	Sorts u16 index array [arr, cnt) lexicographically by symbol table tbl.
+scripts/pure-gs/gs_impact.gs:527	collect_teff_step	(acc:int, ei:int, b:int) -> int	-	Collects transitive effect index ei into the output effect list.
+scripts/pure-gs/gs_impact.gs:534	wr_entry	(b:int, ent:int) -> int	write	Writes the name string of table entry ent to stdout.
+scripts/pure-gs/gs_impact.gs:539	wr_eff_list_step	(acc:int, i:int, b:int) -> int	write, buf	Writes formatted effect entry i in impact output.
+scripts/pure-gs/gs_impact.gs:547	wr_list_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Writes plain-text impact list entry i to stdout.
+scripts/pure-gs/gs_impact.gs:557	wr_list_json_step	(acc:int, i:int, b:int) -> int	write, buf	Writes JSON-formatted impact list entry i to stdout.
+scripts/pure-gs/gs_impact.gs:568	emit_not_found	(file_p:int, sym_p:int) -> int	write, exit_group, buf	Emits symbol-not-found diagnostic for sym_p in file_p.
+scripts/pure-gs/gs_impact.gs:577	wr_json_hex_nib	(n:int) -> int	-	Writes a single lowercase hex digit (0..15) to stdout.
+scripts/pure-gs/gs_impact.gs:588	wr_json_byte_step	(acc:int, i:int, p:int) -> int	-	Writes one byte of a JSON string value, escaping quotes, backslashes, and control bytes (< 0x20).
+scripts/pure-gs/gs_impact.gs:609	wr_json_slice	(p:int, len:int) -> int	-	Writes len bytes from p to stdout as JSON-escaped string content.
+scripts/pure-gs/gs_impact.gs:614	emit_json	(b:int, file_p:int, sym_p:int, ti:int) -> int	write, exit_group, buf	Writes full impact analysis report for target function ti as JSON.
+scripts/pure-gs/gs_impact.gs:648	emit_text	(b:int, file_p:int, sym_p:int, ti:int) -> int	write, exit_group, buf	Writes full impact analysis report for target function ti as plain text.
+scripts/pure-gs/gs_impact.gs:681	copy_sym_step	(acc:int, k:int, b:int) -> int	-	Copies one byte of the target CLI symbol argument into buffer b.
+scripts/pure-gs/gs_impact.gs:690	run_impact	(file_p:int, sym_p:int, is_json:int, b:int) -> int	openat, read, write, close, buf, exit_group	Loads file_p, builds call/effect/law graphs, and emits impact report for sym_p.
+scripts/pure-gs/gs_impact.gs:726	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entrypoint parsing CLI arguments and running gs_impact analysis.
 scripts/pure-gs/gs_impact_cli.gs:7	init_w_0	(p:int) -> int	buf	Perform init w 0 (effect: mmap).
 scripts/pure-gs/gs_impact_cli.gs:9	init_w_1	(p:int) -> int	buf	Writes embedded script chunk 1 (bytes 64..128) into the pool buffer as little-endian u32 words.
 scripts/pure-gs/gs_impact_cli.gs:11	init_w_2	(p:int) -> int	buf	Writes embedded script chunk 2 (bytes 128..192) into the pool buffer as little-endian u32 words.
@@ -7643,83 +7644,84 @@ scripts/pure-gs/gs_rebuild_kernels.gs:229	init_g_5	(p:int) -> int	buf	Invokes em
 scripts/pure-gs/gs_rebuild_kernels.gs:231	init_t_0	(p:int) -> int	buf	Initializes the top-level embedded kernel-rebuild payload pool by calling init_g_0..init_g_5.
 scripts/pure-gs/gs_rebuild_kernels.gs:233	init_pool	(p:int) -> int	buf	Populates the embedded kernel-rebuild script pool buffer at address p.
 scripts/pure-gs/gs_rebuild_kernels.gs:236	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Rebuild kernels deterministically.
-scripts/pure-gs/gs_record_lower.gs:10	w22_gs_record_lower_4eb0f8_is_hws	(c:int) -> int	-	Returns 1 if byte c is horizontal whitespace (space or tab).
-scripts/pure-gs/gs_record_lower.gs:17	w21_4eb0f8_copy_bb_step	(acc:int, k:int, b:int) -> int	-	Copies one byte within buffer b during a bounded intra-buffer copy.
-scripts/pure-gs/gs_record_lower.gs:24	w21_4eb0f8_copy_bb_tail	(acc:int, k:int, b:int) -> int	-	Copies one trailing byte within buffer b during an intra-buffer copy.
-scripts/pure-gs/gs_record_lower.gs:30	w21_4eb0f8_copy_bb	(b:int, dst:int, src:int, len:int) -> int	-	Copies len bytes within buffer b from offset src to dst.
-scripts/pure-gs/gs_record_lower.gs:42	w21_4eb0f8_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Compares one byte pair in buffer b and clears match flag on mismatch.
-scripts/pure-gs/gs_record_lower.gs:49	w21_4eb0f8_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Returns 1 if slices [a, alen) and [c, clen) in buffer b are equal.
-scripts/pure-gs/gs_record_lower.gs:57	w21_4eb0f8_pool_intern	(b:int, src:int, len:int) -> int	-	Appends len bytes from src into the string pool in buffer b and returns offset.
-scripts/pure-gs/gs_record_lower.gs:67	w21_4eb0f8_fmt_u_step	(acc:int, k:int, b:int) -> int	-	Extracts one decimal digit while formatting an unsigned integer.
-scripts/pure-gs/gs_record_lower.gs:76	w21_4eb0f8_fmt_u_rev_step	(acc:int, k:int, b:int) -> int	-	Reverses one formatted digit byte into left-to-right order.
-scripts/pure-gs/gs_record_lower.gs:84	w21_4eb0f8_fmt_u	(b:int, v:int) -> int	-	Formats unsigned integer v as decimal ASCII in buffer b and returns length.
-scripts/pure-gs/gs_record_lower.gs:93	dp_put_u	(b:int, base:int, dp:int, v:int) -> int	-	Appends formatted unsigned integer v to output stream dp at base.
-scripts/pure-gs/gs_record_lower.gs:99	dp_put_b	(b:int, base:int, dp:int, c:int) -> int	-	Appends single byte c to output stream dp at base.
-scripts/pure-gs/gs_record_lower.gs:104	dp_put_mem	(b:int, base:int, dp:int, src:int, len:int) -> int	-	Appends len bytes from src to output stream dp at base.
-scripts/pure-gs/gs_record_lower.gs:111	dp_ints_get	(b:int, base:int, dp:int) -> int	-	Emits the lowered integer-array getter prefix to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:117	dp_ints_set	(b:int, base:int, dp:int) -> int	-	Emits the lowered integer-array setter prefix to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:123	dp_cs	(b:int, base:int, dp:int) -> int	-	Emits a comma-space separator to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:128	dp_c0p	(b:int, base:int, dp:int) -> int	-	Emits a constant-zero parameter token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:133	dp_cs_lp	(b:int, base:int, dp:int) -> int	-	Emits a comma-space and left-parenthesis token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:139	dp_rp_plus	(b:int, base:int, dp:int) -> int	-	Emits a right-parenthesis and plus token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:145	dp_plus_lp	(b:int, base:int, dp:int) -> int	-	Emits a plus and left-parenthesis token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:151	dp_and	(b:int, base:int, dp:int) -> int	-	Emits a bitwise AND operator token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:157	dp_shr	(b:int, base:int, dp:int) -> int	-	Emits a right-shift operator token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:163	dp_shl	(b:int, base:int, dp:int) -> int	-	Emits a left-shift operator token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:169	dp_xor_lp	(b:int, base:int, dp:int) -> int	-	Emits a bitwise XOR and left-parenthesis token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:175	dp_or_lp	(b:int, base:int, dp:int) -> int	-	Emits a bitwise OR and left-parenthesis token to output stream dp.
-scripts/pure-gs/gs_record_lower.gs:183	w21_4eb0f8_wr_u	(b:int, v:int) -> int	write, buf	Formats and writes unsigned integer v to stdout.
-scripts/pure-gs/gs_record_lower.gs:189	die_simple	(msg_code:int) -> int	write, exit_group	Writes a short fatal error marker and exits with code msg_code.
-scripts/pure-gs/gs_record_lower.gs:210	w22_gs_record_lower_4eb0f8_pow2_step	(acc:int, k:int, d:int) -> int	-	Doubles accumulator value for one step of integer power-of-two calculation.
-scripts/pure-gs/gs_record_lower.gs:212	pow2_i	(n:int) -> int	-	Computes 2 raised to integer exponent n via iteration.
-scripts/pure-gs/gs_record_lower.gs:215	trim_s_step	(acc:int, k:int, b:int) -> int	buf	Iterative step helper for trim s.
-scripts/pure-gs/gs_record_lower.gs:222	w22_gs_record_lower_4eb0f8_trim_s	(b:int, p:int, l:int) -> int	-	Trims trailing whitespace from slice [p, l) in buffer b.
-scripts/pure-gs/gs_record_lower.gs:227	w21_4eb0f8_trim_l_step	(acc:int, k:int, b:int) -> int	-	Advances start offset past one leading whitespace byte.
-scripts/pure-gs/gs_record_lower.gs:234	w22_gs_record_lower_4eb0f8_trim_l	(b:int, p:int, l:int) -> int	-	Trims leading whitespace from slice [p, l) in buffer b.
-scripts/pure-gs/gs_record_lower.gs:239	is_ident_step	(acc:int, k:int, b:int) -> int	-	Validates one character inside a candidate identifier slice.
-scripts/pure-gs/gs_record_lower.gs:244	w21_4eb0f8_is_ident	(b:int, p:int, l:int) -> int	-	Returns 1 if slice [p, l) in buffer b is a valid identifier.
-scripts/pure-gs/gs_record_lower.gs:251	is_scalar_type	(b:int, p:int, l:int) -> int	-	Returns 1 if slice [p, l) matches a supported scalar field type.
-scripts/pure-gs/gs_record_lower.gs:260	w22_gs_record_lower_4eb0f8_parse_uint_step	(acc:int, k:int, b:int) -> int	-	Accumulates one decimal digit in unsigned integer parsing.
-scripts/pure-gs/gs_record_lower.gs:266	parse_uint_r	(b:int, p:int, l:int) -> int	-	Parses an unsigned decimal integer from slice [p, l) in buffer b.
-scripts/pure-gs/gs_record_lower.gs:272	w21_4eb0f8_find_char_step	(acc:int, k:int, b:int) -> int	-	Scans one byte toward delimiter ch inside the current slice.
-scripts/pure-gs/gs_record_lower.gs:277	w21_4eb0f8_find_char	(b:int, p:int, l:int, ch:int) -> int	-	Returns index of first occurrence of byte ch in [p, l), or -1.
-scripts/pure-gs/gs_record_lower.gs:284	find_dchar_step	(acc:int, k:int, b:int) -> int	-	Scans one byte toward top-level delimiter ch tracking nesting depth.
-scripts/pure-gs/gs_record_lower.gs:291	find_dchar	(b:int, p:int, l:int, ch:int) -> int	-	Returns index of delimiter ch at nesting depth zero in [p, l), or -1.
-scripts/pure-gs/gs_record_lower.gs:300	find_rec_step	(acc:int, i:int, b:int) -> int	-	Compares candidate record name against record table entry i.
-scripts/pure-gs/gs_record_lower.gs:306	find_rec	(b:int, np:int, nl:int) -> int	-	Returns record table index for name [np, nl), or -1 if absent.
-scripts/pure-gs/gs_record_lower.gs:313	add_rec	(b:int, np:int, nl:int) -> int	-	Registers a new record schema entry [np, nl) in buffer b and returns its index.
-scripts/pure-gs/gs_record_lower.gs:327	find_fld_step	(acc:int, k:int, b:int) -> int	-	Compares candidate field name against record field entry k.
-scripts/pure-gs/gs_record_lower.gs:338	find_fld	(b:int, ridx:int, np:int, nl:int) -> int	-	Returns field index for name [np, nl) in record ridx, or -1 if absent.
-scripts/pure-gs/gs_record_lower.gs:347	add_fld	(b:int, ridx:int, np_nl:int, kind_woff:int, a1:int, a2:int) -> int	-	Registers a lowered field descriptor for record ridx with word offset and bit specs.
-scripts/pure-gs/gs_record_lower.gs:371	add_line	(b:int, lp:int, ll:int) -> int	-	Appends source line slice [lp, ll) into the lowering line table.
-scripts/pure-gs/gs_record_lower.gs:382	parse_one_stmt	(b:int, ridx:int, sp:int, sl:int) -> int	write, exit_group, buf	Parses a single record field statement into field descriptor metadata.
-scripts/pure-gs/gs_record_lower.gs:439	parse_fields_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Splits and parses one field declaration inside a record block.
-scripts/pure-gs/gs_record_lower.gs:450	parse_rec_fields	(b:int, ridx:int, p:int, l:int) -> int	write, exit_group, buf	Parses all field declarations within record body slice [p, l).
-scripts/pure-gs/gs_record_lower.gs:457	rec_kw_len	(b:int, p:int, l:int) -> int	-	Returns keyword length if slice [p, l) begins with a record declaration.
-scripts/pure-gs/gs_record_lower.gs:462	skip_hws_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one horizontal whitespace byte if present.
-scripts/pure-gs/gs_record_lower.gs:469	skip_hws	(b:int, p:int, l:int, i:int) -> int	-	Skips horizontal whitespace starting at index i in [p, l).
-scripts/pure-gs/gs_record_lower.gs:474	w22_gs_record_lower_4eb0f8_skip_alnum_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one alphanumeric identifier byte if present.
-scripts/pure-gs/gs_record_lower.gs:481	w22_gs_record_lower_4eb0f8_skip_alnum	(b:int, p:int, l:int, i:int) -> int	-	Skips identifier characters starting at index i in [p, l).
-scripts/pure-gs/gs_record_lower.gs:487	emit_lowered_hdr	(b:int, np:int, nl:int) -> int	write, exit_group, buf	Emits the lowered record helper header comment for record [np, nl).
-scripts/pure-gs/gs_record_lower.gs:500	parse_line_in_file	(b:int, lp:int, rlen:int) -> int	write, exit_group, buf	Processes one input source line while scanning record schemas.
-scripts/pure-gs/gs_record_lower.gs:538	w22_gs_record_lower_4eb0f8_parse_file_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Reads and splits one line from the current input file buffer.
-scripts/pure-gs/gs_record_lower.gs:552	w21_4eb0f8_parse_file	(b:int, fp:int, is_prim:int) -> int	openat, read, write, close, exit_group, buf	Loads and parses input file fp for record schemas and rewrite lines.
-scripts/pure-gs/gs_record_lower.gs:567	fcp_step	(acc:int, k:int, b:int) -> int	-	Tracks parenthesis depth while searching for a matching closing parenthesis.
-scripts/pure-gs/gs_record_lower.gs:577	find_close_paren	(b:int, base:int, l:int, op:int) -> int	-	Returns offset of matching ')' for '(' at op within [base, base+l).
-scripts/pure-gs/gs_record_lower.gs:584	sa_step	(acc:int, k:int, b:int) -> int	-	Splits one argument token at top-level comma depth.
-scripts/pure-gs/gs_record_lower.gs:601	split_args	(b:int, ap:int, al:int) -> int	-	Splits call argument list [ap, al) into indexed argument slices.
-scripts/pure-gs/gs_record_lower.gs:616	ftok_step	(acc:int, k:int, b:int) -> int	-	Scans one token inside a record projection expression.
-scripts/pure-gs/gs_record_lower.gs:638	emit_call_proj	(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int	write, exit_group, fs_ro, buf	Emits lowered arithmetic projection for a record method call expression.
-scripts/pure-gs/gs_record_lower.gs:770	emit_const_proj	(b:int, ridx:int, mp:int, ml:int) -> int	write, exit_group, buf	Emits lowered constant offset projection for a record attribute expression.
-scripts/pure-gs/gs_record_lower.gs:800	expand_scan_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf, fs_ro	Scans one line for record projection calls to lower.
-scripts/pure-gs/gs_record_lower.gs:853	expand_pass_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Runs one lowering rewrite pass across all buffered source lines.
-scripts/pure-gs/gs_record_lower.gs:868	emit_line_check_step	(acc:int, li:int, b:int) -> int	write, exit_group, buf	Validates lowered output invariants for line index li.
-scripts/pure-gs/gs_record_lower.gs:884	emit_line_step	(acc:int, li:int, b:int) -> int	write, exit_group, buf	Writes lowered source line li to stdout.
-scripts/pure-gs/gs_record_lower.gs:905	print_fld_step	(acc:int, k:int, b:int) -> int	write, buf	Prints schema summary for one field entry of a record.
-scripts/pure-gs/gs_record_lower.gs:917	print_rec_step	(acc:int, i:int, b:int) -> int	write, buf	Prints schema summary for record table entry i.
-scripts/pure-gs/gs_record_lower.gs:932	w22_gs_record_lower_4eb0f8_parse_schemas_step	(acc:int, idx:int, b:int) -> int	openat, read, write, close, exit_group, buf	Parses schema input file argument idx during lowering initialization.
-scripts/pure-gs/gs_record_lower.gs:937	run_lower	(ac:int, mode:int, b:int) -> int	openat, read, write, close, buf, exit_group	Runs schema collection, projection lowering, and output emission for mode.
-scripts/pure-gs/gs_record_lower.gs:959	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entrypoint dispatching record schema inspection and lowering over CLI args.
+scripts/pure-gs/gs_record_lower.gs:4	gs_record_lower_stderr_fd	() -> int	-	Returns standard error file descriptor (2) for diagnostic output.
+scripts/pure-gs/gs_record_lower.gs:14	w22_gs_record_lower_4eb0f8_is_hws	(c:int) -> int	-	Returns 1 if byte c is horizontal whitespace (space or tab).
+scripts/pure-gs/gs_record_lower.gs:21	w21_4eb0f8_copy_bb_step	(acc:int, k:int, b:int) -> int	-	Copies one byte within buffer b during a bounded intra-buffer copy.
+scripts/pure-gs/gs_record_lower.gs:28	w21_4eb0f8_copy_bb_tail	(acc:int, k:int, b:int) -> int	-	Copies one trailing byte within buffer b during an intra-buffer copy.
+scripts/pure-gs/gs_record_lower.gs:34	w21_4eb0f8_copy_bb	(b:int, dst:int, src:int, len:int) -> int	-	Copies len bytes within buffer b from offset src to dst.
+scripts/pure-gs/gs_record_lower.gs:46	w21_4eb0f8_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Compares one byte pair in buffer b and clears match flag on mismatch.
+scripts/pure-gs/gs_record_lower.gs:53	w21_4eb0f8_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Returns 1 if slices [a, alen) and [c, clen) in buffer b are equal.
+scripts/pure-gs/gs_record_lower.gs:61	w21_4eb0f8_pool_intern	(b:int, src:int, len:int) -> int	-	Appends len bytes from src into the string pool in buffer b and returns offset.
+scripts/pure-gs/gs_record_lower.gs:71	w21_4eb0f8_fmt_u_step	(acc:int, k:int, b:int) -> int	-	Extracts one decimal digit while formatting an unsigned integer.
+scripts/pure-gs/gs_record_lower.gs:80	w21_4eb0f8_fmt_u_rev_step	(acc:int, k:int, b:int) -> int	-	Reverses one formatted digit byte into left-to-right order.
+scripts/pure-gs/gs_record_lower.gs:88	w21_4eb0f8_fmt_u	(b:int, v:int) -> int	-	Formats unsigned integer v as decimal ASCII in buffer b and returns length.
+scripts/pure-gs/gs_record_lower.gs:97	dp_put_u	(b:int, base:int, dp:int, v:int) -> int	-	Appends formatted unsigned integer v to output stream dp at base.
+scripts/pure-gs/gs_record_lower.gs:103	dp_put_b	(b:int, base:int, dp:int, c:int) -> int	-	Appends single byte c to output stream dp at base.
+scripts/pure-gs/gs_record_lower.gs:108	dp_put_mem	(b:int, base:int, dp:int, src:int, len:int) -> int	-	Appends len bytes from src to output stream dp at base.
+scripts/pure-gs/gs_record_lower.gs:115	dp_ints_get	(b:int, base:int, dp:int) -> int	-	Emits the lowered integer-array getter prefix to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:121	dp_ints_set	(b:int, base:int, dp:int) -> int	-	Emits the lowered integer-array setter prefix to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:127	dp_cs	(b:int, base:int, dp:int) -> int	-	Emits a comma-space separator to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:132	dp_c0p	(b:int, base:int, dp:int) -> int	-	Emits a constant-zero parameter token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:137	dp_cs_lp	(b:int, base:int, dp:int) -> int	-	Emits a comma-space and left-parenthesis token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:143	dp_rp_plus	(b:int, base:int, dp:int) -> int	-	Emits a right-parenthesis and plus token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:149	dp_plus_lp	(b:int, base:int, dp:int) -> int	-	Emits a plus and left-parenthesis token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:155	dp_and	(b:int, base:int, dp:int) -> int	-	Emits a bitwise AND operator token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:161	dp_shr	(b:int, base:int, dp:int) -> int	-	Emits a right-shift operator token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:167	dp_shl	(b:int, base:int, dp:int) -> int	-	Emits a left-shift operator token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:173	dp_xor_lp	(b:int, base:int, dp:int) -> int	-	Emits a bitwise XOR and left-parenthesis token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:179	dp_or_lp	(b:int, base:int, dp:int) -> int	-	Emits a bitwise OR and left-parenthesis token to output stream dp.
+scripts/pure-gs/gs_record_lower.gs:187	w21_4eb0f8_wr_u	(b:int, v:int) -> int	write, buf	Formats and writes unsigned integer v to stdout.
+scripts/pure-gs/gs_record_lower.gs:193	die_simple	(msg_code:int) -> int	write, exit_group	Writes a short fatal error marker and exits with code msg_code.
+scripts/pure-gs/gs_record_lower.gs:214	w22_gs_record_lower_4eb0f8_pow2_step	(acc:int, k:int, d:int) -> int	-	Doubles accumulator value for one step of integer power-of-two calculation.
+scripts/pure-gs/gs_record_lower.gs:216	pow2_i	(n:int) -> int	-	Computes 2 raised to integer exponent n via iteration.
+scripts/pure-gs/gs_record_lower.gs:219	trim_s_step	(acc:int, k:int, b:int) -> int	buf	Iterative step helper for trim s.
+scripts/pure-gs/gs_record_lower.gs:226	w22_gs_record_lower_4eb0f8_trim_s	(b:int, p:int, l:int) -> int	-	Trims trailing whitespace from slice [p, l) in buffer b.
+scripts/pure-gs/gs_record_lower.gs:231	w21_4eb0f8_trim_l_step	(acc:int, k:int, b:int) -> int	-	Advances start offset past one leading whitespace byte.
+scripts/pure-gs/gs_record_lower.gs:238	w22_gs_record_lower_4eb0f8_trim_l	(b:int, p:int, l:int) -> int	-	Trims leading whitespace from slice [p, l) in buffer b.
+scripts/pure-gs/gs_record_lower.gs:243	is_ident_step	(acc:int, k:int, b:int) -> int	-	Validates one character inside a candidate identifier slice.
+scripts/pure-gs/gs_record_lower.gs:248	w21_4eb0f8_is_ident	(b:int, p:int, l:int) -> int	-	Returns 1 if slice [p, l) in buffer b is a valid identifier.
+scripts/pure-gs/gs_record_lower.gs:255	is_scalar_type	(b:int, p:int, l:int) -> int	-	Returns 1 if slice [p, l) matches a supported scalar field type.
+scripts/pure-gs/gs_record_lower.gs:264	w22_gs_record_lower_4eb0f8_parse_uint_step	(acc:int, k:int, b:int) -> int	-	Accumulates one decimal digit in unsigned integer parsing.
+scripts/pure-gs/gs_record_lower.gs:270	parse_uint_r	(b:int, p:int, l:int) -> int	-	Parses an unsigned decimal integer from slice [p, l) in buffer b.
+scripts/pure-gs/gs_record_lower.gs:276	w21_4eb0f8_find_char_step	(acc:int, k:int, b:int) -> int	-	Scans one byte toward delimiter ch inside the current slice.
+scripts/pure-gs/gs_record_lower.gs:281	w21_4eb0f8_find_char	(b:int, p:int, l:int, ch:int) -> int	-	Returns index of first occurrence of byte ch in [p, l), or -1.
+scripts/pure-gs/gs_record_lower.gs:288	find_dchar_step	(acc:int, k:int, b:int) -> int	-	Scans one byte toward top-level delimiter ch tracking nesting depth.
+scripts/pure-gs/gs_record_lower.gs:295	find_dchar	(b:int, p:int, l:int, ch:int) -> int	-	Returns index of delimiter ch at nesting depth zero in [p, l), or -1.
+scripts/pure-gs/gs_record_lower.gs:304	find_rec_step	(acc:int, i:int, b:int) -> int	-	Compares candidate record name against record table entry i.
+scripts/pure-gs/gs_record_lower.gs:310	find_rec	(b:int, np:int, nl:int) -> int	-	Returns record table index for name [np, nl), or -1 if absent.
+scripts/pure-gs/gs_record_lower.gs:317	add_rec	(b:int, np:int, nl:int) -> int	-	Registers a new record schema entry [np, nl) in buffer b and returns its index.
+scripts/pure-gs/gs_record_lower.gs:331	find_fld_step	(acc:int, k:int, b:int) -> int	-	Compares candidate field name against record field entry k.
+scripts/pure-gs/gs_record_lower.gs:342	find_fld	(b:int, ridx:int, np:int, nl:int) -> int	-	Returns field index for name [np, nl) in record ridx, or -1 if absent.
+scripts/pure-gs/gs_record_lower.gs:351	add_fld	(b:int, ridx:int, np_nl:int, kind_woff:int, a1:int, a2:int) -> int	-	Registers a lowered field descriptor for record ridx with word offset and bit specs.
+scripts/pure-gs/gs_record_lower.gs:375	add_line	(b:int, lp:int, ll:int) -> int	-	Appends source line slice [lp, ll) into the lowering line table.
+scripts/pure-gs/gs_record_lower.gs:386	parse_one_stmt	(b:int, ridx:int, sp:int, sl:int) -> int	write, exit_group, buf	Parses a single record field statement into field descriptor metadata.
+scripts/pure-gs/gs_record_lower.gs:443	parse_fields_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Splits and parses one field declaration inside a record block.
+scripts/pure-gs/gs_record_lower.gs:454	parse_rec_fields	(b:int, ridx:int, p:int, l:int) -> int	write, exit_group, buf	Parses all field declarations within record body slice [p, l).
+scripts/pure-gs/gs_record_lower.gs:461	rec_kw_len	(b:int, p:int, l:int) -> int	-	Returns keyword length if slice [p, l) begins with a record declaration.
+scripts/pure-gs/gs_record_lower.gs:466	skip_hws_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one horizontal whitespace byte if present.
+scripts/pure-gs/gs_record_lower.gs:473	skip_hws	(b:int, p:int, l:int, i:int) -> int	-	Skips horizontal whitespace starting at index i in [p, l).
+scripts/pure-gs/gs_record_lower.gs:478	w22_gs_record_lower_4eb0f8_skip_alnum_step	(acc:int, k:int, b:int) -> int	-	Advances cursor past one alphanumeric identifier byte if present.
+scripts/pure-gs/gs_record_lower.gs:485	w22_gs_record_lower_4eb0f8_skip_alnum	(b:int, p:int, l:int, i:int) -> int	-	Skips identifier characters starting at index i in [p, l).
+scripts/pure-gs/gs_record_lower.gs:491	emit_lowered_hdr	(b:int, np:int, nl:int) -> int	write, exit_group, buf	Emits the lowered record helper header comment for record [np, nl).
+scripts/pure-gs/gs_record_lower.gs:504	parse_line_in_file	(b:int, lp:int, rlen:int) -> int	write, exit_group, buf	Processes one input source line while scanning record schemas.
+scripts/pure-gs/gs_record_lower.gs:542	w22_gs_record_lower_4eb0f8_parse_file_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Reads and splits one line from the current input file buffer.
+scripts/pure-gs/gs_record_lower.gs:556	w21_4eb0f8_parse_file	(b:int, fp:int, is_prim:int) -> int	openat, read, write, close, exit_group, buf	Loads and parses input file fp for record schemas and rewrite lines.
+scripts/pure-gs/gs_record_lower.gs:571	fcp_step	(acc:int, k:int, b:int) -> int	-	Tracks parenthesis depth while searching for a matching closing parenthesis.
+scripts/pure-gs/gs_record_lower.gs:581	find_close_paren	(b:int, base:int, l:int, op:int) -> int	-	Returns offset of matching ')' for '(' at op within [base, base+l).
+scripts/pure-gs/gs_record_lower.gs:588	sa_step	(acc:int, k:int, b:int) -> int	-	Splits one argument token at top-level comma depth.
+scripts/pure-gs/gs_record_lower.gs:605	split_args	(b:int, ap:int, al:int) -> int	-	Splits call argument list [ap, al) into indexed argument slices.
+scripts/pure-gs/gs_record_lower.gs:620	ftok_step	(acc:int, k:int, b:int) -> int	-	Scans one token inside a record projection expression.
+scripts/pure-gs/gs_record_lower.gs:642	emit_call_proj	(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int	write, exit_group, fs_ro, buf	Emits lowered arithmetic projection for a record method call expression.
+scripts/pure-gs/gs_record_lower.gs:774	emit_const_proj	(b:int, ridx:int, mp:int, ml:int) -> int	write, exit_group, buf	Emits lowered constant offset projection for a record attribute expression.
+scripts/pure-gs/gs_record_lower.gs:804	expand_scan_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf, fs_ro	Scans one line for record projection calls to lower.
+scripts/pure-gs/gs_record_lower.gs:857	expand_pass_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Runs one lowering rewrite pass across all buffered source lines.
+scripts/pure-gs/gs_record_lower.gs:872	emit_line_check_step	(acc:int, li:int, b:int) -> int	write, exit_group, buf	Validates lowered output invariants for line index li.
+scripts/pure-gs/gs_record_lower.gs:888	emit_line_step	(acc:int, li:int, b:int) -> int	write, exit_group, buf	Writes lowered source line li to stdout.
+scripts/pure-gs/gs_record_lower.gs:909	print_fld_step	(acc:int, k:int, b:int) -> int	write, buf	Prints schema summary for one field entry of a record.
+scripts/pure-gs/gs_record_lower.gs:921	print_rec_step	(acc:int, i:int, b:int) -> int	write, buf	Prints schema summary for record table entry i.
+scripts/pure-gs/gs_record_lower.gs:936	w22_gs_record_lower_4eb0f8_parse_schemas_step	(acc:int, idx:int, b:int) -> int	openat, read, write, close, exit_group, buf	Parses schema input file argument idx during lowering initialization.
+scripts/pure-gs/gs_record_lower.gs:941	run_lower	(ac:int, mode:int, b:int) -> int	openat, read, write, close, buf, exit_group	Runs schema collection, projection lowering, and output emission for mode.
+scripts/pure-gs/gs_record_lower.gs:963	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entrypoint dispatching record schema inspection and lowering over CLI args.
 scripts/pure-gs/gs_record_lower_cli.gs:6	init_w_0	(p:int) -> int	buf	Write static word-pool chunk 0 into scratch buffer.
 scripts/pure-gs/gs_record_lower_cli.gs:8	init_w_1	(p:int) -> int	buf	Write static word-pool chunk 1 into scratch buffer.
 scripts/pure-gs/gs_record_lower_cli.gs:10	init_w_2	(p:int) -> int	buf	Write static word-pool chunk 2 into scratch buffer.
@@ -7760,62 +7762,63 @@ scripts/pure-gs/gs_record_lower_cli.gs:78	init_g_2	(p:int) -> int	buf	Initialize
 scripts/pure-gs/gs_record_lower_cli.gs:80	init_t_0	(p:int) -> int	buf	Initialize static string-pool tier 0 in buffer.
 scripts/pure-gs/gs_record_lower_cli.gs:82	init_pool	(p:int) -> int	buf	Populate complete static string pool in scratch buffer.
 scripts/pure-gs/gs_record_lower_cli.gs:85	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run record lowering CLI.
-scripts/pure-gs/gs_release_seal.gs:44	trim_slash	(p:int, len:int) -> int	buf	Strips trailing '/' characters from path buffer p of length len.
-scripts/pure-gs/gs_release_seal.gs:49	w22_gs_release_seal_5bb55a_join_into	(dst:int, a:int, b:int) -> int	buf	Joins NUL-terminated paths a and b with '/' into destination buffer dst.
-scripts/pure-gs/gs_release_seal.gs:62	w22_gs_release_seal_5bb55a_eq_bytes_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair and clears equality state on mismatch.
-scripts/pure-gs/gs_release_seal.gs:67	w22_gs_release_seal_5bb55a_ends_with_elf	(p:int, n:int) -> int	buf	Returns 1 if n-byte path p ends with the ".elf" extension.
-scripts/pure-gs/gs_release_seal.gs:74	hash_chunk_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Reads one file chunk and feeds it into the streaming SHA-256 context.
-scripts/pure-gs/gs_release_seal.gs:88	sha256_file_hex	(b:int, path:int) -> int	openat, read, close, buf	Computes lowercase SHA-256 hex digest of file path using buffer b.
-scripts/pure-gs/gs_release_seal.gs:107	append_seal_line	(b:int, path:int) -> int	buf	Appends a "<sha256>  <path>" seal manifest line for path.
-scripts/pure-gs/gs_release_seal.gs:120	check_s1s5_one	(b:int, name_off:int) -> int	openat, read, close, write, buf	Hashes and verifies one bootstrap stage artifact at name_off.
-scripts/pure-gs/gs_release_seal.gs:136	read_sums_file	(b:int, path:int) -> int	openat, read, close, buf	Reads a SHA256SUMS manifest file into buffer b.
-scripts/pure-gs/gs_release_seal.gs:150	w22_gs_release_seal_5bb55a_find_nl_step	(acc:int, i:int, p:int) -> int	buf	Scans forward for the next newline byte inside manifest buffer p.
-scripts/pure-gs/gs_release_seal.gs:155	is_hex64_at_step	(acc:int, i:int, p:int) -> int	buf	Validates one byte in a 64-character lowercase hex digest.
-scripts/pure-gs/gs_release_seal.gs:162	w22_gs_release_seal_5bb55a_cmp_hex64_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte of two 64-character hex digests.
-scripts/pure-gs/gs_release_seal.gs:171	w22_gs_release_seal_5bb55a_sums_line_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Parses and verifies one SHA256SUMS line against its file on disk.
-scripts/pure-gs/gs_release_seal.gs:218	verify_dir_sums_named	(b:int, sname:int) -> int	openat, read, close, write, buf	Verifies all checksum entries listed in manifest sname under current directory.
-scripts/pure-gs/gs_release_seal.gs:241	verify_dir_sums_abs	(b:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside the staged absolute directory path in b.
-scripts/pure-gs/gs_release_seal.gs:252	verify_rel_dir	(b:int, rel:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside repository-relative directory rel.
-scripts/pure-gs/gs_release_seal.gs:262	set_str_at	(dst:int, off:int, v:int) -> int	buf	Writes up to 8 literal ASCII bytes at dst+off for fixed string staging.
-scripts/pure-gs/gs_release_seal.gs:272	cmp_sub_names_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair of two subsystem directory names for sorting.
-scripts/pure-gs/gs_release_seal.gs:286	swap_sub_step	(acc:int, i:int, b:int) -> int	buf	Swaps one byte pair while exchanging two subsystem table entries.
-scripts/pure-gs/gs_release_seal.gs:299	w22_gs_release_seal_5bb55a_sort_inner_step	(acc:int, j:int, b:int) -> int	buf	Performs one inner comparison/swap pass over subsystem directory names.
-scripts/pure-gs/gs_release_seal.gs:311	w22_gs_release_seal_5bb55a_sort_outer_step	(acc:int, i:int, b:int) -> int	buf	Performs one outer sorting pass over subsystem directory names.
-scripts/pure-gs/gs_release_seal.gs:320	w22_gs_release_seal_5bb55a_file_exists	(b:int, path:int) -> int	openat, read, close, buf	Returns 1 if file at path exists and opens read-only.
-scripts/pure-gs/gs_release_seal.gs:326	sub_dent_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Processes one directory entry record while enumerating subsystems.
-scripts/pure-gs/gs_release_seal.gs:358	verify_sub_one_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Verifies checksum manifest for discovered subsystem index i.
-scripts/pure-gs/gs_release_seal.gs:373	scan_sub_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, write, buf	Iterates over one getdents64 buffer chunk of subsystem directories.
-scripts/pure-gs/gs_release_seal.gs:386	put_gen_pfx	(p:int) -> int	buf	Writes the generated-artifact relative directory prefix into buffer p.
-scripts/pure-gs/gs_release_seal.gs:395	put_int_pfx	(p:int) -> int	buf	Writes the integration relative directory prefix into buffer p.
-scripts/pure-gs/gs_release_seal.gs:403	check_contract	(b:int) -> int	openat, read, close, write, buf	Verifies existence and digest contract for one named release artifact.
-scripts/pure-gs/gs_release_seal.gs:411	run_s1s5_and_bench	(b0:int, p:int) -> int	openat, read, write, close, buf	Runs bootstrap S1..S5 integrity and benchmark seal checks.
-scripts/pure-gs/gs_release_seal.gs:456	run_contracts	(b2:int, p:int) -> int	openat, read, write, close, buf	Runs release contract verification checks under root path p.
-scripts/pure-gs/gs_release_seal.gs:505	run_subsystems	(b3:int, p:int) -> int	openat, getdents64, read, write, close, buf	Enumerates and verifies SHA256SUMS across all release subsystems under p.
-scripts/pure-gs/gs_release_seal.gs:532	run_release_seal	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Executes the full release seal verification pipeline under root.
-scripts/pure-gs/gs_release_seal.gs:580	run_sums_dir	(b:int, dir:int) -> int	openat, read, write, close, buf, exit_group	Verifies SHA256SUMS inside directory dir.
-scripts/pure-gs/gs_release_seal.gs:598	eq_sums_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums".
-scripts/pure-gs/gs_release_seal.gs:605	check_gen_one	(b:int, name_off:int) -> int	openat, read, close, write, buf	Computes and appends seal entry for generated artifact at name_off.
-scripts/pure-gs/gs_release_seal.gs:621	run_gen_seal	(b:int, root:int, out_path:int) -> int	openat, read, write, close, buf, exit_group	Generates a complete release seal manifest from root into out_path.
-scripts/pure-gs/gs_release_seal.gs:683	run_contracts_only	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Runs only the contract verification subset under root.
-scripts/pure-gs/gs_release_seal.gs:709	run_subsystems_only	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Runs only the subsystem checksum verification subset under root.
-scripts/pure-gs/gs_release_seal.gs:733	eq_subsystems_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--subsystems".
-scripts/pure-gs/gs_release_seal.gs:738	run_sums_file	(b:int, dir:int, sname:int) -> int	openat, read, write, close, buf, exit_group	Verifies named checksum file sname inside directory dir.
-scripts/pure-gs/gs_release_seal.gs:756	eq_contracts_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--contracts".
-scripts/pure-gs/gs_release_seal.gs:760	eq_gen_seal_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--gen-seal".
-scripts/pure-gs/gs_release_seal.gs:764	eq_sums_file_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums-file".
-scripts/pure-gs/gs_release_seal.gs:768	eq_out_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--out".
-scripts/pure-gs/gs_release_seal.gs:773	eq_stat_sig_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--stat-sig".
-scripts/pure-gs/gs_release_seal.gs:778	stat_sig_step	(acc:int, i:int, b:int) -> int	openat, read, write, close, buf	Reads and summarizes metadata for one file in stat-sig mode.
-scripts/pure-gs/gs_release_seal.gs:799	run_stat_sig	(b:int) -> int	openat, read, write, close, buf, exit_group	Emits deterministic file metadata signature report from CLI paths.
-scripts/pure-gs/gs_release_seal.gs:806	eq_pqc_l5_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-level5".
-scripts/pure-gs/gs_release_seal.gs:810	put_pqc_l5_kem	(p:int) -> int	-	Writes the PQC Level-5 KEM artifact relative path into buffer p.
-scripts/pure-gs/gs_release_seal.gs:819	put_pqc_l5_dsa	(p:int) -> int	-	Writes the PQC Level-5 DSA artifact relative path into buffer p.
-scripts/pure-gs/gs_release_seal.gs:829	run_pqc_level5	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies PQC Level-5 KEM and DSA release artifacts under root.
-scripts/pure-gs/gs_release_seal.gs:853	eq_pqc_trifecta_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-trifecta".
-scripts/pure-gs/gs_release_seal.gs:857	put_pqc_slhdsa	(p:int) -> int	-	Writes the PQC SLH-DSA artifact relative path into buffer p.
-scripts/pure-gs/gs_release_seal.gs:867	run_pqc_trifecta	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies the PQC trifecta (KEM, DSA, SLH-DSA) artifacts under root.
-scripts/pure-gs/gs_release_seal.gs:900	run_sha_file	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Computes and prints SHA-256 hex digest of a single file path.
-scripts/pure-gs/gs_release_seal.gs:908	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint dispatching release seal generation, checksum verification, and PQC modes.
+scripts/pure-gs/gs_release_seal.gs:6	gs_release_seal_stderr_fd	() -> int	-	Returns standard error file descriptor (2) for diagnostic output.
+scripts/pure-gs/gs_release_seal.gs:48	trim_slash	(p:int, len:int) -> int	buf	Strips trailing '/' characters from path buffer p of length len.
+scripts/pure-gs/gs_release_seal.gs:53	w22_gs_release_seal_5bb55a_join_into	(dst:int, a:int, b:int) -> int	buf	Joins NUL-terminated paths a and b with '/' into destination buffer dst.
+scripts/pure-gs/gs_release_seal.gs:66	w22_gs_release_seal_5bb55a_eq_bytes_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair and clears equality state on mismatch.
+scripts/pure-gs/gs_release_seal.gs:71	w22_gs_release_seal_5bb55a_ends_with_elf	(p:int, n:int) -> int	buf	Returns 1 if n-byte path p ends with the ".elf" extension.
+scripts/pure-gs/gs_release_seal.gs:78	hash_chunk_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Reads one file chunk and feeds it into the streaming SHA-256 context.
+scripts/pure-gs/gs_release_seal.gs:92	sha256_file_hex	(b:int, path:int) -> int	openat, read, close, buf	Computes lowercase SHA-256 hex digest of file path using buffer b.
+scripts/pure-gs/gs_release_seal.gs:111	append_seal_line	(b:int, path:int) -> int	buf	Appends a "<sha256>  <path>" seal manifest line for path.
+scripts/pure-gs/gs_release_seal.gs:124	check_s1s5_one	(b:int, name_off:int) -> int	openat, read, close, write, buf	Hashes and verifies one bootstrap stage artifact at name_off.
+scripts/pure-gs/gs_release_seal.gs:140	read_sums_file	(b:int, path:int) -> int	openat, read, close, buf	Reads a SHA256SUMS manifest file into buffer b.
+scripts/pure-gs/gs_release_seal.gs:154	w22_gs_release_seal_5bb55a_find_nl_step	(acc:int, i:int, p:int) -> int	buf	Scans forward for the next newline byte inside manifest buffer p.
+scripts/pure-gs/gs_release_seal.gs:159	is_hex64_at_step	(acc:int, i:int, p:int) -> int	buf	Validates one byte in a 64-character lowercase hex digest.
+scripts/pure-gs/gs_release_seal.gs:166	w22_gs_release_seal_5bb55a_cmp_hex64_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte of two 64-character hex digests.
+scripts/pure-gs/gs_release_seal.gs:175	w22_gs_release_seal_5bb55a_sums_line_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Parses and verifies one SHA256SUMS line against its file on disk.
+scripts/pure-gs/gs_release_seal.gs:222	verify_dir_sums_named	(b:int, sname:int) -> int	openat, read, close, write, buf	Verifies all checksum entries listed in manifest sname under current directory.
+scripts/pure-gs/gs_release_seal.gs:245	verify_dir_sums_abs	(b:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside the staged absolute directory path in b.
+scripts/pure-gs/gs_release_seal.gs:256	verify_rel_dir	(b:int, rel:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside repository-relative directory rel.
+scripts/pure-gs/gs_release_seal.gs:266	set_str_at	(dst:int, off:int, v:int) -> int	buf	Writes up to 8 literal ASCII bytes at dst+off for fixed string staging.
+scripts/pure-gs/gs_release_seal.gs:276	cmp_sub_names_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair of two subsystem directory names for sorting.
+scripts/pure-gs/gs_release_seal.gs:290	swap_sub_step	(acc:int, i:int, b:int) -> int	buf	Swaps one byte pair while exchanging two subsystem table entries.
+scripts/pure-gs/gs_release_seal.gs:303	w22_gs_release_seal_5bb55a_sort_inner_step	(acc:int, j:int, b:int) -> int	buf	Performs one inner comparison/swap pass over subsystem directory names.
+scripts/pure-gs/gs_release_seal.gs:315	w22_gs_release_seal_5bb55a_sort_outer_step	(acc:int, i:int, b:int) -> int	buf	Performs one outer sorting pass over subsystem directory names.
+scripts/pure-gs/gs_release_seal.gs:324	w22_gs_release_seal_5bb55a_file_exists	(b:int, path:int) -> int	openat, read, close, buf	Returns 1 if file at path exists and opens read-only.
+scripts/pure-gs/gs_release_seal.gs:330	sub_dent_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Processes one directory entry record while enumerating subsystems.
+scripts/pure-gs/gs_release_seal.gs:362	verify_sub_one_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Verifies checksum manifest for discovered subsystem index i.
+scripts/pure-gs/gs_release_seal.gs:377	scan_sub_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, write, buf	Iterates over one getdents64 buffer chunk of subsystem directories.
+scripts/pure-gs/gs_release_seal.gs:390	put_gen_pfx	(p:int) -> int	buf	Writes the generated-artifact relative directory prefix into buffer p.
+scripts/pure-gs/gs_release_seal.gs:399	put_int_pfx	(p:int) -> int	buf	Writes the integration relative directory prefix into buffer p.
+scripts/pure-gs/gs_release_seal.gs:407	check_contract	(b:int) -> int	openat, read, close, write, buf	Verifies existence and digest contract for one named release artifact.
+scripts/pure-gs/gs_release_seal.gs:415	run_s1s5_and_bench	(b0:int, p:int) -> int	openat, read, write, close, buf	Runs bootstrap S1..S5 integrity and benchmark seal checks.
+scripts/pure-gs/gs_release_seal.gs:460	run_contracts	(b2:int, p:int) -> int	openat, read, write, close, buf	Runs release contract verification checks under root path p.
+scripts/pure-gs/gs_release_seal.gs:509	run_subsystems	(b3:int, p:int) -> int	openat, getdents64, read, write, close, buf	Enumerates and verifies SHA256SUMS across all release subsystems under p.
+scripts/pure-gs/gs_release_seal.gs:536	run_release_seal	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Executes the full release seal verification pipeline under root.
+scripts/pure-gs/gs_release_seal.gs:584	run_sums_dir	(b:int, dir:int) -> int	openat, read, write, close, buf, exit_group	Verifies SHA256SUMS inside directory dir.
+scripts/pure-gs/gs_release_seal.gs:602	eq_sums_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums".
+scripts/pure-gs/gs_release_seal.gs:609	check_gen_one	(b:int, name_off:int) -> int	openat, read, close, write, buf	Computes and appends seal entry for generated artifact at name_off.
+scripts/pure-gs/gs_release_seal.gs:625	run_gen_seal	(b:int, root:int, out_path:int) -> int	openat, read, write, close, buf, exit_group	Generates a complete release seal manifest from root into out_path.
+scripts/pure-gs/gs_release_seal.gs:687	run_contracts_only	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Runs only the contract verification subset under root.
+scripts/pure-gs/gs_release_seal.gs:713	run_subsystems_only	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Runs only the subsystem checksum verification subset under root.
+scripts/pure-gs/gs_release_seal.gs:737	eq_subsystems_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--subsystems".
+scripts/pure-gs/gs_release_seal.gs:742	run_sums_file	(b:int, dir:int, sname:int) -> int	openat, read, write, close, buf, exit_group	Verifies named checksum file sname inside directory dir.
+scripts/pure-gs/gs_release_seal.gs:760	eq_contracts_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--contracts".
+scripts/pure-gs/gs_release_seal.gs:764	eq_gen_seal_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--gen-seal".
+scripts/pure-gs/gs_release_seal.gs:768	eq_sums_file_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums-file".
+scripts/pure-gs/gs_release_seal.gs:772	eq_out_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--out".
+scripts/pure-gs/gs_release_seal.gs:777	eq_stat_sig_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--stat-sig".
+scripts/pure-gs/gs_release_seal.gs:782	stat_sig_step	(acc:int, i:int, b:int) -> int	openat, read, write, close, buf	Reads and summarizes metadata for one file in stat-sig mode.
+scripts/pure-gs/gs_release_seal.gs:803	run_stat_sig	(b:int) -> int	openat, read, write, close, buf, exit_group	Emits deterministic file metadata signature report from CLI paths.
+scripts/pure-gs/gs_release_seal.gs:810	eq_pqc_l5_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-level5".
+scripts/pure-gs/gs_release_seal.gs:814	put_pqc_l5_kem	(p:int) -> int	-	Writes the PQC Level-5 KEM artifact relative path into buffer p.
+scripts/pure-gs/gs_release_seal.gs:823	put_pqc_l5_dsa	(p:int) -> int	-	Writes the PQC Level-5 DSA artifact relative path into buffer p.
+scripts/pure-gs/gs_release_seal.gs:833	run_pqc_level5	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies PQC Level-5 KEM and DSA release artifacts under root.
+scripts/pure-gs/gs_release_seal.gs:857	eq_pqc_trifecta_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-trifecta".
+scripts/pure-gs/gs_release_seal.gs:861	put_pqc_slhdsa	(p:int) -> int	-	Writes the PQC SLH-DSA artifact relative path into buffer p.
+scripts/pure-gs/gs_release_seal.gs:871	run_pqc_trifecta	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies the PQC trifecta (KEM, DSA, SLH-DSA) artifacts under root.
+scripts/pure-gs/gs_release_seal.gs:904	run_sha_file	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Computes and prints SHA-256 hex digest of a single file path.
+scripts/pure-gs/gs_release_seal.gs:912	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint dispatching release seal generation, checksum verification, and PQC modes.
 scripts/pure-gs/gs_replay_cli.gs:8	init_w_0	(p:int) -> int	buf	Perform init w 0 (effect: mmap).
 scripts/pure-gs/gs_replay_cli.gs:10	init_w_1	(p:int) -> int	buf	Writes embedded replay-CLI script pool word chunk 1 (bytes 64..128) into buffer p.
 scripts/pure-gs/gs_replay_cli.gs:12	init_w_2	(p:int) -> int	buf	Writes embedded replay-CLI script pool word chunk 2 (bytes 128..192) into buffer p.
@@ -7915,21 +7918,22 @@ scripts/pure-gs/gs_replay_cli.gs:198	init_g_5	(p:int) -> int	buf	Invokes embedde
 scripts/pure-gs/gs_replay_cli.gs:200	init_t_0	(p:int) -> int	buf	Initializes the top-level embedded replay-CLI payload pool by calling init_g_0..init_g_5.
 scripts/pure-gs/gs_replay_cli.gs:202	init_pool	(p:int) -> int	buf	Populates the embedded replay-CLI script pool buffer at address p.
 scripts/pure-gs/gs_replay_cli.gs:205	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run replay verifier CLI.
-scripts/pure-gs/gs_resolve_ordinal.gs:8	ph_step	(acc:int, i:int, buf:int) -> int	buf	Loop step helper accumulating ph state.
-scripts/pure-gs/gs_resolve_ordinal.gs:18	check_elf_hdr	(buf:int, got:int) -> int	buf	Check elf hdr and return pass/fail status.
-scripts/pure-gs/gs_resolve_ordinal.gs:31	check_elf_fd	(fd:int, buf:int) -> int	openat, read, close, buf	Validate ELF header from fd.
-scripts/pure-gs/gs_resolve_ordinal.gs:45	do_check_one	(path:int, buf:int) -> int	openat, read, write, close, buf, exit_group	Check single candidate path.
-scripts/pure-gs/gs_resolve_ordinal.gs:53	is_name_delim	(c:int) -> int	-	Check name delimiter byte.
-scripts/pure-gs/gs_resolve_ordinal.gs:57	cmp_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating cmp state.
-scripts/pure-gs/gs_resolve_ordinal.gs:64	name_matches	(b:int, ns:int, ne:int, tptr:int, tlen:int) -> int	buf	Perform name matches (effect: mmap).
-scripts/pure-gs/gs_resolve_ordinal.gs:72	name_end_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating name end state.
-scripts/pure-gs/gs_resolve_ordinal.gs:81	scan_name_end	(b:int, pos:int, end:int) -> int	buf	Perform scan name end (effect: mmap).
-scripts/pure-gs/gs_resolve_ordinal.gs:87	line_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating line state.
-scripts/pure-gs/gs_resolve_ordinal.gs:111	emit_resolve	(cnt:int, found:int, ord:int) -> int	openat, read, write, close, buf, exit_group	Emit resolved ordinal line.
-scripts/pure-gs/gs_resolve_ordinal.gs:131	run_resolve	(path:int, tptr:int, b:int) -> int	openat, read, write, close, buf, exit_group	Resolve ordinal across candidates.
-scripts/pure-gs/gs_resolve_ordinal.gs:160	w23_gs_resolve_ordinal_94bf74_bad_args	(x:int) -> int	openat, read, write, close, buf, exit_group	Report invalid CLI args.
-scripts/pure-gs/gs_resolve_ordinal.gs:166	w23_gs_resolve_ordinal_94bf74_dispatch	(ac:int, b:int) -> int	openat, read, write, close, buf, exit_group	Dispatch ordinal resolution mode.
-scripts/pure-gs/gs_resolve_ordinal.gs:176	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Run ordinal resolver CLI.
+scripts/pure-gs/gs_resolve_ordinal.gs:5	gs_resolve_ordinal_stderr_fd	() -> int	-	Returns standard error file descriptor (2) for diagnostic output.
+scripts/pure-gs/gs_resolve_ordinal.gs:12	ph_step	(acc:int, i:int, buf:int) -> int	buf	Loop step helper accumulating ph state.
+scripts/pure-gs/gs_resolve_ordinal.gs:22	check_elf_hdr	(buf:int, got:int) -> int	buf	Check elf hdr and return pass/fail status.
+scripts/pure-gs/gs_resolve_ordinal.gs:35	check_elf_fd	(fd:int, buf:int) -> int	openat, read, close, buf	Validate ELF header from fd.
+scripts/pure-gs/gs_resolve_ordinal.gs:49	do_check_one	(path:int, buf:int) -> int	openat, read, write, close, buf, exit_group	Check single candidate path.
+scripts/pure-gs/gs_resolve_ordinal.gs:57	is_name_delim	(c:int) -> int	-	Check name delimiter byte.
+scripts/pure-gs/gs_resolve_ordinal.gs:61	cmp_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating cmp state.
+scripts/pure-gs/gs_resolve_ordinal.gs:68	name_matches	(b:int, ns:int, ne:int, tptr:int, tlen:int) -> int	buf	Perform name matches (effect: mmap).
+scripts/pure-gs/gs_resolve_ordinal.gs:76	name_end_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating name end state.
+scripts/pure-gs/gs_resolve_ordinal.gs:85	scan_name_end	(b:int, pos:int, end:int) -> int	buf	Perform scan name end (effect: mmap).
+scripts/pure-gs/gs_resolve_ordinal.gs:91	line_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating line state.
+scripts/pure-gs/gs_resolve_ordinal.gs:115	emit_resolve	(cnt:int, found:int, ord:int) -> int	openat, read, write, close, buf, exit_group	Emit resolved ordinal line.
+scripts/pure-gs/gs_resolve_ordinal.gs:135	run_resolve	(path:int, tptr:int, b:int) -> int	openat, read, write, close, buf, exit_group	Resolve ordinal across candidates.
+scripts/pure-gs/gs_resolve_ordinal.gs:164	w23_gs_resolve_ordinal_94bf74_bad_args	(x:int) -> int	openat, read, write, close, buf, exit_group	Report invalid CLI args.
+scripts/pure-gs/gs_resolve_ordinal.gs:170	w23_gs_resolve_ordinal_94bf74_dispatch	(ac:int, b:int) -> int	openat, read, write, close, buf, exit_group	Dispatch ordinal resolution mode.
+scripts/pure-gs/gs_resolve_ordinal.gs:180	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Run ordinal resolver CLI.
 scripts/pure-gs/gs_retired_wrappers_gate.gs:15	rwg_eval	(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int	-	Evaluate retired wrappers check.
 scripts/pure-gs/gs_retired_wrappers_gate.gs:21	gs_retired_wrappers_gate_eval	(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int	-	Public retired wrappers gate entry.
 scripts/pure-gs/gs_run_cli.gs:12	rcli_u8	(p:int, i:int) -> int	mem	Read unsigned byte from buffer.
@@ -8178,227 +8182,228 @@ scripts/pure-gs/gs_semantic_export.gs:106	init_g_2	(p:int) -> int	buf	Initialize
 scripts/pure-gs/gs_semantic_export.gs:108	init_t_0	(p:int) -> int	buf	Initializes embedded script pool tier 0 by invoking group initializers init_g_0 through init_g_2.
 scripts/pure-gs/gs_semantic_export.gs:110	init_pool	(p:int) -> int	buf	Populates the full embedded script pool buffer by invoking init_t_0.
 scripts/pure-gs/gs_semantic_export.gs:113	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run semantic export CLI.
-scripts/pure-gs/gs_semantic_lower.gs:19	w22_gs_semantic_lower_619967_rd_i32	(b:int, off:int) -> int	-	W22 gs semantic lower 619967 rd i32 (b, off) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:25	w21_619967_wr_u64	(b:int, off:int, v:int) -> int	-	W21 619967 wr u64 (b, off, v) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:31	w21_619967_copy_bb_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy bb step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:37	w21_619967_copy_bb_u64_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy bb u64 step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:44	w21_619967_copy_bb	(b:int, dst:int, src:int, len:int) -> int	-	W21 619967 copy bb (b, dst, src, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:65	w21_619967_copy_ptr_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy ptr step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:72	w21_619967_copy_ptr_u64_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy ptr u64 step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:79	copy_ptr	(b:int, dst:int, ptr:int, len:int) -> int	-	Copy ptr (b, dst, ptr, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:98	w22_gs_semantic_lower_619967_wr_slice	(fd:int, b:int, off:int, len:int) -> int	write	W22 gs semantic lower 619967 wr slice (fd, b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:102	i64_digits_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating i64 digits state.
-scripts/pure-gs/gs_semantic_lower.gs:113	wr_int	(fd:int, b:int, val:int) -> int	write, buf	Write int (fd, b, val) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:125	buf_app_byte	(b:int, cur_slot:int, ch:int) -> int	-	Buffer app byte (b, cur_slot, ch) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:132	buf_app_slice	(b:int, cur_slot:int, src:int, len:int) -> int	-	Buffer app slice (b, cur_slot, src, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:140	buf_app_ptr	(b:int, cur_slot:int, ptr:int, len:int) -> int	-	Buffer app ptr (b, cur_slot, ptr, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:148	buf_app_int	(b:int, cur_slot:int, val:int) -> int	-	Buffer app int (b, cur_slot, val) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:160	eq_l0	(b:int, a:int, al:int) -> int	-	Compare equality for l0 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:164	eq_l1	(b:int, a:int, al:int) -> int	-	Compare equality for l1 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:168	eq_l2	(b:int, a:int, al:int) -> int	-	Compare equality for l2 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:172	eq_l3	(b:int, a:int, al:int) -> int	-	Compare equality for l3 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:176	eq_l4	(b:int, a:int, al:int) -> int	-	Compare equality for l4 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:180	eq_l5	(b:int, a:int, al:int) -> int	-	Compare equality for l5 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:184	eq_l6	(b:int, a:int, al:int) -> int	-	Compare equality for l6 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:188	st_l7	(b:int, a:int, al:int) -> int	-	St l7 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:192	st_l8	(b:int, a:int, al:int) -> int	-	St l8 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:196	st_l9	(b:int, a:int, al:int) -> int	-	St l9 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:200	st_l10	(b:int, a:int, al:int) -> int	-	St l10 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:204	st_l11	(b:int, a:int, al:int) -> int	-	St l11 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:208	st_l12	(b:int, a:int, al:int) -> int	-	St l12 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:212	st_l13	(b:int, a:int, al:int) -> int	-	St l13 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:216	st_l14	(b:int, a:int, al:int) -> int	-	St l14 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:220	st_l15	(b:int, a:int, al:int) -> int	-	St l15 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:224	st_l16	(b:int, a:int, al:int) -> int	-	St l16 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:228	st_l17	(b:int, a:int, al:int) -> int	-	St l17 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:232	st_l18	(b:int, a:int, al:int) -> int	-	St l18 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:236	st_l19	(b:int, a:int, al:int) -> int	-	St l19 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:240	st_l20	(b:int, a:int, al:int) -> int	-	St l20 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:244	st_l21	(b:int, a:int, al:int) -> int	-	St l21 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:248	st_l22	(b:int, a:int, al:int) -> int	-	St l22 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:252	st_l23	(b:int, a:int, al:int) -> int	-	St l23 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:256	st_l24	(b:int, a:int, al:int) -> int	-	St l24 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:260	st_l25	(b:int, a:int, al:int) -> int	-	St l25 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:264	st_l26	(b:int, a:int, al:int) -> int	-	St l26 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:268	st_l27	(b:int, a:int, al:int) -> int	-	St l27 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:272	st_l28	(b:int, a:int, al:int) -> int	-	St l28 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:276	st_l29	(b:int, a:int, al:int) -> int	-	St l29 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:280	st_l30	(b:int, a:int, al:int) -> int	-	St l30 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:284	st_l31	(b:int, a:int, al:int) -> int	-	St l31 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:288	st_l32	(b:int, a:int, al:int) -> int	-	St l32 (b, a, al) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:292	app_kw_enum	(b:int, s:int) -> int	-	App kw enum (b, s) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:295	app_kw_mach	(b:int, s:int) -> int	-	App kw mach (b, s) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:299	app_kw_topo	(b:int, s:int) -> int	-	App kw topo (b, s) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:303	app_kw_law	(b:int, s:int) -> int	-	App kw law (b, s) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:306	app_l0	(b:int, cur_slot:int) -> int	-	App l0 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:321	app_l1	(b:int, cur_slot:int) -> int	-	App l1 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:326	app_l2	(b:int, cur_slot:int) -> int	-	App l2 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:338	app_l3	(b:int, cur_slot:int) -> int	-	App l3 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:345	app_l4	(b:int, cur_slot:int) -> int	-	App l4 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:350	app_l5	(b:int, cur_slot:int) -> int	-	App l5 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:358	app_l6	(b:int, cur_slot:int) -> int	-	App l6 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:366	app_l7	(b:int, cur_slot:int) -> int	-	App l7 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:379	app_l8	(b:int, cur_slot:int) -> int	-	App l8 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:386	app_l9	(b:int, cur_slot:int) -> int	-	App l9 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:393	app_l10	(b:int, cur_slot:int) -> int	-	App l10 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:400	app_l11	(b:int, cur_slot:int) -> int	-	App l11 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:407	app_l12	(b:int, cur_slot:int) -> int	-	App l12 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:418	app_l13	(b:int, cur_slot:int) -> int	-	App l13 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:425	app_l14	(b:int, cur_slot:int) -> int	-	App l14 (b, cur_slot) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:434	die_s0	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s0 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:443	die_s1	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s1 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:452	die_s2	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s2 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:461	die_s3	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s3 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:470	die_s4	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s4 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:479	die_s5	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s5 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:488	die_s6	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s6 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:497	die_t7	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t7 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:506	die_t8	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t8 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:515	die_t9	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t9 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:524	die_t10	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t10 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:533	die_s11	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s11 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:542	die_s12	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s12 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:551	die_s13	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s13 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:560	die_s14	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s14 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:569	die_s15	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s15 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:578	die_s16	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s16 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:587	die_t17	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t17 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:596	die_s18	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s18 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:605	die_s19	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s19 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:614	die_s20	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s20 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:623	die_s21	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s21 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:632	die_s22	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s22 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:641	die_s23	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s23 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:650	die_s24	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s24 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:659	die_s25	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s25 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:668	die_s26	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s26 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:677	die_s27	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s27 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:686	die_s28	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s28 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:695	die_s29	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s29 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:704	die_s30	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s30 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:713	die_s31	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s31 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:722	die_s32	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s32 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:731	die_s33	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s33 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:740	die_s34	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s34 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:749	die_s35	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s35 (b, s_off, s_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:758	eq_bb_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating eq bb state.
-scripts/pure-gs/gs_semantic_lower.gs:765	eq_bb_u64_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper comparing 8-byte eq bb chunks.
-scripts/pure-gs/gs_semantic_lower.gs:773	w21_619967_eq_bb	(b:int, a:int, al:int, c:int, cl:int) -> int	-	W21 619967 eq bb (b, a, al, c, cl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:788	eq_lit_step	(acc:int, i:int, b:int) -> int	-	Compare equality for lit step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:796	eq_lit_u64_step	(acc:int, i:int, b:int) -> int	-	Compare equality for lit 8-byte step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:804	eq_lit	(b:int, a:int, al:int, lit:int, ll:int) -> int	-	Compare equality for lit (b, a, al, lit, ll) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:819	starts_lit	(b:int, a:int, al:int, lit:int, ll:int) -> int	-	Starts lit (b, a, al, lit, ll) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:823	w21_619967_find_char_step	(acc:int, i:int, b:int) -> int	-	W21 619967 find char step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:830	w21_619967_find_char	(b:int, off:int, len:int, ch:int) -> int	-	W21 619967 find char (b, off, len, ch) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:837	find_two_step	(acc:int, i:int, b:int) -> int	-	Find two step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:845	find_two	(b:int, off:int, len:int, c1:int, c2:int) -> int	-	Find two (b, off, len, c1, c2) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:853	w21_619967_trim_l_step	(acc:int, i:int, b:int) -> int	-	W21 619967 trim l step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:859	w22_gs_semantic_lower_619967_trim_l	(b:int, off:int, len:int) -> int	-	W22 gs semantic lower 619967 trim l (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:866	w21_619967_trim_r_step	(acc:int, i:int, b:int) -> int	-	W21 619967 trim r step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:872	trim_r	(b:int, off:int, len:int) -> int	-	Trim r (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:879	is_valid_ident_step	(acc:int, i:int, b:int) -> int	-	Check whether valid ident step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:886	is_valid_ident	(b:int, off:int, len:int) -> int	-	Check whether valid ident (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:893	is_int_lit_step	(acc:int, i:int, b:int) -> int	-	Check whether int lit step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:899	w22_gs_semantic_lower_619967_is_int_lit	(b:int, off:int, len:int) -> int	-	W22 gs semantic lower 619967 is int lit (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:909	w21_619967_parse_int_step	(acc:int, i:int, b:int) -> int	-	W21 619967 parse int step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:914	parse_int	(b:int, off:int, len:int) -> int	-	Parse int (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:923	w22_gs_semantic_lower_619967_str_intern	(b:int, src:int, len:int) -> int	-	W22 gs semantic lower 619967 str intern (b, src, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:935	enum_addr	(i:int) -> int	-	Enum addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:937	evar_addr	(i:int) -> int	-	Evar addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:939	mach_addr	(i:int) -> int	-	Mach addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:941	mstate_addr	(i:int) -> int	-	Mstate addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:943	mtrans_addr	(i:int) -> int	-	Mtrans addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:945	tnode_addr	(i:int) -> int	-	Tnode addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:947	tedge_addr	(i:int) -> int	-	Tedge addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:949	tforb_addr	(i:int) -> int	-	Tforb addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:951	w22_gs_semantic_lower_619967_fn_addr	(i:int) -> int	-	W22 gs semantic lower 619967 fn addr (i) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:955	w22_gs_semantic_lower_619967_find_enum_step	(acc:int, i:int, b:int) -> int	-	W22 gs semantic lower 619967 find enum step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:961	find_enum	(b:int, off:int, len:int) -> int	-	Find enum (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:967	find_evar_step	(acc:int, i:int, b:int) -> int	-	Find evar step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:974	find_evar	(b:int, ei:int, off:int, len:int) -> int	-	Find evar (b, ei, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:981	find_mach_step	(acc:int, i:int, b:int) -> int	-	Find mach step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:987	find_mach	(b:int, off:int, len:int) -> int	-	Find mach (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:993	find_mstate_step	(acc:int, i:int, b:int) -> int	-	Find mstate step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1000	find_mstate	(b:int, mi:int, off:int, len:int) -> int	-	Find mstate (b, mi, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1007	find_tnode_step	(acc:int, i:int, b:int) -> int	-	Find tnode step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1013	find_tnode	(b:int, off:int, len:int) -> int	-	Find tnode (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1019	has_tedge_step	(acc:int, i:int, b:int) -> int	-	Check if tedge step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1026	has_tedge	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Check if tedge (b, lo, ll, ro, rl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1034	has_tforb_step	(acc:int, i:int, b:int) -> int	-	Check if tforb step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1041	has_tforb	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Check if tforb (b, lo, ll, ro, rl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1049	w21_619967_find_fn_step	(acc:int, i:int, b:int) -> int	-	W21 619967 find fn step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1061	w21_619967_find_fn	(b:int, off:int, len:int) -> int	-	W21 619967 find fn (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1068	w22_gs_semantic_lower_619967_add_enum	(b:int, off:int, len:int) -> int	-	W22 gs semantic lower 619967 add enum (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1081	add_evar	(b:int, ei:int, off:int, len:int, val:int) -> int	write, exit_group, buf	Add evar (b, ei, off, len, val) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1097	ensure_tnode	(b:int, off:int, len:int) -> int	-	Ensure tnode (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1109	add_tedge	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Add tedge (b, lo, ll, ro, rl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1125	add_tforb	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Add tforb (b, lo, ll, ro, rl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1139	add_fn_edge_dup_step	(acc:int, i:int, b:int) -> int	-	Add fn edge dup step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1144	add_fn_edge	(b:int, u:int, v:int) -> int	-	Add fn edge (b, u, v) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1160	w22_gs_semantic_lower_619967_parse_enum_item	(b:int, ei:int, off:int, len:int) -> int	write, exit_group, buf	W22 gs semantic lower 619967 parse enum item (b, ei, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1196	parse_enum_body_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse enum body step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1206	parse_enum_body	(b:int, ei:int, off:int, len:int) -> int	write, exit_group, buf	Parse enum body (b, ei, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1216	parse_mstate_item	(b:int, mi:int, off:int, len:int) -> int	write, exit_group, buf	Parse mstate item (b, mi, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1245	parse_mterm_item	(b:int, mi:int, off:int, len:int) -> int	-	Parse mterm item (b, mi, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1256	parse_mlist_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse mlist step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1271	parse_mach_stmt	(b:int, mi:int, off:int, len:int) -> int	write, exit_group, buf	Parse mach stmt (b, mi, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1334	parse_mach_body_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse mach body step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1343	parse_mach_body	(b:int, mi:int, off:int, len:int) -> int	write, exit_group, buf	Parse mach body (b, mi, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1353	parse_topo_stmt	(b:int, off:int, len:int) -> int	write, exit_group, buf	Parse topo stmt (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1397	parse_topo_body_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse topo body step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1405	parse_topo_body	(b:int, off:int, len:int) -> int	write, exit_group, buf	Parse topo body (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1414	parse_block_body	(b:int, kind:int, bidx:int, off:int, len:int) -> int	write, exit_group, buf	Parse block body (b, kind, bidx, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1421	vm_clear_step	(acc:int, i:int, b:int) -> int	-	Vm clear step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1426	vm_check_trans_step	(acc:int, ti:int, b:int) -> int	write, exit_group, buf	Vm check trans step (acc, ti, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1440	vm_relax_step	(acc:int, ti:int, b:int) -> int	-	Vm relax step (acc, ti, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1451	vm_reach_iter	(acc:int, k:int, b:int) -> int	-	Vm reach iter (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1456	vm_check_state_step	(acc:int, si:int, b:int) -> int	write, exit_group, buf	Vm check state step (acc, si, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1468	verify_one_mach	(acc:int, mi:int, b:int) -> int	write, exit_group, buf	Verify one mach (acc, mi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1486	verify_machines	(b:int) -> int	write, exit_group, buf	Verify machines (b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1492	topo_check_node_step	(acc:int, fi:int, b:int) -> int	write, exit_group, buf	Topo check node step (acc, fi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1499	w22_gs_semantic_lower_619967_find_body_eq_step	(acc:int, p:int, b:int) -> int	-	W22 gs semantic lower 619967 find body eq step (acc, p, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1508	w22_gs_semantic_lower_619967_scan_calls_step	(pos:int, i:int, b:int) -> int	-	W22 gs semantic lower 619967 scan calls step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1522	ident_end_step	(acc:int, k:int, b:int) -> int	-	Ident end step (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1530	ident_end	(b:int, off:int, maxl:int) -> int	-	Ident end (b, off, maxl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1541	w21_619967_skip_ws_step	(acc:int, k:int, b:int) -> int	-	W21 619967 skip ws step (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1549	w21_619967_skip_ws	(b:int, off:int, maxl:int) -> int	-	W21 619967 skip ws (b, off, maxl) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1560	is_hof_name	(b:int, off:int, len:int) -> int	-	Check whether hof name (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1568	build_edges_tok_step	(pos:int, k:int, b:int) -> int	-	Build edges tok step (pos, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1594	build_edges_one_fn	(acc:int, fi:int, b:int) -> int	-	Build edges one fn (acc, fi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1609	bfs_clear_step	(acc:int, i:int, b:int) -> int	-	Bfs clear step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1613	bfs_push_init_step	(acc:int, ei:int, b:int) -> int	-	Bfs push init step (acc, ei, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1626	bfs_push_cur_step	(acc:int, ei:int, b:int) -> int	-	Bfs push cur step (acc, ei, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1640	w22_gs_semantic_lower_619967_bfs_pop_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	W22 gs semantic lower 619967 bfs pop step (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1677	topo_bfs_one_fn	(acc:int, fi:int, b:int) -> int	write, exit_group, buf	Topo bfs one fn (acc, fi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1690	verify_topology	(b:int) -> int	write, exit_group, buf	Verify topology (b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1698	strip_comment	(b:int, off:int, len:int) -> int	-	Strip comment (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1703	match_kw_block	(b:int, off:int, len:int) -> int	-	Match kw block (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1710	kw_len	(k:int) -> int	-	Kw len (k) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1713	emit_src_line	(b:int, off:int, len:int) -> int	-	Emit src line (b, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1719	append_fn_body	(b:int, fi:int, off:int, len:int) -> int	-	Append fn body (b, fi, off, len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1737	w21_619967_process_line	(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int	write, exit_group, buf	W21 619967 process line (b, raw_off, raw_len0, is_prim) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1872	w22_gs_semantic_lower_619967_parse_file_lines_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	W22 gs semantic lower 619967 parse file lines step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1886	w21_619967_parse_file	(b:int, path_ptr:int, is_prim:int) -> int	openat, read, write, close, exit_group, buf	W21 619967 parse file (b, path_ptr, is_prim) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1905	find_matching_paren_step	(depth:int, i:int, b:int) -> int	-	Find matching paren step (depth, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1914	emit_mtrans_cond_step	(acc:int, ti:int, b:int) -> int	-	Emit mtrans cond step (acc, ti, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1932	expand_mcalls_step	(pos:int, k:int, b:int) -> int	write, exit_group, buf	Expand mcalls step (pos, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1970	expand_enums_step	(pos:int, k:int, b:int) -> int	write, exit_group, buf	Expand enums step (pos, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:1993	find_match_close_brace_step	(depth:int, i:int, b:int) -> int	-	Find match close brace step (depth, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2001	split_match_arms_step	(pos:int, i:int, b:int) -> int	-	Split match arms step (pos, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2030	clear_seen_step	(acc:int, i:int, b:int) -> int	-	Clear seen step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2034	check_enum_seen_step	(acc:int, vi:int, b:int) -> int	write, exit_group, buf	Check enum seen step (acc, vi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2041	process_match_arm_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Process match arm step (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2090	emit_match_open_step	(acc:int, k:int, b:int) -> int	-	Emit match open step (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2102	emit_match_close_step	(acc:int, k:int, b:int) -> int	-	Emit match close step (acc, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2106	mark_enum_var_seen_step	(acc:int, vi:int, b:int) -> int	-	Mark enum var seen step (acc, vi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2113	check_match_exhaust_step	(acc:int, vi:int, b:int) -> int	write, exit_group, buf	Check match exhaust step (acc, vi, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2120	expand_matches_step	(pos:int, k:int, b:int) -> int	write, exit_group, buf	Expand matches step (pos, k, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2174	w22_gs_semantic_lower_619967_parse_schemas_step	(acc:int, i:int, b:int) -> int	openat, read, write, close, exit_group, buf	W22 gs semantic lower 619967 parse schemas step (acc, i, b) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2180	init_arena	(b:int, mode:int) -> int	-	Initialize arena (b, mode) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2189	w21_619967_emit_result	(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int	write, buf	W21 619967 emit result (b, mode, in_ptr, in_len, len3) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2206	run_passes	(b:int, src_len:int) -> int	write, exit_group, buf	Run passes (b, src_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2219	run_sem	(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int	openat, read, write, close, exit_group, buf	Run sem (b, argc, mode, in_ptr, in_len) -> int.
-scripts/pure-gs/gs_semantic_lower.gs:2234	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for gs_semantic_lower.
+scripts/pure-gs/gs_semantic_lower.gs:10	gs_semantic_lower_stderr_fd	() -> int	-	Returns standard error file descriptor (2) for diagnostic output.
+scripts/pure-gs/gs_semantic_lower.gs:23	w22_gs_semantic_lower_619967_rd_i32	(b:int, off:int) -> int	-	W22 gs semantic lower 619967 rd i32 (b, off) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:29	w21_619967_wr_u64	(b:int, off:int, v:int) -> int	-	W21 619967 wr u64 (b, off, v) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:35	w21_619967_copy_bb_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy bb step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:41	w21_619967_copy_bb_u64_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy bb u64 step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:48	w21_619967_copy_bb	(b:int, dst:int, src:int, len:int) -> int	-	W21 619967 copy bb (b, dst, src, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:69	w21_619967_copy_ptr_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy ptr step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:76	w21_619967_copy_ptr_u64_step	(acc:int, i:int, b:int) -> int	-	W21 619967 copy ptr u64 step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:83	copy_ptr	(b:int, dst:int, ptr:int, len:int) -> int	-	Copy ptr (b, dst, ptr, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:102	w22_gs_semantic_lower_619967_wr_slice	(fd:int, b:int, off:int, len:int) -> int	write	W22 gs semantic lower 619967 wr slice (fd, b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:106	i64_digits_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating i64 digits state.
+scripts/pure-gs/gs_semantic_lower.gs:117	wr_int	(fd:int, b:int, val:int) -> int	write, buf	Write int (fd, b, val) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:129	buf_app_byte	(b:int, cur_slot:int, ch:int) -> int	-	Buffer app byte (b, cur_slot, ch) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:136	buf_app_slice	(b:int, cur_slot:int, src:int, len:int) -> int	-	Buffer app slice (b, cur_slot, src, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:144	buf_app_ptr	(b:int, cur_slot:int, ptr:int, len:int) -> int	-	Buffer app ptr (b, cur_slot, ptr, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:152	buf_app_int	(b:int, cur_slot:int, val:int) -> int	-	Buffer app int (b, cur_slot, val) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:164	eq_l0	(b:int, a:int, al:int) -> int	-	Compare equality for l0 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:168	eq_l1	(b:int, a:int, al:int) -> int	-	Compare equality for l1 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:172	eq_l2	(b:int, a:int, al:int) -> int	-	Compare equality for l2 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:176	eq_l3	(b:int, a:int, al:int) -> int	-	Compare equality for l3 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:180	eq_l4	(b:int, a:int, al:int) -> int	-	Compare equality for l4 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:184	eq_l5	(b:int, a:int, al:int) -> int	-	Compare equality for l5 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:188	eq_l6	(b:int, a:int, al:int) -> int	-	Compare equality for l6 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:192	st_l7	(b:int, a:int, al:int) -> int	-	St l7 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:196	st_l8	(b:int, a:int, al:int) -> int	-	St l8 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:200	st_l9	(b:int, a:int, al:int) -> int	-	St l9 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:204	st_l10	(b:int, a:int, al:int) -> int	-	St l10 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:208	st_l11	(b:int, a:int, al:int) -> int	-	St l11 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:212	st_l12	(b:int, a:int, al:int) -> int	-	St l12 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:216	st_l13	(b:int, a:int, al:int) -> int	-	St l13 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:220	st_l14	(b:int, a:int, al:int) -> int	-	St l14 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:224	st_l15	(b:int, a:int, al:int) -> int	-	St l15 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:228	st_l16	(b:int, a:int, al:int) -> int	-	St l16 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:232	st_l17	(b:int, a:int, al:int) -> int	-	St l17 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:236	st_l18	(b:int, a:int, al:int) -> int	-	St l18 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:240	st_l19	(b:int, a:int, al:int) -> int	-	St l19 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:244	st_l20	(b:int, a:int, al:int) -> int	-	St l20 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:248	st_l21	(b:int, a:int, al:int) -> int	-	St l21 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:252	st_l22	(b:int, a:int, al:int) -> int	-	St l22 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:256	st_l23	(b:int, a:int, al:int) -> int	-	St l23 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:260	st_l24	(b:int, a:int, al:int) -> int	-	St l24 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:264	st_l25	(b:int, a:int, al:int) -> int	-	St l25 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:268	st_l26	(b:int, a:int, al:int) -> int	-	St l26 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:272	st_l27	(b:int, a:int, al:int) -> int	-	St l27 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:276	st_l28	(b:int, a:int, al:int) -> int	-	St l28 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:280	st_l29	(b:int, a:int, al:int) -> int	-	St l29 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:284	st_l30	(b:int, a:int, al:int) -> int	-	St l30 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:288	st_l31	(b:int, a:int, al:int) -> int	-	St l31 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:292	st_l32	(b:int, a:int, al:int) -> int	-	St l32 (b, a, al) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:296	app_kw_enum	(b:int, s:int) -> int	-	App kw enum (b, s) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:299	app_kw_mach	(b:int, s:int) -> int	-	App kw mach (b, s) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:303	app_kw_topo	(b:int, s:int) -> int	-	App kw topo (b, s) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:307	app_kw_law	(b:int, s:int) -> int	-	App kw law (b, s) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:310	app_l0	(b:int, cur_slot:int) -> int	-	App l0 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:325	app_l1	(b:int, cur_slot:int) -> int	-	App l1 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:330	app_l2	(b:int, cur_slot:int) -> int	-	App l2 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:342	app_l3	(b:int, cur_slot:int) -> int	-	App l3 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:349	app_l4	(b:int, cur_slot:int) -> int	-	App l4 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:354	app_l5	(b:int, cur_slot:int) -> int	-	App l5 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:362	app_l6	(b:int, cur_slot:int) -> int	-	App l6 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:370	app_l7	(b:int, cur_slot:int) -> int	-	App l7 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:383	app_l8	(b:int, cur_slot:int) -> int	-	App l8 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:390	app_l9	(b:int, cur_slot:int) -> int	-	App l9 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:397	app_l10	(b:int, cur_slot:int) -> int	-	App l10 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:404	app_l11	(b:int, cur_slot:int) -> int	-	App l11 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:411	app_l12	(b:int, cur_slot:int) -> int	-	App l12 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:422	app_l13	(b:int, cur_slot:int) -> int	-	App l13 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:429	app_l14	(b:int, cur_slot:int) -> int	-	App l14 (b, cur_slot) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:438	die_s0	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s0 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:447	die_s1	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s1 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:456	die_s2	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s2 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:465	die_s3	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s3 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:474	die_s4	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s4 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:483	die_s5	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s5 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:492	die_s6	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s6 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:501	die_t7	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t7 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:510	die_t8	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t8 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:519	die_t9	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t9 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:528	die_t10	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t10 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:537	die_s11	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s11 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:546	die_s12	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s12 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:555	die_s13	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s13 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:564	die_s14	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s14 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:573	die_s15	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s15 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:582	die_s16	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s16 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:591	die_t17	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die t17 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:600	die_s18	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s18 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:609	die_s19	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s19 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:618	die_s20	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s20 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:627	die_s21	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s21 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:636	die_s22	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s22 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:645	die_s23	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s23 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:654	die_s24	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s24 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:663	die_s25	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s25 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:672	die_s26	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s26 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:681	die_s27	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s27 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:690	die_s28	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s28 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:699	die_s29	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s29 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:708	die_s30	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s30 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:717	die_s31	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s31 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:726	die_s32	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s32 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:735	die_s33	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s33 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:744	die_s34	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s34 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:753	die_s35	(b:int, s_off:int, s_len:int) -> int	write, exit_group	Die s35 (b, s_off, s_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:762	eq_bb_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper accumulating eq bb state.
+scripts/pure-gs/gs_semantic_lower.gs:769	eq_bb_u64_step	(acc:int, i:int, b:int) -> int	buf	Loop step helper comparing 8-byte eq bb chunks.
+scripts/pure-gs/gs_semantic_lower.gs:777	w21_619967_eq_bb	(b:int, a:int, al:int, c:int, cl:int) -> int	-	W21 619967 eq bb (b, a, al, c, cl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:792	eq_lit_step	(acc:int, i:int, b:int) -> int	-	Compare equality for lit step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:800	eq_lit_u64_step	(acc:int, i:int, b:int) -> int	-	Compare equality for lit 8-byte step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:808	eq_lit	(b:int, a:int, al:int, lit:int, ll:int) -> int	-	Compare equality for lit (b, a, al, lit, ll) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:823	starts_lit	(b:int, a:int, al:int, lit:int, ll:int) -> int	-	Starts lit (b, a, al, lit, ll) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:827	w21_619967_find_char_step	(acc:int, i:int, b:int) -> int	-	W21 619967 find char step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:834	w21_619967_find_char	(b:int, off:int, len:int, ch:int) -> int	-	W21 619967 find char (b, off, len, ch) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:841	find_two_step	(acc:int, i:int, b:int) -> int	-	Find two step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:849	find_two	(b:int, off:int, len:int, c1:int, c2:int) -> int	-	Find two (b, off, len, c1, c2) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:857	w21_619967_trim_l_step	(acc:int, i:int, b:int) -> int	-	W21 619967 trim l step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:863	w22_gs_semantic_lower_619967_trim_l	(b:int, off:int, len:int) -> int	-	W22 gs semantic lower 619967 trim l (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:870	w21_619967_trim_r_step	(acc:int, i:int, b:int) -> int	-	W21 619967 trim r step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:876	trim_r	(b:int, off:int, len:int) -> int	-	Trim r (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:883	is_valid_ident_step	(acc:int, i:int, b:int) -> int	-	Check whether valid ident step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:890	is_valid_ident	(b:int, off:int, len:int) -> int	-	Check whether valid ident (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:897	is_int_lit_step	(acc:int, i:int, b:int) -> int	-	Check whether int lit step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:903	w22_gs_semantic_lower_619967_is_int_lit	(b:int, off:int, len:int) -> int	-	W22 gs semantic lower 619967 is int lit (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:913	w21_619967_parse_int_step	(acc:int, i:int, b:int) -> int	-	W21 619967 parse int step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:918	parse_int	(b:int, off:int, len:int) -> int	-	Parse int (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:927	w22_gs_semantic_lower_619967_str_intern	(b:int, src:int, len:int) -> int	-	W22 gs semantic lower 619967 str intern (b, src, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:939	enum_addr	(i:int) -> int	-	Enum addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:941	evar_addr	(i:int) -> int	-	Evar addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:943	mach_addr	(i:int) -> int	-	Mach addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:945	mstate_addr	(i:int) -> int	-	Mstate addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:947	mtrans_addr	(i:int) -> int	-	Mtrans addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:949	tnode_addr	(i:int) -> int	-	Tnode addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:951	tedge_addr	(i:int) -> int	-	Tedge addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:953	tforb_addr	(i:int) -> int	-	Tforb addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:955	w22_gs_semantic_lower_619967_fn_addr	(i:int) -> int	-	W22 gs semantic lower 619967 fn addr (i) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:959	w22_gs_semantic_lower_619967_find_enum_step	(acc:int, i:int, b:int) -> int	-	W22 gs semantic lower 619967 find enum step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:965	find_enum	(b:int, off:int, len:int) -> int	-	Find enum (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:971	find_evar_step	(acc:int, i:int, b:int) -> int	-	Find evar step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:978	find_evar	(b:int, ei:int, off:int, len:int) -> int	-	Find evar (b, ei, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:985	find_mach_step	(acc:int, i:int, b:int) -> int	-	Find mach step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:991	find_mach	(b:int, off:int, len:int) -> int	-	Find mach (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:997	find_mstate_step	(acc:int, i:int, b:int) -> int	-	Find mstate step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1004	find_mstate	(b:int, mi:int, off:int, len:int) -> int	-	Find mstate (b, mi, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1011	find_tnode_step	(acc:int, i:int, b:int) -> int	-	Find tnode step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1017	find_tnode	(b:int, off:int, len:int) -> int	-	Find tnode (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1023	has_tedge_step	(acc:int, i:int, b:int) -> int	-	Check if tedge step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1030	has_tedge	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Check if tedge (b, lo, ll, ro, rl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1038	has_tforb_step	(acc:int, i:int, b:int) -> int	-	Check if tforb step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1045	has_tforb	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Check if tforb (b, lo, ll, ro, rl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1053	w21_619967_find_fn_step	(acc:int, i:int, b:int) -> int	-	W21 619967 find fn step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1065	w21_619967_find_fn	(b:int, off:int, len:int) -> int	-	W21 619967 find fn (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1072	w22_gs_semantic_lower_619967_add_enum	(b:int, off:int, len:int) -> int	-	W22 gs semantic lower 619967 add enum (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1085	add_evar	(b:int, ei:int, off:int, len:int, val:int) -> int	write, exit_group, buf	Add evar (b, ei, off, len, val) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1101	ensure_tnode	(b:int, off:int, len:int) -> int	-	Ensure tnode (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1113	add_tedge	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Add tedge (b, lo, ll, ro, rl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1129	add_tforb	(b:int, lo:int, ll:int, ro:int, rl:int) -> int	-	Add tforb (b, lo, ll, ro, rl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1143	add_fn_edge_dup_step	(acc:int, i:int, b:int) -> int	-	Add fn edge dup step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1148	add_fn_edge	(b:int, u:int, v:int) -> int	-	Add fn edge (b, u, v) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1164	w22_gs_semantic_lower_619967_parse_enum_item	(b:int, ei:int, off:int, len:int) -> int	write, exit_group, buf	W22 gs semantic lower 619967 parse enum item (b, ei, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1200	parse_enum_body_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse enum body step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1210	parse_enum_body	(b:int, ei:int, off:int, len:int) -> int	write, exit_group, buf	Parse enum body (b, ei, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1220	parse_mstate_item	(b:int, mi:int, off:int, len:int) -> int	write, exit_group, buf	Parse mstate item (b, mi, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1249	parse_mterm_item	(b:int, mi:int, off:int, len:int) -> int	-	Parse mterm item (b, mi, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1260	parse_mlist_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse mlist step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1275	parse_mach_stmt	(b:int, mi:int, off:int, len:int) -> int	write, exit_group, buf	Parse mach stmt (b, mi, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1338	parse_mach_body_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse mach body step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1347	parse_mach_body	(b:int, mi:int, off:int, len:int) -> int	write, exit_group, buf	Parse mach body (b, mi, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1357	parse_topo_stmt	(b:int, off:int, len:int) -> int	write, exit_group, buf	Parse topo stmt (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1401	parse_topo_body_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	Parse topo body step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1409	parse_topo_body	(b:int, off:int, len:int) -> int	write, exit_group, buf	Parse topo body (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1418	parse_block_body	(b:int, kind:int, bidx:int, off:int, len:int) -> int	write, exit_group, buf	Parse block body (b, kind, bidx, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1425	vm_clear_step	(acc:int, i:int, b:int) -> int	-	Vm clear step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1430	vm_check_trans_step	(acc:int, ti:int, b:int) -> int	write, exit_group, buf	Vm check trans step (acc, ti, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1444	vm_relax_step	(acc:int, ti:int, b:int) -> int	-	Vm relax step (acc, ti, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1455	vm_reach_iter	(acc:int, k:int, b:int) -> int	-	Vm reach iter (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1460	vm_check_state_step	(acc:int, si:int, b:int) -> int	write, exit_group, buf	Vm check state step (acc, si, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1472	verify_one_mach	(acc:int, mi:int, b:int) -> int	write, exit_group, buf	Verify one mach (acc, mi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1490	verify_machines	(b:int) -> int	write, exit_group, buf	Verify machines (b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1496	topo_check_node_step	(acc:int, fi:int, b:int) -> int	write, exit_group, buf	Topo check node step (acc, fi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1503	w22_gs_semantic_lower_619967_find_body_eq_step	(acc:int, p:int, b:int) -> int	-	W22 gs semantic lower 619967 find body eq step (acc, p, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1512	w22_gs_semantic_lower_619967_scan_calls_step	(pos:int, i:int, b:int) -> int	-	W22 gs semantic lower 619967 scan calls step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1526	ident_end_step	(acc:int, k:int, b:int) -> int	-	Ident end step (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1534	ident_end	(b:int, off:int, maxl:int) -> int	-	Ident end (b, off, maxl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1545	w21_619967_skip_ws_step	(acc:int, k:int, b:int) -> int	-	W21 619967 skip ws step (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1553	w21_619967_skip_ws	(b:int, off:int, maxl:int) -> int	-	W21 619967 skip ws (b, off, maxl) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1564	is_hof_name	(b:int, off:int, len:int) -> int	-	Check whether hof name (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1572	build_edges_tok_step	(pos:int, k:int, b:int) -> int	-	Build edges tok step (pos, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1598	build_edges_one_fn	(acc:int, fi:int, b:int) -> int	-	Build edges one fn (acc, fi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1613	bfs_clear_step	(acc:int, i:int, b:int) -> int	-	Bfs clear step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1617	bfs_push_init_step	(acc:int, ei:int, b:int) -> int	-	Bfs push init step (acc, ei, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1630	bfs_push_cur_step	(acc:int, ei:int, b:int) -> int	-	Bfs push cur step (acc, ei, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1644	w22_gs_semantic_lower_619967_bfs_pop_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	W22 gs semantic lower 619967 bfs pop step (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1681	topo_bfs_one_fn	(acc:int, fi:int, b:int) -> int	write, exit_group, buf	Topo bfs one fn (acc, fi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1694	verify_topology	(b:int) -> int	write, exit_group, buf	Verify topology (b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1702	strip_comment	(b:int, off:int, len:int) -> int	-	Strip comment (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1707	match_kw_block	(b:int, off:int, len:int) -> int	-	Match kw block (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1714	kw_len	(k:int) -> int	-	Kw len (k) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1717	emit_src_line	(b:int, off:int, len:int) -> int	-	Emit src line (b, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1723	append_fn_body	(b:int, fi:int, off:int, len:int) -> int	-	Append fn body (b, fi, off, len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1741	w21_619967_process_line	(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int	write, exit_group, buf	W21 619967 process line (b, raw_off, raw_len0, is_prim) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1876	w22_gs_semantic_lower_619967_parse_file_lines_step	(pos:int, i:int, b:int) -> int	write, exit_group, buf	W22 gs semantic lower 619967 parse file lines step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1890	w21_619967_parse_file	(b:int, path_ptr:int, is_prim:int) -> int	openat, read, write, close, exit_group, buf	W21 619967 parse file (b, path_ptr, is_prim) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1909	find_matching_paren_step	(depth:int, i:int, b:int) -> int	-	Find matching paren step (depth, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1918	emit_mtrans_cond_step	(acc:int, ti:int, b:int) -> int	-	Emit mtrans cond step (acc, ti, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1936	expand_mcalls_step	(pos:int, k:int, b:int) -> int	write, exit_group, buf	Expand mcalls step (pos, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1974	expand_enums_step	(pos:int, k:int, b:int) -> int	write, exit_group, buf	Expand enums step (pos, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:1997	find_match_close_brace_step	(depth:int, i:int, b:int) -> int	-	Find match close brace step (depth, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2005	split_match_arms_step	(pos:int, i:int, b:int) -> int	-	Split match arms step (pos, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2034	clear_seen_step	(acc:int, i:int, b:int) -> int	-	Clear seen step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2038	check_enum_seen_step	(acc:int, vi:int, b:int) -> int	write, exit_group, buf	Check enum seen step (acc, vi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2045	process_match_arm_step	(acc:int, k:int, b:int) -> int	write, exit_group, buf	Process match arm step (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2094	emit_match_open_step	(acc:int, k:int, b:int) -> int	-	Emit match open step (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2106	emit_match_close_step	(acc:int, k:int, b:int) -> int	-	Emit match close step (acc, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2110	mark_enum_var_seen_step	(acc:int, vi:int, b:int) -> int	-	Mark enum var seen step (acc, vi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2117	check_match_exhaust_step	(acc:int, vi:int, b:int) -> int	write, exit_group, buf	Check match exhaust step (acc, vi, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2124	expand_matches_step	(pos:int, k:int, b:int) -> int	write, exit_group, buf	Expand matches step (pos, k, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2178	w22_gs_semantic_lower_619967_parse_schemas_step	(acc:int, i:int, b:int) -> int	openat, read, write, close, exit_group, buf	W22 gs semantic lower 619967 parse schemas step (acc, i, b) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2184	init_arena	(b:int, mode:int) -> int	-	Initialize arena (b, mode) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2193	w21_619967_emit_result	(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int	write, buf	W21 619967 emit result (b, mode, in_ptr, in_len, len3) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2210	run_passes	(b:int, src_len:int) -> int	write, exit_group, buf	Run passes (b, src_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2223	run_sem	(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int	openat, read, write, close, exit_group, buf	Run sem (b, argc, mode, in_ptr, in_len) -> int.
+scripts/pure-gs/gs_semantic_lower.gs:2238	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for gs_semantic_lower.
 scripts/pure-gs/gs_semantic_lower_cli.gs:8	init_w_0	(p:int) -> int	buf	Perform init w 0 (effect: mmap).
 scripts/pure-gs/gs_semantic_lower_cli.gs:10	init_w_1	(p:int) -> int	buf	Writes embedded script chunk 1 (bytes 64..128) into the pool buffer as little-endian u32 words.
 scripts/pure-gs/gs_semantic_lower_cli.gs:12	init_w_2	(p:int) -> int	buf	Writes embedded script chunk 2 (bytes 128..192) into the pool buffer as little-endian u32 words.
