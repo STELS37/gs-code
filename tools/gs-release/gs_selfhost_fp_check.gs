@@ -221,13 +221,13 @@ effect(mmap, write) fn err_missing_bin(b: int) -> int =
 /// Match one byte of argv[idx] against --strict.
 effect(mmap) fn chk_strict_step(b: int, i: int) -> int =
   let ch = cli_argv_byte(buf_u64(b, 1144), i) in
-  let exp = i == 0 ? 45 : (i == 1 ? 45 : (i == 2 ? 115 : (i == 3 ? 116 : (i == 4 ? 114 : (i == 5 ? 105 : (i == 6 ? 99 : (i == 7 ? 116 : 0)))))));
+  let exp = i == 0 ? 45 : (i == 1 ? 45 : (i == 2 ? 115 : (i == 3 ? 116 : (i == 4 ? 114 : (i == 5 ? 105 : (i == 6 ? 99 : (i == 7 ? 116 : 0))))))) in
   ch != exp ? (let _f = buf_set_u64(b, 1152, 0) in b) : b;
 
 /// Match one byte of argv[idx] against --root= prefix (length 7).
 effect(mmap) fn chk_root_pfx_step(b: int, i: int) -> int =
   let ch = cli_argv_byte(buf_u64(b, 1144), i) in
-  let exp = i == 0 ? 45 : (i == 1 ? 45 : (i == 2 ? 114 : (i == 3 ? 111 : (i == 4 ? 111 : (i == 5 ? 116 : 61)))));
+  let exp = i == 0 ? 45 : (i == 1 ? 45 : (i == 2 ? 114 : (i == 3 ? 111 : (i == 4 ? 111 : (i == 5 ? 116 : 61))))) in
   ch != exp ? (let _f = buf_set_u64(b, 1152, 0) in b) : b;
 
 /// Copy argv[idx][7 + i] into root buffer offset 0.
