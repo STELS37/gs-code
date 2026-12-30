@@ -3,7 +3,7 @@ import "std/gcra_admission.gs"
 // tools/gs-swarm-daemon/gsd_resident.gs
 // Live Resident Zero-Libc Pure-GS Swarm & O(1) Hash-Indexed RAM Atlas Daemon (gsd-ipc.service)
 // Socket: /run/gsd/gsd-ipc.sock (AF_UNIX, SOCK_STREAM; conflict-free from gsd.service --xnode)
-// WAL:    /var/lib/gsd/gsd.wal (32-byte GWL2 framed records: magic_u32, epoch_u32, shard_u32, resv_u32, val_u64, shake256_mac64)
+// WAL:    <gsd_state_dir>/gsd.wal (32-byte GWL2 framed records: magic_u32, epoch_u32, shard_u32, resv_u32, val_u64, shake256_mac64)
 // Commands (ASCII line protocol over persistent AF_UNIX socket):
 //   PING                  -> PONG gsd-v2\n
 //   STATUS                -> OK epoch=<E> tx=<T> head=<H> atlas_syms=<S> ht_entries=<N>\n
@@ -38,11 +38,11 @@ import "std/gcra_admission.gs"
 //   [704..831]        scratch for file read, hash indexing & RAM search
 //   [1024..1151]      sockaddr_un (sun_family=1 + "/run/gsd/gsd-ipc.sock\0", len=24)
 //   [1280..1343]      sock_path "/run/gsd/gsd-ipc.sock\0" (22 bytes)
-//   [1344..1407]      wal_path  "/var/lib/gsd/gsd.wal\0" (21 bytes)
+//   [1344..1407]      wal_path  "<gsd_state_dir>/gsd.wal\0" (21 bytes)
 //   [1408..1535]      atlas_path scratch (128 bytes)
 //   [1536..1551]      wal_rec (16 bytes)
 //   [1552..1567]      apl_hdr (16 bytes: APW1 magic, len_u32, chk_u64)
-//   [1600..1663]      apl_path  "/var/lib/gsd/gsd.apl\0" (21 bytes)
+//   [1600..1663]      apl_path  "<gsd_state_dir>/gsd.apl\0" (21 bytes)
 //   [2048..3071]      rx_buf (1024 bytes)
 //   [4096..65535]     tx_buf (61440 bytes)
 //   [65536..131071]   boot_buf (64 KiB)
@@ -93,8 +93,8 @@ effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
 
 // --- PQC-Only FIPS 202 SHAKE256 keyed MAC for GWL2 WAL (aligned with GSCASL2) ---
 // Arena slots:
-//   [1832..1839]        u64 wal_key_loaded (1 if /var/lib/gsd/auth.key loaded >=8 bytes)
-//   [35717120..35717151] wal_key (32 bytes, zero-padded /var/lib/gsd/auth.key)
+//   [1832..1839]        u64 wal_key_loaded (1 if <gsd_state_dir>/auth.key loaded >=8 bytes)
+//   [35717120..35717151] wal_key (32 bytes, zero-padded <gsd_state_dir>/auth.key)
 //   [35717152..35717215] wal_mac_msg (56 bytes: key32 || GWL2 || ep32 || sh32 || resv32 || val64)
 //   [35717216..35717247] wal_mac_out (32 bytes SHAKE256-256 digest)
 //   [35717280..35717919] Keccak-f1600 state/scratch/RC (same layout as gsd_loop_server.gs)
@@ -180,15 +180,15 @@ effect(mmap) fn gwl_round_step(acc:int, r:int, kb:int) -> int =
   acc + ((z1 + z2 + z3 + z4 + z5) & 0);
 
 // Arena slots for dual-key auth.key window & CKP1 compaction:
-//   [1840..1847] u64 wal_prev_key_loaded (1 if /var/lib/gsd/auth.key.prev loaded >=8 bytes)
+//   [1840..1847] u64 wal_prev_key_loaded (1 if <gsd_state_dir>/auth.key.prev loaded >=8 bytes)
 //   [1848..1855] u64 wal_rec_count (GWL2 records since last compaction)
 //   [1856..1863] u64 ckp_count (compactions completed)
 //   [1864..1871] u64 ckp_loaded (1 if valid CKP1 loaded on boot)
 //   [35717920..35717951] wal_prev_key (32 bytes, zero-padded)
 //   [35717952..35718527] ckp_buf (552 bytes CKP1 frame)
-//   [35718528..35718591] ckp_path ("/var/lib/gsd/gsd-ipc.ckp\0")
-//   [35718592..35718655] ckp_tmp_path ("/var/lib/gsd/gsd-ipc.ckp.tmp\0")
-//   [35718656..35718719] ckp_dir_path ("/var/lib/gsd\0")
+//   [35718528..35718591] ckp_path ("<gsd_state_dir>/gsd-ipc.ckp\0")
+//   [35718592..35718655] ckp_tmp_path ("<gsd_state_dir>/gsd-ipc.ckp.tmp\0")
+//   [35718656..35718719] ckp_dir_path ("<gsd_state_dir>\0")
 
 // Single-block keyed SHAKE256 MAC with explicit key pointer (56B < 136B rate)
 /// Resident daemon helper implementing WAL check k.
@@ -241,32 +241,32 @@ effect(mmap) fn gsd_ckp_mac_k(mem:int, key:int, ckp:int) -> int =
 
 /// Writes write auth key path bytes into the target buffer.
 effect(mmap) fn gsd_write_auth_key_path(dst:int) -> int =
-  // "/var/lib/gsd/auth.key\0" (22 bytes)
+  // "<gsd_state_dir>/auth.key\0" (22 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 8391720336851429167) in let p = gsd_emit_pack8(dst, p, 521392565864, 5) in
   gsd_emit_b(dst, p, 0) & 0;
 
 /// Writes write auth prev key path bytes into the target buffer.
 effect(mmap) fn gsd_write_auth_prev_key_path(dst:int) -> int =
-  // "/var/lib/gsd/auth.key.prev\0" (27 bytes)
+  // "<gsd_state_dir>/auth.key.prev\0" (27 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 8391720336851429167) in let p = gsd_emit_w8(dst, p, 8246142016642821736) in let p = gsd_emit_pack8(dst, p, 30309, 2) in
   gsd_emit_b(dst, p, 0) & 0;
 
 /// Writes write checkpoint path bytes into the target buffer.
 effect(mmap) fn gsd_write_ckp_path(dst:int) -> int =
-  // "/var/lib/gsd/gsd-ipc.ckp\0" (25 bytes)
+  // "<gsd_state_dir>/gsd-ipc.ckp\0" (25 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 7238242479360927535) in let p = gsd_emit_w8(dst, p, 8100677405643925805) in
   gsd_emit_b(dst, p, 0) & 0;
 
 /// Writes write checkpoint tmp path bytes into the target buffer.
 effect(mmap) fn gsd_write_ckp_tmp_path(dst:int) -> int =
-  // "/var/lib/gsd/gsd-ipc.ckp.tmp\0" (29 bytes)
+  // "<gsd_state_dir>/gsd-ipc.ckp.tmp\0" (29 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 7238242479360927535) in
   let p = gsd_emit_w8(dst, p, 8100677405643925805) in let p = gsd_emit_pack8(dst, p, 1886221358, 4) in
   gsd_emit_b(dst, p, 0) & 0;
 
 /// Writes write checkpoint dir path bytes into the target buffer.
 effect(mmap) fn gsd_write_ckp_dir_path(dst:int) -> int =
-  // "/var/lib/gsd\0" (13 bytes)
+  // "<gsd_state_dir>\0" (13 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_pack8(dst, p, 1685284655, 4) in
   gsd_emit_b(dst, p, 0) & 0;
 
@@ -290,7 +290,7 @@ effect(mmap) fn gsd_ckp_copy_to(dst:int, i:int, src:int) -> int =
   let u = gwl_p64(dst, i * 8, buf_u64(src, i * 8)) in
   dst + (u & 0);
 
-// Load signed CKP1 (/var/lib/gsd/gsd-ipc.ckp) verifying dual-key SHAKE256 MAC (fail-closed)
+// Load signed CKP1 (<gsd_state_dir>/gsd-ipc.ckp) verifying dual-key SHAKE256 MAC (fail-closed)
 /// Loads load checkpoint from disk into the daemon arena buffer.
 effect(mmap, fs_ro, read, close) fn gsd_load_ckp(mem:int) -> int =
   buf_u64(mem, 1832) == 0 ? 0 : (
@@ -370,20 +370,20 @@ effect(mmap) fn gsd_write_sock_path(dst:int) -> int =
 
 /// Writes write WAL path bytes into the target buffer.
 effect(mmap) fn gsd_write_wal_path(dst:int) -> int =
-  // "/var/lib/gsd/gsd.wal\0" (21 bytes)
+  // "<gsd_state_dir>/gsd.wal\0" (21 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 7238242479360927535) in let p = gsd_emit_pack8(dst, p, 1818326830, 5) in
   p & 0;
 
 /// Writes write atlas prefix bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_prefix(dst:int) -> int =
-  // "/srv/projects/gs-code/evolution/atlas-" (38 bytes)
+  // "<gs_repo_root>/evolution/atlas-" (38 bytes)
   let p = gsd_emit_w8(dst, 0, 8030604434708001583) in let p = gsd_emit_w8(dst, p, 8315667409883325802) in
   let p = gsd_emit_w8(dst, p, 8531277181646496557) in let p = gsd_emit_w8(dst, p, 3417791665936886895) in let p = gsd_emit_pack8(dst, p, 495555736673, 5) in
   gsd_emit_b(dst, p, 45);
 
 /// Writes write atlas prefix primary bytes into the target buffer.
 effect(mmap) fn gsd_write_atlas_prefix_primary(dst:int) -> int =
-  // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
+  // "<gsd_state_dir>/atlas-" (19 bytes, primary; falls back to legacy <gs_repo_root>/evolution/atlas-)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 7814978109571295023) in let p = gsd_emit_pack8(dst, p, 29537, 2) in
   gsd_emit_b(dst, p, 45);
 
@@ -1400,10 +1400,10 @@ effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int = gsd_fp_path(mem
 effect(mmap, fs_ro, fstat, read, close) fn gsd_atlas_fp(mem:int) -> int = gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
 
 
-// --- Binary Atlas Snapshot Cache (/var/lib/gsd/atlas.bin) ---
+// --- Binary Atlas Snapshot Cache (<gsd_state_dir>/atlas.bin) ---
 // Arena scratch:
-//   [35718720..35718783] "/var/lib/gsd/atlas.bin\0"
-//   [35718784..35718847] "/var/lib/gsd/atlas.bin.tmp\0"
+//   [35718720..35718783] "<gsd_state_dir>/atlas.bin\0"
+//   [35718784..35718847] "<gsd_state_dir>/atlas.bin.tmp\0"
 //   [35718848..35718975] 128-byte header ("GSATLS1\0", ver=1, fp, b0..b4, ht, cht, dead, payload, chk)
 //   [35718976..35719039] I/O ctx: [0] fd, [8] buf, [16] rem, [24] done, [32] ok
 /// Writes write atlas bin path bytes into the target buffer.
@@ -1617,7 +1617,7 @@ effect(mmap) fn gsd_u64_field_ok(mem:int, start:int, lim:int) -> int =
 
 /// Writes write apl path bytes into the target buffer.
 effect(mmap) fn gsd_write_apl_path(dst:int) -> int =
-  // "/var/lib/gsd/gsd.apl\0" (21 bytes)
+  // "<gsd_state_dir>/gsd.apl\0" (21 bytes)
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in let p = gsd_emit_w8(dst, p, 7238242479360927535) in let p = gsd_emit_pack8(dst, p, 1819304238, 4) in
   gsd_emit_b(dst, p, 0);
 
@@ -1629,7 +1629,7 @@ effect(mmap) fn gsd_apl_chk(mem:int, n:int) -> int =
   let h0 = gsd_mix62(1469598103934665603, n & 1023) in
   iterate(gsd_apl_chk_step, n, h0, mem);
 
-/// Durable framed append to companion Atlas-Patch WAL (/var/lib/gsd/gsd.apl).
+/// Durable framed append to companion Atlas-Patch WAL (<gsd_state_dir>/gsd.apl).
 /// Frame: [0..3]=0x41505731 ("APW1"), [4..7]=len_u32, [8..15]=chk_u64, [16..16+len-1]=payload.
 effect(mmap, write) fn gsd_apl_append(mem:int, n:int) -> int =
   (n < 15 || n > 1023) ? 0 : (
@@ -3050,7 +3050,7 @@ effect(mmap, fs_ro, read, close) fn gsd_evo_read_u64_file(mem:int, path:int) -> 
     )
   );
 
-/// Shared evolution store directory prefix emitter: primary (/var/lib/gsd/evolution/) or fallback (/srv/projects/gs-code/evolution/).
+/// Shared evolution store directory prefix emitter: primary (<gsd_state_dir>/evolution/) or fallback (<gs_repo_root>/evolution/).
 effect(mmap) fn gsd_evo_write_dir(dst:int, fallback:int) -> int =
   fallback == 0 ? (
     let p = gsd_emit_w8(dst, 0, 7091318039309809199) in
@@ -3063,7 +3063,7 @@ effect(mmap) fn gsd_evo_write_dir(dst:int, fallback:int) -> int =
     gsd_emit_w8(dst, p, 3417791665936886895)
   );
 
-/// Writes primary (/var/lib/gsd/evolution/gen.state) or fallback (/srv/projects/gs-code/evolution/gen.state) into dst.
+/// Writes primary (<gsd_state_dir>/evolution/gen.state) or fallback (<gs_repo_root>/evolution/gen.state) into dst.
 effect(mmap) fn gsd_evo_write_gen_path(dst:int, fallback:int) -> int =
   let p = gsd_evo_write_dir(dst, fallback) in
   let p = gsd_emit_w8(dst, p, 8386112019189622119) in
@@ -4554,7 +4554,7 @@ effect(mmap) fn gsd_gls_mac_k(mem:int, key:int, gls:int) -> int =
   let f = iterate(gwl_round_step, 24, 0, kb2 + ((p0 + p1) & 0)) in
   buf_u64(kb2 + (f & 0), 0);
 
-/// Write "/var/lib/gsd/gsd-ipc.leases[\.tmp]\0" into dst.
+/// Write "<gsd_state_dir>/gsd-ipc.leases[\.tmp]\0" into dst.
 effect(mmap) fn gsd_write_leases_path_ex(dst:int, is_tmp:int) -> int =
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in
   let p = gsd_emit_w8(dst, p, 7238242479360927535) in
@@ -4562,10 +4562,10 @@ effect(mmap) fn gsd_write_leases_path_ex(dst:int, is_tmp:int) -> int =
   let p = is_tmp == 0 ? gsd_emit_pack8(dst, p, 7562611, 4) : gsd_emit_w8(dst, p, 31645543154541939) in
   p & 0;
 
-/// Write "/var/lib/gsd/gsd-ipc.leases\0" (28 bytes) into dst.
+/// Write "<gsd_state_dir>/gsd-ipc.leases\0" (28 bytes) into dst.
 effect(mmap) fn gsd_write_leases_path(dst:int) -> int = gsd_write_leases_path_ex(dst, 0);
 
-/// Write "/var/lib/gsd/gsd-ipc.leases.tmp\0" (32 bytes) into dst.
+/// Write "<gsd_state_dir>/gsd-ipc.leases.tmp\0" (32 bytes) into dst.
 effect(mmap) fn gsd_write_leases_tmp_path(dst:int) -> int = gsd_write_leases_path_ex(dst, 1);
 
 /// Persist signed GLS1 lease snapshot (epoch counter + 64x256B table) atomically via tmp+fsync+rename.
@@ -4812,9 +4812,9 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
 //   [75563008..75563071] ATT header (magic="ACT1", root_seq, acc_root, entry_count)
 //   [75563072..75579455] 64 x 256B acceptance slots
 //   [75579456..75595871] ACT1 signed snapshot buffer (16416 B, dual-key SHAKE256 MAC64)
-//   [75595968..75596031] "/var/lib/gsd/gsd-ipc.accept\0"
-//   [75596032..75596095] "/var/lib/gsd/gsd-ipc.accept.tmp\0"
-//   [75596096..75596159] "/var/lib/gsd/gsd-accept.log\0"
+//   [75595968..75596031] "<gsd_state_dir>/gsd-ipc.accept\0"
+//   [75596032..75596095] "<gsd_state_dir>/gsd-ipc.accept.tmp\0"
+//   [75596096..75596159] "<gsd_state_dir>/gsd-accept.log\0"
 //   [75596160..75600255] scratch / history line builder
 
 /// Initialize ATT header to ACT1 genesis root if uninitialized.
@@ -4827,7 +4827,7 @@ effect(mmap) fn gsd_at_init(mem:int) -> int =
     buf_set_u64(h, 24, 0)
   );
 
-/// Write "/var/lib/gsd/gsd-ipc.accept\0" (28 bytes) into dst.
+/// Write "<gsd_state_dir>/gsd-ipc.accept\0" (28 bytes) into dst.
 effect(mmap) fn gsd_write_accept_path(dst:int) -> int =
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in
   let p = gsd_emit_w8(dst, p, 7238242479360927535) in
@@ -4835,7 +4835,7 @@ effect(mmap) fn gsd_write_accept_path(dst:int) -> int =
   let p = gsd_emit_pack8(dst, p, 7630949, 4) in
   p & 0;
 
-/// Write "/var/lib/gsd/gsd-ipc.accept.tmp\0" (32 bytes) into dst.
+/// Write "<gsd_state_dir>/gsd-ipc.accept.tmp\0" (32 bytes) into dst.
 effect(mmap) fn gsd_write_accept_tmp_path(dst:int) -> int =
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in
   let p = gsd_emit_w8(dst, p, 7238242479360927535) in
@@ -4843,7 +4843,7 @@ effect(mmap) fn gsd_write_accept_tmp_path(dst:int) -> int =
   let p = gsd_emit_w8(dst, p, 31645543154610277) in
   p & 0;
 
-/// Write "/var/lib/gsd/gsd-accept.log\0" (28 bytes) into dst.
+/// Write "<gsd_state_dir>/gsd-accept.log\0" (28 bytes) into dst.
 effect(mmap) fn gsd_write_accept_log_path(dst:int) -> int =
   let p = gsd_emit_w8(dst, 0, 7091318039309809199) in
   let p = gsd_emit_w8(dst, p, 7238242479360927535) in
@@ -4982,10 +4982,10 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_at_save(mem:int) -> int =
 /// Abort daemon startup with diagnostic when ACT1 snapshot is corrupt/unreadable.
 effect(write, exit_group) fn gsd_at_load_abort(err:int) -> int =
   let w = err == (0 - 2)
-    ? sys_write(2, "ERR gsd_resident: corrupt/truncated /var/lib/gsd/gsd-ipc.accept (size mismatch)\n", 80)
+    ? sys_write(2, "ERR gsd_resident: corrupt/truncated gsd-ipc.accept (size mismatch)\n", 67)
     : (err == (0 - 3)
-      ? sys_write(2, "ERR gsd_resident: corrupt /var/lib/gsd/gsd-ipc.accept (magic/ver/mac mismatch)\n", 79)
-      : sys_write(2, "ERR gsd_resident: cannot open /var/lib/gsd/gsd-ipc.accept\n", 58)) in
+      ? sys_write(2, "ERR gsd_resident: corrupt gsd-ipc.accept (magic/ver/mac mismatch)\n", 66)
+      : sys_write(2, "ERR gsd_resident: cannot open gsd-ipc.accept\n", 45)) in
   sys_exit(1 + (w & 0));
 
 /// Load signed ACT1 snapshot verifying dual-key SHAKE256 MAC64 (fail-closed; ENOENT -> genesis, corrupt -> <0).
@@ -5030,7 +5030,7 @@ effect(mmap) fn gsd_at_emit_fields(mem:int, out:int, p:int, b:int) -> int =
   let p = gsd_emit_b(out, gsd_at_app_slice(mem, out, p, b + 192, buf_u64(b, 72)), 9) in
   gsd_emit_b(out, gsd_at_app_slice(mem, out, p, b + 224, buf_u64(b, 80)), 9);
 
-/// Append one committed acceptance history record to /var/lib/gsd/gsd-accept.log.
+/// Append one committed acceptance history record to <gsd_state_dir>/gsd-accept.log.
 effect(mmap, fs_ro, fs_rw, write, close) fn gsd_at_log_commit(mem:int, slot:int) -> int =
   let b = mem + 75563072 + slot * 256 in
   let out = mem + 75596672 in

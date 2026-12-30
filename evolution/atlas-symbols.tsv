@@ -39255,8 +39255,8 @@ tools/gs-swarm-daemon/gsd_resident.gs:3009	gsd_evo_copy_pid_step	(acc:int, i:int
 tools/gs-swarm-daemon/gsd_resident.gs:3016	gsd_evo_emit_pid	(mem:int, dst:int, rx_off:int, plen:int) -> int	buf	Copies validated pin ID bytes into dst and returns length.
 tools/gs-swarm-daemon/gsd_resident.gs:3022	gsd_evo_parse_buf_u64_step	(acc:int, i:int, ctx:int) -> int	buf	Parses leading decimal u64 from buf[0..lim).
 tools/gs-swarm-daemon/gsd_resident.gs:3035	gsd_evo_read_u64_file	(mem:int, path:int) -> int	buf, fs_ro, read, close	Reads a single u64 decimal file at path (NUL-terminated) into out_val. Returns 1 if present and valid, else 0.
-tools/gs-swarm-daemon/gsd_resident.gs:3054	gsd_evo_write_dir	(dst:int, fallback:int) -> int	buf	Shared evolution store directory prefix emitter: primary (/var/lib/gsd/evolution/) or fallback (/srv/projects/gs-code/evolution/).
-tools/gs-swarm-daemon/gsd_resident.gs:3067	gsd_evo_write_gen_path	(dst:int, fallback:int) -> int	buf	Writes primary (/var/lib/gsd/evolution/gen.state) or fallback (/srv/projects/gs-code/evolution/gen.state) into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:3054	gsd_evo_write_dir	(dst:int, fallback:int) -> int	buf	Shared evolution store directory prefix emitter: primary (<gsd_state_dir>/evolution/) or fallback (<gs_repo_root>/evolution/).
+tools/gs-swarm-daemon/gsd_resident.gs:3067	gsd_evo_write_gen_path	(dst:int, fallback:int) -> int	buf	Writes primary (<gsd_state_dir>/evolution/gen.state) or fallback (<gs_repo_root>/evolution/gen.state) into dst.
 tools/gs-swarm-daemon/gsd_resident.gs:3073	gsd_evo_write_pin_path	(mem:int, dst:int, rx_off:int, plen:int, fallback:int) -> int	buf	Writes "<store>/pins/<pid>.gen\0" into dst.
 tools/gs-swarm-daemon/gsd_resident.gs:3081	gsd_evo_read_cur_gen	(mem:int) -> int	buf, fs_ro, read, close	Reads current evolution generation from primary then fallback store (0 if absent).
 tools/gs-swarm-daemon/gsd_resident.gs:3092	gsd_evo_read_pin_gen	(mem:int, rx_off:int, plen:int) -> int	buf, fs_ro, read, close	Reads pinned generation for pid from primary then fallback store. Sets mem+768=val, returns 1 if found else 0.
@@ -39369,9 +39369,9 @@ tools/gs-swarm-daemon/gsd_resident.gs:4501	gsd_lt_list_row_step	(p:int, i:int, m
 tools/gs-swarm-daemon/gsd_resident.gs:4528	gsd_atlas_lease_list_ipc	(mem:int) -> int	buf	IPC: ATLAS_LEASE_LIST (read-only snapshot of occupied lease slots).
 tools/gs-swarm-daemon/gsd_resident.gs:4539	gsd_lt_trim_len	(rx:int, n:int) -> int	buf	Return the command buffer length without trailing CR/LF bytes.
 tools/gs-swarm-daemon/gsd_resident.gs:4546	gsd_gls_mac_k	(mem:int, key:int, gls:int) -> int	buf	Compute keyed FIPS 202 SHAKE256 MAC64 over key32 || gls[0..16407] (16440 B, tail=120).
-tools/gs-swarm-daemon/gsd_resident.gs:4558	gsd_write_leases_path_ex	(dst:int, is_tmp:int) -> int	buf	Write "/var/lib/gsd/gsd-ipc.leases[\.tmp]\0" into dst.
-tools/gs-swarm-daemon/gsd_resident.gs:4566	gsd_write_leases_path	(dst:int) -> int	buf	Write "/var/lib/gsd/gsd-ipc.leases\0" (28 bytes) into dst.
-tools/gs-swarm-daemon/gsd_resident.gs:4569	gsd_write_leases_tmp_path	(dst:int) -> int	buf	Write "/var/lib/gsd/gsd-ipc.leases.tmp\0" (32 bytes) into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:4558	gsd_write_leases_path_ex	(dst:int, is_tmp:int) -> int	buf	Write "<gsd_state_dir>/gsd-ipc.leases[\.tmp]\0" into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:4566	gsd_write_leases_path	(dst:int) -> int	buf	Write "<gsd_state_dir>/gsd-ipc.leases\0" (28 bytes) into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:4569	gsd_write_leases_tmp_path	(dst:int) -> int	buf	Write "<gsd_state_dir>/gsd-ipc.leases.tmp\0" (32 bytes) into dst.
 tools/gs-swarm-daemon/gsd_resident.gs:4572	gsd_lt_save_leases	(mem:int) -> int	buf, fs_ro, fs_rw, write, close	Persist signed GLS1 lease snapshot (epoch counter + 64x256B table) atomically via tmp+fsync+rename.
 tools/gs-swarm-daemon/gsd_resident.gs:4600	gsd_lt_load_leases	(mem:int) -> int	buf, fs_ro, read, close	Load signed GLS1 lease snapshot verifying dual-key SHAKE256 MAC (fail-closed).
 tools/gs-swarm-daemon/gsd_resident.gs:4622	gsd_atlas_claim_ipc	(mem:int, n:int) -> int	buf, clock_gettime, fs_ro, fs_rw, write, close	IPC: ATLAS_CLAIM <holder_id> [ttl_s] (auto-picks next disjoint OPEN task from roadmap_buf)
@@ -39383,9 +39383,9 @@ tools/gs-swarm-daemon/gsd_resident.gs:4729	gsd_st_lt_fill_tomb_step	(acc:int, i:
 tools/gs-swarm-daemon/gsd_resident.gs:4735	gsd_st_lt_fill_active_step	(acc:int, i:int, mem:int) -> int	buf	Seed one lease-table slot as an active unexpired lease (ep=i+1, st=5, exp=9999).
 tools/gs-swarm-daemon/gsd_resident.gs:4741	gsd_st_lease_triad	(mem:int) -> int	buf	End-to-end selftest for fenced lease triad (claim -> accept -> expire -> resume -> reject stale -> parallel disjoint -> idempotent retry + T
 tools/gs-swarm-daemon/gsd_resident.gs:4821	gsd_at_init	(mem:int) -> int	buf	Initialize ATT header to ACT1 genesis root if uninitialized.
-tools/gs-swarm-daemon/gsd_resident.gs:4831	gsd_write_accept_path	(dst:int) -> int	buf	Write "/var/lib/gsd/gsd-ipc.accept\0" (28 bytes) into dst.
-tools/gs-swarm-daemon/gsd_resident.gs:4839	gsd_write_accept_tmp_path	(dst:int) -> int	buf	Write "/var/lib/gsd/gsd-ipc.accept.tmp\0" (32 bytes) into dst.
-tools/gs-swarm-daemon/gsd_resident.gs:4847	gsd_write_accept_log_path	(dst:int) -> int	buf	Write "/var/lib/gsd/gsd-accept.log\0" (28 bytes) into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:4831	gsd_write_accept_path	(dst:int) -> int	buf	Write "<gsd_state_dir>/gsd-ipc.accept\0" (28 bytes) into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:4839	gsd_write_accept_tmp_path	(dst:int) -> int	buf	Write "<gsd_state_dir>/gsd-ipc.accept.tmp\0" (32 bytes) into dst.
+tools/gs-swarm-daemon/gsd_resident.gs:4847	gsd_write_accept_log_path	(dst:int) -> int	buf	Write "<gsd_state_dir>/gsd-accept.log\0" (28 bytes) into dst.
 tools/gs-swarm-daemon/gsd_resident.gs:4855	gsd_at_present	(base:int, off:int, n:int, min_n:int) -> int	buf	Return 1 when slice is non-empty and not a placeholder ("-", "none", "TBD").
 tools/gs-swarm-daemon/gsd_resident.gs:4862	gsd_at_parse_state	(base:int, off:int, n:int) -> int	buf	Parse P0 canonical lifecycle state (PENDING=0, VERIFIED=1, ACCEPTED=2, ACTIVE=3, or digit 0..3).
 tools/gs-swarm-daemon/gsd_resident.gs:4874	gsd_at_emit_state	(out:int, pos:int, st:int) -> int	buf	Emit canonical P0 lifecycle state name into out at pos.
@@ -39404,7 +39404,7 @@ tools/gs-swarm-daemon/gsd_resident.gs:4983	gsd_at_load_abort	(err:int) -> int	wr
 tools/gs-swarm-daemon/gsd_resident.gs:4992	gsd_at_load	(mem:int) -> int	buf, fs_ro, read, close	Load signed ACT1 snapshot verifying dual-key SHAKE256 MAC64 (fail-closed; ENOENT -> genesis, corrupt -> <0).
 tools/gs-swarm-daemon/gsd_resident.gs:5021	gsd_at_app_slice	(mem:int, out:int, pos:int, src:int, len:int) -> int	buf	Helper appending slice [src..src+len) into out at pos returning new pos.
 tools/gs-swarm-daemon/gsd_resident.gs:5026	gsd_at_emit_fields	(mem:int, out:int, p:int, b:int) -> int	buf	Append the 5 tab-delimited ATT string fields from slot b into out at pos.
-tools/gs-swarm-daemon/gsd_resident.gs:5034	gsd_at_log_commit	(mem:int, slot:int) -> int	buf, fs_ro, fs_rw, write, close	Append one committed acceptance history record to /var/lib/gsd/gsd-accept.log.
+tools/gs-swarm-daemon/gsd_resident.gs:5034	gsd_at_log_commit	(mem:int, slot:int) -> int	buf, fs_ro, fs_rw, write, close	Append one committed acceptance history record to <gsd_state_dir>/gsd-accept.log.
 tools/gs-swarm-daemon/gsd_resident.gs:5059	gsd_at_fmt_err	(tx:int, code:int) -> int	buf	Format error reply for ATLAS_ACCEPT.
 tools/gs-swarm-daemon/gsd_resident.gs:5066	gsd_at_fmt_ok	(mem:int, tx:int, sb:int, flags:int) -> int	buf	Format OK reply for ATLAS_ACCEPT with state, seq, prev_root, root, digest, idem, applied.
 tools/gs-swarm-daemon/gsd_resident.gs:5095	gsd_at_eval_commit	(mem:int, args:int) -> int	buf	Reject codes: -1 bad_arg, -2 no_lease, -3 stale_epoch, -4 backward/jump, -5 stale_src, -6 stale_root, -7 conflict, -8 full.
