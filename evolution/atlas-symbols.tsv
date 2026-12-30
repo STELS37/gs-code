@@ -37172,6 +37172,62 @@ tools/gs-native-authoring/gs_diag_oracle_gate.gs:127	dg_check_one_hash	(acc:int,
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:134	dg_fill_table	(tbl:int) -> int	buf	Populates the diagnostic oracle reference hash table buffer.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:180	dg_emit	(out:int, pass:int) -> int	write, buf	Writes the diagnostic oracle gate PASS or FAIL result line.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:201	main	(x:int) -> int	read, write, mmap, exit_group	CLI entry point executing the diagnostic oracle verification gate.
+tools/gs-release/gs_canon_release_pipeline.gs:9	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-release/gs_canon_release_pipeline.gs:13	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte val into pre-zeroed arena slot at byte offset off.
+tools/gs-release/gs_canon_release_pipeline.gs:21	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[3145728 + cur], cursor at 1200.
+tools/gs-release/gs_canon_release_pipeline.gs:28	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[1208].
+tools/gs-release/gs_canon_release_pipeline.gs:32	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to stdout buffer.
+tools/gs-release/gs_canon_release_pipeline.gs:37	dec_push	(b: int, i: int) -> int	buf	Push decimal digit onto scratch stack at arena[1216..1375].
+tools/gs-release/gs_canon_release_pipeline.gs:48	dec_pop	(b: int, i: int) -> int	buf	Pop decimal digit from scratch stack into stdout buffer.
+tools/gs-release/gs_canon_release_pipeline.gs:54	out_dec	(b: int, val: int) -> int	buf	Emit non-negative integer val as ASCII base-10.
+tools/gs-release/gs_canon_release_pipeline.gs:63	argv_step	(b: int, i: int) -> int	buf	Copy byte i of cli_argv(arena[1400]) to arena[arena[1408] + i].
+tools/gs-release/gs_canon_release_pipeline.gs:72	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn], storing len in 1424.
+tools/gs-release/gs_canon_release_pipeline.gs:80	is_gs_ext	(b: int, plen: int) -> int	buf	Return 1 if path in arena[0..plen) ends with ".gs".
+tools/gs-release/gs_canon_release_pipeline.gs:85	is_ident	(ch: int) -> int	-	Return 1 if byte is ASCII identifier char (a-z, A-Z, 0-9, _).
+tools/gs-release/gs_canon_release_pipeline.gs:92	is_path_end	(ch: int) -> int	-	Return 1 if byte is a clean terminator after a path literal prefix.
+tools/gs-release/gs_canon_release_pipeline.gs:97	is_ver_ch	(ch: int) -> int	-	Return 1 if byte is safe version char [A-Za-z0-9._-].
+tools/gs-release/gs_canon_release_pipeline.gs:104	is_lhex	(ch: int) -> int	-	Return 1 if byte is lowercase hex [0-9a-f].
+tools/gs-release/gs_canon_release_pipeline.gs:109	match_iterate	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches "iterate(" (8 bytes).
+tools/gs-release/gs_canon_release_pipeline.gs:118	match_tmp	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches hardcoded temp prefix followed by boundary (4+ bytes).
+tools/gs-release/gs_canon_release_pipeline.gs:125	match_var_tmp	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches hardcoded var-temp prefix (8 bytes).
+tools/gs-release/gs_canon_release_pipeline.gs:133	match_var_gsd	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches hardcoded var-state prefix (12 bytes).
+tools/gs-release/gs_canon_release_pipeline.gs:143	match_opt_code	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches hardcoded opt-live prefix (12 bytes).
+tools/gs-release/gs_canon_release_pipeline.gs:153	match_fleet_host	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches internal fleet hostname (10 bytes).
+tools/gs-release/gs_canon_release_pipeline.gs:163	paren_arg_step	(b: int, i: int) -> int	buf	Step inside count_paren_args: arena[1104]=pos,[1112]=end,[1120]=depth,[1128]=commas,[1136]=nonws,[1144]=done.
+tools/gs-release/gs_canon_release_pipeline.gs:181	count_paren_args	(b: int, start_pos: int, end_pos: int) -> int	buf	Count top-level comma-separated arguments starting right after '('.
+tools/gs-release/gs_canon_release_pipeline.gs:193	find_lpar_step	(b: int, i: int) -> int	buf	Step helper to locate '(' inside [1152..1160), saving offset at arena[1168].
+tools/gs-release/gs_canon_release_pipeline.gs:200	find_lpar	(b: int, start_pos: int, end_pos: int) -> int	buf	Find offset of '(' inside [start_pos..end_pos), or 0 if not found.
+tools/gs-release/gs_canon_release_pipeline.gs:209	find_fn_kw_step	(b: int, i: int) -> int	buf	Step helper to locate "fn " keyword inside [1152..1160), saving offset at arena[1176].
+tools/gs-release/gs_canon_release_pipeline.gs:218	scan_comment_leak_step	(b: int, i: int) -> int	buf	Scan comment bytes [1152..1160) for hardcoded host paths and fleet hostnames.
+tools/gs-release/gs_canon_release_pipeline.gs:229	scan_tok_step	(b: int, i: int) -> int	buf	Scan line bytes [1152..1160) for iterate(>6), hardcoded host paths, and fleet hostnames.
+tools/gs-release/gs_canon_release_pipeline.gs:243	find_nl_step	(b: int, i: int) -> int	buf	Scan one source line starting at arena[1096] up to next newline or EOF.
+tools/gs-release/gs_canon_release_pipeline.gs:250	process_line_step	(b: int, i: int) -> int	buf	Inspect one source line for doc comments, top-level fn defs, iterate(>6), paths, and leaks.
+tools/gs-release/gs_canon_release_pipeline.gs:293	ver_chk_step	(b: int, i: int) -> int	buf	Validate all version bytes in arena[512 .. 512+vlen).
+tools/gs-release/gs_canon_release_pipeline.gs:298	check_version	(b: int, vlen: int) -> int	buf	Check version is non-empty, <= 64 B, and safe charset only.
+tools/gs-release/gs_canon_release_pipeline.gs:305	ecnt_chk_step	(b: int, i: int) -> int	buf	Validate all elf_count bytes in arena[640 .. 640+elen) are decimal digits.
+tools/gs-release/gs_canon_release_pipeline.gs:312	check_elf_count	(b: int, elen: int) -> int	buf	Check elf_count is non-empty decimal integer >= 1.
+tools/gs-release/gs_canon_release_pipeline.gs:320	hex_chk_step	(b: int, i: int) -> int	buf	Verify all 64 bytes starting at arena[1696] are lowercase hex.
+tools/gs-release/gs_canon_release_pipeline.gs:325	is_sha256_hex	(b: int, off: int, slen: int) -> int	buf	Return 1 if arena[off .. off+slen) is exactly 64 lowercase hex digits.
+tools/gs-release/gs_canon_release_pipeline.gs:333	man_ch	(b: int, ch: int) -> int	buf	Append one byte ch to in-memory manifest buffer at arena[2200000 + cursor].
+tools/gs-release/gs_canon_release_pipeline.gs:340	man_copy_step	(b: int, i: int) -> int	buf	Copy slice byte arena[1480 + i] to manifest buffer.
+tools/gs-release/gs_canon_release_pipeline.gs:344	man_slice	(b: int, off: int, slen: int) -> int	buf	Append arena[off .. off+slen) to manifest buffer.
+tools/gs-release/gs_canon_release_pipeline.gs:349	build_manifest	(b: int, vlen: int, elen: int) -> int	buf	Build canonical 7-key manifest in arena[2200000..], storing length in 1488.
+tools/gs-release/gs_canon_release_pipeline.gs:370	fnv_step	(b: int, i: int) -> int	buf	Mix one byte of slice starting at slot 1496 into 64-bit FNV-1a hash in slot 1560.
+tools/gs-release/gs_canon_release_pipeline.gs:377	fnv1a_slice	(b: int, off: int, slen: int) -> int	buf	Compute 64-bit FNV-1a hash of arena[off .. off + slen).
+tools/gs-release/gs_canon_release_pipeline.gs:384	man_nl_step	(b: int, i: int) -> int	buf	Find newline (10) from slot 1568 within maxn bytes.
+tools/gs-release/gs_canon_release_pipeline.gs:390	span_until_nl	(b: int, off: int, maxn: int) -> int	buf	Return length until newline (or maxn) starting at off.
+tools/gs-release/gs_canon_release_pipeline.gs:398	man_eq_step	(b: int, i: int) -> int	buf	Find '=' (61) from slot 1592 within maxn bytes.
+tools/gs-release/gs_canon_release_pipeline.gs:404	span_until_eq	(b: int, off: int, maxn: int) -> int	buf	Return length until '=' (or maxn) starting at off.
+tools/gs-release/gs_canon_release_pipeline.gs:412	dec_parse_step	(b: int, i: int) -> int	buf	Accumulate decimal integer from arena[1672..], setting 1688=1 on non-digit.
+tools/gs-release/gs_canon_release_pipeline.gs:419	parse_uint	(b: int, off: int, slen: int) -> int	buf	Parse unsigned decimal integer at [off, off+slen); stores value in 1680, returns 0 on ok.
+tools/gs-release/gs_canon_release_pipeline.gs:428	scan_man_leak_step	(b: int, i: int) -> int	buf	Scan in-memory manifest byte i for internal host/fleet leaks.
+tools/gs-release/gs_canon_release_pipeline.gs:438	init_key_hashes	(b: int) -> int	buf	Store precomputed FNV-1a-64 hashes of the 7 required manifest keys at slots 1504..1552.
+tools/gs-release/gs_canon_release_pipeline.gs:449	handle_kv	(b: int, kh: int, voff: int, vlen: int) -> int	buf	Match key hash against 7 required manifest keys and validate value.
+tools/gs-release/gs_canon_release_pipeline.gs:476	parse_man_line_step	(b: int, i: int) -> int	buf	Parse one manifest KEY=VALUE line starting at slot 1616 up to slot 1624.
+tools/gs-release/gs_canon_release_pipeline.gs:492	emit_ok	(b: int) -> int	buf, write	Emit compact PIPELINE_OK summary line to stdout and return 0.
+tools/gs-release/gs_canon_release_pipeline.gs:512	emit_fail	(b: int, stage: int) -> int	buf, write	Emit PIPELINE_FAIL summary line with counters and stage code (1=canon,2=manifest,3=verify), return 1.
+tools/gs-release/gs_canon_release_pipeline.gs:527	run_manifest_and_verify	(b: int) -> int	buf, write	Run Stage 2 (manifest gen) + Stage 3 (manifest verify & leak scan) in memory.
+tools/gs-release/gs_canon_release_pipeline.gs:557	main	() -> int	mmap, openat, read, write, close	Entrypoint: pipeline <file.gs> <version> <elf_count> <sha256_64hex>.
 tools/gs-release/gs_release_manifest_gen.gs:13	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
 tools/gs-release/gs_release_manifest_gen.gs:17	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64, returning b.
 tools/gs-release/gs_release_manifest_gen.gs:23	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i], recording len in slot 1048.
