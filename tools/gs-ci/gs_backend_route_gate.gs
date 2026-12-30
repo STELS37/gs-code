@@ -132,7 +132,7 @@ effect(mmap) fn brg_classify_buf(src:int, n:int, st:int) -> int =
 
 /// Read up to cap bytes from path into buf; returns byte count or -1 on error.
 effect(openat, read, close, mmap) fn brg_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, buf, cap) in
   let _cl = sys_close(fd) in
