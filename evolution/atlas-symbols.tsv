@@ -5919,103 +5919,103 @@ scripts/pure-gs/gs_check_phase0_moratorium.gs:405	is_checklist_arg	(p:int) -> in
 scripts/pure-gs/gs_check_phase0_moratorium.gs:411	is_base_arg	(p:int) -> int	buf	Returns 1 if CLI argument specifies a --base git reference.
 scripts/pure-gs/gs_check_phase0_moratorium.gs:417	run_git_diff_check	(b:int, is_base:int, ref_ptr:int) -> int	proc, read, write, close, mem	Runs git diff against base ref and validates every changed path.
 scripts/pure-gs/gs_check_phase0_moratorium.gs:456	main	(x:int) -> int	write, read, close, proc, mmap, exit_group	Entrypoint dispatching --selftest, stdin check, or git-diff moratorium gate.
-scripts/pure-gs/gs_cli_sweep_check.gs:12	w22_gs_cli_sweep_check_9c27ee_load_i32	(p:int) -> int	-	W22 gs cli sweep check 9c27ee load i32 (p) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:16	w29_cli_sweep__cstrlen	(p:int) -> int	-	W29 cli sweep cstrlen (p) -> int via std/slice.gs.
-scripts/pure-gs/gs_cli_sweep_check.gs:19	w22_gs_cli_sweep_check_9c27ee_cstreq	(a:int, b:int) -> int	-	W22 gs cli sweep check 9c27ee cstreq (a, b) -> int via std/slice.gs.
-scripts/pure-gs/gs_cli_sweep_check.gs:22	w22_gs_cli_sweep_check_9c27ee_cpy	(dst:int, src:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee cpy (dst, src, n) -> int via std/slice.gs.
-scripts/pure-gs/gs_cli_sweep_check.gs:26	w22_gs_cli_sweep_check_9c27ee_ccat_step	(i:int, k:int, dst:int, off:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee ccat step (i, k, dst, off, src) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:32	w22_gs_cli_sweep_check_9c27ee_cappend	(dst:int, off:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee cappend (dst, off, src) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:37	w22_gs_cli_sweep_check_9c27ee_join_path	(dst:int, base:int, rel:int) -> int	-	W22 gs cli sweep check 9c27ee join path (dst, base, rel) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:43	w22_gs_cli_sweep_check_9c27ee_fmt_u64_rev	(st:int, k:int, buf:int) -> int	-	W22 gs cli sweep check 9c27ee fmt u64 rev (st, k, buf) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:51	w22_gs_cli_sweep_check_9c27ee_cpy_rev_step	(i:int, k:int, dst:int, tmp:int, len:int) -> int	-	W22 gs cli sweep check 9c27ee cpy rev step (i, k, dst, tmp, len) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:54	w22_gs_cli_sweep_check_9c27ee_fmt_u64	(dst:int, off:int, v:int, tmp:int) -> int	-	W22 gs cli sweep check 9c27ee fmt u64 (dst, off, v, tmp) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:63	w22_gs_cli_sweep_check_9c27ee_parse_u64_step	(st:int, k:int, p:int) -> int	-	W22 gs cli sweep check 9c27ee parse u64 step (st, k, p) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:72	w22_gs_cli_sweep_check_9c27ee_parse_u64	(p:int) -> int	-	W22 gs cli sweep check 9c27ee parse u64 (p) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:79	has_cli_at	(buf:int, i:int) -> int	-	Check if cli at (buf, i) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:83	find_cli_step	(st:int, k:int, buf:int, lim:int) -> int	-	Find cli step (st, k, buf, lim) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:90	wr_all_step	(off:int, k:int, fd:int, buf:int, n:int) -> int	fs_rw	Iterative step helper for wr all.
-scripts/pure-gs/gs_cli_sweep_check.gs:95	w22_gs_cli_sweep_check_9c27ee_wr_all	(fd:int, buf:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee wr all (fd, buf, n) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:99	w22_gs_cli_sweep_check_9c27ee_rd_all	(fd:int, buf:int, cap:int) -> int	-	W22 gs cli sweep check 9c27ee rd all (fd, buf, cap) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:103	emit_c	(fd:int, p:int) -> int	buf, fs_rw	Emit c into the target buffer or fd.
-scripts/pure-gs/gs_cli_sweep_check.gs:105	w22_gs_cli_sweep_check_9c27ee_emit_u64	(fd:int, v:int, sc:int) -> int	-	W22 gs cli sweep check 9c27ee emit u64 (fd, v, sc) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:109	w22_gs_cli_sweep_check_9c27ee_file_exists	(path:int) -> int	openat, close	W22 gs cli sweep check 9c27ee file exists (path) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:114	dir_exists	(path:int) -> int	openat, close	Dir exists (path) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:120	w22_gs_cli_sweep_check_9c27ee_read_file	(path:int, buf:int, cap:int) -> int	openat, close	W22 gs cli sweep check 9c27ee read file (path, buf, cap) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:128	w22_gs_cli_sweep_check_9c27ee_wait_rc	(stp:int) -> int	-	W22 gs cli sweep check 9c27ee wait rc (stp) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:134	spawn_redir	(bin:int, av:int, ev:int, stp:int, in_p:int, out_p:int, err_p:int) -> int	proc, buf, fs_ro, fs_rw	Perform spawn redir (effect: proc, mmap, fs_ro, fs_rw).
-scripts/pure-gs/gs_cli_sweep_check.gs:159	w22_gs_cli_sweep_check_9c27ee_find_last_slash_step	(st:int, k:int, p:int) -> int	-	W22 gs cli sweep check 9c27ee find last slash step (st, k, p) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:168	w22_gs_cli_sweep_check_9c27ee_dirname_of	(dst:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee dirname of (dst, src) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:180	w22_gs_cli_sweep_check_9c27ee_ps4	(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int	-	W22 gs cli sweep check 9c27ee ps4 (s, off, c0, c1, ...) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:183	w22_gs_cli_sweep_check_9c27ee_ps8	(s:int, off:int, lo4:int, hi4:int) -> int	-	W22 gs cli sweep check 9c27ee ps8 (s, off, c0, c1, ...) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:189	w22_gs_cli_sweep_check_9c27ee_O_nl	() -> int	-	W22 gs cli sweep check 9c27ee O nl -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:191	O_sp	() -> int	-	O sp -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:193	O_dash2	() -> int	-	O dash2 -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:195	w22_gs_cli_sweep_check_9c27ee_O_devnull	() -> int	-	W22 gs cli sweep check 9c27ee O devnull -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:197	O_find	() -> int	-	O find -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:199	O_f_maxd	() -> int	-	O f maxd -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:201	O_two	() -> int	-	O two -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:203	O_f_type	() -> int	-	O f type -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:205	O_f_f	() -> int	-	O f f -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:207	O_f_name	() -> int	-	O f name -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:209	O_glob_gs	() -> int	-	O glob gs -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:211	O_ext_elf	() -> int	-	O ext elf -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:213	w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx	() -> int	-	W22 gs cli sweep check 9c27ee O tmp pfx -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:215	O_s_list	() -> int	-	O s list -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:217	O_s_cand	() -> int	-	O s cand -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:219	O_s_err	() -> int	-	O s err -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:221	O_s_zero	() -> int	-	O s zero -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:223	O_s_one	() -> int	-	O s one -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:227	w22_gs_cli_sweep_check_9c27ee_O_f_help	() -> int	-	W22 gs cli sweep check 9c27ee O f help -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:229	w22_gs_cli_sweep_check_9c27ee_O_f_h	() -> int	-	W22 gs cli sweep check 9c27ee O f h -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:231	w22_gs_cli_sweep_check_9c27ee_O_f_self	() -> int	-	W22 gs cli sweep check 9c27ee O f self -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:233	O_f_args	() -> int	-	O f args -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:235	O_f_reqcli	() -> int	-	O f reqcli -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:237	O_f_limit	() -> int	-	O f limit -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:239	O_f_nofast	() -> int	-	O f nofast -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:241	O_f_cli	() -> int	-	O f cli -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:243	w22_gs_cli_sweep_check_9c27ee_O_f_reg	() -> int	-	W22 gs cli sweep check 9c27ee O f reg -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:245	w22_gs_cli_sweep_check_9c27ee_O_f_scl	() -> int	-	W22 gs cli sweep check 9c27ee O f scl -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:247	w22_gs_cli_sweep_check_9c27ee_O_f_scres	() -> int	-	W22 gs cli sweep check 9c27ee O f scres -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:249	O_f_exprc	() -> int	-	O f exprc -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:253	O_p_bcli	() -> int	-	O p bcli -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:255	w22_gs_cli_sweep_check_9c27ee_O_p_comp	() -> int	-	W22 gs cli sweep check 9c27ee O p comp -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:259	O_m_en	() -> int	-	O m en -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:261	O_m_pend	() -> int	-	O m pend -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:265	w22_gs_cli_sweep_check_9c27ee_O_usage	() -> int	-	W22 gs cli sweep check 9c27ee O usage -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:267	O_msg_missopt	() -> int	-	O msg missopt -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:269	O_msg_unkopt	() -> int	-	O msg unkopt -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:271	O_msg_missdir	() -> int	-	O msg missdir -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:273	O_msg_blocked	() -> int	-	O msg blocked -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:275	O_msg_blkr	() -> int	-	O msg blkr -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:277	O_msg_done	() -> int	-	O msg done -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:279	O_msg_tot	() -> int	-	O msg tot -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:281	O_msg_pass	() -> int	-	O msg pass -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:283	O_msg_fail	() -> int	-	O msg fail -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:285	O_msg_blk	() -> int	-	O msg blk -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:287	O_msg_skip	() -> int	-	O msg skip -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:289	O_msg_cm	() -> int	-	O msg cm -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:291	O_msg_st_mb	() -> int	-	O msg st mb -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:293	O_msg_st_ok	() -> int	-	O msg st ok -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:295	O_msg_st_end	() -> int	-	O msg st end -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:298	init_s1	(s:int) -> int	-	Initialize s1 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:319	init_s2	(s:int) -> int	-	Initialize s2 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:334	init_s3	(s:int) -> int	-	Initialize s3 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:347	init_s4	(s:int) -> int	-	Initialize s4 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:366	init_s5	(s:int) -> int	-	Initialize s5 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:385	init_s6	(s:int) -> int	-	Initialize s6 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:407	init_s7	(s:int) -> int	-	Initialize s7 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:421	init_s8	(s:int) -> int	-	Initialize s8 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:444	w22_gs_cli_sweep_check_9c27ee_init_strs	(s:int) -> int	-	W22 gs cli sweep check 9c27ee init strs (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:478	detect_cli_mode	(ctx:int) -> int	-	Detect cli mode (ctx) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:486	w22_gs_cli_sweep_check_9c27ee_parse_step	(i:int, k:int, ctx:int, argc:int) -> int	-	W22 gs cli sweep check 9c27ee parse step (i, k, ctx, argc) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:518	test_one_pair	(ctx:int, off:int, len:int) -> int	unlinkat	Test one pair (ctx, off, len) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:570	w22_gs_cli_sweep_check_9c27ee_scan_lines_step	(pos:int, k:int, ctx:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee scan lines step (pos, k, ctx, n) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:579	w22_gs_cli_sweep_check_9c27ee_find_nl_step	(i:int, k:int, buf:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee find nl step (i, k, buf, n) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:583	w29_cli_sweep__run_selftest	(ctx:int) -> int	-	W29 cli sweep run selftest (ctx) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:602	run_sweep	(ctx:int) -> int	unlinkat	Run sweep (ctx) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:643	w22_gs_cli_sweep_check_9c27ee_setup_ctx	(arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup ctx (arena) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:658	w22_gs_cli_sweep_check_9c27ee_setup_paths	(ctx:int, arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup paths (ctx, arena) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:678	main	(argc_in:int) -> int	openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group	Entry point for gs_cli_sweep_check.
+scripts/pure-gs/gs_cli_sweep_check.gs:18	w22_gs_cli_sweep_check_9c27ee_load_i32	(p:int) -> int	-	W22 gs cli sweep check 9c27ee load i32 (p) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:22	w29_cli_sweep__cstrlen	(p:int) -> int	-	W29 cli sweep cstrlen (p) -> int via std/slice.gs.
+scripts/pure-gs/gs_cli_sweep_check.gs:25	w22_gs_cli_sweep_check_9c27ee_cstreq	(a:int, b:int) -> int	-	W22 gs cli sweep check 9c27ee cstreq (a, b) -> int via std/slice.gs.
+scripts/pure-gs/gs_cli_sweep_check.gs:28	w22_gs_cli_sweep_check_9c27ee_cpy	(dst:int, src:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee cpy (dst, src, n) -> int via std/slice.gs.
+scripts/pure-gs/gs_cli_sweep_check.gs:32	w22_gs_cli_sweep_check_9c27ee_ccat_step	(i:int, k:int, dst:int, off:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee ccat step (i, k, dst, off, src) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:38	w22_gs_cli_sweep_check_9c27ee_cappend	(dst:int, off:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee cappend (dst, off, src) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:43	w22_gs_cli_sweep_check_9c27ee_join_path	(dst:int, base:int, rel:int) -> int	-	W22 gs cli sweep check 9c27ee join path (dst, base, rel) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:49	w22_gs_cli_sweep_check_9c27ee_fmt_u64_rev	(st:int, k:int, buf:int) -> int	-	W22 gs cli sweep check 9c27ee fmt u64 rev (st, k, buf) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:57	w22_gs_cli_sweep_check_9c27ee_cpy_rev_step	(i:int, k:int, dst:int, tmp:int, len:int) -> int	-	W22 gs cli sweep check 9c27ee cpy rev step (i, k, dst, tmp, len) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:60	w22_gs_cli_sweep_check_9c27ee_fmt_u64	(dst:int, off:int, v:int, tmp:int) -> int	-	W22 gs cli sweep check 9c27ee fmt u64 (dst, off, v, tmp) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:69	w22_gs_cli_sweep_check_9c27ee_parse_u64_step	(st:int, k:int, p:int) -> int	-	W22 gs cli sweep check 9c27ee parse u64 step (st, k, p) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:78	w22_gs_cli_sweep_check_9c27ee_parse_u64	(p:int) -> int	-	W22 gs cli sweep check 9c27ee parse u64 (p) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:85	has_cli_at	(buf:int, i:int) -> int	-	Check if cli at (buf, i) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:89	find_cli_step	(st:int, k:int, buf:int, lim:int) -> int	-	Find cli step (st, k, buf, lim) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:96	wr_all_step	(off:int, k:int, fd:int, buf:int, n:int) -> int	fs_rw	Iterative step helper for wr all.
+scripts/pure-gs/gs_cli_sweep_check.gs:101	w22_gs_cli_sweep_check_9c27ee_wr_all	(fd:int, buf:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee wr all (fd, buf, n) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:105	w22_gs_cli_sweep_check_9c27ee_rd_all	(fd:int, buf:int, cap:int) -> int	-	W22 gs cli sweep check 9c27ee rd all (fd, buf, cap) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:109	emit_c	(fd:int, p:int) -> int	buf, fs_rw	Emit c into the target buffer or fd.
+scripts/pure-gs/gs_cli_sweep_check.gs:111	w22_gs_cli_sweep_check_9c27ee_emit_u64	(fd:int, v:int, sc:int) -> int	-	W22 gs cli sweep check 9c27ee emit u64 (fd, v, sc) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:115	w22_gs_cli_sweep_check_9c27ee_file_exists	(path:int) -> int	openat, close	W22 gs cli sweep check 9c27ee file exists (path) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:120	dir_exists	(path:int) -> int	openat, close	Dir exists (path) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:126	w22_gs_cli_sweep_check_9c27ee_read_file	(path:int, buf:int, cap:int) -> int	openat, close	W22 gs cli sweep check 9c27ee read file (path, buf, cap) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:134	w22_gs_cli_sweep_check_9c27ee_wait_rc	(stp:int) -> int	-	W22 gs cli sweep check 9c27ee wait rc (stp) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:140	spawn_redir	(bin:int, av:int, ev:int, stp:int, in_p:int, out_p:int, err_p:int) -> int	proc, buf, fs_ro, fs_rw	Perform spawn redir (effect: proc, mmap, fs_ro, fs_rw).
+scripts/pure-gs/gs_cli_sweep_check.gs:165	w22_gs_cli_sweep_check_9c27ee_find_last_slash_step	(st:int, k:int, p:int) -> int	-	W22 gs cli sweep check 9c27ee find last slash step (st, k, p) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:174	w22_gs_cli_sweep_check_9c27ee_dirname_of	(dst:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee dirname of (dst, src) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:186	w22_gs_cli_sweep_check_9c27ee_ps4	(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int	-	W22 gs cli sweep check 9c27ee ps4 (s, off, c0, c1, ...) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:189	w22_gs_cli_sweep_check_9c27ee_ps8	(s:int, off:int, lo4:int, hi4:int) -> int	-	W22 gs cli sweep check 9c27ee ps8 (s, off, c0, c1, ...) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:195	w22_gs_cli_sweep_check_9c27ee_O_nl	() -> int	-	W22 gs cli sweep check 9c27ee O nl -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:197	O_sp	() -> int	-	O sp -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:199	O_dash2	() -> int	-	O dash2 -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:201	w22_gs_cli_sweep_check_9c27ee_O_devnull	() -> int	-	W22 gs cli sweep check 9c27ee O devnull -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:203	O_find	() -> int	-	O find -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:205	O_f_maxd	() -> int	-	O f maxd -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:207	O_two	() -> int	-	O two -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:209	O_f_type	() -> int	-	O f type -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:211	O_f_f	() -> int	-	O f f -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:213	O_f_name	() -> int	-	O f name -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:215	O_glob_gs	() -> int	-	O glob gs -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:217	O_ext_elf	() -> int	-	O ext elf -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:219	w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx	() -> int	-	W22 gs cli sweep check 9c27ee O tmp pfx -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:221	O_s_list	() -> int	-	O s list -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:223	O_s_cand	() -> int	-	O s cand -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:225	O_s_err	() -> int	-	O s err -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:227	O_s_zero	() -> int	-	O s zero -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:229	O_s_one	() -> int	-	O s one -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:233	w22_gs_cli_sweep_check_9c27ee_O_f_help	() -> int	-	W22 gs cli sweep check 9c27ee O f help -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:235	w22_gs_cli_sweep_check_9c27ee_O_f_h	() -> int	-	W22 gs cli sweep check 9c27ee O f h -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:237	w22_gs_cli_sweep_check_9c27ee_O_f_self	() -> int	-	W22 gs cli sweep check 9c27ee O f self -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:239	O_f_args	() -> int	-	O f args -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:241	O_f_reqcli	() -> int	-	O f reqcli -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:243	O_f_limit	() -> int	-	O f limit -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:245	O_f_nofast	() -> int	-	O f nofast -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:247	O_f_cli	() -> int	-	O f cli -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:249	w22_gs_cli_sweep_check_9c27ee_O_f_reg	() -> int	-	W22 gs cli sweep check 9c27ee O f reg -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:251	w22_gs_cli_sweep_check_9c27ee_O_f_scl	() -> int	-	W22 gs cli sweep check 9c27ee O f scl -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:253	w22_gs_cli_sweep_check_9c27ee_O_f_scres	() -> int	-	W22 gs cli sweep check 9c27ee O f scres -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:255	O_f_exprc	() -> int	-	O f exprc -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:259	O_p_bcli	() -> int	-	O p bcli -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:261	w22_gs_cli_sweep_check_9c27ee_O_p_comp	() -> int	-	W22 gs cli sweep check 9c27ee O p comp -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:265	O_m_en	() -> int	-	O m en -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:267	O_m_pend	() -> int	-	O m pend -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:271	w22_gs_cli_sweep_check_9c27ee_O_usage	() -> int	-	W22 gs cli sweep check 9c27ee O usage -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:273	O_msg_missopt	() -> int	-	O msg missopt -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:275	O_msg_unkopt	() -> int	-	O msg unkopt -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:277	O_msg_missdir	() -> int	-	O msg missdir -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:279	O_msg_blocked	() -> int	-	O msg blocked -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:281	O_msg_blkr	() -> int	-	O msg blkr -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:283	O_msg_done	() -> int	-	O msg done -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:285	O_msg_tot	() -> int	-	O msg tot -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:287	O_msg_pass	() -> int	-	O msg pass -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:289	O_msg_fail	() -> int	-	O msg fail -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:291	O_msg_blk	() -> int	-	O msg blk -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:293	O_msg_skip	() -> int	-	O msg skip -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:295	O_msg_cm	() -> int	-	O msg cm -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:297	O_msg_st_mb	() -> int	-	O msg st mb -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:299	O_msg_st_ok	() -> int	-	O msg st ok -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:301	O_msg_st_end	() -> int	-	O msg st end -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:304	init_s1	(s:int) -> int	-	Initialize s1 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:325	init_s2	(s:int) -> int	-	Initialize s2 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:340	init_s3	(s:int) -> int	-	Initialize s3 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:353	init_s4	(s:int) -> int	-	Initialize s4 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:372	init_s5	(s:int) -> int	-	Initialize s5 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:391	init_s6	(s:int) -> int	-	Initialize s6 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:413	init_s7	(s:int) -> int	-	Initialize s7 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:427	init_s8	(s:int) -> int	-	Initialize s8 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:450	w22_gs_cli_sweep_check_9c27ee_init_strs	(s:int) -> int	-	W22 gs cli sweep check 9c27ee init strs (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:484	detect_cli_mode	(ctx:int) -> int	-	Detect cli mode (ctx) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:492	w22_gs_cli_sweep_check_9c27ee_parse_step	(i:int, k:int, ctx:int, argc:int) -> int	-	W22 gs cli sweep check 9c27ee parse step (i, k, ctx, argc) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:524	test_one_pair	(ctx:int, off:int, len:int) -> int	unlinkat	Test one pair (ctx, off, len) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:576	w22_gs_cli_sweep_check_9c27ee_scan_lines_step	(pos:int, k:int, ctx:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee scan lines step (pos, k, ctx, n) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:585	w22_gs_cli_sweep_check_9c27ee_find_nl_step	(i:int, k:int, buf:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee find nl step (i, k, buf, n) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:589	w29_cli_sweep__run_selftest	(ctx:int) -> int	-	W29 cli sweep run selftest (ctx) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:608	run_sweep	(ctx:int) -> int	unlinkat	Run sweep (ctx) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:649	w22_gs_cli_sweep_check_9c27ee_setup_ctx	(arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup ctx (arena) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:664	w22_gs_cli_sweep_check_9c27ee_setup_paths	(ctx:int, arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup paths (ctx, arena) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:684	main	(argc_in:int) -> int	openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group	Entry point for gs_cli_sweep_check.
 scripts/pure-gs/gs_contracts.gs:12	w22_gs_contracts_7aea38_contains_step	(acc:int, pos:int, b:int) -> int	-	Checks whether the needle slice matches the haystack slice at position pos.
 scripts/pure-gs/gs_contracts.gs:20	buf_has	(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int	-	Returns 1 if buffer slice [h_off, h_len) contains substring [n_off, n_len).
 scripts/pure-gs/gs_contracts.gs:29	buf_eq_trim	(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int	-	Checks whether slice [h_off, h_len) matches [n_off, n_len) ignoring trailing newline.
@@ -6565,121 +6565,121 @@ scripts/pure-gs/gs_init.gs:145	write_readme	(fd:int, b:int, nlen:int) -> int	wri
 scripts/pure-gs/gs_init.gs:154	run_init	(ac:int, b:int) -> int	buf	Execute project initialization flow for CLI arguments.
 scripts/pure-gs/gs_init.gs:199	die_usage	(x:int) -> int	write, exit_group	Print usage and exit non-zero.
 scripts/pure-gs/gs_init.gs:205	main	(x:int) -> int	openat, read, write, close, mkdir, getdents64, mmap, exit_group	Run project scaffolding CLI.
-scripts/pure-gs/gs_law_check.gs:13	is_node_char	(c:int) -> int	-	Check whether node char (c) -> int.
-scripts/pure-gs/gs_law_check.gs:17	is_tok_stop	(c:int) -> int	-	Check whether tok stop (c) -> int.
-scripts/pure-gs/gs_law_check.gs:21	copy_mem_step	(acc:int, i:int, st:int) -> int	-	Copy mem step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:28	copy_mem_u64_step	(acc:int, i:int, st:int) -> int	-	Copy mem u64 step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:36	w22_gs_law_check_c430fb_copy_mem	(st:int, dst:int, src:int, n:int) -> int	-	W22 gs law check c430fb copy mem (st, dst, src, n) -> int.
-scripts/pure-gs/gs_law_check.gs:57	intern_str	(st:int, src:int, n:int) -> int	-	Intern str (st, src, n) -> int.
-scripts/pure-gs/gs_law_check.gs:64	cmp_bytes_step	(acc:int, i:int, st:int) -> int	-	Compare bytes step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:73	cmp_bytes	(st:int, a:int, alen:int, b:int, blen:int) -> int	-	Compare bytes (st, a, alen, b, blen) -> int.
-scripts/pure-gs/gs_law_check.gs:84	eq_bytes_u64_step	(acc:int, i:int, st:int) -> int	-	Compare equality for 8-byte chunks step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:92	eq_bytes	(st:int, a:int, alen:int, b:int, blen:int) -> int	-	Compare equality for bytes (st, a, alen, b, blen) -> int.
-scripts/pure-gs/gs_law_check.gs:105	vput_byte	(st:int, c:int) -> int	-	Vput byte (st, c) -> int.
-scripts/pure-gs/gs_law_check.gs:112	vput_mem_step	(acc:int, i:int, st:int) -> int	-	Vput mem step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:118	vput_mem	(st:int, src:int, n:int) -> int	-	Vput mem (st, src, n) -> int.
-scripts/pure-gs/gs_law_check.gs:126	vput_i64_step	(acc:int, i:int, st:int) -> int	-	Vput i64 step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:135	vput_i64_rev_step	(acc:int, i:int, st:int) -> int	-	Vput i64 rev step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:141	vput_i64	(st:int, val:int) -> int	-	Vput i64 (st, val) -> int.
-scripts/pure-gs/gs_law_check.gs:152	vbegin	(st:int) -> int	-	Vbegin (st) -> int.
-scripts/pure-gs/gs_law_check.gs:156	vcommit	(st:int, start_pos:int) -> int	-	Vcommit (st, start_pos) -> int.
-scripts/pure-gs/gs_law_check.gs:166	vput_viol_hdr	(st:int) -> int	-	Vput viol hdr (st) -> int.
-scripts/pure-gs/gs_law_check.gs:180	vput_tag_enum	(st:int) -> int	-	Vput tag enum (st) -> int.
-scripts/pure-gs/gs_law_check.gs:184	vput_tag_law	(st:int) -> int	-	Vput tag law (st) -> int.
-scripts/pure-gs/gs_law_check.gs:188	vput_tag_topo	(st:int) -> int	-	Vput tag topo (st) -> int.
-scripts/pure-gs/gs_law_check.gs:192	vput_tag_parse	(st:int) -> int	-	Vput tag parse (st) -> int.
-scripts/pure-gs/gs_law_check.gs:196	vput_file_loc	(st:int, foff:int, flen:int, lineno:int) -> int	-	Vput file loc (st, foff, flen, lineno) -> int.
-scripts/pure-gs/gs_law_check.gs:204	vput_reason_eq	(st:int) -> int	-	Vput reason eq (st) -> int.
-scripts/pure-gs/gs_law_check.gs:208	add_viol_enum_dup	(st:int, ename_off:int, ename_len:int, vname_off:int, vname_len:int, vval:int) -> int	-	Add viol enum dup (st, ename_off, ename_len, vname_off, ...) -> int.
-scripts/pure-gs/gs_law_check.gs:218	add_viol_enum_bad	(st:int, ename_off:int, ename_len:int, item_off:int, item_len:int) -> int	-	Add viol enum bad (st, ename_off, ename_len, item_off, item_len) -> int.
-scripts/pure-gs/gs_law_check.gs:228	add_viol_parse	(st:int, line_ptr:int, line_len:int) -> int	-	Add viol parse (st, line_ptr, line_len) -> int.
-scripts/pure-gs/gs_law_check.gs:237	trim_left_step	(acc:int, i:int, ctx:int) -> int	-	Trim left step (acc, i, ctx) -> int.
-scripts/pure-gs/gs_law_check.gs:242	trim_left	(p:int, n:int) -> int	-	Trim left (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:246	trim_right_step	(acc:int, i:int, ctx:int) -> int	-	Trim right step (acc, i, ctx) -> int.
-scripts/pure-gs/gs_law_check.gs:253	trim_right	(p:int, n:int) -> int	-	Trim right (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:257	w22_gs_law_check_c430fb_find_char_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb find char step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:264	w22_gs_law_check_c430fb_find_char	(st:int, p:int, n:int, ch:int) -> int	-	W22 gs law check c430fb find char (st, p, n, ch) -> int.
-scripts/pure-gs/gs_law_check.gs:271	find_strip_comment_step	(acc:int, i:int, p:int) -> int	-	Find strip comment step (acc, i, p) -> int.
-scripts/pure-gs/gs_law_check.gs:278	strip_comment_len	(p:int, n:int) -> int	-	Strip comment len (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:284	w22_gs_law_check_c430fb_parse_int_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb parse int step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:292	try_parse_int	(st:int, p:int, n:int) -> int	-	Try parse int (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:306	starts_with_step	(acc:int, i:int, st:int) -> int	-	Starts with step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:313	match_enum_kw	(p:int, n:int) -> int	-	Match enum kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:317	match_law_kw	(p:int, n:int) -> int	-	Match law kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:321	match_witness_kw	(p:int, n:int) -> int	-	Match witness kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:325	match_edge_kw	(p:int, n:int) -> int	-	Match edge kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:329	match_topo_kw	(p:int, n:int) -> int	-	Match topo kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:334	match_when_kw	(p:int, n:int) -> int	-	Match when kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:338	match_must_kw	(p:int, n:int) -> int	-	Match must kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:342	match_forbid_kw	(p:int, n:int) -> int	-	Match forbid kw (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:346	is_true_word	(p:int, n:int) -> int	-	Check whether true word (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:350	is_false_word	(p:int, n:int) -> int	-	Check whether false word (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:354	is_pass_word	(p:int, n:int) -> int	-	Check whether pass word (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:360	is_fail_word	(p:int, n:int) -> int	-	Check whether fail word (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:366	w22_gs_law_check_c430fb_find_enum_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb find enum step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:376	lookup_enum	(st:int, p:int, n:int) -> int	-	Lookup enum (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:384	w22_gs_law_check_c430fb_scan_ident_step	(acc:int, i:int, p:int) -> int	-	W22 gs law check c430fb scan ident step (acc, i, p) -> int.
-scripts/pure-gs/gs_law_check.gs:389	scan_ident	(p:int, n:int) -> int	-	Scan ident (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:395	scan_node_step	(acc:int, i:int, p:int) -> int	-	Scan node step (acc, i, p) -> int.
-scripts/pure-gs/gs_law_check.gs:400	scan_node	(p:int, n:int) -> int	-	Scan node (p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:404	add_enum_entry	(st:int, ename_off:int, ename_len:int, vname_ptr:int, vname_len:int, vval:int) -> int	-	Add enum entry (st, ename_off, ename_len, vname_ptr, ...) -> int.
-scripts/pure-gs/gs_law_check.gs:421	enum_dup_check_step	(acc:int, i:int, st:int) -> int	-	Enum dup check step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:441	w22_gs_law_check_c430fb_parse_enum_item	(st:int, ename_off:int, ename_len:int, start_ne:int, ptr:int, len:int) -> int	-	W22 gs law check c430fb parse enum item (st, ename_off, ename_len, start_ne, ...) -> int.
-scripts/pure-gs/gs_law_check.gs:477	parse_enum_items_step	(acc:int, i:int, st:int) -> int	-	Parse enum items step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:494	handle_enum_line	(st:int, p:int, n:int) -> int	-	Handle enum line (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:522	w22_gs_law_check_c430fb_parse_law_clause_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb parse law clause step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:565	handle_law_line	(st:int, p:int, n:int) -> int	-	Handle law line (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:589	resolve_atom_to_slot	(st:int, p:int, n:int, slot_ptr:int) -> int	-	Resolve atom to slot (st, p, n, slot_ptr) -> int.
-scripts/pure-gs/gs_law_check.gs:606	add_env_kv	(st:int, kp:int, kn:int, vp:int, vn:int) -> int	-	Add env kv (st, kp, kn, vp, vn) -> int.
-scripts/pure-gs/gs_law_check.gs:616	parse_wit_kv_step	(acc:int, i:int, st:int) -> int	-	Parse wit kv step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:644	find_arrow_rev_step	(acc:int, i:int, st:int) -> int	-	Find arrow rev step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:653	find_arrow	(st:int, p:int, n:int) -> int	-	Find arrow (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:660	handle_witness_line	(st:int, p:int, n:int) -> int	-	Handle witness line (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:694	handle_edge_line	(st:int, p:int, n:int) -> int	-	Handle edge line (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:715	handle_topo_line	(st:int, p:int, n:int, kw_len:int) -> int	-	Handle topo line (st, p, n, kw_len) -> int.
-scripts/pure-gs/gs_law_check.gs:736	w22_gs_law_check_c430fb_process_line	(st:int, p:int, n:int) -> int	-	W22 gs law check c430fb process line (st, p, n) -> int.
-scripts/pure-gs/gs_law_check.gs:751	w22_gs_law_check_c430fb_parse_file_lines_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb parse file lines step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:770	read_and_parse_file	(st:int, fpath_ptr:int) -> int	openat, read, close, write, buf, exit_group	Read and parse file (st, fpath_ptr) -> int.
-scripts/pure-gs/gs_law_check.gs:784	push_tok	(st:int, kind:int, ival:int, off:int, len:int) -> int	-	Push tok (st, kind, ival, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:790	word_stop_step	(acc:int, i:int, p:int) -> int	-	Word stop step (acc, i, p) -> int.
-scripts/pure-gs/gs_law_check.gs:795	tokenize_step	(acc:int, i:int, st:int) -> int	-	Tokenize step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:822	tokenize_expr	(st:int, off:int, len:int) -> int	-	Tokenize expr (st, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:827	peek_tok_kind	(st:int) -> int	-	Peek tok kind (st) -> int.
-scripts/pure-gs/gs_law_check.gs:833	w22_gs_law_check_c430fb_lookup_env_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb lookup env step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:844	resolve_tok_to_res	(st:int, off:int, len:int) -> int	-	Resolve tok to res (st, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:871	res_truthy	(st:int) -> int	-	Res truthy (st) -> int.
-scripts/pure-gs/gs_law_check.gs:877	eval_cmp_op	(st:int, op:int, lb:int, rb:int) -> int	-	Eval cmp op (st, op, lb, rb) -> int.
-scripts/pure-gs/gs_law_check.gs:899	w22_gs_law_check_c430fb_op_prec	(op:int) -> int	-	W22 gs law check c430fb op prec (op) -> int.
-scripts/pure-gs/gs_law_check.gs:906	push_val	(st:int, k:int, iv:int, off:int, len:int) -> int	-	Push val (st, k, iv, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:912	apply_top_op	(st:int) -> int	-	Apply top op (st) -> int.
-scripts/pure-gs/gs_law_check.gs:947	pop_ops_prec_step	(acc:int, i:int, st:int) -> int	-	Pop ops prec step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:961	pop_until_lparen_step	(acc:int, i:int, st:int) -> int	-	Pop until lparen step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:970	drain_ops_step	(acc:int, i:int, st:int) -> int	-	Drain ops step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:979	sy_handle_op	(st:int, k:int) -> int	-	Sy handle op (st, k) -> int.
-scripts/pure-gs/gs_law_check.gs:987	sy_tok_step	(acc:int, i:int, st:int) -> int	-	Sy tok step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1007	eval_expr_val	(st:int, off:int, len:int) -> int	-	Eval expr val (st, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:1025	find_law_step	(acc:int, i:int, st:int) -> int	-	Find law step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1035	lookup_law	(st:int, off:int, len:int) -> int	-	Lookup law (st, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:1042	eval_law_clauses	(st:int, lbase:int) -> int	-	Eval law clauses (st, lbase) -> int.
-scripts/pure-gs/gs_law_check.gs:1057	eval_witness_step	(acc:int, i:int, st:int) -> int	-	Eval witness step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1100	w22_gs_law_check_c430fb_find_node_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb find node step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1110	intern_node	(st:int, off:int, len:int) -> int	-	Intern node (st, off, len) -> int.
-scripts/pure-gs/gs_law_check.gs:1120	bfs_init_step	(acc:int, i:int, st:int) -> int	-	Bfs init step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1124	bfs_expand_step	(acc:int, i:int, st:int) -> int	-	Bfs expand step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1146	bfs_loop_step	(acc:int, i:int, st:int) -> int	-	Bfs loop step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1159	build_path_step	(acc:int, i:int, st:int) -> int	-	Build path step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1171	emit_path_step	(acc:int, i:int, st:int) -> int	-	Emit path step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1180	check_forbid_after_bfs	(st:int, soff:int, slen:int, doff:int, dlen:int) -> int	-	Check forbid after bfs (st, soff, slen, doff, dlen) -> int.
-scripts/pure-gs/gs_law_check.gs:1193	check_forbid_step	(acc:int, i:int, st:int) -> int	-	Check forbid step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1211	write_json_str_step	(acc:int, i:int, st:int) -> int	write, buf	Write json str step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1220	write_json_str	(st:int, ptr:int, n:int) -> int	write, buf	Write json str (st, ptr, n) -> int.
-scripts/pure-gs/gs_law_check.gs:1228	emit_viol_plain_step	(acc:int, i:int, st:int) -> int	write, buf	Emit viol plain step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1236	emit_viol_json_step	(acc:int, i:int, st:int) -> int	write, buf	Emit viol json step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1246	w22_gs_law_check_c430fb_emit_report	(st:int) -> int	write, exit_group, buf	W22 gs law check c430fb emit report (st) -> int.
-scripts/pure-gs/gs_law_check.gs:1284	parse_args_step	(acc:int, i:int, st:int) -> int	openat, read, close, write, buf, exit_group	Parse args step (acc, i, st) -> int.
-scripts/pure-gs/gs_law_check.gs:1290	run_witnesses	(st:int) -> int	-	Run witnesses (st) -> int.
-scripts/pure-gs/gs_law_check.gs:1295	run_forbids	(st:int) -> int	-	Run forbids (st) -> int.
-scripts/pure-gs/gs_law_check.gs:1301	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	Entry point for gs_law_check.
+scripts/pure-gs/gs_law_check.gs:19	is_node_char	(c:int) -> int	-	Check whether node char (c) -> int.
+scripts/pure-gs/gs_law_check.gs:23	is_tok_stop	(c:int) -> int	-	Check whether tok stop (c) -> int.
+scripts/pure-gs/gs_law_check.gs:27	copy_mem_step	(acc:int, i:int, st:int) -> int	-	Copy mem step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:34	copy_mem_u64_step	(acc:int, i:int, st:int) -> int	-	Copy mem u64 step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:42	w22_gs_law_check_c430fb_copy_mem	(st:int, dst:int, src:int, n:int) -> int	-	W22 gs law check c430fb copy mem (st, dst, src, n) -> int.
+scripts/pure-gs/gs_law_check.gs:63	intern_str	(st:int, src:int, n:int) -> int	-	Intern str (st, src, n) -> int.
+scripts/pure-gs/gs_law_check.gs:70	cmp_bytes_step	(acc:int, i:int, st:int) -> int	-	Compare bytes step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:79	cmp_bytes	(st:int, a:int, alen:int, b:int, blen:int) -> int	-	Compare bytes (st, a, alen, b, blen) -> int.
+scripts/pure-gs/gs_law_check.gs:90	eq_bytes_u64_step	(acc:int, i:int, st:int) -> int	-	Compare equality for 8-byte chunks step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:98	eq_bytes	(st:int, a:int, alen:int, b:int, blen:int) -> int	-	Compare equality for bytes (st, a, alen, b, blen) -> int.
+scripts/pure-gs/gs_law_check.gs:111	vput_byte	(st:int, c:int) -> int	-	Vput byte (st, c) -> int.
+scripts/pure-gs/gs_law_check.gs:118	vput_mem_step	(acc:int, i:int, st:int) -> int	-	Vput mem step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:124	vput_mem	(st:int, src:int, n:int) -> int	-	Vput mem (st, src, n) -> int.
+scripts/pure-gs/gs_law_check.gs:132	vput_i64_step	(acc:int, i:int, st:int) -> int	-	Vput i64 step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:141	vput_i64_rev_step	(acc:int, i:int, st:int) -> int	-	Vput i64 rev step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:147	vput_i64	(st:int, val:int) -> int	-	Vput i64 (st, val) -> int.
+scripts/pure-gs/gs_law_check.gs:158	vbegin	(st:int) -> int	-	Vbegin (st) -> int.
+scripts/pure-gs/gs_law_check.gs:162	vcommit	(st:int, start_pos:int) -> int	-	Vcommit (st, start_pos) -> int.
+scripts/pure-gs/gs_law_check.gs:172	vput_viol_hdr	(st:int) -> int	-	Vput viol hdr (st) -> int.
+scripts/pure-gs/gs_law_check.gs:186	vput_tag_enum	(st:int) -> int	-	Vput tag enum (st) -> int.
+scripts/pure-gs/gs_law_check.gs:190	vput_tag_law	(st:int) -> int	-	Vput tag law (st) -> int.
+scripts/pure-gs/gs_law_check.gs:194	vput_tag_topo	(st:int) -> int	-	Vput tag topo (st) -> int.
+scripts/pure-gs/gs_law_check.gs:198	vput_tag_parse	(st:int) -> int	-	Vput tag parse (st) -> int.
+scripts/pure-gs/gs_law_check.gs:202	vput_file_loc	(st:int, foff:int, flen:int, lineno:int) -> int	-	Vput file loc (st, foff, flen, lineno) -> int.
+scripts/pure-gs/gs_law_check.gs:210	vput_reason_eq	(st:int) -> int	-	Vput reason eq (st) -> int.
+scripts/pure-gs/gs_law_check.gs:214	add_viol_enum_dup	(st:int, ename_off:int, ename_len:int, vname_off:int, vname_len:int, vval:int) -> int	-	Add viol enum dup (st, ename_off, ename_len, vname_off, ...) -> int.
+scripts/pure-gs/gs_law_check.gs:224	add_viol_enum_bad	(st:int, ename_off:int, ename_len:int, item_off:int, item_len:int) -> int	-	Add viol enum bad (st, ename_off, ename_len, item_off, item_len) -> int.
+scripts/pure-gs/gs_law_check.gs:234	add_viol_parse	(st:int, line_ptr:int, line_len:int) -> int	-	Add viol parse (st, line_ptr, line_len) -> int.
+scripts/pure-gs/gs_law_check.gs:243	trim_left_step	(acc:int, i:int, ctx:int) -> int	-	Trim left step (acc, i, ctx) -> int.
+scripts/pure-gs/gs_law_check.gs:248	trim_left	(p:int, n:int) -> int	-	Trim left (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:252	trim_right_step	(acc:int, i:int, ctx:int) -> int	-	Trim right step (acc, i, ctx) -> int.
+scripts/pure-gs/gs_law_check.gs:259	trim_right	(p:int, n:int) -> int	-	Trim right (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:263	w22_gs_law_check_c430fb_find_char_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb find char step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:270	w22_gs_law_check_c430fb_find_char	(st:int, p:int, n:int, ch:int) -> int	-	W22 gs law check c430fb find char (st, p, n, ch) -> int.
+scripts/pure-gs/gs_law_check.gs:277	find_strip_comment_step	(acc:int, i:int, p:int) -> int	-	Find strip comment step (acc, i, p) -> int.
+scripts/pure-gs/gs_law_check.gs:284	strip_comment_len	(p:int, n:int) -> int	-	Strip comment len (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:290	w22_gs_law_check_c430fb_parse_int_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb parse int step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:298	try_parse_int	(st:int, p:int, n:int) -> int	-	Try parse int (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:312	starts_with_step	(acc:int, i:int, st:int) -> int	-	Starts with step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:319	match_enum_kw	(p:int, n:int) -> int	-	Match enum kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:323	match_law_kw	(p:int, n:int) -> int	-	Match law kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:327	match_witness_kw	(p:int, n:int) -> int	-	Match witness kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:331	match_edge_kw	(p:int, n:int) -> int	-	Match edge kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:335	match_topo_kw	(p:int, n:int) -> int	-	Match topo kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:340	match_when_kw	(p:int, n:int) -> int	-	Match when kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:344	match_must_kw	(p:int, n:int) -> int	-	Match must kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:348	match_forbid_kw	(p:int, n:int) -> int	-	Match forbid kw (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:352	is_true_word	(p:int, n:int) -> int	-	Check whether true word (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:356	is_false_word	(p:int, n:int) -> int	-	Check whether false word (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:360	is_pass_word	(p:int, n:int) -> int	-	Check whether pass word (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:366	is_fail_word	(p:int, n:int) -> int	-	Check whether fail word (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:372	w22_gs_law_check_c430fb_find_enum_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb find enum step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:382	lookup_enum	(st:int, p:int, n:int) -> int	-	Lookup enum (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:390	w22_gs_law_check_c430fb_scan_ident_step	(acc:int, i:int, p:int) -> int	-	W22 gs law check c430fb scan ident step (acc, i, p) -> int.
+scripts/pure-gs/gs_law_check.gs:395	scan_ident	(p:int, n:int) -> int	-	Scan ident (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:401	scan_node_step	(acc:int, i:int, p:int) -> int	-	Scan node step (acc, i, p) -> int.
+scripts/pure-gs/gs_law_check.gs:406	scan_node	(p:int, n:int) -> int	-	Scan node (p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:410	add_enum_entry	(st:int, ename_off:int, ename_len:int, vname_ptr:int, vname_len:int, vval:int) -> int	-	Add enum entry (st, ename_off, ename_len, vname_ptr, ...) -> int.
+scripts/pure-gs/gs_law_check.gs:427	enum_dup_check_step	(acc:int, i:int, st:int) -> int	-	Enum dup check step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:447	w22_gs_law_check_c430fb_parse_enum_item	(st:int, ename_off:int, ename_len:int, start_ne:int, ptr:int, len:int) -> int	-	W22 gs law check c430fb parse enum item (st, ename_off, ename_len, start_ne, ...) -> int.
+scripts/pure-gs/gs_law_check.gs:483	parse_enum_items_step	(acc:int, i:int, st:int) -> int	-	Parse enum items step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:500	handle_enum_line	(st:int, p:int, n:int) -> int	-	Handle enum line (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:528	w22_gs_law_check_c430fb_parse_law_clause_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb parse law clause step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:571	handle_law_line	(st:int, p:int, n:int) -> int	-	Handle law line (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:595	resolve_atom_to_slot	(st:int, p:int, n:int, slot_ptr:int) -> int	-	Resolve atom to slot (st, p, n, slot_ptr) -> int.
+scripts/pure-gs/gs_law_check.gs:612	add_env_kv	(st:int, kp:int, kn:int, vp:int, vn:int) -> int	-	Add env kv (st, kp, kn, vp, vn) -> int.
+scripts/pure-gs/gs_law_check.gs:622	parse_wit_kv_step	(acc:int, i:int, st:int) -> int	-	Parse wit kv step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:650	find_arrow_rev_step	(acc:int, i:int, st:int) -> int	-	Find arrow rev step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:659	find_arrow	(st:int, p:int, n:int) -> int	-	Find arrow (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:666	handle_witness_line	(st:int, p:int, n:int) -> int	-	Handle witness line (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:700	handle_edge_line	(st:int, p:int, n:int) -> int	-	Handle edge line (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:721	handle_topo_line	(st:int, p:int, n:int, kw_len:int) -> int	-	Handle topo line (st, p, n, kw_len) -> int.
+scripts/pure-gs/gs_law_check.gs:742	w22_gs_law_check_c430fb_process_line	(st:int, p:int, n:int) -> int	-	W22 gs law check c430fb process line (st, p, n) -> int.
+scripts/pure-gs/gs_law_check.gs:757	w22_gs_law_check_c430fb_parse_file_lines_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb parse file lines step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:776	read_and_parse_file	(st:int, fpath_ptr:int) -> int	openat, read, close, write, buf, exit_group	Read and parse file (st, fpath_ptr) -> int.
+scripts/pure-gs/gs_law_check.gs:790	push_tok	(st:int, kind:int, ival:int, off:int, len:int) -> int	-	Push tok (st, kind, ival, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:796	word_stop_step	(acc:int, i:int, p:int) -> int	-	Word stop step (acc, i, p) -> int.
+scripts/pure-gs/gs_law_check.gs:801	tokenize_step	(acc:int, i:int, st:int) -> int	-	Tokenize step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:828	tokenize_expr	(st:int, off:int, len:int) -> int	-	Tokenize expr (st, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:833	peek_tok_kind	(st:int) -> int	-	Peek tok kind (st) -> int.
+scripts/pure-gs/gs_law_check.gs:839	w22_gs_law_check_c430fb_lookup_env_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb lookup env step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:850	resolve_tok_to_res	(st:int, off:int, len:int) -> int	-	Resolve tok to res (st, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:877	res_truthy	(st:int) -> int	-	Res truthy (st) -> int.
+scripts/pure-gs/gs_law_check.gs:883	eval_cmp_op	(st:int, op:int, lb:int, rb:int) -> int	-	Eval cmp op (st, op, lb, rb) -> int.
+scripts/pure-gs/gs_law_check.gs:905	w22_gs_law_check_c430fb_op_prec	(op:int) -> int	-	W22 gs law check c430fb op prec (op) -> int.
+scripts/pure-gs/gs_law_check.gs:912	push_val	(st:int, k:int, iv:int, off:int, len:int) -> int	-	Push val (st, k, iv, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:918	apply_top_op	(st:int) -> int	-	Apply top op (st) -> int.
+scripts/pure-gs/gs_law_check.gs:953	pop_ops_prec_step	(acc:int, i:int, st:int) -> int	-	Pop ops prec step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:967	pop_until_lparen_step	(acc:int, i:int, st:int) -> int	-	Pop until lparen step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:976	drain_ops_step	(acc:int, i:int, st:int) -> int	-	Drain ops step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:985	sy_handle_op	(st:int, k:int) -> int	-	Sy handle op (st, k) -> int.
+scripts/pure-gs/gs_law_check.gs:993	sy_tok_step	(acc:int, i:int, st:int) -> int	-	Sy tok step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1013	eval_expr_val	(st:int, off:int, len:int) -> int	-	Eval expr val (st, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:1031	find_law_step	(acc:int, i:int, st:int) -> int	-	Find law step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1041	lookup_law	(st:int, off:int, len:int) -> int	-	Lookup law (st, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:1048	eval_law_clauses	(st:int, lbase:int) -> int	-	Eval law clauses (st, lbase) -> int.
+scripts/pure-gs/gs_law_check.gs:1063	eval_witness_step	(acc:int, i:int, st:int) -> int	-	Eval witness step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1106	w22_gs_law_check_c430fb_find_node_step	(acc:int, i:int, st:int) -> int	-	W22 gs law check c430fb find node step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1116	intern_node	(st:int, off:int, len:int) -> int	-	Intern node (st, off, len) -> int.
+scripts/pure-gs/gs_law_check.gs:1126	bfs_init_step	(acc:int, i:int, st:int) -> int	-	Bfs init step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1130	bfs_expand_step	(acc:int, i:int, st:int) -> int	-	Bfs expand step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1152	bfs_loop_step	(acc:int, i:int, st:int) -> int	-	Bfs loop step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1165	build_path_step	(acc:int, i:int, st:int) -> int	-	Build path step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1177	emit_path_step	(acc:int, i:int, st:int) -> int	-	Emit path step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1186	check_forbid_after_bfs	(st:int, soff:int, slen:int, doff:int, dlen:int) -> int	-	Check forbid after bfs (st, soff, slen, doff, dlen) -> int.
+scripts/pure-gs/gs_law_check.gs:1199	check_forbid_step	(acc:int, i:int, st:int) -> int	-	Check forbid step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1217	write_json_str_step	(acc:int, i:int, st:int) -> int	write, buf	Write json str step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1226	write_json_str	(st:int, ptr:int, n:int) -> int	write, buf	Write json str (st, ptr, n) -> int.
+scripts/pure-gs/gs_law_check.gs:1234	emit_viol_plain_step	(acc:int, i:int, st:int) -> int	write, buf	Emit viol plain step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1242	emit_viol_json_step	(acc:int, i:int, st:int) -> int	write, buf	Emit viol json step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1252	w22_gs_law_check_c430fb_emit_report	(st:int) -> int	write, exit_group, buf	W22 gs law check c430fb emit report (st) -> int.
+scripts/pure-gs/gs_law_check.gs:1290	parse_args_step	(acc:int, i:int, st:int) -> int	openat, read, close, write, buf, exit_group	Parse args step (acc, i, st) -> int.
+scripts/pure-gs/gs_law_check.gs:1296	run_witnesses	(st:int) -> int	-	Run witnesses (st) -> int.
+scripts/pure-gs/gs_law_check.gs:1301	run_forbids	(st:int) -> int	-	Run forbids (st) -> int.
+scripts/pure-gs/gs_law_check.gs:1307	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	Entry point for gs_law_check.
 scripts/pure-gs/gs_law_check_cli.gs:8	init_w_0	(p:int) -> int	buf	Perform init w 0 (effect: mmap).
 scripts/pure-gs/gs_law_check_cli.gs:10	init_w_1	(p:int) -> int	buf	Write embedded law-checker payload chunk 1 (64 bytes at offset 64) via k_put_u32_le.
 scripts/pure-gs/gs_law_check_cli.gs:12	init_w_2	(p:int) -> int	buf	Write embedded law-checker payload chunk 2 (64 bytes at offset 128) via k_put_u32_le.
@@ -8741,45 +8741,45 @@ scripts/pure-gs/gs_test_all.gs:213	exec_child	(b:int, bin:int, arg1:int, has_arg
 scripts/pure-gs/gs_test_all.gs:229	match_flag	(p:int, c0:int, c1:int, c2:int, len:int) -> int	-	Match CLI flag exactly.
 scripts/pure-gs/gs_test_all.gs:233	run_main	(b:int) -> int	fork, execve, wait4, openat, read, write, buf, close, exit_group	Parses CLI flags and orchestrates execution of all configured pure-GS test suites.
 scripts/pure-gs/gs_test_all.gs:360	main	() -> int	fork, execve, wait4, openat, read, write, mmap, close, exit_group	Allocates 16 KiB scratch buffer and invokes `run_main(b)`.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:27	w21_a49a0a_mem_eq	(a:int, b:int, n:int, tmp:int) -> int	-	W21 a49a0a mem eq (a, b, n, tmp) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:42	w21_a49a0a_set_b	(p:int, off:int, v:int) -> int	-	W21 a49a0a set b (p, off, v) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:44	w21_a49a0a_init_c_0	(p:int) -> int	-	W21 a49a0a init c 0 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:46	w21_a49a0a_init_c_1	(p:int) -> int	-	W21 a49a0a init c 1 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:48	w21_a49a0a_init_c_2	(p:int) -> int	-	W21 a49a0a init c 2 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:50	w21_a49a0a_init_c_3	(p:int) -> int	-	W21 a49a0a init c 3 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:52	w21_a49a0a_init_c_4	(p:int) -> int	-	W21 a49a0a init c 4 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:54	w21_a49a0a_init_c_5	(p:int) -> int	-	W21 a49a0a init c 5 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:56	w21_a49a0a_init_c_6	(p:int) -> int	-	W21 a49a0a init c 6 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:58	w21_a49a0a_init_c_7	(p:int) -> int	-	W21 a49a0a init c 7 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:60	w21_a49a0a_init_c_8	(p:int) -> int	-	W21 a49a0a init c 8 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:62	w21_a49a0a_init_c_9	(p:int) -> int	-	W21 a49a0a init c 9 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:64	w21_a49a0a_init_c_10	(p:int) -> int	-	W21 a49a0a init c 10 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:66	w21_a49a0a_init_c_11	(p:int) -> int	-	W21 a49a0a init c 11 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:68	w21_a49a0a_init_c_12	(p:int) -> int	-	W21 a49a0a init c 12 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:70	w21_a49a0a_init_c_13	(p:int) -> int	-	W21 a49a0a init c 13 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:72	w21_a49a0a_init_c_14	(p:int) -> int	-	W21 a49a0a init c 14 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:74	w21_a49a0a_init_c_15	(p:int) -> int	-	W21 a49a0a init c 15 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:76	w21_a49a0a_init_c_16	(p:int) -> int	-	W21 a49a0a init c 16 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:78	w21_a49a0a_init_c_17	(p:int) -> int	-	W21 a49a0a init c 17 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:80	w21_a49a0a_init_c_18	(p:int) -> int	-	W21 a49a0a init c 18 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:82	w21_a49a0a_init_c_19	(p:int) -> int	-	W21 a49a0a init c 19 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:84	w21_a49a0a_init_c_20	(p:int) -> int	-	W21 a49a0a init c 20 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:86	w21_a49a0a_init_c_21	(p:int) -> int	-	W21 a49a0a init c 21 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:88	w21_a49a0a_init_c_22	(p:int) -> int	-	W21 a49a0a init c 22 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:90	w21_a49a0a_init_c_23	(p:int) -> int	-	W21 a49a0a init c 23 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:92	w21_a49a0a_init_c_24	(p:int) -> int	-	W21 a49a0a init c 24 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:94	w21_a49a0a_init_c_25	(p:int) -> int	-	W21 a49a0a init c 25 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:96	w21_a49a0a_init_c_26	(p:int) -> int	-	W21 a49a0a init c 26 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:98	w21_a49a0a_init_c_27	(p:int) -> int	-	W21 a49a0a init c 27 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:100	w21_a49a0a_init_c_28	(p:int) -> int	-	W21 a49a0a init c 28 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:102	w21_a49a0a_init_c_29	(p:int) -> int	-	W21 a49a0a init c 29 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:104	w21_a49a0a_init_c_30	(p:int) -> int	-	W21 a49a0a init c 30 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:106	w21_a49a0a_init_c_31	(p:int) -> int	-	W21 a49a0a init c 31 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:108	w21_a49a0a_init_c_32	(p:int) -> int	-	W21 a49a0a init c 32 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:110	w21_a49a0a_init_c_33	(p:int) -> int	-	W21 a49a0a init c 33 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:112	w21_a49a0a_init_c_34	(p:int) -> int	-	W21 a49a0a init c 34 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:114	w21_a49a0a_init_c_35	(p:int) -> int	-	W21 a49a0a init c 35 (p) -> int.
-scripts/pure-gs/gs_test_cap_bpf_standalone.gs:116	w21_a49a0a_init_c_36	(p:int) -> int	-	W21 a49a0a init c 36 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:33	w21_a49a0a_mem_eq	(a:int, b:int, n:int, tmp:int) -> int	-	W21 a49a0a mem eq (a, b, n, tmp) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:48	w21_a49a0a_set_b	(p:int, off:int, v:int) -> int	-	W21 a49a0a set b (p, off, v) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:50	w21_a49a0a_init_c_0	(p:int) -> int	-	W21 a49a0a init c 0 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:52	w21_a49a0a_init_c_1	(p:int) -> int	-	W21 a49a0a init c 1 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:54	w21_a49a0a_init_c_2	(p:int) -> int	-	W21 a49a0a init c 2 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:56	w21_a49a0a_init_c_3	(p:int) -> int	-	W21 a49a0a init c 3 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:58	w21_a49a0a_init_c_4	(p:int) -> int	-	W21 a49a0a init c 4 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:60	w21_a49a0a_init_c_5	(p:int) -> int	-	W21 a49a0a init c 5 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:62	w21_a49a0a_init_c_6	(p:int) -> int	-	W21 a49a0a init c 6 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:64	w21_a49a0a_init_c_7	(p:int) -> int	-	W21 a49a0a init c 7 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:66	w21_a49a0a_init_c_8	(p:int) -> int	-	W21 a49a0a init c 8 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:68	w21_a49a0a_init_c_9	(p:int) -> int	-	W21 a49a0a init c 9 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:70	w21_a49a0a_init_c_10	(p:int) -> int	-	W21 a49a0a init c 10 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:72	w21_a49a0a_init_c_11	(p:int) -> int	-	W21 a49a0a init c 11 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:74	w21_a49a0a_init_c_12	(p:int) -> int	-	W21 a49a0a init c 12 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:76	w21_a49a0a_init_c_13	(p:int) -> int	-	W21 a49a0a init c 13 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:78	w21_a49a0a_init_c_14	(p:int) -> int	-	W21 a49a0a init c 14 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:80	w21_a49a0a_init_c_15	(p:int) -> int	-	W21 a49a0a init c 15 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:82	w21_a49a0a_init_c_16	(p:int) -> int	-	W21 a49a0a init c 16 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:84	w21_a49a0a_init_c_17	(p:int) -> int	-	W21 a49a0a init c 17 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:86	w21_a49a0a_init_c_18	(p:int) -> int	-	W21 a49a0a init c 18 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:88	w21_a49a0a_init_c_19	(p:int) -> int	-	W21 a49a0a init c 19 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:90	w21_a49a0a_init_c_20	(p:int) -> int	-	W21 a49a0a init c 20 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:92	w21_a49a0a_init_c_21	(p:int) -> int	-	W21 a49a0a init c 21 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:94	w21_a49a0a_init_c_22	(p:int) -> int	-	W21 a49a0a init c 22 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:96	w21_a49a0a_init_c_23	(p:int) -> int	-	W21 a49a0a init c 23 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:98	w21_a49a0a_init_c_24	(p:int) -> int	-	W21 a49a0a init c 24 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:100	w21_a49a0a_init_c_25	(p:int) -> int	-	W21 a49a0a init c 25 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:102	w21_a49a0a_init_c_26	(p:int) -> int	-	W21 a49a0a init c 26 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:104	w21_a49a0a_init_c_27	(p:int) -> int	-	W21 a49a0a init c 27 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:106	w21_a49a0a_init_c_28	(p:int) -> int	-	W21 a49a0a init c 28 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:108	w21_a49a0a_init_c_29	(p:int) -> int	-	W21 a49a0a init c 29 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:110	w21_a49a0a_init_c_30	(p:int) -> int	-	W21 a49a0a init c 30 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:112	w21_a49a0a_init_c_31	(p:int) -> int	-	W21 a49a0a init c 31 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:114	w21_a49a0a_init_c_32	(p:int) -> int	-	W21 a49a0a init c 32 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:116	w21_a49a0a_init_c_33	(p:int) -> int	-	W21 a49a0a init c 33 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:118	w21_a49a0a_init_c_34	(p:int) -> int	-	W21 a49a0a init c 34 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:120	w21_a49a0a_init_c_35	(p:int) -> int	-	W21 a49a0a init c 35 (p) -> int.
+scripts/pure-gs/gs_test_cap_bpf_standalone.gs:122	w21_a49a0a_init_c_36	(p:int) -> int	-	W21 a49a0a init c 36 (p) -> int.
 scripts/pure-gs/gs_test_cap_io_e2e.gs:15	w21_4ae60d_init_c_0	(p:int) -> int	fs_ro, proc, buf	Initializes embedded capability I/O script pool chunk 0 in buffer p.
 scripts/pure-gs/gs_test_cap_io_e2e.gs:17	w21_4ae60d_init_c_1	(p:int) -> int	-	Initializes embedded capability I/O script pool chunk 1 in buffer p.
 scripts/pure-gs/gs_test_cap_io_e2e.gs:19	w21_4ae60d_init_c_2	(p:int) -> int	-	Initializes embedded capability I/O script pool chunk 2 in buffer p.
@@ -10070,101 +10070,101 @@ scripts/pure-gs/gs_xray_cli.gs:105	init_g_2	(p:int) -> int	buf	Runs payload chun
 scripts/pure-gs/gs_xray_cli.gs:107	init_t_0	(p:int) -> int	buf	Invokes payload initializer groups init_g_0 through init_g_2 to populate the arena.
 scripts/pure-gs/gs_xray_cli.gs:109	init_pool	(p:int) -> int	buf	Initializes the embedded gs-xray script payload pool in the arena.
 scripts/pure-gs/gs_xray_cli.gs:112	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run xray inspection CLI.
-scripts/pure-gs/gs_xray_map.gs:15	w21_2dc03c_is_alnum	(c:int) -> int	-	W21 2dc03c is alnum (c) -> int.
-scripts/pure-gs/gs_xray_map.gs:19	pow2_8	(e:int) -> int	-	Pow2 8 (e) -> int.
-scripts/pure-gs/gs_xray_map.gs:27	w21_2dc03c_copy_bb	(b:int, dst:int, src:int, len:int) -> int	-	W21 2dc03c copy bb (b, dst, src, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:34	copy_pb_step	(acc:int, k:int, b:int) -> int	-	Copy pb step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:40	copy_ptr_to_b	(b:int, dst:int, ptr:int, len:int) -> int	-	Copy ptr to b (b, dst, ptr, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:52	w22_gs_xray_map_2dc03c_wr_slice	(fd:int, b:int, off:int, len:int) -> int	write	W22 gs xray map 2dc03c wr slice (fd, b, off, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:57	w22_gs_xray_map_2dc03c_wr_cstr	(fd:int, p:int) -> int	write, buf	W22 gs xray map 2dc03c wr cstr (fd, p) -> int.
-scripts/pure-gs/gs_xray_map.gs:62	w21_2dc03c_fmt_u_step	(acc:int, k:int, b:int) -> int	-	W21 2dc03c fmt u step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:70	w21_2dc03c_fmt_u_rev_step	(acc:int, k:int, b:int) -> int	-	W21 2dc03c fmt u rev step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:76	wr_uint	(fd:int, b:int, v:int) -> int	write, buf	Write uint (fd, b, v) -> int.
-scripts/pure-gs/gs_xray_map.gs:86	w22_gs_xray_map_2dc03c_wr_jesc_step	(acc:int, k:int, b:int) -> int	write, buf	W22 gs xray map 2dc03c wr jesc step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:97	w22_gs_xray_map_2dc03c_wr_jesc	(fd:int, b:int, off:int, len:int) -> int	write, buf	W22 gs xray map 2dc03c wr jesc (fd, b, off, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:107	w22_gs_xray_map_2dc03c_str_intern	(b:int, src:int, len:int) -> int	-	W22 gs xray map 2dc03c str intern (b, src, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:116	body_append_sp	(b:int, cur_off:int, cur_len:int, src:int, add_len:int) -> int	-	Body append sp (b, cur_off, cur_len, src, add_len) -> int.
-scripts/pure-gs/gs_xray_map.gs:154	bcount_get	(b:int, k:int) -> int	-	Bcount get (b, k) -> int.
-scripts/pure-gs/gs_xray_map.gs:156	bcount_set	(b:int, k:int, v:int) -> int	-	Bcount set (b, k, v) -> int.
-scripts/pure-gs/gs_xray_map.gs:161	blk_addr	(kind:int, idx:int) -> int	-	Blk addr (kind, idx) -> int.
-scripts/pure-gs/gs_xray_map.gs:167	law_addr	(idx:int) -> int	-	Law check addr (idx) -> int.
-scripts/pure-gs/gs_xray_map.gs:178	w22_gs_xray_map_2dc03c_fn_addr	(idx:int) -> int	-	W22 gs xray map 2dc03c fn addr (idx) -> int.
-scripts/pure-gs/gs_xray_map.gs:184	pool_append_str	(b:int, cur_off:int, cur_len:int, src:int, add_len:int, add_sep:int) -> int	-	Pool append str (b, cur_off, cur_len, src, ...) -> int.
-scripts/pure-gs/gs_xray_map.gs:199	trim_s_step	(acc:int, k:int, b:int) -> int	-	Trim s step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:207	w22_gs_xray_map_2dc03c_trim_s	(b:int, s:int, e:int) -> int	-	W22 gs xray map 2dc03c trim s (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:212	trim_e_step	(acc:int, k:int, b:int) -> int	-	Trim e step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:220	trim_e	(b:int, s:int, e:int) -> int	-	Trim e (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:225	w22_gs_xray_map_2dc03c_find_ch_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c find ch step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:232	w22_gs_xray_map_2dc03c_find_ch	(b:int, s:int, e:int, ch:int) -> int	-	W22 gs xray map 2dc03c find ch (b, s, e, ch) -> int.
-scripts/pure-gs/gs_xray_map.gs:240	strip_comment_step	(acc:int, k:int, b:int) -> int	-	Strip comment step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:246	strip_comment_end	(b:int, s:int, e:int) -> int	-	Strip comment end (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:253	w22_gs_xray_map_2dc03c_skip_ident_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c skip ident step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:261	w22_gs_xray_map_2dc03c_skip_ident	(b:int, s:int, e:int) -> int	-	W22 gs xray map 2dc03c skip ident (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:267	kw_match	(b:int, s:int, e:int, a:int, klen:int) -> int	-	Kw match (b, s, e, a, klen) -> int.
-scripts/pure-gs/gs_xray_map.gs:279	kw_match2	(b:int, s:int, e:int, a:int, klen:int) -> int	-	Kw match2 (b, s, e, a, klen) -> int.
-scripts/pure-gs/gs_xray_map.gs:291	kw_at	(b:int, s:int, e:int, a:int, klen:int) -> int	-	Kw at (b, s, e, a, klen) -> int.
-scripts/pure-gs/gs_xray_map.gs:296	find_blk_step	(acc:int, k:int, b:int) -> int	-	Find blk step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:305	find_or_add_blk	(b:int, kind:int, no:int, nl:int) -> int	-	Find or add blk (b, kind, no, nl) -> int.
-scripts/pure-gs/gs_xray_map.gs:323	blk_append_body	(b:int, kind:int, idx:int, src:int, len:int) -> int	-	Blk append body (b, kind, idx, src, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:335	w21_2dc03c_find_fn_step	(acc:int, k:int, b:int) -> int	-	W21 2dc03c find fn step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:343	w21_2dc03c_find_fn	(b:int, no:int, nl:int) -> int	-	W21 2dc03c find fn (b, no, nl) -> int.
-scripts/pure-gs/gs_xray_map.gs:351	find_or_add_fn	(b:int, no:int, nl:int) -> int	-	Find or add fn (b, no, nl) -> int.
-scripts/pure-gs/gs_xray_map.gs:365	w22_gs_xray_map_2dc03c_find_eq_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c find eq step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:376	find_body_eq	(b:int, s:int, e:int) -> int	-	Find body eq (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:386	parse_blk_kind	(b:int, s:int, e:int) -> int	-	Parse blk kind (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:396	parse_blk_kw_len	(b:int, s:int, e:int) -> int	-	Parse blk kw len (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:406	handle_line_in_blk	(b:int, s:int, e:int) -> int	-	Handle line in blk (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:418	try_start_blk	(b:int, s:int, e:int) -> int	-	Try start blk (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:444	try_node_line	(b:int, s:int, e:int) -> int	-	Try node line (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:462	try_eff_line	(b:int, s:int, e:int) -> int	-	Try eff line (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:484	handle_fn_decl	(b:int, s:int, e:int) -> int	-	Handle fn decl (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:528	handle_fn_cont	(b:int, s:int, e:int) -> int	-	Handle fn cont (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:560	w21_2dc03c_process_line	(b:int, raw_s:int, raw_e:int) -> int	-	W21 2dc03c process line (b, raw_s, raw_e) -> int.
-scripts/pure-gs/gs_xray_map.gs:579	w22_gs_xray_map_2dc03c_parse_file_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c parse file step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:594	w21_2dc03c_parse_file	(b:int, fp:int) -> int	openat, read, close, buf	W21 2dc03c parse file (b, fp) -> int.
-scripts/pure-gs/gs_xray_map.gs:611	parse_law_stmt	(b:int, lidx:int, s:int, e:int) -> int	-	Parse law stmt (b, lidx, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:647	parse_law_stmts_step	(acc:int, k:int, b:int) -> int	-	Parse law stmts step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:660	parse_law_one	(acc:int, lidx:int, b:int) -> int	-	Parse law one (acc, lidx, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:684	parse_laws	(b:int) -> int	-	Parse laws (b) -> int.
-scripts/pure-gs/gs_xray_map.gs:690	w22_gs_xray_map_2dc03c_adj_get	(b:int, u:int, v:int) -> int	-	W22 gs xray map 2dc03c adj get (b, u, v) -> int.
-scripts/pure-gs/gs_xray_map.gs:696	w22_gs_xray_map_2dc03c_add_edge	(b:int, u:int, v:int) -> int	-	W22 gs xray map 2dc03c add edge (b, u, v) -> int.
-scripts/pure-gs/gs_xray_map.gs:710	is_hof_kw	(b:int, s:int, e:int) -> int	-	Check whether hof kw (b, s, e) -> int.
-scripts/pure-gs/gs_xray_map.gs:719	scan_calls_p1_step	(acc:int, k:int, b:int) -> int	-	Scan calls p1 step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:736	scan_calls_p2_step	(acc:int, k:int, b:int) -> int	-	Scan calls p2 step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:759	build_cg_one	(acc:int, fi:int, b:int) -> int	-	Build cg one (acc, fi, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:773	clear_vis_step	(acc:int, k:int, b:int) -> int	-	Clear vis step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:777	bfs_inf_push_step	(acc:int, e:int, b:int) -> int	-	Bfs inf push step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:789	bfs_inf_pop_step	(acc:int, k:int, b:int) -> int	-	Bfs inf pop step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:810	inf_one_fn	(acc:int, fi:int, b:int) -> int	-	Inf one fn (acc, fi, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:827	build_call_graph	(b:int) -> int	-	Build call graph (b) -> int.
-scripts/pure-gs/gs_xray_map.gs:835	bfs_up_push	(acc:int, e:int, b:int) -> int	-	Bfs up push (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:850	bfs_up_pop	(acc:int, k:int, b:int) -> int	-	Bfs up pop (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:860	bfs_dn_push	(acc:int, e:int, b:int) -> int	-	Bfs dn push (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:875	bfs_dn_pop	(acc:int, k:int, b:int) -> int	-	Bfs dn pop (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:887	emit_callers_step	(acc:int, e:int, b:int) -> int	write, buf	Emit callers step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:898	emit_callees_step	(acc:int, e:int, b:int) -> int	write, buf	Emit callees step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:909	emit_jcallers_step	(acc:int, e:int, b:int) -> int	write, buf	Emit jcallers step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:922	emit_jcallees_step	(acc:int, e:int, b:int) -> int	write, buf	Emit jcallees step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:935	emit_jcsv_step	(acc:int, k:int, b:int) -> int	write, buf	Emit jcsv step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:952	emit_jcsv	(b:int, off:int, len:int) -> int	write, buf	Emit jcsv (b, off, len) -> int.
-scripts/pure-gs/gs_xray_map.gs:962	emit_jorder_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jorder step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:974	emit_order_step	(acc:int, i:int, b:int) -> int	write, buf	Emit order step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:985	emit_map_blk_step	(acc:int, i:int, b:int) -> int	write, buf	Emit map blk step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:997	emit_map_law_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Emit map law txt step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1016	count_callers_step	(acc:int, e:int, b:int) -> int	-	Count callers step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1020	count_callees_step	(acc:int, e:int, b:int) -> int	-	Count callees step (acc, e, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1025	emit_map_fn_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Emit map fn txt step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1046	emit_jblk_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jblk step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1059	emit_jlaw_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jlaw step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1073	emit_jfn_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jfn step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1088	emit_imp_law_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Emit imp law txt step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1108	emit_imp_law_csv_step	(acc:int, i:int, b:int) -> int	write, buf	Emit imp law csv step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1123	count_imp_laws_step	(acc:int, i:int, b:int) -> int	-	Count imp laws step (acc, i, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1132	emit_impact	(b:int) -> int	write, exit_group, buf	Emit impact (b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1205	emit_map	(b:int) -> int	write, exit_group, buf	Emit map (b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1238	parse_files_step	(acc:int, k:int, b:int) -> int	openat, read, close, buf	Parse files step (acc, k, b) -> int.
-scripts/pure-gs/gs_xray_map.gs:1244	run_xray	(b:int, argc:int, is_imp:int) -> int	openat, read, write, close, buf, exit_group	Run xray (b, argc, is_imp) -> int.
-scripts/pure-gs/gs_xray_map.gs:1252	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for gs_xray_map.
+scripts/pure-gs/gs_xray_map.gs:21	w21_2dc03c_is_alnum	(c:int) -> int	-	W21 2dc03c is alnum (c) -> int.
+scripts/pure-gs/gs_xray_map.gs:25	pow2_8	(e:int) -> int	-	Pow2 8 (e) -> int.
+scripts/pure-gs/gs_xray_map.gs:33	w21_2dc03c_copy_bb	(b:int, dst:int, src:int, len:int) -> int	-	W21 2dc03c copy bb (b, dst, src, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:40	copy_pb_step	(acc:int, k:int, b:int) -> int	-	Copy pb step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:46	copy_ptr_to_b	(b:int, dst:int, ptr:int, len:int) -> int	-	Copy ptr to b (b, dst, ptr, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:58	w22_gs_xray_map_2dc03c_wr_slice	(fd:int, b:int, off:int, len:int) -> int	write	W22 gs xray map 2dc03c wr slice (fd, b, off, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:63	w22_gs_xray_map_2dc03c_wr_cstr	(fd:int, p:int) -> int	write, buf	W22 gs xray map 2dc03c wr cstr (fd, p) -> int.
+scripts/pure-gs/gs_xray_map.gs:68	w21_2dc03c_fmt_u_step	(acc:int, k:int, b:int) -> int	-	W21 2dc03c fmt u step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:76	w21_2dc03c_fmt_u_rev_step	(acc:int, k:int, b:int) -> int	-	W21 2dc03c fmt u rev step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:82	wr_uint	(fd:int, b:int, v:int) -> int	write, buf	Write uint (fd, b, v) -> int.
+scripts/pure-gs/gs_xray_map.gs:92	w22_gs_xray_map_2dc03c_wr_jesc_step	(acc:int, k:int, b:int) -> int	write, buf	W22 gs xray map 2dc03c wr jesc step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:103	w22_gs_xray_map_2dc03c_wr_jesc	(fd:int, b:int, off:int, len:int) -> int	write, buf	W22 gs xray map 2dc03c wr jesc (fd, b, off, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:113	w22_gs_xray_map_2dc03c_str_intern	(b:int, src:int, len:int) -> int	-	W22 gs xray map 2dc03c str intern (b, src, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:122	body_append_sp	(b:int, cur_off:int, cur_len:int, src:int, add_len:int) -> int	-	Body append sp (b, cur_off, cur_len, src, add_len) -> int.
+scripts/pure-gs/gs_xray_map.gs:160	bcount_get	(b:int, k:int) -> int	-	Bcount get (b, k) -> int.
+scripts/pure-gs/gs_xray_map.gs:162	bcount_set	(b:int, k:int, v:int) -> int	-	Bcount set (b, k, v) -> int.
+scripts/pure-gs/gs_xray_map.gs:167	blk_addr	(kind:int, idx:int) -> int	-	Blk addr (kind, idx) -> int.
+scripts/pure-gs/gs_xray_map.gs:173	law_addr	(idx:int) -> int	-	Law check addr (idx) -> int.
+scripts/pure-gs/gs_xray_map.gs:184	w22_gs_xray_map_2dc03c_fn_addr	(idx:int) -> int	-	W22 gs xray map 2dc03c fn addr (idx) -> int.
+scripts/pure-gs/gs_xray_map.gs:190	pool_append_str	(b:int, cur_off:int, cur_len:int, src:int, add_len:int, add_sep:int) -> int	-	Pool append str (b, cur_off, cur_len, src, ...) -> int.
+scripts/pure-gs/gs_xray_map.gs:205	trim_s_step	(acc:int, k:int, b:int) -> int	-	Trim s step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:213	w22_gs_xray_map_2dc03c_trim_s	(b:int, s:int, e:int) -> int	-	W22 gs xray map 2dc03c trim s (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:218	trim_e_step	(acc:int, k:int, b:int) -> int	-	Trim e step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:226	trim_e	(b:int, s:int, e:int) -> int	-	Trim e (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:231	w22_gs_xray_map_2dc03c_find_ch_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c find ch step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:238	w22_gs_xray_map_2dc03c_find_ch	(b:int, s:int, e:int, ch:int) -> int	-	W22 gs xray map 2dc03c find ch (b, s, e, ch) -> int.
+scripts/pure-gs/gs_xray_map.gs:246	strip_comment_step	(acc:int, k:int, b:int) -> int	-	Strip comment step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:252	strip_comment_end	(b:int, s:int, e:int) -> int	-	Strip comment end (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:259	w22_gs_xray_map_2dc03c_skip_ident_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c skip ident step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:267	w22_gs_xray_map_2dc03c_skip_ident	(b:int, s:int, e:int) -> int	-	W22 gs xray map 2dc03c skip ident (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:273	kw_match	(b:int, s:int, e:int, a:int, klen:int) -> int	-	Kw match (b, s, e, a, klen) -> int.
+scripts/pure-gs/gs_xray_map.gs:285	kw_match2	(b:int, s:int, e:int, a:int, klen:int) -> int	-	Kw match2 (b, s, e, a, klen) -> int.
+scripts/pure-gs/gs_xray_map.gs:297	kw_at	(b:int, s:int, e:int, a:int, klen:int) -> int	-	Kw at (b, s, e, a, klen) -> int.
+scripts/pure-gs/gs_xray_map.gs:302	find_blk_step	(acc:int, k:int, b:int) -> int	-	Find blk step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:311	find_or_add_blk	(b:int, kind:int, no:int, nl:int) -> int	-	Find or add blk (b, kind, no, nl) -> int.
+scripts/pure-gs/gs_xray_map.gs:329	blk_append_body	(b:int, kind:int, idx:int, src:int, len:int) -> int	-	Blk append body (b, kind, idx, src, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:341	w21_2dc03c_find_fn_step	(acc:int, k:int, b:int) -> int	-	W21 2dc03c find fn step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:349	w21_2dc03c_find_fn	(b:int, no:int, nl:int) -> int	-	W21 2dc03c find fn (b, no, nl) -> int.
+scripts/pure-gs/gs_xray_map.gs:357	find_or_add_fn	(b:int, no:int, nl:int) -> int	-	Find or add fn (b, no, nl) -> int.
+scripts/pure-gs/gs_xray_map.gs:371	w22_gs_xray_map_2dc03c_find_eq_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c find eq step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:382	find_body_eq	(b:int, s:int, e:int) -> int	-	Find body eq (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:392	parse_blk_kind	(b:int, s:int, e:int) -> int	-	Parse blk kind (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:402	parse_blk_kw_len	(b:int, s:int, e:int) -> int	-	Parse blk kw len (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:412	handle_line_in_blk	(b:int, s:int, e:int) -> int	-	Handle line in blk (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:424	try_start_blk	(b:int, s:int, e:int) -> int	-	Try start blk (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:450	try_node_line	(b:int, s:int, e:int) -> int	-	Try node line (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:468	try_eff_line	(b:int, s:int, e:int) -> int	-	Try eff line (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:490	handle_fn_decl	(b:int, s:int, e:int) -> int	-	Handle fn decl (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:534	handle_fn_cont	(b:int, s:int, e:int) -> int	-	Handle fn cont (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:566	w21_2dc03c_process_line	(b:int, raw_s:int, raw_e:int) -> int	-	W21 2dc03c process line (b, raw_s, raw_e) -> int.
+scripts/pure-gs/gs_xray_map.gs:585	w22_gs_xray_map_2dc03c_parse_file_step	(acc:int, k:int, b:int) -> int	-	W22 gs xray map 2dc03c parse file step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:600	w21_2dc03c_parse_file	(b:int, fp:int) -> int	openat, read, close, buf	W21 2dc03c parse file (b, fp) -> int.
+scripts/pure-gs/gs_xray_map.gs:617	parse_law_stmt	(b:int, lidx:int, s:int, e:int) -> int	-	Parse law stmt (b, lidx, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:653	parse_law_stmts_step	(acc:int, k:int, b:int) -> int	-	Parse law stmts step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:666	parse_law_one	(acc:int, lidx:int, b:int) -> int	-	Parse law one (acc, lidx, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:690	parse_laws	(b:int) -> int	-	Parse laws (b) -> int.
+scripts/pure-gs/gs_xray_map.gs:696	w22_gs_xray_map_2dc03c_adj_get	(b:int, u:int, v:int) -> int	-	W22 gs xray map 2dc03c adj get (b, u, v) -> int.
+scripts/pure-gs/gs_xray_map.gs:702	w22_gs_xray_map_2dc03c_add_edge	(b:int, u:int, v:int) -> int	-	W22 gs xray map 2dc03c add edge (b, u, v) -> int.
+scripts/pure-gs/gs_xray_map.gs:716	is_hof_kw	(b:int, s:int, e:int) -> int	-	Check whether hof kw (b, s, e) -> int.
+scripts/pure-gs/gs_xray_map.gs:725	scan_calls_p1_step	(acc:int, k:int, b:int) -> int	-	Scan calls p1 step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:742	scan_calls_p2_step	(acc:int, k:int, b:int) -> int	-	Scan calls p2 step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:765	build_cg_one	(acc:int, fi:int, b:int) -> int	-	Build cg one (acc, fi, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:779	clear_vis_step	(acc:int, k:int, b:int) -> int	-	Clear vis step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:783	bfs_inf_push_step	(acc:int, e:int, b:int) -> int	-	Bfs inf push step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:795	bfs_inf_pop_step	(acc:int, k:int, b:int) -> int	-	Bfs inf pop step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:816	inf_one_fn	(acc:int, fi:int, b:int) -> int	-	Inf one fn (acc, fi, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:833	build_call_graph	(b:int) -> int	-	Build call graph (b) -> int.
+scripts/pure-gs/gs_xray_map.gs:841	bfs_up_push	(acc:int, e:int, b:int) -> int	-	Bfs up push (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:856	bfs_up_pop	(acc:int, k:int, b:int) -> int	-	Bfs up pop (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:866	bfs_dn_push	(acc:int, e:int, b:int) -> int	-	Bfs dn push (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:881	bfs_dn_pop	(acc:int, k:int, b:int) -> int	-	Bfs dn pop (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:893	emit_callers_step	(acc:int, e:int, b:int) -> int	write, buf	Emit callers step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:904	emit_callees_step	(acc:int, e:int, b:int) -> int	write, buf	Emit callees step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:915	emit_jcallers_step	(acc:int, e:int, b:int) -> int	write, buf	Emit jcallers step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:928	emit_jcallees_step	(acc:int, e:int, b:int) -> int	write, buf	Emit jcallees step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:941	emit_jcsv_step	(acc:int, k:int, b:int) -> int	write, buf	Emit jcsv step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:958	emit_jcsv	(b:int, off:int, len:int) -> int	write, buf	Emit jcsv (b, off, len) -> int.
+scripts/pure-gs/gs_xray_map.gs:968	emit_jorder_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jorder step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:980	emit_order_step	(acc:int, i:int, b:int) -> int	write, buf	Emit order step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:991	emit_map_blk_step	(acc:int, i:int, b:int) -> int	write, buf	Emit map blk step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1003	emit_map_law_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Emit map law txt step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1022	count_callers_step	(acc:int, e:int, b:int) -> int	-	Count callers step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1026	count_callees_step	(acc:int, e:int, b:int) -> int	-	Count callees step (acc, e, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1031	emit_map_fn_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Emit map fn txt step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1052	emit_jblk_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jblk step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1065	emit_jlaw_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jlaw step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1079	emit_jfn_step	(acc:int, i:int, b:int) -> int	write, buf	Emit jfn step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1094	emit_imp_law_txt_step	(acc:int, i:int, b:int) -> int	write, buf	Emit imp law txt step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1114	emit_imp_law_csv_step	(acc:int, i:int, b:int) -> int	write, buf	Emit imp law csv step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1129	count_imp_laws_step	(acc:int, i:int, b:int) -> int	-	Count imp laws step (acc, i, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1138	emit_impact	(b:int) -> int	write, exit_group, buf	Emit impact (b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1211	emit_map	(b:int) -> int	write, exit_group, buf	Emit map (b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1244	parse_files_step	(acc:int, k:int, b:int) -> int	openat, read, close, buf	Parse files step (acc, k, b) -> int.
+scripts/pure-gs/gs_xray_map.gs:1250	run_xray	(b:int, argc:int, is_imp:int) -> int	openat, read, write, close, buf, exit_group	Run xray (b, argc, is_imp) -> int.
+scripts/pure-gs/gs_xray_map.gs:1258	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for gs_xray_map.
 scripts/pure-gs/impact.gs:24	ip_w_0	(p:int) -> int	buf	Ip w 0 (p) -> int.
 scripts/pure-gs/impact.gs:27	ip_w_1	(p:int) -> int	buf	Ip w 1 (p) -> int.
 scripts/pure-gs/impact.gs:30	ip_w_2	(p:int) -> int	buf	Ip w 2 (p) -> int.
@@ -13305,69 +13305,69 @@ src/pure-gs/gs_bindings_gse4_policy.gs:335	run_http	(b:int) -> int	write	Execute
 src/pure-gs/gs_bindings_gse4_policy.gs:353	run_unix	(b:int) -> int	write	Executes run unix (1 arg) -> int.
 src/pure-gs/gs_bindings_gse4_policy.gs:367	w21_496afb_dispatch	(b:int, ac:int) -> int	write	Executes w21 496afb dispatch (2 args) -> int.
 src/pure-gs/gs_bindings_gse4_policy.gs:380	main	(argc_dummy:int) -> int	mmap, write	Executes main (1 arg) -> int.
-src/pure-gs/gs_desktop_layout_policy.gs:5	w23_gs_desktop_layout_policy_b10970_fx_write	(fd:int, buf:int, n:int) -> int	write	Implements w23 gs desktop layout policy b10970 fx write.
-src/pure-gs/gs_desktop_layout_policy.gs:11	w21_b10970_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Implements w21 b10970 emit str.
-src/pure-gs/gs_desktop_layout_policy.gs:17	w21_b10970__init_c0	(b:int) -> int	buf	Implements w21 b10970 init c0.
-src/pure-gs/gs_desktop_layout_policy.gs:20	w21_b10970__init_c1	(b:int) -> int	buf	Implements w21 b10970 init c1.
-src/pure-gs/gs_desktop_layout_policy.gs:23	w21_b10970__init_c2	(b:int) -> int	buf	Implements w21 b10970 init c2.
-src/pure-gs/gs_desktop_layout_policy.gs:26	w21_b10970__init_c3	(b:int) -> int	buf	Implements w21 b10970 init c3.
-src/pure-gs/gs_desktop_layout_policy.gs:29	w21_b10970__init_c4	(b:int) -> int	buf	Implements w21 b10970 init c4.
-src/pure-gs/gs_desktop_layout_policy.gs:32	w21_b10970__init_c5	(b:int) -> int	buf	Implements w21 b10970 init c5.
-src/pure-gs/gs_desktop_layout_policy.gs:35	w21_b10970__init_c6	(b:int) -> int	buf	Implements w21 b10970 init c6.
-src/pure-gs/gs_desktop_layout_policy.gs:38	w21_b10970__init_c7	(b:int) -> int	buf	Implements w21 b10970 init c7.
-src/pure-gs/gs_desktop_layout_policy.gs:41	w21_b10970__init_c8	(b:int) -> int	buf	Implements w21 b10970 init c8.
-src/pure-gs/gs_desktop_layout_policy.gs:44	w21_b10970__init_c9	(b:int) -> int	buf	Implements w21 b10970 init c9.
-src/pure-gs/gs_desktop_layout_policy.gs:47	w21_b10970__init_c10	(b:int) -> int	buf	Implements w21 b10970 init c10.
-src/pure-gs/gs_desktop_layout_policy.gs:50	w21_b10970__init_c11	(b:int) -> int	buf	Implements w21 b10970 init c11.
-src/pure-gs/gs_desktop_layout_policy.gs:53	w21_b10970__init_c12	(b:int) -> int	buf	Implements w21 b10970 init c12.
-src/pure-gs/gs_desktop_layout_policy.gs:56	w21_b10970__init_c13	(b:int) -> int	buf	Implements w21 b10970 init c13.
-src/pure-gs/gs_desktop_layout_policy.gs:59	w21_b10970__init_c14	(b:int) -> int	buf	Implements w21 b10970 init c14.
-src/pure-gs/gs_desktop_layout_policy.gs:62	w21_b10970__init_c15	(b:int) -> int	buf	Implements w21 b10970 init c15.
-src/pure-gs/gs_desktop_layout_policy.gs:65	w21_b10970__init_c16	(b:int) -> int	buf	Implements w21 b10970 init c16.
-src/pure-gs/gs_desktop_layout_policy.gs:68	w21_b10970__init_c17	(b:int) -> int	buf	Implements w21 b10970 init c17.
-src/pure-gs/gs_desktop_layout_policy.gs:71	w21_b10970__init_c18	(b:int) -> int	buf	Implements w21 b10970 init c18.
-src/pure-gs/gs_desktop_layout_policy.gs:74	w21_b10970__init_c19	(b:int) -> int	buf	Implements w21 b10970 init c19.
-src/pure-gs/gs_desktop_layout_policy.gs:77	w21_b10970__init_c20	(b:int) -> int	buf	Implements w21 b10970 init c20.
-src/pure-gs/gs_desktop_layout_policy.gs:80	w21_b10970__init_c21	(b:int) -> int	buf	Implements w21 b10970 init c21.
-src/pure-gs/gs_desktop_layout_policy.gs:83	w21_b10970__init_c22	(b:int) -> int	buf	Implements w21 b10970 init c22.
-src/pure-gs/gs_desktop_layout_policy.gs:86	w21_b10970__init_c23	(b:int) -> int	buf	Implements w21 b10970 init c23.
-src/pure-gs/gs_desktop_layout_policy.gs:89	w21_b10970__init_c24	(b:int) -> int	buf	Implements w21 b10970 init c24.
-src/pure-gs/gs_desktop_layout_policy.gs:92	w21_b10970__init_c25	(b:int) -> int	buf	Implements w21 b10970 init c25.
-src/pure-gs/gs_desktop_layout_policy.gs:95	w21_b10970__init_c26	(b:int) -> int	buf	Implements w21 b10970 init c26.
-src/pure-gs/gs_desktop_layout_policy.gs:98	w21_b10970__init_c27	(b:int) -> int	buf	Implements w21 b10970 init c27.
-src/pure-gs/gs_desktop_layout_policy.gs:101	w21_b10970__init_c28	(b:int) -> int	buf	Implements w21 b10970 init c28.
-src/pure-gs/gs_desktop_layout_policy.gs:104	w21_b10970__init_c29	(b:int) -> int	buf	Implements w21 b10970 init c29.
-src/pure-gs/gs_desktop_layout_policy.gs:107	w21_b10970__init_c30	(b:int) -> int	buf	Implements w21 b10970 init c30.
-src/pure-gs/gs_desktop_layout_policy.gs:110	w21_b10970__init_c31	(b:int) -> int	buf	Implements w21 b10970 init c31.
-src/pure-gs/gs_desktop_layout_policy.gs:113	w21_b10970__init_c32	(b:int) -> int	buf	Implements w21 b10970 init c32.
-src/pure-gs/gs_desktop_layout_policy.gs:116	w21_b10970__init_c33	(b:int) -> int	buf	Implements w21 b10970 init c33.
-src/pure-gs/gs_desktop_layout_policy.gs:119	w21_b10970__init_c34	(b:int) -> int	buf	Implements w21 b10970 init c34.
-src/pure-gs/gs_desktop_layout_policy.gs:122	w21_b10970__init_c35	(b:int) -> int	buf	Implements w21 b10970 init c35.
-src/pure-gs/gs_desktop_layout_policy.gs:125	w21_b10970__init_c36	(b:int) -> int	buf	Implements w21 b10970 init c36.
-src/pure-gs/gs_desktop_layout_policy.gs:128	w21_b10970__init_c37	(b:int) -> int	buf	Implements w21 b10970 init c37.
-src/pure-gs/gs_desktop_layout_policy.gs:131	w21_b10970__init_c38	(b:int) -> int	buf	Implements w21 b10970 init c38.
-src/pure-gs/gs_desktop_layout_policy.gs:134	w21_b10970__init_c39	(b:int) -> int	buf	Implements w21 b10970 init c39.
-src/pure-gs/gs_desktop_layout_policy.gs:137	w21_b10970__init_c40	(b:int) -> int	buf	Implements w21 b10970 init c40.
-src/pure-gs/gs_desktop_layout_policy.gs:140	w21_b10970__init_c41	(b:int) -> int	buf	Implements w21 b10970 init c41.
-src/pure-gs/gs_desktop_layout_policy.gs:143	w21_b10970__init_c42	(b:int) -> int	buf	Implements w21 b10970 init c42.
-src/pure-gs/gs_desktop_layout_policy.gs:146	w21_b10970__init_c43	(b:int) -> int	buf	Implements w21 b10970 init c43.
-src/pure-gs/gs_desktop_layout_policy.gs:149	w21_b10970__init_c44	(b:int) -> int	buf	Implements w21 b10970 init c44.
-src/pure-gs/gs_desktop_layout_policy.gs:152	w21_b10970__init_c45	(b:int) -> int	buf	Implements w21 b10970 init c45.
-src/pure-gs/gs_desktop_layout_policy.gs:155	w21_b10970__init_c46	(b:int) -> int	buf	Implements w21 b10970 init c46.
-src/pure-gs/gs_desktop_layout_policy.gs:158	w21_b10970__init_c47	(b:int) -> int	buf	Implements w21 b10970 init c47.
-src/pure-gs/gs_desktop_layout_policy.gs:161	w21_b10970__init_c48	(b:int) -> int	buf	Implements w21 b10970 init c48.
-src/pure-gs/gs_desktop_layout_policy.gs:164	w21_b10970__init_c49	(b:int) -> int	buf	Implements w21 b10970 init c49.
-src/pure-gs/gs_desktop_layout_policy.gs:167	w21_b10970__init_c50	(b:int) -> int	buf	Implements w21 b10970 init c50.
-src/pure-gs/gs_desktop_layout_policy.gs:170	w21_b10970__init_c51	(b:int) -> int	buf	Implements w21 b10970 init c51.
-src/pure-gs/gs_desktop_layout_policy.gs:173	w21_b10970__init_c52	(b:int) -> int	buf	Implements w21 b10970 init c52.
-src/pure-gs/gs_desktop_layout_policy.gs:176	w21_b10970__init_c53	(b:int) -> int	buf	Implements w21 b10970 init c53.
-src/pure-gs/gs_desktop_layout_policy.gs:179	w21_b10970__init_c54	(b:int) -> int	buf	Implements w21 b10970 init c54.
-src/pure-gs/gs_desktop_layout_policy.gs:183	w21_b10970_init_strings	(b:int) -> int	buf	Implements w21 b10970 init strings.
-src/pure-gs/gs_desktop_layout_policy.gs:196	dl_check	(w:int, h:int, cols:int, min_c:int, gap:int, msg_b:int) -> int	-	Implements dl check.
-src/pure-gs/gs_desktop_layout_policy.gs:203	dl_selftest	() -> int	-	Implements dl selftest.
-src/pure-gs/gs_desktop_layout_policy.gs:221	run_dl	(b:int) -> int	write	Runs dl.
-src/pure-gs/gs_desktop_layout_policy.gs:239	w21_b10970_dispatch	(b:int, ac:int) -> int	write	Implements w21 b10970 dispatch.
-src/pure-gs/gs_desktop_layout_policy.gs:250	main	(argc_dummy:int) -> int	mmap, write	CLI entry point.
+src/pure-gs/gs_desktop_layout_policy.gs:11	w23_gs_desktop_layout_policy_b10970_fx_write	(fd:int, buf:int, n:int) -> int	write	Implements w23 gs desktop layout policy b10970 fx write.
+src/pure-gs/gs_desktop_layout_policy.gs:17	w21_b10970_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Implements w21 b10970 emit str.
+src/pure-gs/gs_desktop_layout_policy.gs:23	w21_b10970__init_c0	(b:int) -> int	buf	Implements w21 b10970 init c0.
+src/pure-gs/gs_desktop_layout_policy.gs:26	w21_b10970__init_c1	(b:int) -> int	buf	Implements w21 b10970 init c1.
+src/pure-gs/gs_desktop_layout_policy.gs:29	w21_b10970__init_c2	(b:int) -> int	buf	Implements w21 b10970 init c2.
+src/pure-gs/gs_desktop_layout_policy.gs:32	w21_b10970__init_c3	(b:int) -> int	buf	Implements w21 b10970 init c3.
+src/pure-gs/gs_desktop_layout_policy.gs:35	w21_b10970__init_c4	(b:int) -> int	buf	Implements w21 b10970 init c4.
+src/pure-gs/gs_desktop_layout_policy.gs:38	w21_b10970__init_c5	(b:int) -> int	buf	Implements w21 b10970 init c5.
+src/pure-gs/gs_desktop_layout_policy.gs:41	w21_b10970__init_c6	(b:int) -> int	buf	Implements w21 b10970 init c6.
+src/pure-gs/gs_desktop_layout_policy.gs:44	w21_b10970__init_c7	(b:int) -> int	buf	Implements w21 b10970 init c7.
+src/pure-gs/gs_desktop_layout_policy.gs:47	w21_b10970__init_c8	(b:int) -> int	buf	Implements w21 b10970 init c8.
+src/pure-gs/gs_desktop_layout_policy.gs:50	w21_b10970__init_c9	(b:int) -> int	buf	Implements w21 b10970 init c9.
+src/pure-gs/gs_desktop_layout_policy.gs:53	w21_b10970__init_c10	(b:int) -> int	buf	Implements w21 b10970 init c10.
+src/pure-gs/gs_desktop_layout_policy.gs:56	w21_b10970__init_c11	(b:int) -> int	buf	Implements w21 b10970 init c11.
+src/pure-gs/gs_desktop_layout_policy.gs:59	w21_b10970__init_c12	(b:int) -> int	buf	Implements w21 b10970 init c12.
+src/pure-gs/gs_desktop_layout_policy.gs:62	w21_b10970__init_c13	(b:int) -> int	buf	Implements w21 b10970 init c13.
+src/pure-gs/gs_desktop_layout_policy.gs:65	w21_b10970__init_c14	(b:int) -> int	buf	Implements w21 b10970 init c14.
+src/pure-gs/gs_desktop_layout_policy.gs:68	w21_b10970__init_c15	(b:int) -> int	buf	Implements w21 b10970 init c15.
+src/pure-gs/gs_desktop_layout_policy.gs:71	w21_b10970__init_c16	(b:int) -> int	buf	Implements w21 b10970 init c16.
+src/pure-gs/gs_desktop_layout_policy.gs:74	w21_b10970__init_c17	(b:int) -> int	buf	Implements w21 b10970 init c17.
+src/pure-gs/gs_desktop_layout_policy.gs:77	w21_b10970__init_c18	(b:int) -> int	buf	Implements w21 b10970 init c18.
+src/pure-gs/gs_desktop_layout_policy.gs:80	w21_b10970__init_c19	(b:int) -> int	buf	Implements w21 b10970 init c19.
+src/pure-gs/gs_desktop_layout_policy.gs:83	w21_b10970__init_c20	(b:int) -> int	buf	Implements w21 b10970 init c20.
+src/pure-gs/gs_desktop_layout_policy.gs:86	w21_b10970__init_c21	(b:int) -> int	buf	Implements w21 b10970 init c21.
+src/pure-gs/gs_desktop_layout_policy.gs:89	w21_b10970__init_c22	(b:int) -> int	buf	Implements w21 b10970 init c22.
+src/pure-gs/gs_desktop_layout_policy.gs:92	w21_b10970__init_c23	(b:int) -> int	buf	Implements w21 b10970 init c23.
+src/pure-gs/gs_desktop_layout_policy.gs:95	w21_b10970__init_c24	(b:int) -> int	buf	Implements w21 b10970 init c24.
+src/pure-gs/gs_desktop_layout_policy.gs:98	w21_b10970__init_c25	(b:int) -> int	buf	Implements w21 b10970 init c25.
+src/pure-gs/gs_desktop_layout_policy.gs:101	w21_b10970__init_c26	(b:int) -> int	buf	Implements w21 b10970 init c26.
+src/pure-gs/gs_desktop_layout_policy.gs:104	w21_b10970__init_c27	(b:int) -> int	buf	Implements w21 b10970 init c27.
+src/pure-gs/gs_desktop_layout_policy.gs:107	w21_b10970__init_c28	(b:int) -> int	buf	Implements w21 b10970 init c28.
+src/pure-gs/gs_desktop_layout_policy.gs:110	w21_b10970__init_c29	(b:int) -> int	buf	Implements w21 b10970 init c29.
+src/pure-gs/gs_desktop_layout_policy.gs:113	w21_b10970__init_c30	(b:int) -> int	buf	Implements w21 b10970 init c30.
+src/pure-gs/gs_desktop_layout_policy.gs:116	w21_b10970__init_c31	(b:int) -> int	buf	Implements w21 b10970 init c31.
+src/pure-gs/gs_desktop_layout_policy.gs:119	w21_b10970__init_c32	(b:int) -> int	buf	Implements w21 b10970 init c32.
+src/pure-gs/gs_desktop_layout_policy.gs:122	w21_b10970__init_c33	(b:int) -> int	buf	Implements w21 b10970 init c33.
+src/pure-gs/gs_desktop_layout_policy.gs:125	w21_b10970__init_c34	(b:int) -> int	buf	Implements w21 b10970 init c34.
+src/pure-gs/gs_desktop_layout_policy.gs:128	w21_b10970__init_c35	(b:int) -> int	buf	Implements w21 b10970 init c35.
+src/pure-gs/gs_desktop_layout_policy.gs:131	w21_b10970__init_c36	(b:int) -> int	buf	Implements w21 b10970 init c36.
+src/pure-gs/gs_desktop_layout_policy.gs:134	w21_b10970__init_c37	(b:int) -> int	buf	Implements w21 b10970 init c37.
+src/pure-gs/gs_desktop_layout_policy.gs:137	w21_b10970__init_c38	(b:int) -> int	buf	Implements w21 b10970 init c38.
+src/pure-gs/gs_desktop_layout_policy.gs:140	w21_b10970__init_c39	(b:int) -> int	buf	Implements w21 b10970 init c39.
+src/pure-gs/gs_desktop_layout_policy.gs:143	w21_b10970__init_c40	(b:int) -> int	buf	Implements w21 b10970 init c40.
+src/pure-gs/gs_desktop_layout_policy.gs:146	w21_b10970__init_c41	(b:int) -> int	buf	Implements w21 b10970 init c41.
+src/pure-gs/gs_desktop_layout_policy.gs:149	w21_b10970__init_c42	(b:int) -> int	buf	Implements w21 b10970 init c42.
+src/pure-gs/gs_desktop_layout_policy.gs:152	w21_b10970__init_c43	(b:int) -> int	buf	Implements w21 b10970 init c43.
+src/pure-gs/gs_desktop_layout_policy.gs:155	w21_b10970__init_c44	(b:int) -> int	buf	Implements w21 b10970 init c44.
+src/pure-gs/gs_desktop_layout_policy.gs:158	w21_b10970__init_c45	(b:int) -> int	buf	Implements w21 b10970 init c45.
+src/pure-gs/gs_desktop_layout_policy.gs:161	w21_b10970__init_c46	(b:int) -> int	buf	Implements w21 b10970 init c46.
+src/pure-gs/gs_desktop_layout_policy.gs:164	w21_b10970__init_c47	(b:int) -> int	buf	Implements w21 b10970 init c47.
+src/pure-gs/gs_desktop_layout_policy.gs:167	w21_b10970__init_c48	(b:int) -> int	buf	Implements w21 b10970 init c48.
+src/pure-gs/gs_desktop_layout_policy.gs:170	w21_b10970__init_c49	(b:int) -> int	buf	Implements w21 b10970 init c49.
+src/pure-gs/gs_desktop_layout_policy.gs:173	w21_b10970__init_c50	(b:int) -> int	buf	Implements w21 b10970 init c50.
+src/pure-gs/gs_desktop_layout_policy.gs:176	w21_b10970__init_c51	(b:int) -> int	buf	Implements w21 b10970 init c51.
+src/pure-gs/gs_desktop_layout_policy.gs:179	w21_b10970__init_c52	(b:int) -> int	buf	Implements w21 b10970 init c52.
+src/pure-gs/gs_desktop_layout_policy.gs:182	w21_b10970__init_c53	(b:int) -> int	buf	Implements w21 b10970 init c53.
+src/pure-gs/gs_desktop_layout_policy.gs:185	w21_b10970__init_c54	(b:int) -> int	buf	Implements w21 b10970 init c54.
+src/pure-gs/gs_desktop_layout_policy.gs:189	w21_b10970_init_strings	(b:int) -> int	buf	Implements w21 b10970 init strings.
+src/pure-gs/gs_desktop_layout_policy.gs:202	dl_check	(w:int, h:int, cols:int, min_c:int, gap:int, msg_b:int) -> int	-	Implements dl check.
+src/pure-gs/gs_desktop_layout_policy.gs:209	dl_selftest	() -> int	-	Implements dl selftest.
+src/pure-gs/gs_desktop_layout_policy.gs:227	run_dl	(b:int) -> int	write	Runs dl.
+src/pure-gs/gs_desktop_layout_policy.gs:245	w21_b10970_dispatch	(b:int, ac:int) -> int	write	Implements w21 b10970 dispatch.
+src/pure-gs/gs_desktop_layout_policy.gs:256	main	(argc_dummy:int) -> int	mmap, write	CLI entry point.
 src/pure-gs/gs_generated_ir_policy.gs:5	genir_fx_write	(fd:int, buf:int, n:int) -> int	write	Writes n bytes from buf to file descriptor fd via sys_write.
 src/pure-gs/gs_generated_ir_policy.gs:9	genir_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Writes the literal slice b[off..off+len) to stdout and returns rc.
 src/pure-gs/gs_generated_ir_policy.gs:14	genir_init_strings	(b:int) -> int	-	Populates static policy output string literals in arena buffer b.
@@ -13565,74 +13565,74 @@ src/pure-gs/gs_pillar5_gate_policy.gs:182	p5_selftest	() -> int	-	Run built-in s
 src/pure-gs/gs_pillar5_gate_policy.gs:201	run_p5_gate	(b:int) -> int	write	Evaluates the pillar5 policy gate check and emits verdict output.
 src/pure-gs/gs_pillar5_gate_policy.gs:222	w21_516d85_dispatch	(b:int, ac:int) -> int	write	Dispatches CLI arguments and invokes the pillar5 gate policy check.
 src/pure-gs/gs_pillar5_gate_policy.gs:234	main	(argc_dummy:int) -> int	mmap, write	Entry point initializing policy strings and dispatching the pillar5 gate.
-src/pure-gs/gs_src_adapters_policy.gs:5	w23_gs_src_adapters_policy_fa2a9e_fx_write	(fd:int, buf:int, n:int) -> int	write	Implements w23 gs src adapters policy fa2a9e fx write.
-src/pure-gs/gs_src_adapters_policy.gs:11	w21_fa2a9e_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Implements w21 fa2a9e emit str.
-src/pure-gs/gs_src_adapters_policy.gs:17	w21_fa2a9e__init_c0	(b:int) -> int	buf	Implements w21 fa2a9e init c0.
-src/pure-gs/gs_src_adapters_policy.gs:20	w21_fa2a9e__init_c1	(b:int) -> int	buf	Implements w21 fa2a9e init c1.
-src/pure-gs/gs_src_adapters_policy.gs:23	w21_fa2a9e__init_c2	(b:int) -> int	buf	Implements w21 fa2a9e init c2.
-src/pure-gs/gs_src_adapters_policy.gs:26	w21_fa2a9e__init_c3	(b:int) -> int	buf	Implements w21 fa2a9e init c3.
-src/pure-gs/gs_src_adapters_policy.gs:29	w21_fa2a9e__init_c4	(b:int) -> int	buf	Implements w21 fa2a9e init c4.
-src/pure-gs/gs_src_adapters_policy.gs:32	w21_fa2a9e__init_c5	(b:int) -> int	buf	Implements w21 fa2a9e init c5.
-src/pure-gs/gs_src_adapters_policy.gs:35	w21_fa2a9e__init_c6	(b:int) -> int	buf	Implements w21 fa2a9e init c6.
-src/pure-gs/gs_src_adapters_policy.gs:38	w21_fa2a9e__init_c7	(b:int) -> int	buf	Implements w21 fa2a9e init c7.
-src/pure-gs/gs_src_adapters_policy.gs:41	w21_fa2a9e__init_c8	(b:int) -> int	buf	Implements w21 fa2a9e init c8.
-src/pure-gs/gs_src_adapters_policy.gs:44	w21_fa2a9e__init_c9	(b:int) -> int	buf	Implements w21 fa2a9e init c9.
-src/pure-gs/gs_src_adapters_policy.gs:47	w21_fa2a9e__init_c10	(b:int) -> int	buf	Implements w21 fa2a9e init c10.
-src/pure-gs/gs_src_adapters_policy.gs:50	w21_fa2a9e__init_c11	(b:int) -> int	buf	Implements w21 fa2a9e init c11.
-src/pure-gs/gs_src_adapters_policy.gs:53	w21_fa2a9e__init_c12	(b:int) -> int	buf	Implements w21 fa2a9e init c12.
-src/pure-gs/gs_src_adapters_policy.gs:56	w21_fa2a9e__init_c13	(b:int) -> int	buf	Implements w21 fa2a9e init c13.
-src/pure-gs/gs_src_adapters_policy.gs:59	w21_fa2a9e__init_c14	(b:int) -> int	buf	Implements w21 fa2a9e init c14.
-src/pure-gs/gs_src_adapters_policy.gs:62	w21_fa2a9e__init_c15	(b:int) -> int	buf	Implements w21 fa2a9e init c15.
-src/pure-gs/gs_src_adapters_policy.gs:65	w21_fa2a9e__init_c16	(b:int) -> int	buf	Implements w21 fa2a9e init c16.
-src/pure-gs/gs_src_adapters_policy.gs:68	w21_fa2a9e__init_c17	(b:int) -> int	buf	Implements w21 fa2a9e init c17.
-src/pure-gs/gs_src_adapters_policy.gs:71	w21_fa2a9e__init_c18	(b:int) -> int	buf	Implements w21 fa2a9e init c18.
-src/pure-gs/gs_src_adapters_policy.gs:74	w21_fa2a9e__init_c19	(b:int) -> int	buf	Implements w21 fa2a9e init c19.
-src/pure-gs/gs_src_adapters_policy.gs:77	w21_fa2a9e__init_c20	(b:int) -> int	buf	Implements w21 fa2a9e init c20.
-src/pure-gs/gs_src_adapters_policy.gs:80	w21_fa2a9e__init_c21	(b:int) -> int	buf	Implements w21 fa2a9e init c21.
-src/pure-gs/gs_src_adapters_policy.gs:83	w21_fa2a9e__init_c22	(b:int) -> int	buf	Implements w21 fa2a9e init c22.
-src/pure-gs/gs_src_adapters_policy.gs:86	w21_fa2a9e__init_c23	(b:int) -> int	buf	Implements w21 fa2a9e init c23.
-src/pure-gs/gs_src_adapters_policy.gs:89	w21_fa2a9e__init_c24	(b:int) -> int	buf	Implements w21 fa2a9e init c24.
-src/pure-gs/gs_src_adapters_policy.gs:92	w21_fa2a9e__init_c25	(b:int) -> int	buf	Implements w21 fa2a9e init c25.
-src/pure-gs/gs_src_adapters_policy.gs:95	w21_fa2a9e__init_c26	(b:int) -> int	buf	Implements w21 fa2a9e init c26.
-src/pure-gs/gs_src_adapters_policy.gs:98	w21_fa2a9e__init_c27	(b:int) -> int	buf	Implements w21 fa2a9e init c27.
-src/pure-gs/gs_src_adapters_policy.gs:101	w21_fa2a9e__init_c28	(b:int) -> int	buf	Implements w21 fa2a9e init c28.
-src/pure-gs/gs_src_adapters_policy.gs:104	w21_fa2a9e__init_c29	(b:int) -> int	buf	Implements w21 fa2a9e init c29.
-src/pure-gs/gs_src_adapters_policy.gs:107	w21_fa2a9e__init_c30	(b:int) -> int	buf	Implements w21 fa2a9e init c30.
-src/pure-gs/gs_src_adapters_policy.gs:110	w21_fa2a9e__init_c31	(b:int) -> int	buf	Implements w21 fa2a9e init c31.
-src/pure-gs/gs_src_adapters_policy.gs:113	w21_fa2a9e__init_c32	(b:int) -> int	buf	Implements w21 fa2a9e init c32.
-src/pure-gs/gs_src_adapters_policy.gs:116	w21_fa2a9e__init_c33	(b:int) -> int	buf	Implements w21 fa2a9e init c33.
-src/pure-gs/gs_src_adapters_policy.gs:119	w21_fa2a9e__init_c34	(b:int) -> int	buf	Implements w21 fa2a9e init c34.
-src/pure-gs/gs_src_adapters_policy.gs:122	w21_fa2a9e__init_c35	(b:int) -> int	buf	Implements w21 fa2a9e init c35.
-src/pure-gs/gs_src_adapters_policy.gs:125	w21_fa2a9e__init_c36	(b:int) -> int	buf	Implements w21 fa2a9e init c36.
-src/pure-gs/gs_src_adapters_policy.gs:128	w21_fa2a9e__init_c37	(b:int) -> int	buf	Implements w21 fa2a9e init c37.
-src/pure-gs/gs_src_adapters_policy.gs:131	w21_fa2a9e__init_c38	(b:int) -> int	buf	Implements w21 fa2a9e init c38.
-src/pure-gs/gs_src_adapters_policy.gs:134	w21_fa2a9e__init_c39	(b:int) -> int	buf	Implements w21 fa2a9e init c39.
-src/pure-gs/gs_src_adapters_policy.gs:137	w21_fa2a9e__init_c40	(b:int) -> int	buf	Implements w21 fa2a9e init c40.
-src/pure-gs/gs_src_adapters_policy.gs:140	w21_fa2a9e__init_c41	(b:int) -> int	buf	Implements w21 fa2a9e init c41.
-src/pure-gs/gs_src_adapters_policy.gs:143	w21_fa2a9e__init_c42	(b:int) -> int	buf	Implements w21 fa2a9e init c42.
-src/pure-gs/gs_src_adapters_policy.gs:146	w21_fa2a9e__init_c43	(b:int) -> int	buf	Implements w21 fa2a9e init c43.
-src/pure-gs/gs_src_adapters_policy.gs:149	w21_fa2a9e__init_c44	(b:int) -> int	buf	Implements w21 fa2a9e init c44.
-src/pure-gs/gs_src_adapters_policy.gs:152	w21_fa2a9e__init_c45	(b:int) -> int	buf	Implements w21 fa2a9e init c45.
-src/pure-gs/gs_src_adapters_policy.gs:155	w21_fa2a9e__init_c46	(b:int) -> int	buf	Implements w21 fa2a9e init c46.
-src/pure-gs/gs_src_adapters_policy.gs:158	w21_fa2a9e__init_c47	(b:int) -> int	buf	Implements w21 fa2a9e init c47.
-src/pure-gs/gs_src_adapters_policy.gs:161	w21_fa2a9e__init_c48	(b:int) -> int	buf	Implements w21 fa2a9e init c48.
-src/pure-gs/gs_src_adapters_policy.gs:164	w21_fa2a9e__init_c49	(b:int) -> int	buf	Implements w21 fa2a9e init c49.
-src/pure-gs/gs_src_adapters_policy.gs:167	w21_fa2a9e__init_c50	(b:int) -> int	buf	Implements w21 fa2a9e init c50.
-src/pure-gs/gs_src_adapters_policy.gs:170	w21_fa2a9e__init_c51	(b:int) -> int	buf	Implements w21 fa2a9e init c51.
-src/pure-gs/gs_src_adapters_policy.gs:173	w21_fa2a9e__init_c52	(b:int) -> int	buf	Implements w21 fa2a9e init c52.
-src/pure-gs/gs_src_adapters_policy.gs:176	w21_fa2a9e__init_c53	(b:int) -> int	buf	Implements w21 fa2a9e init c53.
-src/pure-gs/gs_src_adapters_policy.gs:179	w21_fa2a9e__init_c54	(b:int) -> int	buf	Implements w21 fa2a9e init c54.
-src/pure-gs/gs_src_adapters_policy.gs:182	w21_fa2a9e__init_c55	(b:int) -> int	buf	Implements w21 fa2a9e init c55.
-src/pure-gs/gs_src_adapters_policy.gs:185	w21_fa2a9e__init_c56	(b:int) -> int	buf	Implements w21 fa2a9e init c56.
-src/pure-gs/gs_src_adapters_policy.gs:188	w21_fa2a9e__init_c57	(b:int) -> int	buf	Implements w21 fa2a9e init c57.
-src/pure-gs/gs_src_adapters_policy.gs:191	w21_fa2a9e__init_c58	(b:int) -> int	buf	Implements w21 fa2a9e init c58.
-src/pure-gs/gs_src_adapters_policy.gs:195	w21_fa2a9e_init_strings	(b:int) -> int	buf	Implements w21 fa2a9e init strings.
-src/pure-gs/gs_src_adapters_policy.gs:209	adp_gate_limits	(nodes:int, max_n:int, depth:int, max_d:int, routes:int, max_r:int) -> int	-	Implements adp gate limits.
-src/pure-gs/gs_src_adapters_policy.gs:215	adp_gate	(lim_rc:int, has_exec:int, has_eval:int) -> int	-	Implements adp gate.
-src/pure-gs/gs_src_adapters_policy.gs:221	adp_selftest	() -> int	-	Implements adp selftest.
-src/pure-gs/gs_src_adapters_policy.gs:239	run_adp_gate	(b:int) -> int	write	Runs adp gate.
-src/pure-gs/gs_src_adapters_policy.gs:260	w21_fa2a9e_dispatch	(b:int, ac:int) -> int	write	Implements w21 fa2a9e dispatch.
-src/pure-gs/gs_src_adapters_policy.gs:271	main	(argc_dummy:int) -> int	mmap, write	CLI entry point.
+src/pure-gs/gs_src_adapters_policy.gs:11	w23_gs_src_adapters_policy_fa2a9e_fx_write	(fd:int, buf:int, n:int) -> int	write	Implements w23 gs src adapters policy fa2a9e fx write.
+src/pure-gs/gs_src_adapters_policy.gs:17	w21_fa2a9e_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Implements w21 fa2a9e emit str.
+src/pure-gs/gs_src_adapters_policy.gs:23	w21_fa2a9e__init_c0	(b:int) -> int	buf	Implements w21 fa2a9e init c0.
+src/pure-gs/gs_src_adapters_policy.gs:26	w21_fa2a9e__init_c1	(b:int) -> int	buf	Implements w21 fa2a9e init c1.
+src/pure-gs/gs_src_adapters_policy.gs:29	w21_fa2a9e__init_c2	(b:int) -> int	buf	Implements w21 fa2a9e init c2.
+src/pure-gs/gs_src_adapters_policy.gs:32	w21_fa2a9e__init_c3	(b:int) -> int	buf	Implements w21 fa2a9e init c3.
+src/pure-gs/gs_src_adapters_policy.gs:35	w21_fa2a9e__init_c4	(b:int) -> int	buf	Implements w21 fa2a9e init c4.
+src/pure-gs/gs_src_adapters_policy.gs:38	w21_fa2a9e__init_c5	(b:int) -> int	buf	Implements w21 fa2a9e init c5.
+src/pure-gs/gs_src_adapters_policy.gs:41	w21_fa2a9e__init_c6	(b:int) -> int	buf	Implements w21 fa2a9e init c6.
+src/pure-gs/gs_src_adapters_policy.gs:44	w21_fa2a9e__init_c7	(b:int) -> int	buf	Implements w21 fa2a9e init c7.
+src/pure-gs/gs_src_adapters_policy.gs:47	w21_fa2a9e__init_c8	(b:int) -> int	buf	Implements w21 fa2a9e init c8.
+src/pure-gs/gs_src_adapters_policy.gs:50	w21_fa2a9e__init_c9	(b:int) -> int	buf	Implements w21 fa2a9e init c9.
+src/pure-gs/gs_src_adapters_policy.gs:53	w21_fa2a9e__init_c10	(b:int) -> int	buf	Implements w21 fa2a9e init c10.
+src/pure-gs/gs_src_adapters_policy.gs:56	w21_fa2a9e__init_c11	(b:int) -> int	buf	Implements w21 fa2a9e init c11.
+src/pure-gs/gs_src_adapters_policy.gs:59	w21_fa2a9e__init_c12	(b:int) -> int	buf	Implements w21 fa2a9e init c12.
+src/pure-gs/gs_src_adapters_policy.gs:62	w21_fa2a9e__init_c13	(b:int) -> int	buf	Implements w21 fa2a9e init c13.
+src/pure-gs/gs_src_adapters_policy.gs:65	w21_fa2a9e__init_c14	(b:int) -> int	buf	Implements w21 fa2a9e init c14.
+src/pure-gs/gs_src_adapters_policy.gs:68	w21_fa2a9e__init_c15	(b:int) -> int	buf	Implements w21 fa2a9e init c15.
+src/pure-gs/gs_src_adapters_policy.gs:71	w21_fa2a9e__init_c16	(b:int) -> int	buf	Implements w21 fa2a9e init c16.
+src/pure-gs/gs_src_adapters_policy.gs:74	w21_fa2a9e__init_c17	(b:int) -> int	buf	Implements w21 fa2a9e init c17.
+src/pure-gs/gs_src_adapters_policy.gs:77	w21_fa2a9e__init_c18	(b:int) -> int	buf	Implements w21 fa2a9e init c18.
+src/pure-gs/gs_src_adapters_policy.gs:80	w21_fa2a9e__init_c19	(b:int) -> int	buf	Implements w21 fa2a9e init c19.
+src/pure-gs/gs_src_adapters_policy.gs:83	w21_fa2a9e__init_c20	(b:int) -> int	buf	Implements w21 fa2a9e init c20.
+src/pure-gs/gs_src_adapters_policy.gs:86	w21_fa2a9e__init_c21	(b:int) -> int	buf	Implements w21 fa2a9e init c21.
+src/pure-gs/gs_src_adapters_policy.gs:89	w21_fa2a9e__init_c22	(b:int) -> int	buf	Implements w21 fa2a9e init c22.
+src/pure-gs/gs_src_adapters_policy.gs:92	w21_fa2a9e__init_c23	(b:int) -> int	buf	Implements w21 fa2a9e init c23.
+src/pure-gs/gs_src_adapters_policy.gs:95	w21_fa2a9e__init_c24	(b:int) -> int	buf	Implements w21 fa2a9e init c24.
+src/pure-gs/gs_src_adapters_policy.gs:98	w21_fa2a9e__init_c25	(b:int) -> int	buf	Implements w21 fa2a9e init c25.
+src/pure-gs/gs_src_adapters_policy.gs:101	w21_fa2a9e__init_c26	(b:int) -> int	buf	Implements w21 fa2a9e init c26.
+src/pure-gs/gs_src_adapters_policy.gs:104	w21_fa2a9e__init_c27	(b:int) -> int	buf	Implements w21 fa2a9e init c27.
+src/pure-gs/gs_src_adapters_policy.gs:107	w21_fa2a9e__init_c28	(b:int) -> int	buf	Implements w21 fa2a9e init c28.
+src/pure-gs/gs_src_adapters_policy.gs:110	w21_fa2a9e__init_c29	(b:int) -> int	buf	Implements w21 fa2a9e init c29.
+src/pure-gs/gs_src_adapters_policy.gs:113	w21_fa2a9e__init_c30	(b:int) -> int	buf	Implements w21 fa2a9e init c30.
+src/pure-gs/gs_src_adapters_policy.gs:116	w21_fa2a9e__init_c31	(b:int) -> int	buf	Implements w21 fa2a9e init c31.
+src/pure-gs/gs_src_adapters_policy.gs:119	w21_fa2a9e__init_c32	(b:int) -> int	buf	Implements w21 fa2a9e init c32.
+src/pure-gs/gs_src_adapters_policy.gs:122	w21_fa2a9e__init_c33	(b:int) -> int	buf	Implements w21 fa2a9e init c33.
+src/pure-gs/gs_src_adapters_policy.gs:125	w21_fa2a9e__init_c34	(b:int) -> int	buf	Implements w21 fa2a9e init c34.
+src/pure-gs/gs_src_adapters_policy.gs:128	w21_fa2a9e__init_c35	(b:int) -> int	buf	Implements w21 fa2a9e init c35.
+src/pure-gs/gs_src_adapters_policy.gs:131	w21_fa2a9e__init_c36	(b:int) -> int	buf	Implements w21 fa2a9e init c36.
+src/pure-gs/gs_src_adapters_policy.gs:134	w21_fa2a9e__init_c37	(b:int) -> int	buf	Implements w21 fa2a9e init c37.
+src/pure-gs/gs_src_adapters_policy.gs:137	w21_fa2a9e__init_c38	(b:int) -> int	buf	Implements w21 fa2a9e init c38.
+src/pure-gs/gs_src_adapters_policy.gs:140	w21_fa2a9e__init_c39	(b:int) -> int	buf	Implements w21 fa2a9e init c39.
+src/pure-gs/gs_src_adapters_policy.gs:143	w21_fa2a9e__init_c40	(b:int) -> int	buf	Implements w21 fa2a9e init c40.
+src/pure-gs/gs_src_adapters_policy.gs:146	w21_fa2a9e__init_c41	(b:int) -> int	buf	Implements w21 fa2a9e init c41.
+src/pure-gs/gs_src_adapters_policy.gs:149	w21_fa2a9e__init_c42	(b:int) -> int	buf	Implements w21 fa2a9e init c42.
+src/pure-gs/gs_src_adapters_policy.gs:152	w21_fa2a9e__init_c43	(b:int) -> int	buf	Implements w21 fa2a9e init c43.
+src/pure-gs/gs_src_adapters_policy.gs:155	w21_fa2a9e__init_c44	(b:int) -> int	buf	Implements w21 fa2a9e init c44.
+src/pure-gs/gs_src_adapters_policy.gs:158	w21_fa2a9e__init_c45	(b:int) -> int	buf	Implements w21 fa2a9e init c45.
+src/pure-gs/gs_src_adapters_policy.gs:161	w21_fa2a9e__init_c46	(b:int) -> int	buf	Implements w21 fa2a9e init c46.
+src/pure-gs/gs_src_adapters_policy.gs:164	w21_fa2a9e__init_c47	(b:int) -> int	buf	Implements w21 fa2a9e init c47.
+src/pure-gs/gs_src_adapters_policy.gs:167	w21_fa2a9e__init_c48	(b:int) -> int	buf	Implements w21 fa2a9e init c48.
+src/pure-gs/gs_src_adapters_policy.gs:170	w21_fa2a9e__init_c49	(b:int) -> int	buf	Implements w21 fa2a9e init c49.
+src/pure-gs/gs_src_adapters_policy.gs:173	w21_fa2a9e__init_c50	(b:int) -> int	buf	Implements w21 fa2a9e init c50.
+src/pure-gs/gs_src_adapters_policy.gs:176	w21_fa2a9e__init_c51	(b:int) -> int	buf	Implements w21 fa2a9e init c51.
+src/pure-gs/gs_src_adapters_policy.gs:179	w21_fa2a9e__init_c52	(b:int) -> int	buf	Implements w21 fa2a9e init c52.
+src/pure-gs/gs_src_adapters_policy.gs:182	w21_fa2a9e__init_c53	(b:int) -> int	buf	Implements w21 fa2a9e init c53.
+src/pure-gs/gs_src_adapters_policy.gs:185	w21_fa2a9e__init_c54	(b:int) -> int	buf	Implements w21 fa2a9e init c54.
+src/pure-gs/gs_src_adapters_policy.gs:188	w21_fa2a9e__init_c55	(b:int) -> int	buf	Implements w21 fa2a9e init c55.
+src/pure-gs/gs_src_adapters_policy.gs:191	w21_fa2a9e__init_c56	(b:int) -> int	buf	Implements w21 fa2a9e init c56.
+src/pure-gs/gs_src_adapters_policy.gs:194	w21_fa2a9e__init_c57	(b:int) -> int	buf	Implements w21 fa2a9e init c57.
+src/pure-gs/gs_src_adapters_policy.gs:197	w21_fa2a9e__init_c58	(b:int) -> int	buf	Implements w21 fa2a9e init c58.
+src/pure-gs/gs_src_adapters_policy.gs:201	w21_fa2a9e_init_strings	(b:int) -> int	buf	Implements w21 fa2a9e init strings.
+src/pure-gs/gs_src_adapters_policy.gs:215	adp_gate_limits	(nodes:int, max_n:int, depth:int, max_d:int, routes:int, max_r:int) -> int	-	Implements adp gate limits.
+src/pure-gs/gs_src_adapters_policy.gs:221	adp_gate	(lim_rc:int, has_exec:int, has_eval:int) -> int	-	Implements adp gate.
+src/pure-gs/gs_src_adapters_policy.gs:227	adp_selftest	() -> int	-	Implements adp selftest.
+src/pure-gs/gs_src_adapters_policy.gs:245	run_adp_gate	(b:int) -> int	write	Runs adp gate.
+src/pure-gs/gs_src_adapters_policy.gs:266	w21_fa2a9e_dispatch	(b:int, ac:int) -> int	write	Implements w21 fa2a9e dispatch.
+src/pure-gs/gs_src_adapters_policy.gs:277	main	(argc_dummy:int) -> int	mmap, write	CLI entry point.
 src/pure-gs/src_pure_gs_policy_master_gate.gs:10	w22_src_pure_gs_policy_master_gate_26a29f_fx_write	(fd:int, buf:int, n:int) -> int	write	Implements w22 src pure gs policy master gate 26a29f fx write.
 src/pure-gs/src_pure_gs_policy_master_gate.gs:13	w21_26a29f_parse_nn	(b:int, arg_idx:int) -> int	-	Implements w21 26a29f parse nn.
 src/pure-gs/src_pure_gs_policy_master_gate.gs:19	w21_26a29f_step_cmp_str	(b:int, i:int) -> int	-	Implements w21 26a29f step cmp str.
@@ -16736,147 +16736,147 @@ src/stdlib/compression.gs:511	df_encode_owned_step	(s:ints,clock:int,n:int,start
 src/stdlib/compression.gs:520	df_encode_fixed_step	(s:ints,clock:int,b:ints,n:int)->ints	-	Compression: df encode fixed step over (s, clock, b, n) returning ints.
 src/stdlib/compression.gs:522	compression_deflate	(s:ints,b:ints,n:int,format:int)->ints	-	Compression: compression deflate over (s, b, n, format) returning ints.
 src/stdlib/compression.gs:531	compression_transform	(s:ints,b:ints,n:int,operation:int,format:int)->ints	-	Compression: compression transform over 5 parameters returning ints.
-src/stdlib/datetime.gs:15	dt_quot_step	(q:int,i:int,n:int,d:int)->int	-	Quot step (q, i, n, d) -> int.
-src/stdlib/datetime.gs:18	dt_quot	(n:int,d:int)->int	-	Quot (n, d) -> int.
-src/stdlib/datetime.gs:20	dt_floor	(n:int,d:int)->int	-	Floor (n, d) -> int.
-src/stdlib/datetime.gs:22	dt_mod	(n:int,d:int)->int	-	Mod (n, d) -> int.
-src/stdlib/datetime.gs:25	dt_pow10	(n:int)->int	-	Pow10 (n) -> int.
-src/stdlib/datetime.gs:32	dt_calendar_centuries	(n:int)->int	-	Calendar centuries (n) -> int.
-src/stdlib/datetime.gs:35	dt_leap_year	(y:int)->bool	-	Return Gregorian leap-year classification for any signed integer astronomical year; civil date range is checked separately.
-src/stdlib/datetime.gs:41	dt_month_days	(y:int,m:int)->int	-	Month days (y, m) -> int.
-src/stdlib/datetime.gs:45	dt_month_start	(m:int)->int	-	Month start (m) -> int.
-src/stdlib/datetime.gs:49	dt_valid_date	(y:int,m:int,d:int)->bool	-	Valid date (y, m, d) -> bool.
-src/stdlib/datetime.gs:52	dt_year_start	(y:int)->int	-	Year start (y) -> int.
-src/stdlib/datetime.gs:57	dt_month_offset	(m:int,leap:int)->int	-	Month offset (m, leap) -> int.
-src/stdlib/datetime.gs:60	dt_days	(y:int,m:int,d:int)->int	-	Days (y, m, d) -> int.
-src/stdlib/datetime.gs:63	dt_year_step	(y:int,i:int,day:int)->int	-	Year step (y, i, day) -> int.
-src/stdlib/datetime.gs:67	dt_year	(day:int)->int	-	Year (day) -> int.
-src/stdlib/datetime.gs:70	dt_month_step	(m:int,i:int,year_day:int,leap:int)->int	-	Month step (m, i, year_day, leap) -> int.
-src/stdlib/datetime.gs:73	dt_month	(y:int,day:int)->int	-	Month (y, day) -> int.
-src/stdlib/datetime.gs:76	dt_day_of_month	(y:int,m:int,day:int)->int	-	Day of month (y, m, day) -> int.
-src/stdlib/datetime.gs:78	dt_weekday	(day:int)->int	-	Weekday (day) -> int.
-src/stdlib/datetime.gs:80	dt_iso_weekday	(day:int)->int	-	ISO-8601 weekday (day) -> int.
-src/stdlib/datetime.gs:82	dt_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
-src/stdlib/datetime.gs:84	dt_init	(s:ints)->ints	-	Initialize (s) -> ints.
-src/stdlib/datetime.gs:86	dt_fail	(s:ints,code:int)->ints	-	Fail (s, code) -> ints.
-src/stdlib/datetime.gs:88	dt_status	(s:ints)->int	-	Status (s) -> int.
-src/stdlib/datetime.gs:90	dt_digit	(c:int)->bool	-	Digit (c) -> bool.
-src/stdlib/datetime.gs:92	dt_read2	(input:ints,i:int)->int	-	Read2 (input, i) -> int.
-src/stdlib/datetime.gs:96	dt_read4	(input:ints,i:int)->int	-	Read4 (input, i) -> int.
-src/stdlib/datetime.gs:100	dt_fraction_step	(s:ints,i:int,input:ints)->ints	-	Fraction step (s, i, input) -> ints.
-src/stdlib/datetime.gs:107	dt_fraction_finish	(s:ints,n:int)->ints	-	Fraction finish (s, n) -> ints.
-src/stdlib/datetime.gs:111	dt_fraction	(s:ints,input:ints,z:int)->ints	-	Fraction (s, input, z) -> ints.
-src/stdlib/datetime.gs:116	dt_stage_ymdhmi	(s:ints,y:int,m:int,d:int,h:int,minute:int)->ints	-	Stage civil fields (s, y, m, d, h, minute) -> ints.
-src/stdlib/datetime.gs:119	dt_parsed_fields	(s:ints,second:int,offset:int,spelling:int)->ints	-	Parsed fields (s, second, offset, spelling) -> ints.
-src/stdlib/datetime.gs:129	dt_parse_finish	(s:ints,second:int,offset:int,spelling:int)->ints	-	Parse finish (s, second, offset, spelling) -> ints.
-src/stdlib/datetime.gs:132	dt_parse_fields	(s:ints,input:ints,z:int,offset:int,spelling:int)->ints	-	Parse fields (s, input, z, ...) -> ints.
-src/stdlib/datetime.gs:139	dt_parse_offset	(s:ints,input:ints,z:int)->ints	-	Parse offset (s, input, z) -> ints.
-src/stdlib/datetime.gs:148	dt_parse	(s:ints,input:ints)->ints	-	Parse (s, input) -> ints.
-src/stdlib/datetime.gs:160	dt_resolve_leap	(s:ints,adjustment:int)->ints	-	Resolve leap year (s, adjustment) -> ints.
-src/stdlib/datetime.gs:166	dt_unix_millis_floor	(s:ints)->int	-	Unix millis floor (s) -> int.
-src/stdlib/datetime.gs:170	dt_millis_exact	(s:ints)->bool	-	Millis exact (s) -> bool.
-src/stdlib/datetime.gs:173	dt_civil	(s:ints,millis:int,offset:int)->ints	-	Civil (s, millis, offset) -> ints.
-src/stdlib/datetime.gs:185	dt_put2	(s:ints,i:int,n:int)->ints	-	Put2 (s, i, n) -> ints.
-src/stdlib/datetime.gs:188	dt_put3	(s:ints,i:int,n:int)->ints	-	Put3 (s, i, n) -> ints.
-src/stdlib/datetime.gs:191	dt_put4	(s:ints,i:int,n:int)->ints	-	Put4 (s, i, n) -> ints.
-src/stdlib/datetime.gs:194	dt_render_utc	(s:ints,millis:int)->ints	-	Render UTC (s, millis) -> ints.
-src/stdlib/datetime.gs:205	dt_format_civil	(s:ints)->ints	-	Format civil (s) -> ints.
-src/stdlib/datetime.gs:208	dt_format_utc	(s:ints,millis:int)->ints	-	Format UTC (s, millis) -> ints.
-src/stdlib/datetime.gs:215	dt_format_timespec_finish	(s:ints,nanoseconds:int)->ints	-	Format timespec finish (s, nanoseconds) -> ints.
-src/stdlib/datetime.gs:221	dt_format_timespec	(s:ints,seconds:int,nanoseconds:int)->ints	-	Format timespec (s, seconds, nanoseconds) -> ints.
-src/stdlib/datetime.gs:230	dt_due	(now:int,deadline:int,enabled:bool)->bool	-	Due (now, deadline, enabled) -> bool.
-src/stdlib/datetime.gs:232	dt_lease_expired	(now:int,acquired:int,ttl:int)->bool	-	Lease expired (now, acquired, ttl) -> bool.
-src/stdlib/datetime.gs:234	dt_retry_next	(delay:int,cap:int)->int	-	Retry next (delay, cap) -> int.
-src/stdlib/datetime.gs:236	dt_retry_step	(delay:int,i:int,cap:int)->int	-	Retry step (delay, i, cap) -> int.
-src/stdlib/datetime.gs:238	dt_retry_owned_step	(s:ints,i:int,cap:int)->ints	-	Retry owned step (s, i, cap) -> ints.
-src/stdlib/datetime.gs:244	dt_retry_into	(s:ints,attempt:int,initial:int,cap:int)->ints	-	Retry into (s, attempt, initial, cap) -> ints.
-src/stdlib/datetime.gs:250	dt_retry_delay	(attempt:int,initial:int,cap:int)->int	-	Retry delay (attempt, initial, cap) -> int.
-src/stdlib/datetime.gs:255	dt_next_daily	(now:int,offset:int,h:int,m:int,s:int)->int	-	Next daily (now, offset, h, ...) -> int.
-src/stdlib/datetime.gs:267	dt_http_word3	(input:ints,i:int)->int	-	Http word3 (input, i) -> int.
-src/stdlib/datetime.gs:271	dt_http_word4	(input:ints,i:int)->int	-	Http word4 (input, i) -> int.
-src/stdlib/datetime.gs:275	dt_http_month_code	(n:int)->int	-	Http month code (n) -> int.
-src/stdlib/datetime.gs:277	dt_http_week_code	(n:int)->int	-	Http week code (n) -> int.
-src/stdlib/datetime.gs:279	dt_http_month	(input:ints,i:int)->int	-	Http month (input, i) -> int.
-src/stdlib/datetime.gs:282	dt_http_week	(input:ints)->int	-	Http week (input) -> int.
-src/stdlib/datetime.gs:285	dt_http_week_long	(input:ints,n:int)->int	-	Http week long (input, n) -> int.
-src/stdlib/datetime.gs:294	dt_http_time_syntax	(input:ints,i:int)->bool	-	Http time syntax (input, i) -> bool.
-src/stdlib/datetime.gs:297	dt_http_fields	(s:ints,second:int,w:int)->ints	-	Http fields (s, second, w) -> ints.
-src/stdlib/datetime.gs:304	dt_http_parse_imf	(s:ints,input:ints)->ints	-	Http parse imf (s, input) -> ints.
-src/stdlib/datetime.gs:312	dt_http_parse_asctime	(s:ints,input:ints)->ints	-	Http parse asctime (s, input) -> ints.
-src/stdlib/datetime.gs:322	dt_http_after_anniversary	(day:int,y:int,now:int,m:int,d:int,tod_ms:int)->bool	-	Http after anniversary (day, y, now, m, d, tod_ms) -> bool.
-src/stdlib/datetime.gs:326	dt_http_obsolete_year	(now:int,yy:int,m:int,d:int,tod_ms:int)->int	-	Http obsolete year (now, yy, m, d, tod_ms) -> int.
-src/stdlib/datetime.gs:331	dt_http_parse_obsolete_fields	(s:ints,input:ints,now:int,c:int,w:int)->ints	-	Http parse obsolete fields (s, input, now, ...) -> ints.
-src/stdlib/datetime.gs:339	dt_http_parse_obsolete	(s:ints,input:ints,now:int,c:int)->ints	-	Http parse obsolete (s, input, now, c) -> ints.
-src/stdlib/datetime.gs:347	dt_http_parse	(s:ints,input:ints,now:int)->ints	-	Http parse (s, input, now) -> ints.
-src/stdlib/datetime.gs:357	dt_http_put_word3	(s:ints,i:int,c:int)->ints	-	Http put word3 (s, i, c) -> ints.
-src/stdlib/datetime.gs:360	dt_http_render	(s:ints,w:int)->ints	-	Http render (s, w) -> ints.
-src/stdlib/datetime.gs:371	dt_http_format_civil	(s:ints)->ints	-	Http format civil (s) -> ints.
-src/stdlib/datetime.gs:375	dt_http_format	(s:ints,millis:int)->ints	-	Http format (s, millis) -> ints.
-src/stdlib/datetime.gs:383	dt_http_delta_step	(s:ints,i:int,input:ints,cap:int)->ints	-	Http delta step (s, i, input, cap) -> ints.
-src/stdlib/datetime.gs:390	dt_http_retry_delta	(s:ints,input:ints,cap:int)->ints	-	Http retry delta (s, input, cap) -> ints.
-src/stdlib/datetime.gs:393	dt_http_retry_date	(s:ints,now:int,cap:int)->ints	-	Http retry date (s, now, cap) -> ints.
-src/stdlib/datetime.gs:398	dt_http_retry_after	(s:ints,input:ints,now:int,cap:int)->ints	-	Http retry after (s, input, now, cap) -> ints.
-src/stdlib/dns.gs:16	dns_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
-src/stdlib/dns.gs:18	dns_fail	(s:ints,status:int)->ints	-	Fail (s, status) -> ints.
-src/stdlib/dns.gs:20	dns_start	(s:ints)->int	-	Start (s) -> int.
-src/stdlib/dns.gs:22	dns_cursor	(s:ints)->int	-	Cursor (s) -> int.
-src/stdlib/dns.gs:24	dns_init	(s:ints,n:int,table:bool)->ints	-	Initialize (s, n, table) -> ints.
-src/stdlib/dns.gs:28	dns_push	(s:ints,c:int)->ints	-	Push (s, c) -> ints.
-src/stdlib/dns.gs:32	dns_u16	(input:ints,p:int)->int	-	U16 (input, p) -> int.
-src/stdlib/dns.gs:34	dns_put16	(s:ints,p:int,value:int)->ints	-	Put16 (s, p, value) -> ints.
-src/stdlib/dns.gs:37	dns_push16	(s:ints,value:int)->ints	-	Push16 (s, value) -> ints.
-src/stdlib/dns.gs:39	dns_copy_step	(s:ints,i:int,input:ints,start:int)->ints	-	Copy step (s, i, input, start) -> ints.
-src/stdlib/dns.gs:41	dns_copy	(s:ints,input:ints,start:int,n:int)->ints	-	Copy (s, input, start, n) -> ints.
-src/stdlib/dns.gs:43	dns_copy_cached_step	(s:ints,i:int,start:int)->ints	-	Copy cached step (s, i, start) -> ints.
-src/stdlib/dns.gs:45	dns_lower	(c:int)->int	-	Lower (c) -> int.
-src/stdlib/dns.gs:47	dns_geometry	(s:ints,input:ints,n:int,table:bool)->bool	-	Geometry (s, input, n, table) -> bool.
-src/stdlib/dns.gs:53	dns_query_header	(s:ints,id:int)->ints	-	Query header (s, id) -> ints.
-src/stdlib/dns.gs:56	dns_query_label_finish	(s:ints)->ints	-	Query label finish (s) -> ints.
-src/stdlib/dns.gs:61	dns_query_dot	(s:ints,i:int,n:int)->ints	-	Query dot (s, i, n) -> ints.
-src/stdlib/dns.gs:66	dns_query_step	(s:ints,i:int,name:ints,n:int)->ints	-	Query step (s, i, name, n) -> ints.
-src/stdlib/dns.gs:72	dns_query_name_finish	(s:ints,name:ints,n:int)->ints	-	Query name finish (s, name, n) -> ints.
-src/stdlib/dns.gs:77	dns_query_name	(s:ints,name:ints,n:int)->ints	-	Query name (s, name, n) -> ints.
-src/stdlib/dns.gs:82	dns_query_finish	(s:ints,qtype:int)->ints	-	Query finish (s, qtype) -> ints.
-src/stdlib/dns.gs:85	dns_query	(s:ints,name:ints,n:int,id:int,qtype:int)->ints	-	Query (s, name, n, ...) -> ints.
-src/stdlib/dns.gs:93	dns_name_mark	(s:ints,p:int)->ints	-	Name mark (s, p) -> ints.
-src/stdlib/dns.gs:95	dns_name_root	(s:ints,p:int)->ints	-	Name root (s, p) -> ints.
-src/stdlib/dns.gs:97	dns_name_literal	(s:ints,input:ints,p:int,length:int)->ints	-	Name literal (s, input, p, length) -> ints.
-src/stdlib/dns.gs:101	dns_name_pointer	(s:ints,input:ints,p:int)->ints	-	Name pointer (s, input, p) -> ints.
-src/stdlib/dns.gs:109	dns_name_step	(s:ints,i:int,input:ints)->ints	-	Name step (s, i, input) -> ints.
-src/stdlib/dns.gs:117	dns_name_cache_step	(s:ints,i:int,input:ints,end:int)->ints	-	Name cache step (s, i, input, end) -> ints.
-src/stdlib/dns.gs:123	dns_name_finish	(s:ints,input:ints)->ints	-	Name finish (s, input) -> ints.
-src/stdlib/dns.gs:129	dns_name	(s:ints,input:ints,bound:int)->ints	-	Name (s, input, bound) -> ints.
-src/stdlib/dns.gs:135	dns_question_finish	(s:ints,input:ints,i:int,n:int)->ints	-	Question finish (s, input, i, n) -> ints.
-src/stdlib/dns.gs:140	dns_question_step	(s:ints,i:int,input:ints,n:int)->ints	-	Question step (s, i, input, n) -> ints.
-src/stdlib/dns.gs:144	dns_rdata_copy	(s:ints,input:ints,n:int)->ints	-	Rdata copy (s, input, n) -> ints.
-src/stdlib/dns.gs:148	dns_rdata_rest	(s:ints,input:ints)->ints	-	Rdata rest (s, input) -> ints.
-src/stdlib/dns.gs:150	dns_rdata_name	(s:ints,input:ints)->ints	-	Rdata name (s, input) -> ints.
-src/stdlib/dns.gs:152	dns_rdata_string	(s:ints,input:ints)->ints	-	Rdata string (s, input) -> ints.
-src/stdlib/dns.gs:156	dns_rdata_string_step	(s:ints,i:int,input:ints)->ints	-	Rdata string step (s, i, input) -> ints.
-src/stdlib/dns.gs:159	dns_single_name	(kind:int)->bool	-	Single name (kind) -> bool.
-src/stdlib/dns.gs:161	dns_preference_name	(kind:int)->bool	-	Preference name (kind) -> bool.
-src/stdlib/dns.gs:163	dns_rdata	(s:ints,input:ints)->ints	-	Rdata (s, input) -> ints.
-src/stdlib/dns.gs:184	dns_record_finish	(s:ints)->ints	-	Record finish (s) -> ints.
-src/stdlib/dns.gs:190	dns_record_header	(s:ints,input:ints,n:int)->ints	-	Record header (s, input, n) -> ints.
-src/stdlib/dns.gs:200	dns_record_step	(s:ints,i:int,input:ints,n:int)->ints	-	Record step (s, i, input, n) -> ints.
-src/stdlib/dns.gs:202	dns_decode_records	(s:ints,input:ints,n:int,questionOnly:bool)->ints	-	Decode records (s, input, n, questionOnly) -> ints.
-src/stdlib/dns.gs:207	dns_decode_end	(s:ints,n:int,questionOnly:bool)->ints	-	Decode end (s, n, questionOnly) -> ints.
-src/stdlib/dns.gs:210	dns_decode_internal	(s:ints,input:ints,n:int,questionOnly:bool)->ints	-	Decode internal (s, input, n, questionOnly) -> ints.
-src/stdlib/dns.gs:218	dns_decode	(s:ints,input:ints,n:int)->ints	-	Decode (s, input, n) -> ints.
-src/stdlib/dns.gs:225	dns_query_end_step	(cursor:int,i:int,query:ints,n:int)->int	-	Query end step (cursor, i, query, n) -> int.
-src/stdlib/dns.gs:231	dns_query_end	(query:ints,n:int)->int	-	Query end (query, n) -> int.
-src/stdlib/dns.gs:236	dns_question_equal	(equal:bool,i:int,s:ints,query:ints,start:int)->bool	-	Question equal (equal, i, s, ...) -> bool.
-src/stdlib/dns.gs:239	dns_response_finish	(s:ints,input:ints,query:ints,queryEnd:int)->ints	-	Response finish (s, input, query, queryEnd) -> ints.
-src/stdlib/dns.gs:248	dns_response	(s:ints,input:ints,query:ints,n:int,queryN:int)->ints	-	Response (s, input, query, ...) -> ints.
-src/stdlib/dns.gs:263	dns_outcome	(s:ints)->ints	-	Outcome (s) -> ints.
-src/stdlib/dns.gs:271	dns_response_envelope	(s:ints,input:ints,query:ints,n:int,queryN:int)->ints	-	Response envelope (s, input, query, ...) -> ints.
-src/stdlib/dns.gs:281	dns_tcp_init	(s:ints)->ints	-	Tcp initialize (s) -> ints.
-src/stdlib/dns.gs:286	dns_tcp_prefix	(s:ints,c:int)->ints	-	Tcp prefix (s, c) -> ints.
-src/stdlib/dns.gs:293	dns_tcp_payload	(s:ints,c:int)->ints	-	Tcp payload (s, c) -> ints.
-src/stdlib/dns.gs:300	dns_tcp_step	(s:ints,i:int,input:ints)->ints	-	Tcp step (s, i, input) -> ints.
-src/stdlib/dns.gs:306	dns_tcp_feed	(s:ints,input:ints,n:int)->ints	-	Tcp feed (s, input, n) -> ints.
-src/stdlib/dns.gs:312	dns_tcp_decode	(s:ints,input:ints,n:int)->ints	-	Tcp decode (s, input, n) -> ints.
-src/stdlib/dns.gs:316	dns_tcp_encode	(s:ints,input:ints,n:int)->ints	-	Tcp encode (s, input, n) -> ints.
+src/stdlib/datetime.gs:21	dt_quot_step	(q:int,i:int,n:int,d:int)->int	-	Quot step (q, i, n, d) -> int.
+src/stdlib/datetime.gs:24	dt_quot	(n:int,d:int)->int	-	Quot (n, d) -> int.
+src/stdlib/datetime.gs:26	dt_floor	(n:int,d:int)->int	-	Floor (n, d) -> int.
+src/stdlib/datetime.gs:28	dt_mod	(n:int,d:int)->int	-	Mod (n, d) -> int.
+src/stdlib/datetime.gs:31	dt_pow10	(n:int)->int	-	Pow10 (n) -> int.
+src/stdlib/datetime.gs:38	dt_calendar_centuries	(n:int)->int	-	Calendar centuries (n) -> int.
+src/stdlib/datetime.gs:41	dt_leap_year	(y:int)->bool	-	Return Gregorian leap-year classification for any signed integer astronomical year; civil date range is checked separately.
+src/stdlib/datetime.gs:47	dt_month_days	(y:int,m:int)->int	-	Month days (y, m) -> int.
+src/stdlib/datetime.gs:51	dt_month_start	(m:int)->int	-	Month start (m) -> int.
+src/stdlib/datetime.gs:55	dt_valid_date	(y:int,m:int,d:int)->bool	-	Valid date (y, m, d) -> bool.
+src/stdlib/datetime.gs:58	dt_year_start	(y:int)->int	-	Year start (y) -> int.
+src/stdlib/datetime.gs:63	dt_month_offset	(m:int,leap:int)->int	-	Month offset (m, leap) -> int.
+src/stdlib/datetime.gs:66	dt_days	(y:int,m:int,d:int)->int	-	Days (y, m, d) -> int.
+src/stdlib/datetime.gs:69	dt_year_step	(y:int,i:int,day:int)->int	-	Year step (y, i, day) -> int.
+src/stdlib/datetime.gs:73	dt_year	(day:int)->int	-	Year (day) -> int.
+src/stdlib/datetime.gs:76	dt_month_step	(m:int,i:int,year_day:int,leap:int)->int	-	Month step (m, i, year_day, leap) -> int.
+src/stdlib/datetime.gs:79	dt_month	(y:int,day:int)->int	-	Month (y, day) -> int.
+src/stdlib/datetime.gs:82	dt_day_of_month	(y:int,m:int,day:int)->int	-	Day of month (y, m, day) -> int.
+src/stdlib/datetime.gs:84	dt_weekday	(day:int)->int	-	Weekday (day) -> int.
+src/stdlib/datetime.gs:86	dt_iso_weekday	(day:int)->int	-	ISO-8601 weekday (day) -> int.
+src/stdlib/datetime.gs:88	dt_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
+src/stdlib/datetime.gs:90	dt_init	(s:ints)->ints	-	Initialize (s) -> ints.
+src/stdlib/datetime.gs:92	dt_fail	(s:ints,code:int)->ints	-	Fail (s, code) -> ints.
+src/stdlib/datetime.gs:94	dt_status	(s:ints)->int	-	Status (s) -> int.
+src/stdlib/datetime.gs:96	dt_digit	(c:int)->bool	-	Digit (c) -> bool.
+src/stdlib/datetime.gs:98	dt_read2	(input:ints,i:int)->int	-	Read2 (input, i) -> int.
+src/stdlib/datetime.gs:102	dt_read4	(input:ints,i:int)->int	-	Read4 (input, i) -> int.
+src/stdlib/datetime.gs:106	dt_fraction_step	(s:ints,i:int,input:ints)->ints	-	Fraction step (s, i, input) -> ints.
+src/stdlib/datetime.gs:113	dt_fraction_finish	(s:ints,n:int)->ints	-	Fraction finish (s, n) -> ints.
+src/stdlib/datetime.gs:117	dt_fraction	(s:ints,input:ints,z:int)->ints	-	Fraction (s, input, z) -> ints.
+src/stdlib/datetime.gs:122	dt_stage_ymdhmi	(s:ints,y:int,m:int,d:int,h:int,minute:int)->ints	-	Stage civil fields (s, y, m, d, h, minute) -> ints.
+src/stdlib/datetime.gs:125	dt_parsed_fields	(s:ints,second:int,offset:int,spelling:int)->ints	-	Parsed fields (s, second, offset, spelling) -> ints.
+src/stdlib/datetime.gs:135	dt_parse_finish	(s:ints,second:int,offset:int,spelling:int)->ints	-	Parse finish (s, second, offset, spelling) -> ints.
+src/stdlib/datetime.gs:138	dt_parse_fields	(s:ints,input:ints,z:int,offset:int,spelling:int)->ints	-	Parse fields (s, input, z, ...) -> ints.
+src/stdlib/datetime.gs:145	dt_parse_offset	(s:ints,input:ints,z:int)->ints	-	Parse offset (s, input, z) -> ints.
+src/stdlib/datetime.gs:154	dt_parse	(s:ints,input:ints)->ints	-	Parse (s, input) -> ints.
+src/stdlib/datetime.gs:166	dt_resolve_leap	(s:ints,adjustment:int)->ints	-	Resolve leap year (s, adjustment) -> ints.
+src/stdlib/datetime.gs:172	dt_unix_millis_floor	(s:ints)->int	-	Unix millis floor (s) -> int.
+src/stdlib/datetime.gs:176	dt_millis_exact	(s:ints)->bool	-	Millis exact (s) -> bool.
+src/stdlib/datetime.gs:179	dt_civil	(s:ints,millis:int,offset:int)->ints	-	Civil (s, millis, offset) -> ints.
+src/stdlib/datetime.gs:191	dt_put2	(s:ints,i:int,n:int)->ints	-	Put2 (s, i, n) -> ints.
+src/stdlib/datetime.gs:194	dt_put3	(s:ints,i:int,n:int)->ints	-	Put3 (s, i, n) -> ints.
+src/stdlib/datetime.gs:197	dt_put4	(s:ints,i:int,n:int)->ints	-	Put4 (s, i, n) -> ints.
+src/stdlib/datetime.gs:200	dt_render_utc	(s:ints,millis:int)->ints	-	Render UTC (s, millis) -> ints.
+src/stdlib/datetime.gs:211	dt_format_civil	(s:ints)->ints	-	Format civil (s) -> ints.
+src/stdlib/datetime.gs:214	dt_format_utc	(s:ints,millis:int)->ints	-	Format UTC (s, millis) -> ints.
+src/stdlib/datetime.gs:221	dt_format_timespec_finish	(s:ints,nanoseconds:int)->ints	-	Format timespec finish (s, nanoseconds) -> ints.
+src/stdlib/datetime.gs:227	dt_format_timespec	(s:ints,seconds:int,nanoseconds:int)->ints	-	Format timespec (s, seconds, nanoseconds) -> ints.
+src/stdlib/datetime.gs:236	dt_due	(now:int,deadline:int,enabled:bool)->bool	-	Due (now, deadline, enabled) -> bool.
+src/stdlib/datetime.gs:238	dt_lease_expired	(now:int,acquired:int,ttl:int)->bool	-	Lease expired (now, acquired, ttl) -> bool.
+src/stdlib/datetime.gs:240	dt_retry_next	(delay:int,cap:int)->int	-	Retry next (delay, cap) -> int.
+src/stdlib/datetime.gs:242	dt_retry_step	(delay:int,i:int,cap:int)->int	-	Retry step (delay, i, cap) -> int.
+src/stdlib/datetime.gs:244	dt_retry_owned_step	(s:ints,i:int,cap:int)->ints	-	Retry owned step (s, i, cap) -> ints.
+src/stdlib/datetime.gs:250	dt_retry_into	(s:ints,attempt:int,initial:int,cap:int)->ints	-	Retry into (s, attempt, initial, cap) -> ints.
+src/stdlib/datetime.gs:256	dt_retry_delay	(attempt:int,initial:int,cap:int)->int	-	Retry delay (attempt, initial, cap) -> int.
+src/stdlib/datetime.gs:261	dt_next_daily	(now:int,offset:int,h:int,m:int,s:int)->int	-	Next daily (now, offset, h, ...) -> int.
+src/stdlib/datetime.gs:273	dt_http_word3	(input:ints,i:int)->int	-	Http word3 (input, i) -> int.
+src/stdlib/datetime.gs:277	dt_http_word4	(input:ints,i:int)->int	-	Http word4 (input, i) -> int.
+src/stdlib/datetime.gs:281	dt_http_month_code	(n:int)->int	-	Http month code (n) -> int.
+src/stdlib/datetime.gs:283	dt_http_week_code	(n:int)->int	-	Http week code (n) -> int.
+src/stdlib/datetime.gs:285	dt_http_month	(input:ints,i:int)->int	-	Http month (input, i) -> int.
+src/stdlib/datetime.gs:288	dt_http_week	(input:ints)->int	-	Http week (input) -> int.
+src/stdlib/datetime.gs:291	dt_http_week_long	(input:ints,n:int)->int	-	Http week long (input, n) -> int.
+src/stdlib/datetime.gs:300	dt_http_time_syntax	(input:ints,i:int)->bool	-	Http time syntax (input, i) -> bool.
+src/stdlib/datetime.gs:303	dt_http_fields	(s:ints,second:int,w:int)->ints	-	Http fields (s, second, w) -> ints.
+src/stdlib/datetime.gs:310	dt_http_parse_imf	(s:ints,input:ints)->ints	-	Http parse imf (s, input) -> ints.
+src/stdlib/datetime.gs:318	dt_http_parse_asctime	(s:ints,input:ints)->ints	-	Http parse asctime (s, input) -> ints.
+src/stdlib/datetime.gs:328	dt_http_after_anniversary	(day:int,y:int,now:int,m:int,d:int,tod_ms:int)->bool	-	Http after anniversary (day, y, now, m, d, tod_ms) -> bool.
+src/stdlib/datetime.gs:332	dt_http_obsolete_year	(now:int,yy:int,m:int,d:int,tod_ms:int)->int	-	Http obsolete year (now, yy, m, d, tod_ms) -> int.
+src/stdlib/datetime.gs:337	dt_http_parse_obsolete_fields	(s:ints,input:ints,now:int,c:int,w:int)->ints	-	Http parse obsolete fields (s, input, now, ...) -> ints.
+src/stdlib/datetime.gs:345	dt_http_parse_obsolete	(s:ints,input:ints,now:int,c:int)->ints	-	Http parse obsolete (s, input, now, c) -> ints.
+src/stdlib/datetime.gs:353	dt_http_parse	(s:ints,input:ints,now:int)->ints	-	Http parse (s, input, now) -> ints.
+src/stdlib/datetime.gs:363	dt_http_put_word3	(s:ints,i:int,c:int)->ints	-	Http put word3 (s, i, c) -> ints.
+src/stdlib/datetime.gs:366	dt_http_render	(s:ints,w:int)->ints	-	Http render (s, w) -> ints.
+src/stdlib/datetime.gs:377	dt_http_format_civil	(s:ints)->ints	-	Http format civil (s) -> ints.
+src/stdlib/datetime.gs:381	dt_http_format	(s:ints,millis:int)->ints	-	Http format (s, millis) -> ints.
+src/stdlib/datetime.gs:389	dt_http_delta_step	(s:ints,i:int,input:ints,cap:int)->ints	-	Http delta step (s, i, input, cap) -> ints.
+src/stdlib/datetime.gs:396	dt_http_retry_delta	(s:ints,input:ints,cap:int)->ints	-	Http retry delta (s, input, cap) -> ints.
+src/stdlib/datetime.gs:399	dt_http_retry_date	(s:ints,now:int,cap:int)->ints	-	Http retry date (s, now, cap) -> ints.
+src/stdlib/datetime.gs:404	dt_http_retry_after	(s:ints,input:ints,now:int,cap:int)->ints	-	Http retry after (s, input, now, cap) -> ints.
+src/stdlib/dns.gs:22	dns_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
+src/stdlib/dns.gs:24	dns_fail	(s:ints,status:int)->ints	-	Fail (s, status) -> ints.
+src/stdlib/dns.gs:26	dns_start	(s:ints)->int	-	Start (s) -> int.
+src/stdlib/dns.gs:28	dns_cursor	(s:ints)->int	-	Cursor (s) -> int.
+src/stdlib/dns.gs:30	dns_init	(s:ints,n:int,table:bool)->ints	-	Initialize (s, n, table) -> ints.
+src/stdlib/dns.gs:34	dns_push	(s:ints,c:int)->ints	-	Push (s, c) -> ints.
+src/stdlib/dns.gs:38	dns_u16	(input:ints,p:int)->int	-	U16 (input, p) -> int.
+src/stdlib/dns.gs:40	dns_put16	(s:ints,p:int,value:int)->ints	-	Put16 (s, p, value) -> ints.
+src/stdlib/dns.gs:43	dns_push16	(s:ints,value:int)->ints	-	Push16 (s, value) -> ints.
+src/stdlib/dns.gs:45	dns_copy_step	(s:ints,i:int,input:ints,start:int)->ints	-	Copy step (s, i, input, start) -> ints.
+src/stdlib/dns.gs:47	dns_copy	(s:ints,input:ints,start:int,n:int)->ints	-	Copy (s, input, start, n) -> ints.
+src/stdlib/dns.gs:49	dns_copy_cached_step	(s:ints,i:int,start:int)->ints	-	Copy cached step (s, i, start) -> ints.
+src/stdlib/dns.gs:51	dns_lower	(c:int)->int	-	Lower (c) -> int.
+src/stdlib/dns.gs:53	dns_geometry	(s:ints,input:ints,n:int,table:bool)->bool	-	Geometry (s, input, n, table) -> bool.
+src/stdlib/dns.gs:59	dns_query_header	(s:ints,id:int)->ints	-	Query header (s, id) -> ints.
+src/stdlib/dns.gs:62	dns_query_label_finish	(s:ints)->ints	-	Query label finish (s) -> ints.
+src/stdlib/dns.gs:67	dns_query_dot	(s:ints,i:int,n:int)->ints	-	Query dot (s, i, n) -> ints.
+src/stdlib/dns.gs:72	dns_query_step	(s:ints,i:int,name:ints,n:int)->ints	-	Query step (s, i, name, n) -> ints.
+src/stdlib/dns.gs:78	dns_query_name_finish	(s:ints,name:ints,n:int)->ints	-	Query name finish (s, name, n) -> ints.
+src/stdlib/dns.gs:83	dns_query_name	(s:ints,name:ints,n:int)->ints	-	Query name (s, name, n) -> ints.
+src/stdlib/dns.gs:88	dns_query_finish	(s:ints,qtype:int)->ints	-	Query finish (s, qtype) -> ints.
+src/stdlib/dns.gs:91	dns_query	(s:ints,name:ints,n:int,id:int,qtype:int)->ints	-	Query (s, name, n, ...) -> ints.
+src/stdlib/dns.gs:99	dns_name_mark	(s:ints,p:int)->ints	-	Name mark (s, p) -> ints.
+src/stdlib/dns.gs:101	dns_name_root	(s:ints,p:int)->ints	-	Name root (s, p) -> ints.
+src/stdlib/dns.gs:103	dns_name_literal	(s:ints,input:ints,p:int,length:int)->ints	-	Name literal (s, input, p, length) -> ints.
+src/stdlib/dns.gs:107	dns_name_pointer	(s:ints,input:ints,p:int)->ints	-	Name pointer (s, input, p) -> ints.
+src/stdlib/dns.gs:115	dns_name_step	(s:ints,i:int,input:ints)->ints	-	Name step (s, i, input) -> ints.
+src/stdlib/dns.gs:123	dns_name_cache_step	(s:ints,i:int,input:ints,end:int)->ints	-	Name cache step (s, i, input, end) -> ints.
+src/stdlib/dns.gs:129	dns_name_finish	(s:ints,input:ints)->ints	-	Name finish (s, input) -> ints.
+src/stdlib/dns.gs:135	dns_name	(s:ints,input:ints,bound:int)->ints	-	Name (s, input, bound) -> ints.
+src/stdlib/dns.gs:141	dns_question_finish	(s:ints,input:ints,i:int,n:int)->ints	-	Question finish (s, input, i, n) -> ints.
+src/stdlib/dns.gs:146	dns_question_step	(s:ints,i:int,input:ints,n:int)->ints	-	Question step (s, i, input, n) -> ints.
+src/stdlib/dns.gs:150	dns_rdata_copy	(s:ints,input:ints,n:int)->ints	-	Rdata copy (s, input, n) -> ints.
+src/stdlib/dns.gs:154	dns_rdata_rest	(s:ints,input:ints)->ints	-	Rdata rest (s, input) -> ints.
+src/stdlib/dns.gs:156	dns_rdata_name	(s:ints,input:ints)->ints	-	Rdata name (s, input) -> ints.
+src/stdlib/dns.gs:158	dns_rdata_string	(s:ints,input:ints)->ints	-	Rdata string (s, input) -> ints.
+src/stdlib/dns.gs:162	dns_rdata_string_step	(s:ints,i:int,input:ints)->ints	-	Rdata string step (s, i, input) -> ints.
+src/stdlib/dns.gs:165	dns_single_name	(kind:int)->bool	-	Single name (kind) -> bool.
+src/stdlib/dns.gs:167	dns_preference_name	(kind:int)->bool	-	Preference name (kind) -> bool.
+src/stdlib/dns.gs:169	dns_rdata	(s:ints,input:ints)->ints	-	Rdata (s, input) -> ints.
+src/stdlib/dns.gs:190	dns_record_finish	(s:ints)->ints	-	Record finish (s) -> ints.
+src/stdlib/dns.gs:196	dns_record_header	(s:ints,input:ints,n:int)->ints	-	Record header (s, input, n) -> ints.
+src/stdlib/dns.gs:206	dns_record_step	(s:ints,i:int,input:ints,n:int)->ints	-	Record step (s, i, input, n) -> ints.
+src/stdlib/dns.gs:208	dns_decode_records	(s:ints,input:ints,n:int,questionOnly:bool)->ints	-	Decode records (s, input, n, questionOnly) -> ints.
+src/stdlib/dns.gs:213	dns_decode_end	(s:ints,n:int,questionOnly:bool)->ints	-	Decode end (s, n, questionOnly) -> ints.
+src/stdlib/dns.gs:216	dns_decode_internal	(s:ints,input:ints,n:int,questionOnly:bool)->ints	-	Decode internal (s, input, n, questionOnly) -> ints.
+src/stdlib/dns.gs:224	dns_decode	(s:ints,input:ints,n:int)->ints	-	Decode (s, input, n) -> ints.
+src/stdlib/dns.gs:231	dns_query_end_step	(cursor:int,i:int,query:ints,n:int)->int	-	Query end step (cursor, i, query, n) -> int.
+src/stdlib/dns.gs:237	dns_query_end	(query:ints,n:int)->int	-	Query end (query, n) -> int.
+src/stdlib/dns.gs:242	dns_question_equal	(equal:bool,i:int,s:ints,query:ints,start:int)->bool	-	Question equal (equal, i, s, ...) -> bool.
+src/stdlib/dns.gs:245	dns_response_finish	(s:ints,input:ints,query:ints,queryEnd:int)->ints	-	Response finish (s, input, query, queryEnd) -> ints.
+src/stdlib/dns.gs:254	dns_response	(s:ints,input:ints,query:ints,n:int,queryN:int)->ints	-	Response (s, input, query, ...) -> ints.
+src/stdlib/dns.gs:269	dns_outcome	(s:ints)->ints	-	Outcome (s) -> ints.
+src/stdlib/dns.gs:277	dns_response_envelope	(s:ints,input:ints,query:ints,n:int,queryN:int)->ints	-	Response envelope (s, input, query, ...) -> ints.
+src/stdlib/dns.gs:287	dns_tcp_init	(s:ints)->ints	-	Tcp initialize (s) -> ints.
+src/stdlib/dns.gs:292	dns_tcp_prefix	(s:ints,c:int)->ints	-	Tcp prefix (s, c) -> ints.
+src/stdlib/dns.gs:299	dns_tcp_payload	(s:ints,c:int)->ints	-	Tcp payload (s, c) -> ints.
+src/stdlib/dns.gs:306	dns_tcp_step	(s:ints,i:int,input:ints)->ints	-	Tcp step (s, i, input) -> ints.
+src/stdlib/dns.gs:312	dns_tcp_feed	(s:ints,input:ints,n:int)->ints	-	Tcp feed (s, input, n) -> ints.
+src/stdlib/dns.gs:318	dns_tcp_decode	(s:ints,input:ints,n:int)->ints	-	Tcp decode (s, input, n) -> ints.
+src/stdlib/dns.gs:322	dns_tcp_encode	(s:ints,input:ints,n:int)->ints	-	Tcp encode (s, input, n) -> ints.
 src/stdlib/http_bundle.gs:9	http1_out_fail	(out:ints)->ints	-	Mark HTTP/1.x output buffer state as failed.
 src/stdlib/http_bundle.gs:11	http1_out_init	(out:ints)->ints	-	Initialize HTTP/1.x response output buffer state.
 src/stdlib/http_bundle.gs:14	http1_out_push	(out:ints,c:int)->ints	-	Append one byte to the HTTP/1.x response output buffer.
@@ -17351,102 +17351,102 @@ src/stdlib/postgres_bundle.gs:686	scram_finish_decoded	(s:ints)->ints	-	Postgres
 src/stdlib/postgres_bundle.gs:690	scram_finish_parsed	(s:ints,input:ints)->ints	-	Postgres: scram finish parsed over (s, input) returning ints.
 src/stdlib/postgres_bundle.gs:695	scram_finish_range	(s:ints,input:ints,base:int,n:int)->ints	-	Postgres: scram finish range over (s, input, base, n) returning ints.
 src/stdlib/postgres_bundle.gs:701	scram_finish	(s:ints,input:ints,n:int)->ints	-	Postgres: scram finish over (s, input, n) returning ints.
-src/stdlib/timezone_bundle.gs:11	tz_pend	(s:ints)->int	-	Pend (s) -> int.
-src/stdlib/timezone_bundle.gs:13	tz_pc	(s:ints,b:ints)->int	-	Pc (s, b) -> int.
-src/stdlib/timezone_bundle.gs:15	tz_padvance	(s:ints)->ints	-	Padvance (s) -> ints.
-src/stdlib/timezone_bundle.gs:17	tz_expect	(s:ints,b:ints,c:int)->ints	-	Expect (s, b, c) -> ints.
-src/stdlib/timezone_bundle.gs:19	tz_alpha	(c:int)->bool	-	Alpha (c) -> bool.
-src/stdlib/timezone_bundle.gs:21	tz_pname_step	(n:int,i:int,b:ints,p:int,quoted:bool)->int	-	Pname step (n, i, b, ...) -> int.
-src/stdlib/timezone_bundle.gs:25	tz_pname	(s:ints,b:ints,slot:int)->ints	-	Pname (s, b, slot) -> ints.
-src/stdlib/timezone_bundle.gs:32	tz_pnum_step	(s:ints,i:int,b:ints,limit:int)->ints	-	Pnum step (s, i, b, limit) -> ints.
-src/stdlib/timezone_bundle.gs:38	tz_pnum_finish	(s:ints,limit:int)->ints	-	Pnum finish (s, limit) -> ints.
-src/stdlib/timezone_bundle.gs:41	tz_pnum	(s:ints,b:ints,limit:int)->ints	-	Pnum (s, b, limit) -> ints.
-src/stdlib/timezone_bundle.gs:45	tz_ptime_seconds	(s:ints,b:ints)->ints	-	Ptime seconds (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:50	tz_ptime_minutes	(s:ints,b:ints)->ints	-	Ptime minutes (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:55	tz_ptime_finish	(s:ints,b:ints)->ints	-	Ptime finish (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:60	tz_ptime	(s:ints,b:ints,limit:int,signed:bool)->ints	-	Ptime (s, b, limit, signed) -> ints.
-src/stdlib/timezone_bundle.gs:67	tz_pmonth_day	(s:ints,b:ints,base:int)->ints	-	Pmonth day (s, b, base) -> ints.
-src/stdlib/timezone_bundle.gs:72	tz_pmonth_week	(s:ints,b:ints,base:int)->ints	-	Pmonth week (s, b, base) -> ints.
-src/stdlib/timezone_bundle.gs:77	tz_pmonth	(s:ints,b:ints,base:int)->ints	-	Pmonth (s, b, base) -> ints.
-src/stdlib/timezone_bundle.gs:82	tz_prule_date	(s:ints,b:ints,base:int)->ints	-	Prule date (s, b, base) -> ints.
-src/stdlib/timezone_bundle.gs:88	tz_prule	(s:ints,b:ints,base:int)->ints	-	Prule (s, b, base) -> ints.
-src/stdlib/timezone_bundle.gs:94	tz_prules	(s:ints,b:ints)->ints	-	Prules (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:100	tz_pdst_rules	(s:ints,b:ints)->ints	-	Pdst rules (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:109	tz_pdst	(s:ints,b:ints)->ints	-	Pdst (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:114	tz_parse_posix	(s:ints,b:ints)->ints	-	Parse posix (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:122	tz_rule_value	(s:ints,i:int)->int	-	Rule value (s, i) -> int.
-src/stdlib/timezone_bundle.gs:125	tz_rule_month_day	(y:int,m:int,w:int,d:int)->int	-	Rule month day (y, m, w, d) -> int.
-src/stdlib/timezone_bundle.gs:129	tz_rule_day	(s:ints,base:int,y:int)->int	-	Rule day (s, base, y) -> int.
-src/stdlib/timezone_bundle.gs:134	tz_rule_utc	(s:ints,base:int,y:int,offset:int)->int	-	Rule UTC (s, base, y, offset) -> int.
-src/stdlib/timezone_bundle.gs:137	tz_prev_rule	(latest:int,i:int,s:ints,ctx:ints)->int	-	Prev rule (latest, i, s, ...) -> int.
-src/stdlib/timezone_bundle.gs:141	tz_posix_dst	(s:ints,utc:int)->bool	-	Posix destination (s, utc) -> bool.
-src/stdlib/timezone_bundle.gs:148	tz_posix_result	(s:ints,b:ints,utc:int)->ints	-	Posix result (s, b, utc) -> ints.
-src/stdlib/timezone_bundle.gs:153	tz_same_name_step	(ok:bool,i:int,b:ints,a:int,c:int)->bool	-	Same name step (ok, i, b, ...) -> bool.
-src/stdlib/timezone_bundle.gs:155	tz_footer_consistent	(s:ints,b:ints)->bool	-	Footer consistent (s, b) -> bool.
-src/stdlib/timezone_bundle.gs:165	tz_prepare	(s:ints,b:ints)->ints	-	Prepare (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:177	tz_type_limit	(s:ints)->int	-	Type limit (s) -> int.
-src/stdlib/timezone_bundle.gs:179	tz_offset_seen_step	(seen:bool,i:int,s:ints,b:ints,offset:int)->bool	-	Offset seen step (seen, i, s, ...) -> bool.
-src/stdlib/timezone_bundle.gs:182	tz_offset_seen	(s:ints,b:ints,count:int,offset:int)->bool	-	Offset seen (s, b, count, offset) -> bool.
-src/stdlib/timezone_bundle.gs:185	tz_local_accept	(s:ints,utc:int)->ints	-	Local accept (s, utc) -> ints.
-src/stdlib/timezone_bundle.gs:189	tz_local_try	(s:ints,b:ints,local:int,offset:int)->ints	-	Local try (s, b, local, offset) -> ints.
-src/stdlib/timezone_bundle.gs:195	tz_local_type	(s:ints,i:int,b:ints,local:int)->ints	-	Local type (s, i, b, local) -> ints.
-src/stdlib/timezone_bundle.gs:201	tz_local_footer_offsets	(s:ints,b:ints,local:int,kind:int,std:int,dst:int)->ints	-	Local footer offsets (s, b, local, ...) -> ints.
-src/stdlib/timezone_bundle.gs:205	tz_local_footer	(s:ints,b:ints,local:int)->ints	-	Local footer (s, b, local) -> ints.
-src/stdlib/timezone_bundle.gs:209	tz_type_unspecified	(s:ints,b:ints,type:int)->bool	-	Type unspecified (s, b, type) -> bool.
-src/stdlib/timezone_bundle.gs:213	tz_footer_unknown	(s:ints,b:ints)->int	-	Footer unknown (s, b) -> int.
-src/stdlib/timezone_bundle.gs:222	tz_local_coverage	(s:ints,i:int,b:ints,local:int)->ints	-	Local coverage (s, i, b, local) -> ints.
-src/stdlib/timezone_bundle.gs:232	tz_local_report	(s:ints,local:int,count:int,early:int,late:int,status:int)->ints	-	Local report (s, local, count, ...) -> ints.
-src/stdlib/timezone_bundle.gs:236	tz_local_finish	(s:ints,b:ints,local:int,policy:int)->ints	-	Local finish (s, b, local, policy) -> ints.
-src/stdlib/timezone_bundle.gs:244	tz_local_prepared	(s:ints,b:ints,local:int,policy:int)->ints	-	Local prepared (s, b, local, policy) -> ints.
-src/stdlib/timezone_bundle.gs:251	tz_local	(s:ints,b:ints,local:int,policy:int)->ints	-	Local (s, b, local, policy) -> ints.
-src/stdlib/timezone_bundle.gs:260	tz_copy_row	(s:ints,j:int,at:int)->ints	-	Copy row (s, j, at) -> ints.
-src/stdlib/timezone_bundle.gs:262	tz_many_step	(s:ints,i:int,b:ints,queries:ints)->ints	-	Many step (s, i, b, queries) -> ints.
-src/stdlib/timezone_bundle.gs:266	tz_many_prepared	(s:ints,b:ints,queries:ints)->ints	-	Many prepared (s, b, queries) -> ints.
-src/stdlib/timezone_bundle.gs:272	tz_lookup_many	(s:ints,b:ints,queries:ints)->ints	-	Look up many (s, b, queries) -> ints.
-src/stdlib/timezone_bundle.gs:287	tz_next_rule	(next:int,i:int,s:ints,ctx:ints)->int	-	Next rule (next, i, s, ...) -> int.
-src/stdlib/timezone_bundle.gs:292	tz_posix_next_event	(s:ints,utc:int)->int	-	Posix next event (s, utc) -> int.
-src/stdlib/timezone_bundle.gs:298	tz_interval_end	(s:ints,b:ints,utc:int)->int	-	Interval end (s, b, utc) -> int.
-src/stdlib/timezone_bundle.gs:303	tz_daily_candidate	(start:int,offset:int,second:int)->int	-	Daily candidate (start, offset, second) -> int.
-src/stdlib/timezone_bundle.gs:306	tz_daily_interval	(s:ints,b:ints,start:int,second:int)->ints	-	Daily interval (s, b, start, second) -> ints.
-src/stdlib/timezone_bundle.gs:314	tz_daily_step	(s:ints,i:int,b:ints,second:int)->ints	-	Daily step (s, i, b, second) -> ints.
-src/stdlib/timezone_bundle.gs:320	tz_daily_prepared	(s:ints,b:ints,now:int,second:int,budget:int)->ints	-	Daily prepared (s, b, now, ...) -> ints.
-src/stdlib/timezone_bundle.gs:325	tz_next_daily	(s:ints,b:ints,now:int,second:int,budget:int)->ints	-	Next daily (s, b, now, ...) -> ints.
-src/stdlib/timezone_bundle.gs:341	tz_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
-src/stdlib/timezone_bundle.gs:343	tz_init	(s:ints)->ints	-	Initialize (s) -> ints.
-src/stdlib/timezone_bundle.gs:345	tz_status	(s:ints)->int	-	Status (s) -> int.
-src/stdlib/timezone_bundle.gs:347	tz_fail	(s:ints,status:int)->ints	-	Fail (s, status) -> ints.
-src/stdlib/timezone_bundle.gs:349	tz_meta	(s:ints,i:int)->int	-	Meta (s, i) -> int.
-src/stdlib/timezone_bundle.gs:351	tz_width	(s:ints)->int	-	Width (s) -> int.
-src/stdlib/timezone_bundle.gs:353	tz_byte	(b:ints,p:int)->int	-	Byte (b, p) -> int.
-src/stdlib/timezone_bundle.gs:355	tz_u32	(b:ints,p:int)->int	-	U32 (b, p) -> int.
-src/stdlib/timezone_bundle.gs:358	tz_signed32	(n:int)->int	-	Signed32 (n) -> int.
-src/stdlib/timezone_bundle.gs:360	tz_i32	(b:ints,p:int)->int	-	I32 (b, p) -> int.
-src/stdlib/timezone_bundle.gs:362	tz_bytes_step	(ok:bool,i:int,b:ints)->bool	-	Bytes step (ok, i, b) -> bool.
-src/stdlib/timezone_bundle.gs:364	tz_bytes	(b:ints)->bool	-	Bytes (b) -> bool.
-src/stdlib/timezone_bundle.gs:366	tz_header	(b:ints,p:int)->bool	-	Header (b, p) -> bool.
-src/stdlib/timezone_bundle.gs:373	tz_end	(b:ints,p:int,width:int)->int	-	End (b, p, width) -> int.
-src/stdlib/timezone_bundle.gs:377	tz_selected_header	(b:ints)->int	-	Selected header (b) -> int.
-src/stdlib/timezone_bundle.gs:379	tz_layout	(s:ints,b:ints,h:int,w:int)->ints	-	Layout (s, b, h, w) -> ints.
-src/stdlib/timezone_bundle.gs:387	tz_time_high	(b:ints,p:int,w:int)->int	-	Time high (b, p, w) -> int.
-src/stdlib/timezone_bundle.gs:389	tz_time_low	(b:ints,p:int,w:int)->int	-	Time low (b, p, w) -> int.
-src/stdlib/timezone_bundle.gs:392	tz_before	(b:ints,a:int,c:int,w:int)->bool	-	Before (b, a, c, w) -> bool.
-src/stdlib/timezone_bundle.gs:398	tz_time_words	(hi:int,lo:int)->int	-	Time words (hi, lo) -> int.
-src/stdlib/timezone_bundle.gs:404	tz_time	(b:ints,p:int,w:int)->int	-	Time (b, p, w) -> int.
-src/stdlib/timezone_bundle.gs:407	tz_transition	(s:ints,b:ints,i:int)->int	-	Transition (s, b, i) -> int.
-src/stdlib/timezone_bundle.gs:409	tz_validate_transition	(s:ints,i:int,b:ints)->ints	-	Validate transition (s, i, b) -> ints.
-src/stdlib/timezone_bundle.gs:415	tz_validate_type	(s:ints,i:int,b:ints)->ints	-	Validate type (s, i, b) -> ints.
-src/stdlib/timezone_bundle.gs:424	tz_footer_byte	(ok:bool,i:int,b:ints,start:int)->bool	-	Footer byte (ok, i, b, start) -> bool.
-src/stdlib/timezone_bundle.gs:427	tz_admit_selected	(s:ints,b:ints,h:int,w:int)->ints	-	Admit selected (s, b, h, w) -> ints.
-src/stdlib/timezone_bundle.gs:438	tz_admit	(s:ints,b:ints)->ints	-	Admit (s, b) -> ints.
-src/stdlib/timezone_bundle.gs:444	tz_name_step	(n:int,i:int,b:ints,p:int)->int	-	Name step (n, i, b, p) -> int.
-src/stdlib/timezone_bundle.gs:447	tz_name_length	(b:ints,p:int,limit:int)->int	-	Name length (b, p, limit) -> int.
-src/stdlib/timezone_bundle.gs:449	tz_unspecified	(b:ints,p:int,n:int)->bool	-	Unspecified (b, p, n) -> bool.
-src/stdlib/timezone_bundle.gs:452	tz_result	(s:ints,b:ints,utc:int,info:ints)->ints	-	Result (s, b, utc, ...) -> ints.
-src/stdlib/timezone_bundle.gs:465	tz_result_type	(s:ints,b:ints,utc:int,type:int)->ints	-	Result type (s, b, utc, type) -> ints.
-src/stdlib/timezone_bundle.gs:469	tz_search_step	(count:int,i:int,s:ints,b:ints,utc:int)->int	-	Search step (count, i, s, ...) -> int.
-src/stdlib/timezone_bundle.gs:473	tz_search	(s:ints,b:ints,utc:int)->int	-	Search (s, b, utc) -> int.
-src/stdlib/timezone_bundle.gs:476	tz_lookup_prepared	(s:ints,b:ints,utc:int)->ints	-	Look up prepared (s, b, utc) -> ints.
-src/stdlib/timezone_bundle.gs:483	tz_lookup	(s:ints,b:ints,utc:int)->ints	-	Look up (s, b, utc) -> ints.
+src/stdlib/timezone_bundle.gs:17	tz_pend	(s:ints)->int	-	Pend (s) -> int.
+src/stdlib/timezone_bundle.gs:19	tz_pc	(s:ints,b:ints)->int	-	Pc (s, b) -> int.
+src/stdlib/timezone_bundle.gs:21	tz_padvance	(s:ints)->ints	-	Padvance (s) -> ints.
+src/stdlib/timezone_bundle.gs:23	tz_expect	(s:ints,b:ints,c:int)->ints	-	Expect (s, b, c) -> ints.
+src/stdlib/timezone_bundle.gs:25	tz_alpha	(c:int)->bool	-	Alpha (c) -> bool.
+src/stdlib/timezone_bundle.gs:27	tz_pname_step	(n:int,i:int,b:ints,p:int,quoted:bool)->int	-	Pname step (n, i, b, ...) -> int.
+src/stdlib/timezone_bundle.gs:31	tz_pname	(s:ints,b:ints,slot:int)->ints	-	Pname (s, b, slot) -> ints.
+src/stdlib/timezone_bundle.gs:38	tz_pnum_step	(s:ints,i:int,b:ints,limit:int)->ints	-	Pnum step (s, i, b, limit) -> ints.
+src/stdlib/timezone_bundle.gs:44	tz_pnum_finish	(s:ints,limit:int)->ints	-	Pnum finish (s, limit) -> ints.
+src/stdlib/timezone_bundle.gs:47	tz_pnum	(s:ints,b:ints,limit:int)->ints	-	Pnum (s, b, limit) -> ints.
+src/stdlib/timezone_bundle.gs:51	tz_ptime_seconds	(s:ints,b:ints)->ints	-	Ptime seconds (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:56	tz_ptime_minutes	(s:ints,b:ints)->ints	-	Ptime minutes (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:61	tz_ptime_finish	(s:ints,b:ints)->ints	-	Ptime finish (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:66	tz_ptime	(s:ints,b:ints,limit:int,signed:bool)->ints	-	Ptime (s, b, limit, signed) -> ints.
+src/stdlib/timezone_bundle.gs:73	tz_pmonth_day	(s:ints,b:ints,base:int)->ints	-	Pmonth day (s, b, base) -> ints.
+src/stdlib/timezone_bundle.gs:78	tz_pmonth_week	(s:ints,b:ints,base:int)->ints	-	Pmonth week (s, b, base) -> ints.
+src/stdlib/timezone_bundle.gs:83	tz_pmonth	(s:ints,b:ints,base:int)->ints	-	Pmonth (s, b, base) -> ints.
+src/stdlib/timezone_bundle.gs:88	tz_prule_date	(s:ints,b:ints,base:int)->ints	-	Prule date (s, b, base) -> ints.
+src/stdlib/timezone_bundle.gs:94	tz_prule	(s:ints,b:ints,base:int)->ints	-	Prule (s, b, base) -> ints.
+src/stdlib/timezone_bundle.gs:100	tz_prules	(s:ints,b:ints)->ints	-	Prules (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:106	tz_pdst_rules	(s:ints,b:ints)->ints	-	Pdst rules (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:115	tz_pdst	(s:ints,b:ints)->ints	-	Pdst (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:120	tz_parse_posix	(s:ints,b:ints)->ints	-	Parse posix (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:128	tz_rule_value	(s:ints,i:int)->int	-	Rule value (s, i) -> int.
+src/stdlib/timezone_bundle.gs:131	tz_rule_month_day	(y:int,m:int,w:int,d:int)->int	-	Rule month day (y, m, w, d) -> int.
+src/stdlib/timezone_bundle.gs:135	tz_rule_day	(s:ints,base:int,y:int)->int	-	Rule day (s, base, y) -> int.
+src/stdlib/timezone_bundle.gs:140	tz_rule_utc	(s:ints,base:int,y:int,offset:int)->int	-	Rule UTC (s, base, y, offset) -> int.
+src/stdlib/timezone_bundle.gs:143	tz_prev_rule	(latest:int,i:int,s:ints,ctx:ints)->int	-	Prev rule (latest, i, s, ...) -> int.
+src/stdlib/timezone_bundle.gs:147	tz_posix_dst	(s:ints,utc:int)->bool	-	Posix destination (s, utc) -> bool.
+src/stdlib/timezone_bundle.gs:154	tz_posix_result	(s:ints,b:ints,utc:int)->ints	-	Posix result (s, b, utc) -> ints.
+src/stdlib/timezone_bundle.gs:159	tz_same_name_step	(ok:bool,i:int,b:ints,a:int,c:int)->bool	-	Same name step (ok, i, b, ...) -> bool.
+src/stdlib/timezone_bundle.gs:161	tz_footer_consistent	(s:ints,b:ints)->bool	-	Footer consistent (s, b) -> bool.
+src/stdlib/timezone_bundle.gs:171	tz_prepare	(s:ints,b:ints)->ints	-	Prepare (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:183	tz_type_limit	(s:ints)->int	-	Type limit (s) -> int.
+src/stdlib/timezone_bundle.gs:185	tz_offset_seen_step	(seen:bool,i:int,s:ints,b:ints,offset:int)->bool	-	Offset seen step (seen, i, s, ...) -> bool.
+src/stdlib/timezone_bundle.gs:188	tz_offset_seen	(s:ints,b:ints,count:int,offset:int)->bool	-	Offset seen (s, b, count, offset) -> bool.
+src/stdlib/timezone_bundle.gs:191	tz_local_accept	(s:ints,utc:int)->ints	-	Local accept (s, utc) -> ints.
+src/stdlib/timezone_bundle.gs:195	tz_local_try	(s:ints,b:ints,local:int,offset:int)->ints	-	Local try (s, b, local, offset) -> ints.
+src/stdlib/timezone_bundle.gs:201	tz_local_type	(s:ints,i:int,b:ints,local:int)->ints	-	Local type (s, i, b, local) -> ints.
+src/stdlib/timezone_bundle.gs:207	tz_local_footer_offsets	(s:ints,b:ints,local:int,kind:int,std:int,dst:int)->ints	-	Local footer offsets (s, b, local, ...) -> ints.
+src/stdlib/timezone_bundle.gs:211	tz_local_footer	(s:ints,b:ints,local:int)->ints	-	Local footer (s, b, local) -> ints.
+src/stdlib/timezone_bundle.gs:215	tz_type_unspecified	(s:ints,b:ints,type:int)->bool	-	Type unspecified (s, b, type) -> bool.
+src/stdlib/timezone_bundle.gs:219	tz_footer_unknown	(s:ints,b:ints)->int	-	Footer unknown (s, b) -> int.
+src/stdlib/timezone_bundle.gs:228	tz_local_coverage	(s:ints,i:int,b:ints,local:int)->ints	-	Local coverage (s, i, b, local) -> ints.
+src/stdlib/timezone_bundle.gs:238	tz_local_report	(s:ints,local:int,count:int,early:int,late:int,status:int)->ints	-	Local report (s, local, count, ...) -> ints.
+src/stdlib/timezone_bundle.gs:242	tz_local_finish	(s:ints,b:ints,local:int,policy:int)->ints	-	Local finish (s, b, local, policy) -> ints.
+src/stdlib/timezone_bundle.gs:250	tz_local_prepared	(s:ints,b:ints,local:int,policy:int)->ints	-	Local prepared (s, b, local, policy) -> ints.
+src/stdlib/timezone_bundle.gs:257	tz_local	(s:ints,b:ints,local:int,policy:int)->ints	-	Local (s, b, local, policy) -> ints.
+src/stdlib/timezone_bundle.gs:266	tz_copy_row	(s:ints,j:int,at:int)->ints	-	Copy row (s, j, at) -> ints.
+src/stdlib/timezone_bundle.gs:268	tz_many_step	(s:ints,i:int,b:ints,queries:ints)->ints	-	Many step (s, i, b, queries) -> ints.
+src/stdlib/timezone_bundle.gs:272	tz_many_prepared	(s:ints,b:ints,queries:ints)->ints	-	Many prepared (s, b, queries) -> ints.
+src/stdlib/timezone_bundle.gs:278	tz_lookup_many	(s:ints,b:ints,queries:ints)->ints	-	Look up many (s, b, queries) -> ints.
+src/stdlib/timezone_bundle.gs:293	tz_next_rule	(next:int,i:int,s:ints,ctx:ints)->int	-	Next rule (next, i, s, ...) -> int.
+src/stdlib/timezone_bundle.gs:298	tz_posix_next_event	(s:ints,utc:int)->int	-	Posix next event (s, utc) -> int.
+src/stdlib/timezone_bundle.gs:304	tz_interval_end	(s:ints,b:ints,utc:int)->int	-	Interval end (s, b, utc) -> int.
+src/stdlib/timezone_bundle.gs:309	tz_daily_candidate	(start:int,offset:int,second:int)->int	-	Daily candidate (start, offset, second) -> int.
+src/stdlib/timezone_bundle.gs:312	tz_daily_interval	(s:ints,b:ints,start:int,second:int)->ints	-	Daily interval (s, b, start, second) -> ints.
+src/stdlib/timezone_bundle.gs:320	tz_daily_step	(s:ints,i:int,b:ints,second:int)->ints	-	Daily step (s, i, b, second) -> ints.
+src/stdlib/timezone_bundle.gs:326	tz_daily_prepared	(s:ints,b:ints,now:int,second:int,budget:int)->ints	-	Daily prepared (s, b, now, ...) -> ints.
+src/stdlib/timezone_bundle.gs:331	tz_next_daily	(s:ints,b:ints,now:int,second:int,budget:int)->ints	-	Next daily (s, b, now, ...) -> ints.
+src/stdlib/timezone_bundle.gs:347	tz_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
+src/stdlib/timezone_bundle.gs:349	tz_init	(s:ints)->ints	-	Initialize (s) -> ints.
+src/stdlib/timezone_bundle.gs:351	tz_status	(s:ints)->int	-	Status (s) -> int.
+src/stdlib/timezone_bundle.gs:353	tz_fail	(s:ints,status:int)->ints	-	Fail (s, status) -> ints.
+src/stdlib/timezone_bundle.gs:355	tz_meta	(s:ints,i:int)->int	-	Meta (s, i) -> int.
+src/stdlib/timezone_bundle.gs:357	tz_width	(s:ints)->int	-	Width (s) -> int.
+src/stdlib/timezone_bundle.gs:359	tz_byte	(b:ints,p:int)->int	-	Byte (b, p) -> int.
+src/stdlib/timezone_bundle.gs:361	tz_u32	(b:ints,p:int)->int	-	U32 (b, p) -> int.
+src/stdlib/timezone_bundle.gs:364	tz_signed32	(n:int)->int	-	Signed32 (n) -> int.
+src/stdlib/timezone_bundle.gs:366	tz_i32	(b:ints,p:int)->int	-	I32 (b, p) -> int.
+src/stdlib/timezone_bundle.gs:368	tz_bytes_step	(ok:bool,i:int,b:ints)->bool	-	Bytes step (ok, i, b) -> bool.
+src/stdlib/timezone_bundle.gs:370	tz_bytes	(b:ints)->bool	-	Bytes (b) -> bool.
+src/stdlib/timezone_bundle.gs:372	tz_header	(b:ints,p:int)->bool	-	Header (b, p) -> bool.
+src/stdlib/timezone_bundle.gs:379	tz_end	(b:ints,p:int,width:int)->int	-	End (b, p, width) -> int.
+src/stdlib/timezone_bundle.gs:383	tz_selected_header	(b:ints)->int	-	Selected header (b) -> int.
+src/stdlib/timezone_bundle.gs:385	tz_layout	(s:ints,b:ints,h:int,w:int)->ints	-	Layout (s, b, h, w) -> ints.
+src/stdlib/timezone_bundle.gs:393	tz_time_high	(b:ints,p:int,w:int)->int	-	Time high (b, p, w) -> int.
+src/stdlib/timezone_bundle.gs:395	tz_time_low	(b:ints,p:int,w:int)->int	-	Time low (b, p, w) -> int.
+src/stdlib/timezone_bundle.gs:398	tz_before	(b:ints,a:int,c:int,w:int)->bool	-	Before (b, a, c, w) -> bool.
+src/stdlib/timezone_bundle.gs:404	tz_time_words	(hi:int,lo:int)->int	-	Time words (hi, lo) -> int.
+src/stdlib/timezone_bundle.gs:410	tz_time	(b:ints,p:int,w:int)->int	-	Time (b, p, w) -> int.
+src/stdlib/timezone_bundle.gs:413	tz_transition	(s:ints,b:ints,i:int)->int	-	Transition (s, b, i) -> int.
+src/stdlib/timezone_bundle.gs:415	tz_validate_transition	(s:ints,i:int,b:ints)->ints	-	Validate transition (s, i, b) -> ints.
+src/stdlib/timezone_bundle.gs:421	tz_validate_type	(s:ints,i:int,b:ints)->ints	-	Validate type (s, i, b) -> ints.
+src/stdlib/timezone_bundle.gs:430	tz_footer_byte	(ok:bool,i:int,b:ints,start:int)->bool	-	Footer byte (ok, i, b, start) -> bool.
+src/stdlib/timezone_bundle.gs:433	tz_admit_selected	(s:ints,b:ints,h:int,w:int)->ints	-	Admit selected (s, b, h, w) -> ints.
+src/stdlib/timezone_bundle.gs:444	tz_admit	(s:ints,b:ints)->ints	-	Admit (s, b) -> ints.
+src/stdlib/timezone_bundle.gs:450	tz_name_step	(n:int,i:int,b:ints,p:int)->int	-	Name step (n, i, b, p) -> int.
+src/stdlib/timezone_bundle.gs:453	tz_name_length	(b:ints,p:int,limit:int)->int	-	Name length (b, p, limit) -> int.
+src/stdlib/timezone_bundle.gs:455	tz_unspecified	(b:ints,p:int,n:int)->bool	-	Unspecified (b, p, n) -> bool.
+src/stdlib/timezone_bundle.gs:458	tz_result	(s:ints,b:ints,utc:int,info:ints)->ints	-	Result (s, b, utc, ...) -> ints.
+src/stdlib/timezone_bundle.gs:471	tz_result_type	(s:ints,b:ints,utc:int,type:int)->ints	-	Result type (s, b, utc, type) -> ints.
+src/stdlib/timezone_bundle.gs:475	tz_search_step	(count:int,i:int,s:ints,b:ints,utc:int)->int	-	Search step (count, i, s, ...) -> int.
+src/stdlib/timezone_bundle.gs:479	tz_search	(s:ints,b:ints,utc:int)->int	-	Search (s, b, utc) -> int.
+src/stdlib/timezone_bundle.gs:482	tz_lookup_prepared	(s:ints,b:ints,utc:int)->ints	-	Look up prepared (s, b, utc) -> ints.
+src/stdlib/timezone_bundle.gs:489	tz_lookup	(s:ints,b:ints,utc:int)->ints	-	Look up (s, b, utc) -> ints.
 src/stdlib/wire.gs:7	wire_header	()->int ensures result	-	Header -> int ensures result.
 src/stdlib/wire.gs:9	wire_status	(s:ints)->int	-	Status (s) -> int.
 src/stdlib/wire.gs:11	wire_count	(s:ints)->int	-	Count (s) -> int.
@@ -17487,80 +17487,80 @@ src/stdlib/wire.gs:163	wire_hex_encode	(s:ints,input:ints,n:int,mode:int)->ints	
 src/stdlib/wire.gs:169	wire_hex_decode_step	(s:ints,i:int,input:ints)->ints	-	Hex decode step (s, i, input) -> ints.
 src/stdlib/wire.gs:175	wire_hex_decode	(s:ints,input:ints,n:int)->ints	-	Hex decode (s, input, n) -> ints.
 src/stdlib/wire.gs:183	wire_transform	(s:ints,input:ints,n:int,operation:int,mode:int)->ints	-	Transform (s, input, n, ...) -> ints.
-src/stdlib/ws_bundle.gs:9	ws_http_target_byte	(kind:int,i:int)->int	-	Http target byte (kind, i) -> int.
-src/stdlib/ws_bundle.gs:15	ws_http_list_step	(state:int,i:int,input:ints,meta:ints)->int	-	Http list step (state, i, input, ...) -> int.
-src/stdlib/ws_bundle.gs:32	ws_http_list	(input:ints,start:int,n:int,kind:int)->int	-	Http list (input, start, n, kind) -> int.
-src/stdlib/ws_bundle.gs:35	ws_http_header_end	(s:ints)->ints	-	Http header end (s) -> ints.
-src/stdlib/ws_bundle.gs:40	ws_http_field	(s:ints,i:int,request:ints,input:ints)->ints	-	Http field (s, i, request, input) -> ints.
-src/stdlib/ws_bundle.gs:61	ws_http_headers	(s:ints,request:ints,input:ints)->ints	-	Http headers (s, request, input) -> ints.
-src/stdlib/ws_bundle.gs:69	ws_http_error	(s:ints,request:ints,input:ints)->ints	-	Http error (s, request, input) -> ints.
-src/stdlib/ws_bundle.gs:78	ws_server_close	(s:ints,code:int)->ints	-	Server close (s, code) -> ints.
-src/stdlib/ws_bundle.gs:84	ws_server_control	(s:ints,request:ints)->ints	-	Server control (s, request) -> ints.
-src/stdlib/ws_bundle.gs:107	ws_metadata_words	()->int ensures result	-	Metadata words -> int ensures result.
-src/stdlib/ws_bundle.gs:109	ws_byte	(b:ints,i:int)->int	-	Byte (b, i) -> int.
-src/stdlib/ws_bundle.gs:112	ws_put	(s:ints,i:int,c:int)->ints	-	Put (s, i, c) -> ints.
-src/stdlib/ws_bundle.gs:117	ws_clear	(s:ints,i:int)->ints	-	Clear (s, i) -> ints.
-src/stdlib/ws_bundle.gs:119	ws_fail	(s:ints,code:int)->ints	-	Fail (s, code) -> ints.
-src/stdlib/ws_bundle.gs:121	ws_phase	(s:ints,p:int)->ints	-	Phase (s, p) -> ints.
-src/stdlib/ws_bundle.gs:123	ws_init	(s:ints,role:int)->ints	-	Initialize (s, role) -> ints.
-src/stdlib/ws_bundle.gs:126	ws_opcode	(op:int)->bool	-	Opcode (op) -> bool.
-src/stdlib/ws_bundle.gs:128	ws_close_code	(code:int)->bool	-	Close code (code) -> bool.
-src/stdlib/ws_bundle.gs:134	ws_utf8_more	(n:int,lo:int,hi:int)->int	-	Utf8 more (n, lo, hi) -> int.
-src/stdlib/ws_bundle.gs:136	ws_utf8_byte	(state:int,c:int)->int	-	Utf8 byte (state, c) -> int.
-src/stdlib/ws_bundle.gs:146	ws_utf8_step	(state:int,i:int,b:ints,start:int)->int	-	Utf8 step (state, i, b, start) -> int.
-src/stdlib/ws_bundle.gs:148	ws_utf8_valid	(b:ints,start:int,n:int)->bool	-	Utf8 valid (b, start, n) -> bool.
-src/stdlib/ws_bundle.gs:150	ws_text_byte	(s:ints,c:int,slot:int)->ints	-	Text byte (s, c, slot) -> ints.
-src/stdlib/ws_bundle.gs:154	ws_event	(s:ints,event:int,start:int,n:int)->ints	-	Event (s, event, start, n) -> ints.
-src/stdlib/ws_bundle.gs:157	ws_complete	(s:ints)->ints	-	Complete (s) -> ints.
-src/stdlib/ws_bundle.gs:166	ws_payload_ready	(s:ints)->ints	-	Payload ready (s) -> ints.
-src/stdlib/ws_bundle.gs:176	ws_first	(s:ints,c:int)->ints	-	First (s, c) -> ints.
-src/stdlib/ws_bundle.gs:185	ws_second	(s:ints,c:int)->ints	-	Second (s, c) -> ints.
-src/stdlib/ws_bundle.gs:191	ws_length_byte	(s:ints,c:int)->ints	-	Length byte (s, c) -> ints.
-src/stdlib/ws_bundle.gs:199	ws_mask_byte	(s:ints,c:int)->ints	-	Mask byte (s, c) -> ints.
-src/stdlib/ws_bundle.gs:204	ws_control_byte	(s:ints,c:int,i:int)->ints	-	Control byte (s, c, i) -> ints.
-src/stdlib/ws_bundle.gs:212	ws_message_byte	(s:ints,c:int)->ints	-	Message byte (s, c) -> ints.
-src/stdlib/ws_bundle.gs:216	ws_payload_byte	(s:ints,c:int)->ints	-	Payload byte (s, c) -> ints.
-src/stdlib/ws_bundle.gs:223	ws_receive_step	(s:ints,i:int,b:ints)->ints	-	Receive step (s, i, b) -> ints.
-src/stdlib/ws_bundle.gs:231	ws_ack	(s:ints)->ints	-	Ack (s) -> ints.
-src/stdlib/ws_bundle.gs:237	ws_receive	(s:ints,input:ints,n:int,role:int)->ints	-	Receive (s, input, n, role) -> ints.
-src/stdlib/ws_bundle.gs:247	ws_end	(s:ints)->ints	-	End (s) -> ints.
-src/stdlib/ws_bundle.gs:254	ws_frame_fail	(s:ints,code:int)->ints	-	Frame fail (s, code) -> ints.
-src/stdlib/ws_bundle.gs:256	ws_frame_length_bytes	(n:int)->int	-	Frame length bytes (n) -> int.
-src/stdlib/ws_bundle.gs:258	ws_frame_length_step	(s:ints,i:int,n:int,count:int,start:int)->ints	-	Frame length step (s, i, n, ...) -> ints.
-src/stdlib/ws_bundle.gs:262	ws_frame_mask_step	(s:ints,i:int,key:int,start:int)->ints	-	Frame mask step (s, i, key, start) -> ints.
-src/stdlib/ws_bundle.gs:265	ws_frame_body_step	(s:ints,i:int,b:ints,meta:ints)->ints	-	Frame body step (s, i, b, ...) -> ints.
-src/stdlib/ws_bundle.gs:270	ws_close_payload_range	(b:ints,from:int,n:int)->int	-	Close payload range (b, from, n) -> int.
-src/stdlib/ws_bundle.gs:275	ws_frame_at	(s:ints,input:ints,spec:ints)->ints	-	Frame at (s, input, from, ...) -> ints.
-src/stdlib/ws_bundle.gs:293	ws_frame	(s:ints,input:ints,spec:ints)->ints	-	Frame (s, input, n, ...) -> ints.
-src/stdlib/ws_bundle.gs:297	ws_frame_range	(s:ints,input:ints,spec:ints)->ints	-	Frame range (s, input, spec) -> ints.
-src/stdlib/ws_bundle.gs:306	ws_ows	(c:int)->bool	-	Ows (c) -> bool.
-src/stdlib/ws_bundle.gs:308	ws_trim_left_step	(start:int,i:int,b:ints,from:int)->int	-	Trim left step (start, i, b, from) -> int.
-src/stdlib/ws_bundle.gs:311	ws_trim_right_step	(end:int,i:int,b:ints,n:int,from:int)->int	-	Trim right step (end, i, b, ...) -> int.
-src/stdlib/ws_bundle.gs:314	ws_base64_value	(c:int)->int	-	Base64 value (c) -> int.
-src/stdlib/ws_bundle.gs:318	ws_base64_char	(v:int)->int	-	Base64 char (v) -> int.
-src/stdlib/ws_bundle.gs:321	ws_key_step	(ok:bool,i:int,b:ints,start:int)->bool	-	Key step (ok, i, b, start) -> bool.
-src/stdlib/ws_bundle.gs:323	ws_key_valid	(b:ints,start:int,end:int)->bool	-	Key valid (b, start, end) -> bool.
-src/stdlib/ws_bundle.gs:327	ws_guid_byte	(i:int)->int	-	Guid byte (i) -> int.
-src/stdlib/ws_bundle.gs:331	ws_hash_input	(b:ints,start:int,i:int)->int	-	Hash input (b, start, i) -> int.
-src/stdlib/ws_bundle.gs:334	ws_hash_load	(s:ints,i:int,b:ints,start:int,block:int)->ints	-	Hash load (s, i, b, ...) -> ints.
-src/stdlib/ws_bundle.gs:341	ws_hash_init	(s:ints)->ints	-	Hash initialize (s) -> ints.
-src/stdlib/ws_bundle.gs:345	ws_hash_register	(s:ints,i:int)->ints	-	Hash register (s, i) -> ints.
-src/stdlib/ws_bundle.gs:347	ws_hash_schedule	(s:ints,t:int)->int	-	Hash schedule (s, t) -> int.
-src/stdlib/ws_bundle.gs:352	ws_hash_round	(s:ints,t:int)->ints	-	Hash round (s, t) -> ints.
-src/stdlib/ws_bundle.gs:363	ws_hash_add	(s:ints,i:int)->ints	-	Hash add (s, i) -> ints.
-src/stdlib/ws_bundle.gs:365	ws_hash_block	(s:ints,i:int,b:ints,start:int)->ints	-	Hash block (s, i, b, start) -> ints.
-src/stdlib/ws_bundle.gs:369	ws_digest_byte	(s:ints,i:int)->int	-	Digest byte (s, i) -> int.
-src/stdlib/ws_bundle.gs:372	ws_accept_char	(s:ints,i:int)->int	-	Accept char (s, i) -> int.
-src/stdlib/ws_bundle.gs:379	ws_upgrade_prefix	(i:int)->int	-	Upgrade prefix (i) -> int.
-src/stdlib/ws_bundle.gs:386	ws_handshake_emit	(s:ints,i:int,response:int)->ints	-	Handshake emit (s, i, response) -> ints.
-src/stdlib/ws_bundle.gs:391	ws_handshake	(s:ints,input:ints,from:int,n:int,response:int)->ints	-	Handshake (s, input, from, ...) -> ints.
-src/stdlib/ws_bundle.gs:403	ws_accept	(s:ints,input:ints,n:int)->ints	-	Accept (s, input, n) -> ints.
-src/stdlib/ws_bundle.gs:405	ws_upgrade	(s:ints,input:ints,n:int)->ints	-	Upgrade (s, input, n) -> ints.
-src/stdlib/ws_bundle.gs:407	ws_accept_range	(s:ints,input:ints,from:int,n:int)->ints	-	Accept range (s, input, from, n) -> ints.
-src/stdlib/ws_bundle.gs:409	ws_upgrade_range	(s:ints,input:ints,from:int,n:int)->ints	-	Upgrade range (s, input, from, n) -> ints.
-src/stdlib/ws_bundle.gs:419	ws_send_commit	(s:ints,role:int,message:int,utf8:int,closed:int)->ints	-	Send commit (s, role, message, ...) -> ints.
-src/stdlib/ws_bundle.gs:422	ws_send_range	(s:ints,input:ints,spec:ints)->ints	-	Send range (s, input, from, ...) -> ints.
-src/stdlib/ws_bundle.gs:445	ws_send	(s:ints,input:ints,spec:ints)->ints	-	Send (s, input, n, ...) -> ints.
+src/stdlib/ws_bundle.gs:15	ws_http_target_byte	(kind:int,i:int)->int	-	Http target byte (kind, i) -> int.
+src/stdlib/ws_bundle.gs:21	ws_http_list_step	(state:int,i:int,input:ints,meta:ints)->int	-	Http list step (state, i, input, ...) -> int.
+src/stdlib/ws_bundle.gs:38	ws_http_list	(input:ints,start:int,n:int,kind:int)->int	-	Http list (input, start, n, kind) -> int.
+src/stdlib/ws_bundle.gs:41	ws_http_header_end	(s:ints)->ints	-	Http header end (s) -> ints.
+src/stdlib/ws_bundle.gs:46	ws_http_field	(s:ints,i:int,request:ints,input:ints)->ints	-	Http field (s, i, request, input) -> ints.
+src/stdlib/ws_bundle.gs:67	ws_http_headers	(s:ints,request:ints,input:ints)->ints	-	Http headers (s, request, input) -> ints.
+src/stdlib/ws_bundle.gs:75	ws_http_error	(s:ints,request:ints,input:ints)->ints	-	Http error (s, request, input) -> ints.
+src/stdlib/ws_bundle.gs:84	ws_server_close	(s:ints,code:int)->ints	-	Server close (s, code) -> ints.
+src/stdlib/ws_bundle.gs:90	ws_server_control	(s:ints,request:ints)->ints	-	Server control (s, request) -> ints.
+src/stdlib/ws_bundle.gs:113	ws_metadata_words	()->int ensures result	-	Metadata words -> int ensures result.
+src/stdlib/ws_bundle.gs:115	ws_byte	(b:ints,i:int)->int	-	Byte (b, i) -> int.
+src/stdlib/ws_bundle.gs:118	ws_put	(s:ints,i:int,c:int)->ints	-	Put (s, i, c) -> ints.
+src/stdlib/ws_bundle.gs:123	ws_clear	(s:ints,i:int)->ints	-	Clear (s, i) -> ints.
+src/stdlib/ws_bundle.gs:125	ws_fail	(s:ints,code:int)->ints	-	Fail (s, code) -> ints.
+src/stdlib/ws_bundle.gs:127	ws_phase	(s:ints,p:int)->ints	-	Phase (s, p) -> ints.
+src/stdlib/ws_bundle.gs:129	ws_init	(s:ints,role:int)->ints	-	Initialize (s, role) -> ints.
+src/stdlib/ws_bundle.gs:132	ws_opcode	(op:int)->bool	-	Opcode (op) -> bool.
+src/stdlib/ws_bundle.gs:134	ws_close_code	(code:int)->bool	-	Close code (code) -> bool.
+src/stdlib/ws_bundle.gs:140	ws_utf8_more	(n:int,lo:int,hi:int)->int	-	Utf8 more (n, lo, hi) -> int.
+src/stdlib/ws_bundle.gs:142	ws_utf8_byte	(state:int,c:int)->int	-	Utf8 byte (state, c) -> int.
+src/stdlib/ws_bundle.gs:152	ws_utf8_step	(state:int,i:int,b:ints,start:int)->int	-	Utf8 step (state, i, b, start) -> int.
+src/stdlib/ws_bundle.gs:154	ws_utf8_valid	(b:ints,start:int,n:int)->bool	-	Utf8 valid (b, start, n) -> bool.
+src/stdlib/ws_bundle.gs:156	ws_text_byte	(s:ints,c:int,slot:int)->ints	-	Text byte (s, c, slot) -> ints.
+src/stdlib/ws_bundle.gs:160	ws_event	(s:ints,event:int,start:int,n:int)->ints	-	Event (s, event, start, n) -> ints.
+src/stdlib/ws_bundle.gs:163	ws_complete	(s:ints)->ints	-	Complete (s) -> ints.
+src/stdlib/ws_bundle.gs:172	ws_payload_ready	(s:ints)->ints	-	Payload ready (s) -> ints.
+src/stdlib/ws_bundle.gs:182	ws_first	(s:ints,c:int)->ints	-	First (s, c) -> ints.
+src/stdlib/ws_bundle.gs:191	ws_second	(s:ints,c:int)->ints	-	Second (s, c) -> ints.
+src/stdlib/ws_bundle.gs:197	ws_length_byte	(s:ints,c:int)->ints	-	Length byte (s, c) -> ints.
+src/stdlib/ws_bundle.gs:205	ws_mask_byte	(s:ints,c:int)->ints	-	Mask byte (s, c) -> ints.
+src/stdlib/ws_bundle.gs:210	ws_control_byte	(s:ints,c:int,i:int)->ints	-	Control byte (s, c, i) -> ints.
+src/stdlib/ws_bundle.gs:218	ws_message_byte	(s:ints,c:int)->ints	-	Message byte (s, c) -> ints.
+src/stdlib/ws_bundle.gs:222	ws_payload_byte	(s:ints,c:int)->ints	-	Payload byte (s, c) -> ints.
+src/stdlib/ws_bundle.gs:229	ws_receive_step	(s:ints,i:int,b:ints)->ints	-	Receive step (s, i, b) -> ints.
+src/stdlib/ws_bundle.gs:237	ws_ack	(s:ints)->ints	-	Ack (s) -> ints.
+src/stdlib/ws_bundle.gs:243	ws_receive	(s:ints,input:ints,n:int,role:int)->ints	-	Receive (s, input, n, role) -> ints.
+src/stdlib/ws_bundle.gs:253	ws_end	(s:ints)->ints	-	End (s) -> ints.
+src/stdlib/ws_bundle.gs:260	ws_frame_fail	(s:ints,code:int)->ints	-	Frame fail (s, code) -> ints.
+src/stdlib/ws_bundle.gs:262	ws_frame_length_bytes	(n:int)->int	-	Frame length bytes (n) -> int.
+src/stdlib/ws_bundle.gs:264	ws_frame_length_step	(s:ints,i:int,n:int,count:int,start:int)->ints	-	Frame length step (s, i, n, ...) -> ints.
+src/stdlib/ws_bundle.gs:268	ws_frame_mask_step	(s:ints,i:int,key:int,start:int)->ints	-	Frame mask step (s, i, key, start) -> ints.
+src/stdlib/ws_bundle.gs:271	ws_frame_body_step	(s:ints,i:int,b:ints,meta:ints)->ints	-	Frame body step (s, i, b, ...) -> ints.
+src/stdlib/ws_bundle.gs:276	ws_close_payload_range	(b:ints,from:int,n:int)->int	-	Close payload range (b, from, n) -> int.
+src/stdlib/ws_bundle.gs:281	ws_frame_at	(s:ints,input:ints,spec:ints)->ints	-	Frame at (s, input, from, ...) -> ints.
+src/stdlib/ws_bundle.gs:299	ws_frame	(s:ints,input:ints,spec:ints)->ints	-	Frame (s, input, n, ...) -> ints.
+src/stdlib/ws_bundle.gs:303	ws_frame_range	(s:ints,input:ints,spec:ints)->ints	-	Frame range (s, input, spec) -> ints.
+src/stdlib/ws_bundle.gs:312	ws_ows	(c:int)->bool	-	Ows (c) -> bool.
+src/stdlib/ws_bundle.gs:314	ws_trim_left_step	(start:int,i:int,b:ints,from:int)->int	-	Trim left step (start, i, b, from) -> int.
+src/stdlib/ws_bundle.gs:317	ws_trim_right_step	(end:int,i:int,b:ints,n:int,from:int)->int	-	Trim right step (end, i, b, ...) -> int.
+src/stdlib/ws_bundle.gs:320	ws_base64_value	(c:int)->int	-	Base64 value (c) -> int.
+src/stdlib/ws_bundle.gs:324	ws_base64_char	(v:int)->int	-	Base64 char (v) -> int.
+src/stdlib/ws_bundle.gs:327	ws_key_step	(ok:bool,i:int,b:ints,start:int)->bool	-	Key step (ok, i, b, start) -> bool.
+src/stdlib/ws_bundle.gs:329	ws_key_valid	(b:ints,start:int,end:int)->bool	-	Key valid (b, start, end) -> bool.
+src/stdlib/ws_bundle.gs:333	ws_guid_byte	(i:int)->int	-	Guid byte (i) -> int.
+src/stdlib/ws_bundle.gs:337	ws_hash_input	(b:ints,start:int,i:int)->int	-	Hash input (b, start, i) -> int.
+src/stdlib/ws_bundle.gs:340	ws_hash_load	(s:ints,i:int,b:ints,start:int,block:int)->ints	-	Hash load (s, i, b, ...) -> ints.
+src/stdlib/ws_bundle.gs:347	ws_hash_init	(s:ints)->ints	-	Hash initialize (s) -> ints.
+src/stdlib/ws_bundle.gs:351	ws_hash_register	(s:ints,i:int)->ints	-	Hash register (s, i) -> ints.
+src/stdlib/ws_bundle.gs:353	ws_hash_schedule	(s:ints,t:int)->int	-	Hash schedule (s, t) -> int.
+src/stdlib/ws_bundle.gs:358	ws_hash_round	(s:ints,t:int)->ints	-	Hash round (s, t) -> ints.
+src/stdlib/ws_bundle.gs:369	ws_hash_add	(s:ints,i:int)->ints	-	Hash add (s, i) -> ints.
+src/stdlib/ws_bundle.gs:371	ws_hash_block	(s:ints,i:int,b:ints,start:int)->ints	-	Hash block (s, i, b, start) -> ints.
+src/stdlib/ws_bundle.gs:375	ws_digest_byte	(s:ints,i:int)->int	-	Digest byte (s, i) -> int.
+src/stdlib/ws_bundle.gs:378	ws_accept_char	(s:ints,i:int)->int	-	Accept char (s, i) -> int.
+src/stdlib/ws_bundle.gs:385	ws_upgrade_prefix	(i:int)->int	-	Upgrade prefix (i) -> int.
+src/stdlib/ws_bundle.gs:392	ws_handshake_emit	(s:ints,i:int,response:int)->ints	-	Handshake emit (s, i, response) -> ints.
+src/stdlib/ws_bundle.gs:397	ws_handshake	(s:ints,input:ints,from:int,n:int,response:int)->ints	-	Handshake (s, input, from, ...) -> ints.
+src/stdlib/ws_bundle.gs:409	ws_accept	(s:ints,input:ints,n:int)->ints	-	Accept (s, input, n) -> ints.
+src/stdlib/ws_bundle.gs:411	ws_upgrade	(s:ints,input:ints,n:int)->ints	-	Upgrade (s, input, n) -> ints.
+src/stdlib/ws_bundle.gs:413	ws_accept_range	(s:ints,input:ints,from:int,n:int)->ints	-	Accept range (s, input, from, n) -> ints.
+src/stdlib/ws_bundle.gs:415	ws_upgrade_range	(s:ints,input:ints,from:int,n:int)->ints	-	Upgrade range (s, input, from, n) -> ints.
+src/stdlib/ws_bundle.gs:425	ws_send_commit	(s:ints,role:int,message:int,utf8:int,closed:int)->ints	-	Send commit (s, role, message, ...) -> ints.
+src/stdlib/ws_bundle.gs:428	ws_send_range	(s:ints,input:ints,spec:ints)->ints	-	Send range (s, input, from, ...) -> ints.
+src/stdlib/ws_bundle.gs:451	ws_send	(s:ints,input:ints,spec:ints)->ints	-	Send (s, input, n, ...) -> ints.
 std/arena.gs:6	k_fx_openat	(dirfd:int, p:int, flags:int, mode:int) -> int	openat	Open file relative to dirfd via sys_openat.
 std/arena.gs:8	k_fx_close	(fd:int) -> int	close	Close file descriptor via sys_close.
 std/arena.gs:10	k_fx_read	(fd:int, buf:int, n:int) -> int	read	Read bytes from fd into buf via sys_read.

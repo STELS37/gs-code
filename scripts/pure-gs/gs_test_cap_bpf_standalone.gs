@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_test_cap_bpf_standalone.gs
+// Role: Standalone pure-GS zero-libc capability/BPF test harness (imports std/arena.gs, std/slice.gs).
+// Returns: Integer exit/status code 0 on passing cap-BPF standalone assertions; non-zero on failure.
+// Effects: Operates on caller-managed 32-byte bump allocator, 16-byte Slice{ptr,len}, and StrBuf buffers.
+// Safety: Uses iterate(step_fn, count, init_acc, ctx) helpers; avoids shared_sha256_pure.gs name collisions.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/arena.gs"
 import "std/slice.gs"
 // std/arena.gs — std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf.

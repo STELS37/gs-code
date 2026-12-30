@@ -1,3 +1,9 @@
+// Module: src/pure-gs/gs_desktop_layout_policy.gs
+// Role: Pure-GS zero-libc policy core for src/native-app-desktop.py (1016 L).
+// Returns: Integer policy-gate exit/status code (0 on pass; non-zero on layout policy violation).
+// Effects: Declares write and mmap effects; emits diagnostics via sys_write using std/slice.gs; zero libc.
+// Safety: Bounded slice-backed string output and explicit buffer-offset checks on layout assertions.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native-app-desktop.py (1016 L)
 /// Implements w23 gs desktop layout policy b10970 fx write.

@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_xray_map.gs
+// Role: Pure-GS zero-libc whole-program X-Ray & impact analyzer for gs-xray.sh (zero recursion).
+// Returns: Exit code 0 on successful map/impact run; non-zero on invalid args or I/O error.
+// Effects: Reads input source files (<map|impact> <0|1> <entry_display> <target_fn> <file1 ...>) via std/slice.gs.
+// Safety: Zero recursion with explicit bounded buffers and deterministic iterative traversal.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 // Pure-GS zero-libc whole-program X-Ray & impact analyzer for gs-xray.sh (zero recursion).

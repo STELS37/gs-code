@@ -1,3 +1,9 @@
+// Module: src/stdlib/timezone_bundle.gs
+// Role: Consolidated pure-GS timezone module (posix, queries, schedule, core TZif projections).
+// Returns: Integer TZif offsets, rule bounds, and query/schedule projections from caller-owned bytes.
+// Effects: Pure in-memory reads over TZif byte region and state slots 33..54; zero I/O, zero libc.
+// Safety: No environment TZ lookup, implicit US rule, or host parser; unsupported kinds marked kind=3.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Consolidated domain module: src/stdlib/timezone_bundle.gs
 // Members: src/stdlib/timezone-posix.gs, src/stdlib/timezone-queries.gs, src/stdlib/timezone-schedule.gs, src/stdlib/timezone.gs
 

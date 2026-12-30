@@ -1,3 +1,9 @@
+// Module: src/stdlib/dns.gs
+// Role: Pure-GS DNS wire construction and decompression module (composes with stdlib/wire.gs).
+// Returns: Status codes (1 complete, 2 malformed, 3 capacity, 4 argument geometry) and header word slots.
+// Effects: Pure in-memory reads/writes over packed little-endian u32 regions; zero I/O, zero libc.
+// Safety: Borrowed packet is immutable; preserves case, folds ASCII only on compare, bounds name cursors.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // DNS wire construction and decompression. Compose with stdlib/wire.gs.
 // All positions are bytes in packed little-endian u32 regions. DNS fields
 // themselves remain network byte order. The borrowed packet is immutable.

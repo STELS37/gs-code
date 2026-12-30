@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_law_check.gs
+// Role: Pure-GS zero-libc law/policy lexer and checker CLI (imports std/slice.gs).
+// Returns: Exit code 0 when scanned source satisfies checked laws; non-zero on violation or error.
+// Effects: Pure slice-backed scanning and diagnostic output over input source buffers; zero libc.
+// Safety: Bounded character classification helpers (is_ws, is_alpha) and explicit slice bounds checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 

@@ -1,3 +1,9 @@
+// Module: src/stdlib/ws_bundle.gs
+// Role: Consolidated pure-GS WebSocket domain module (websocket-http.gs, websocket.gs).
+// Returns: Status tuple/slots (on upgrade success: 0=1, 1=key byte start, 2=key length).
+// Effects: Pure in-memory consumption of canonical HTTP field descriptors; zero I/O, zero libc.
+// Safety: Does not re-parse HTTP; composes with http-server/http-response using bounded index lookups.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Consolidated domain module: src/stdlib/ws_bundle.gs
 // Members: src/stdlib/websocket-http.gs, src/stdlib/websocket.gs
 

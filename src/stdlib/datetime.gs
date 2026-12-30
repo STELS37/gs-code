@@ -1,3 +1,9 @@
+// Module: src/stdlib/datetime.gs
+// Role: Pure-GS civil time and deterministic scheduling (proleptic Gregorian, RFC 3339/9557).
+// Returns: 16-cell parsed value with status (1 ok, 2 syntax, 3 range, 4 capacity, 5 needs leap-day data).
+// Effects: Pure in-memory parsing and offset arithmetic over caller-supplied buffers; zero libc.
+// Safety: Preserves offset spelling (0 numeric, 1 Z/z, 2 -00:00); never collapses leap-second labels.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Civil time and deterministic scheduling, implemented entirely in GS.
 // Calendar: proleptic Gregorian, astronomical year zero; epoch: 1970-01-01.
 // A parsed value occupies 16 integer cells:

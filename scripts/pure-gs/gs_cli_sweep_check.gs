@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_cli_sweep_check.gs
+// Role: Pure-GS zero-libc CLI Sweep Differential Parity Orchestrator (replaces gs-cli-sweep-check.sh).
+// Returns: Exit code 0 on passing --selftest or directory CLI parity sweep; non-zero on mismatch.
+// Effects: Invokes scripts/pure-gs/gs_build_cli.elf directly (0 libc, 0 sh) and emits parity status.
+// Safety: Fixes legacy sh -n bug, enforces optional --require-cli and --limit N bounds via std/slice.gs.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 // Pure-GS zero-libc CLI Sweep Differential Parity Orchestrator (scripts/pure-gs/gs_cli_sweep_check.elf).

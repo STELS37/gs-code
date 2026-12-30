@@ -1,3 +1,9 @@
+// Module: src/pure-gs/gs_src_adapters_policy.gs
+// Role: Pure-GS zero-libc policy core for src/adapters/python_{flow,ast,http}.py.
+// Returns: Integer policy-gate exit/status code (0 on pass; non-zero on adapter policy violation).
+// Effects: Declares write and mmap effects; emits diagnostics via sys_write using std/slice.gs; zero libc.
+// Safety: Bounded slice-backed string output and explicit write-length tracking on adapter checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/adapters/python_{flow,ast,http}.py
 /// Implements w23 gs src adapters policy fa2a9e fx write.
