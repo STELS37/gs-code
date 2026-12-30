@@ -30,7 +30,7 @@ fn lspdsi_test_ranges() -> int =
   0;
 
 /// Run all GS-LSP-DOCUMENT-SNAPSHOT-IDENTITY gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = lspdsi_test_versioning();
   r1 != 0 ? r1 :
   lspdsi_test_ranges();

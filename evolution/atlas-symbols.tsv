@@ -22324,24 +22324,24 @@ tests/std/gs_ir_typeid_pinned_receipt_gate.gs:15	eb4_3_match_ok	(exp_id: int, go
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-TYPEID-PINNED-RECEIPT contract checks.
 tests/std/gs_ir_typeid_recursive_scc_gate.gs:5	eb3_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_typeid_recursive_scc_gate.gs:11	eb3_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
-tests/std/gs_ir_typeid_recursive_scc_gate.gs:15	main	() -> int	-	Run all GS-IR-TYPEID-RECURSIVE-SCC contract checks.
+tests/std/gs_ir_typeid_recursive_scc_gate.gs:15	main	() -> int	pure	Run all GS-IR-TYPEID-RECURSIVE-SCC contract checks.
 tests/std/gs_ir_typeid_structural_canonical_gate.gs:5	irtsc_pair_key	(kind_tag: int, f0_id: int, f1_id: int) -> int	-	Combine tag and two ordered structural field ids into a canonical key.
 tests/std/gs_ir_typeid_structural_canonical_gate.gs:9	irtsc_same_type	(tag_a: int, key_a: int, tag_b: int, key_b: int) -> int	-	Check canonical type id equality requires same nominal tag and structural key.
 tests/std/gs_ir_typeid_structural_canonical_gate.gs:13	irtsc_test_order_sensitivity	() -> int	-	Verify ordered labelled structural identity rejects reordered fields.
 tests/std/gs_ir_typeid_structural_canonical_gate.gs:23	irtsc_test_nominal_sep	() -> int	-	Verify nominal tag distinction prevents accidental structural aliasing.
-tests/std/gs_ir_typeid_structural_canonical_gate.gs:30	main	() -> int	-	Run all GS-IR-TYPEID-STRUCTURAL-CANONICAL gate checks.
+tests/std/gs_ir_typeid_structural_canonical_gate.gs:30	main	() -> int	pure	Run all GS-IR-TYPEID-STRUCTURAL-CANONICAL gate checks.
 tests/std/gs_lsp_authoring_action_resolve_gate.gs:5	eb3_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_lsp_authoring_action_resolve_gate.gs:11	eb3_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
-tests/std/gs_lsp_authoring_action_resolve_gate.gs:15	main	() -> int	-	Run all GS-LSP-AUTHORING-ACTION-RESOLVE contract checks.
+tests/std/gs_lsp_authoring_action_resolve_gate.gs:15	main	() -> int	pure	Run all GS-LSP-AUTHORING-ACTION-RESOLVE contract checks.
 tests/std/gs_lsp_document_snapshot_identity_gate.gs:5	lspdsi_version_ok	(prev_ver: int, next_ver: int, doc_id_match: int) -> int	-	Accept document snapshot transition only when version strictly increases.
 tests/std/gs_lsp_document_snapshot_identity_gate.gs:10	lspdsi_range_ok	(start_u: int, end_u: int, total_u: int) -> int	-	Validate strict ordered range inside snapshot byte length.
 tests/std/gs_lsp_document_snapshot_identity_gate.gs:16	lspdsi_test_versioning	() -> int	-	Verify stale and mismatched document snapshots are rejected.
 tests/std/gs_lsp_document_snapshot_identity_gate.gs:24	lspdsi_test_ranges	() -> int	-	Verify strict range bounds across empty, valid, and overflowing edits.
-tests/std/gs_lsp_document_snapshot_identity_gate.gs:33	main	() -> int	-	Run all GS-LSP-DOCUMENT-SNAPSHOT-IDENTITY gate checks.
+tests/std/gs_lsp_document_snapshot_identity_gate.gs:33	main	() -> int	pure	Run all GS-LSP-DOCUMENT-SNAPSHOT-IDENTITY gate checks.
 tests/std/gs_qa_immutable_source_batch_review_gate.gs:5	eb17_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
 tests/std/gs_qa_immutable_source_batch_review_gate.gs:11	eb17_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
 tests/std/gs_qa_immutable_source_batch_review_gate.gs:15	eb17_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
-tests/std/gs_qa_immutable_source_batch_review_gate.gs:19	main	() -> int	-	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract verification checks.
+tests/std/gs_qa_immutable_source_batch_review_gate.gs:19	main	() -> int	pure	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract verification checks.
 tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:5	wb04_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW verification.
 tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:9	wb04_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
 tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:16	wb04_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW inputs.

@@ -12,7 +12,7 @@ fn eb3_0_step_ok(prev_v: int, next_v: int) -> int =
   prev_v >= 0 && next_v > prev_v ? 1 : 0;
 
 /// Run all GS-LSP-AUTHORING-ACTION-RESOLVE contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb3_0_valid(1, 0, 4) != 1 ? 1 :
   eb3_0_valid(0, 1, 4) != 0 ? 2 :
   eb3_0_valid(1, 5, 4) != 0 ? 3 :

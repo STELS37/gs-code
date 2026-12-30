@@ -27,7 +27,7 @@ fn irtsc_test_nominal_sep() -> int =
   0;
 
 /// Run all GS-IR-TYPEID-STRUCTURAL-CANONICAL gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = irtsc_test_order_sensitivity();
   r1 != 0 ? r1 :
   irtsc_test_nominal_sep();
