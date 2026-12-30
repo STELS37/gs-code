@@ -37,11 +37,12 @@ effect(mmap,openat,read,close,write,exit_group) fn main()->int=
   let cp=pov_lit(7738140083767699811,508743134835,0,0) in let up=pov_lit(7162256579380603235,3342916023612484980,7762804,0) in
   let ep=pov_lit(7162256579380603235,8371738044791074164,30323,0) in let sp=pov_lit(7021802808247545698,7306372609525362544,3762299225194901092,1718379822) in
   let vp=pov_lit(8243124926671970927,3347148090778088237,7235938,0) in let op=pov_lit(3347432800183545699,7235938,0,0) in
+  let p0=pov_lit(7146702870969149552,128060447026799,0,0) in
   let p=sys_mmap_rw(8392704) in let b=sys_mmap_rw(8192) in let c=sys_mmap_rw(8392704) in
   let u=sys_mmap_rw(8392704) in let e=sys_mmap_rw(8392704) in let seed=sys_mmap_rw(4198400) in
   let v=sys_mmap_rw(4096) in let x=sys_mmap_rw(4096) in let st=sys_mmap_rw(8192) in let h=sys_mmap_rw(4096) in
   let out=sys_mmap_rw(4096) in let tmp=sys_mmap_rw(4096) in
-  pp<=0||bp<=0||cp<=0||up<=0||ep<=0||sp<=0||vp<=0||op<=0||
+  pp<=0||bp<=0||cp<=0||up<=0||ep<=0||sp<=0||vp<=0||op<=0||p0<=0||
   p<=0||b<=0||c<=0||u<=0||e<=0||seed<=0||v<=0||x<=0||st<=0||h<=0||out<=0||tmp<=0?sys_exit(90):
   let pn=pov_read(pp,p,8388608,tmp) in let bn=pov_read(bp,b,4096,tmp) in
   let cn=pov_read(cp,c,8388608,tmp) in let un=pov_read(up,u,8388608,tmp) in
@@ -52,6 +53,7 @@ effect(mmap,openat,read,close,write,exit_group) fn main()->int=
     buf_set_u64(x,32,c)+buf_set_u64(x,40,cn)+buf_set_u64(x,48,u)+buf_set_u64(x,56,un)+
     buf_set_u64(x,64,e)+buf_set_u64(x,72,en)+buf_set_u64(x,80,seed)+buf_set_u64(x,88,sn) in
   let z=iterate(pov_cp_step,48,x+96+(a&0),v) in
-  ar_proof_context(out,264,x+(z&0),144,st,h)!=1?sys_exit(92):
-  pov_emit(op,out,264)!=1?sys_exit(93):
-  let w=sys_write(1,"GS_PROOF_STAGED_CONTEXT=PASS recipe=1 release_ready=0\n",54) in sys_exit(w==54?0:94);
+  ar_phase0_context(tmp,264,x+(z&0),144,st,h)!=1?sys_exit(92):
+  ar_proof_context(out,264,x,144,st,h)!=1?sys_exit(92):
+  pov_emit(p0,tmp,264)!=1||pov_emit(op,out,264)!=1?sys_exit(93):
+  let w=sys_write(1,"GS_FIXED_STAGED_CONTEXT=PASS recipes=2 release_ready=0\n",55) in sys_exit(w==55?0:94);

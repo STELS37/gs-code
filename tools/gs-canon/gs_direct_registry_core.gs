@@ -826,7 +826,8 @@ effect(mmap) fn ar_ctx_gate_step(a:int,i:int,p:int,st:int,m:int)->int=
   ch==0||ch==13?0-1:ch!=10?a:
   let n=i-a+1 in
   let gate=n>5&&ar_eq(p+a,ar_ctx_lit(st,14),5)==1?1:0 in
-  let target=n>33&&ar_eq(p+a,ar_ctx_lit(st,15),33)==1?1:0 in
+  let kn=buf_u64(ar_ctx_lit(st,15),120) in
+  let target=n>kn&&ar_eq(p+a,ar_ctx_lit(st,15),kn)==1?1:0 in
   let summary=n>33&&ar_eq(p+a,ar_ctx_lit(st,22),33)==1?1:0 in
   (target==1&&buf_u64(m,8)!=0)||(summary==1&&buf_u64(m,56)!=0)?0-1:
   let ordinal=buf_u64(m,0) in
@@ -856,10 +857,11 @@ effect(mmap) fn ar_ctx_select(x:int,st:int,cert:int)->int=
   op!=n||buf_u64(m,8)!=1||buf_u64(m,56)!=1||buf_u64(m,40)+buf_u64(m,48)!=p+n||ar_ctx_summary_ok(m)!=1||
   buf_u64(m,32)>=buf_u64(m,0)?0:
   let row=buf_u64(m,16) in let rn=buf_u64(m,24) in
-  let rk=iterate(ar_ctx_sep_step,rn-33,0-1,row+33,9) in
+  let kn=buf_u64(ar_ctx_lit(st,15),120) in
+  let rk=iterate(ar_ctx_sep_step,rn-kn,0-1,row+kn,9) in
   rk<=0||rk>12?0:
-  ar_ctx_eq(st,19,row+33,rk)!=1&&ar_ctx_eq(st,20,row+33,rk)!=1&&ar_ctx_eq(st,21,row+33,rk)!=1?0:
-  let off=33+rk+1 in let dp=off+32 in
+  ar_ctx_eq(st,19,row+kn,rk)!=1&&ar_ctx_eq(st,20,row+kn,rk)!=1&&ar_ctx_eq(st,21,row+kn,rk)!=1?0:
+  let off=kn+rk+1 in let dp=off+32 in
   rn!=dp+130||ar_ctx_eq(st,18,row+off,32)!=1||buf_byte(row,dp+64)!=9||
   ar_eq(row+dp,cert+128,64)!=1||ar_hex(row+dp+65)!=1?0:row+dp+65;
 /// Bind exact actual staged-tree and selected gate plan evidence to one compiled-in reviewed recipe.
@@ -867,8 +869,8 @@ effect(mmap) fn ar_ctx_select(x:int,st:int,cert:int)->int=
 /// seed ptr/len, independently observed planner kind/RC, binder kind/RC, both stderr lengths.
 /// Caller must independently observe successful native planner/binder and recheck staged bytes;
 /// a serialized x record is not trusted execution evidence. Output 264B ordinal + four identities.
-effect(mmap) fn ar_proof_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
-  n!=264||m!=144||out<=0||x<=0||st<=0||h<=0?0:
+effect(mmap) fn ar_fixed_context(out:int,n:int,x:int,m:int,st:int,h:int,which:int)->int=
+  (which!=1&&which!=2)||n!=264||m!=144||out<=0||x<=0||st<=0||h<=0?0:
   buf_u64(x,0)<=0||buf_u64(x,8)<=0||buf_u64(x,8)>8388608||
   buf_u64(x,16)<=0||buf_u64(x,24)<=0||buf_u64(x,24)>4096||
   buf_u64(x,32)<=0||buf_u64(x,40)<=0||buf_u64(x,40)>8388608||
@@ -876,7 +878,8 @@ effect(mmap) fn ar_proof_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
   buf_u64(x,64)<=0||buf_u64(x,72)<=0||buf_u64(x,72)>8388608||
   buf_u64(x,80)<=0||buf_u64(x,88)<=0||buf_u64(x,88)>4194304||
   buf_u64(x,96)!=1||buf_u64(x,104)!=0||buf_u64(x,112)!=1||buf_u64(x,120)!=0||buf_u64(x,128)!=0||buf_u64(x,136)!=0?0:
-  let a=ar_ctx_literals(st) in let cert=st+6400+(a&0) in let z=ar_proof_cert_v1(cert) in
+  let a=ar_ctx_literals(st) in let b=which==2?ar_phase0_literals(st+(a&0)):0 in
+  let cert=st+6400+(b&0) in let z=ar_fixed_cert(cert,which) in
   ar_ctx_plan_globals(x,st+(z&0),h)!=1?0:
   let bound=ar_ctx_bound(x,st,h) in bound<=0?0:
   ar_ctx_row_sha(buf_u64(x,32),buf_u64(x,40),st,16,h,cert+128)!=1?0:
@@ -888,3 +891,93 @@ effect(mmap) fn ar_proof_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
   let b=iterate(ar_copy_byte,64+(g&0),0,out+72,bound) in
   let c=iterate(ar_copy_byte,64+(b&0),0,out+136,composite) in
   let d=ar_write_sha(h+(c&0),cert,448,out+200) in 1+(d&0);
+
+/// Materialize a bounded reviewed fixed recipe block.
+effect(mmap) fn ar_phase0_lit_block0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,15),0,7018983204377084231)+
+  buf_set_u64(ar_ctx_lit(st,15),8,7021797283724289395)+
+  buf_set_u64(ar_ctx_lit(st,15),16,8299410039361400692)+
+  buf_set_u64(ar_ctx_lit(st,15),24,681296323221548133)+
+  buf_set_u64(ar_ctx_lit(st,15),120,32)+
+  buf_set_u64(ar_ctx_lit(st,16),0,7866997336371718256)+
+  buf_set_u64(ar_ctx_lit(st,16),8,8460419198011667055)+
+  buf_set_u64(ar_ctx_lit(st,16),16,7310580710873705837)+
+  buf_set_u64(ar_ctx_lit(st,16),24,29811)+
+  buf_set_u64(ar_ctx_lit(st,16),120,26)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,8315667409564544869)+
+  buf_set_u64(ar_ctx_lit(st,17),16,8097308729682715487)+
+  buf_set_u64(ar_ctx_lit(st,17),24,8029178372136591720)+
+  buf_set_u64(ar_ctx_lit(st,17),32,7887326262626378098)+
+  buf_set_u64(ar_ctx_lit(st,17),40,1718379822)+
+  buf_set_u64(ar_ctx_lit(st,17),120,44))&0;
+/// Replace only the three fixed phase0 context keys.
+effect(mmap) fn ar_phase0_literals(st:int)->int=(ar_phase0_lit_block0(st))&0;
+/// Materialize a bounded reviewed fixed recipe block.
+effect(mmap) fn ar_phase0_cert_block0(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,42)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,7089009068227126836)+
+  buf_set_u64(p,72,4063708351990805045)+
+  buf_set_u64(p,80,7147834258784465253)+
+  buf_set_u64(p,88,4120855443846345315)+
+  buf_set_u64(p,96,3832617597957989172)+
+  buf_set_u64(p,104,4063430360953926452)+
+  buf_set_u64(p,112,3486974925118648368)+
+  buf_set_u64(p,120,3544954346521311284)+
+  buf_set_u64(p,128,4049408077956670005)+
+  buf_set_u64(p,136,3486125195917549926)+
+  buf_set_u64(p,144,3904963246795875430)+
+  buf_set_u64(p,152,3617569385082926645))&0;
+/// Materialize a bounded reviewed fixed recipe block.
+effect(mmap) fn ar_phase0_cert_block1(p:int)->int=(buf_set_u64(p,160,7149799094639288934)+
+  buf_set_u64(p,168,3618187314174832993)+
+  buf_set_u64(p,176,7233169370555901027)+
+  buf_set_u64(p,184,4050761602590584881)+
+  buf_set_u64(p,192,7306301178830336563)+
+  buf_set_u64(p,200,3833237529195589688)+
+  buf_set_u64(p,208,4049642296230491489)+
+  buf_set_u64(p,216,3546694891359724131)+
+  buf_set_u64(p,224,3618699687347960161)+
+  buf_set_u64(p,232,3847819218093682998)+
+  buf_set_u64(p,240,7220734963526086708)+
+  buf_set_u64(p,248,7016998783203815477)+
+  buf_set_u64(p,256,7366025538155589685)+
+  buf_set_u64(p,264,7292794765096084537)+
+  buf_set_u64(p,272,4063425970812761954)+
+  buf_set_u64(p,280,7363723182231204706)+
+  buf_set_u64(p,288,3978426914442797621)+
+  buf_set_u64(p,296,3559313079268697137)+
+  buf_set_u64(p,304,7077750284578218597)+
+  buf_set_u64(p,312,3689964563584201826))&0;
+/// Materialize a bounded reviewed fixed recipe block.
+effect(mmap) fn ar_phase0_cert_block2(p:int)->int=(buf_set_u64(p,320,3976731468287403312)+
+  buf_set_u64(p,328,3847593822504903221)+
+  buf_set_u64(p,336,7004331314038191411)+
+  buf_set_u64(p,344,7161909098575311158)+
+  buf_set_u64(p,352,3774640130748474467)+
+  buf_set_u64(p,360,7292227417932380210)+
+  buf_set_u64(p,368,3618420436426176560)+
+  buf_set_u64(p,376,3833237512096540261)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Immutable alternate reviewed phase0 recipe descriptor.
+effect(mmap) fn ar_phase0_cert_v1(p:int)->int=(ar_phase0_cert_block0(p)+ar_phase0_cert_block1(p)+ar_phase0_cert_block2(p))&0;
+/// Materialize only one of the two compiled-in recipe certificates.
+effect(mmap) fn ar_fixed_cert(p:int,which:int)->int=which==1?ar_proof_cert_v1(p):which==2?ar_phase0_cert_v1(p):0;
+/// Bind the published fixed proof recipe using observed staged context.
+effect(mmap) fn ar_proof_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
+  ar_fixed_context(out,n,x,m,st,h,1);
+/// Bind the fixed phase0 prerequisite using the same actual staged context.
+effect(mmap) fn ar_phase0_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
+  ar_fixed_context(out,n,x,m,st,h,2);

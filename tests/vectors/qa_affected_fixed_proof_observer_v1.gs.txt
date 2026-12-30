@@ -75,7 +75,7 @@ effect(mmap) fn pov_bind(r:int,id:int,a:int,na:int,b:int,nb:int,p:int,np:int,t:i
   let z=buf_set_u64(obs,0,4)+buf_set_u64(obs,8,buf_u64(id,0))+buf_set_u64(obs,16,0)+buf_set_u64(obs,24,0)+
     buf_set_u64(obs,32,1)+buf_set_u64(obs,40,31)+buf_set_u64(obs,48,na)+buf_set_u64(obs,56,nb)+
     buf_set_u64(obs,64,np)+buf_set_u64(obs,72,nt)+buf_set_u64(obs,80,a)+buf_set_u64(obs,88,b)+
-    buf_set_u64(obs,96,p)+buf_set_u64(obs,104,t)+buf_set_u64(obs,112,1)+buf_set_u64(obs,120,33)+
+    buf_set_u64(obs,96,p)+buf_set_u64(obs,104,t)+buf_set_u64(obs,112,1)+buf_set_u64(obs,120,no)+
     buf_set_u64(obs,128,no)+buf_set_u64(obs,136,expected)+buf_set_u64(obs,144,so)+buf_set_u64(obs,152,0) in
   let v=iterate(pov_cp_step,256,obs+160+(z&0),id+8) in
   ar_issue(r,640,obs+(v&0),416,h);
@@ -84,6 +84,18 @@ effect(openat,write,close) fn pov_emit(path:int,p:int,n:int)->int=
   path<=0||p<=0||n<=0?0:
   let fd=sys_openat(0-100,path,655553,384) in fd<0?0:
   let w=sys_write(fd,p,n) in let c=sys_close(fd) in w==n&&c==0?1:0;
+/// Materialize the exact alternate fixed runtime marker.
+effect(mmap) fn pov_phase_expected()->int=
+  let p=pov_lit(5575227938015627344,6145533667193213519,4995695180055273293,4428009720965518419) in
+  p<=0?0:p+((buf_set_u64(p,32,4426028400844486449)+buf_set_u64(p,40,2608))&0);
+/// Independently match fixed recipe ID and exact compiled-in certificate digest.
+effect(mmap) fn pov_recipe_match(id:int,c:int,h:int,s:int,which:int)->int=
+  let z=ar_fixed_cert(c,which) in
+  ar_eq(id+8,c+64+(z&0),64)!=1?0:
+  let q=ar_write_sha(h,c,448,s) in ar_eq(id+200,s+(q&0),64);
+/// A context selects only the two reviewed fixed native recipes; no user argv.
+effect(mmap) fn pov_recipe(id:int,c:int,h:int,s:int)->int=
+  pov_recipe_match(id,c,h,s,1)==1?1:pov_recipe_match(id,c,h,s,2)==1?2:0;
 /// Actual fixed local proof observer: two seed ELF checks and one proof test with no user args.
 effect(mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep) fn main()->int=
   cli_argc()!=1?sys_exit(99):
@@ -94,25 +106,28 @@ effect(mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill
   let op3=pov_lit(8462033276804149038,116,0,0) in let ep3=pov_lit(8243045744923258670,114,0,0) in
   let ip=pov_lit(3347422934459232046,32783474438860643,0,0) in
   let exp=pov_lit(4995408190525887303,4706366426415193908,3544104415304635219,3476043830558470192) in let em=exp>0?buf_set_byte(exp,32,10):0 in
+  let alt=pov_phase_expected() in let arg=pov_lit(8371459898096168237,7631717,0,0) in
   let ctx=sys_mmap_rw(4096) in let obs=sys_mmap_rw(4096) in let h=sys_mmap_rw(4096) in
   let r=sys_mmap_rw(4096) in let id=sys_mmap_rw(4096) in let t=sys_mmap_rw(528384) in
   let a=sys_mmap_rw(4198400) in let b=sys_mmap_rw(4198400) in let post=sys_mmap_rw(4198400) in
   let so=sys_mmap_rw(69632) in let se=sys_mmap_rw(69632) in
-  seed<=0||flag<=0||pa<=0||pb<=0||op1<=0||ep1<=0||op2<=0||ep2<=0||op3<=0||ep3<=0||ip<=0||exp<=0||
+  seed<=0||flag<=0||pa<=0||pb<=0||op1<=0||ep1<=0||op2<=0||ep2<=0||op3<=0||ep3<=0||ip<=0||exp<=0||alt<=0||arg<=0||
   ctx<=0||obs<=0||h<=0||r<=0||id<=0||t<=0||a<=0||b<=0||post<=0||so<=0||se<=0?sys_exit(90):
   let ni=pov_read(ip,id,264,ctx+128) in
   ni!=264?sys_exit(91):
+  let which=pov_recipe(id,obs,h,ctx+256) in which==0?sys_exit(96):
+  let want=which==1?33:42 in let expected=which==1?exp+(em&0):alt in
   let na=pov_read(pa,a,4194304,ctx+128) in let nb=pov_read(pb,b,4194304,ctx+128) in
   na<=0||nb!=na||ar_eq(a,b,na)!=1?sys_exit(92):
   let q1=pov_action(seed,flag,pa,op1,ep1,ctx,t,0,so,se) in
   let q2=pov_action(seed,flag,pb,op2,ep2,ctx,t,q1,so,se) in
-  let q3=pov_action(pa,0,0,op3,ep3,ctx,t,q2,so,se) in
+  let q3=pov_action(pa,which==2?arg:0,0,op3,ep3,ctx,t,q2,so,se) in
   q1<0||q2<0||q3<0?sys_exit(93):
   let no=buf_u64(ctx,160) in let ne=buf_u64(ctx,168) in
-  no!=33||ne!=0||ar_eq(exp,so,33)!=1?sys_exit(94):
+  no!=want||ne!=0||ar_eq(expected,so,want)!=1?sys_exit(94):
   let np=pov_read(pa,post,4194304,ctx+128) in
   np!=na?sys_exit(95):
-  pov_bind(r,id,a,na,b,nb,post,np,t,q3,so,no,exp+(em&0),obs,h)!=1?sys_exit(96):
+  pov_bind(r,id,a,na,b,nb,post,np,t,q3,so,no,expected,obs,h)!=1?sys_exit(96):
   let v=buf_byte(r,320) in let m=buf_set_byte(r,320,v==48?49:48) in
   ar_check(r+(m&0),640,obs,416,h)!=0?sys_exit(97):
   let restore=buf_set_byte(r,320,v) in

@@ -24117,11 +24117,20 @@ tools/gs-canon/gs_direct_registry_core.gs:798	ar_ctx_bound	(x:int,st:int,h:int)-
 tools/gs-canon/gs_direct_registry_core.gs:810	ar_ctx_row_step	(a:int,i:int,p:int,key:int,kn:int,m:int)->int	buf	Find the unique exact LF-terminated fixed-id row in already observed metadata.
 tools/gs-canon/gs_direct_registry_core.gs:817	ar_ctx_row_sha	(p:int,n:int,st:int,k:int,h:int,expect:int)->int	buf	Require actual row bytes including LF to match the reviewed certificate digest.
 tools/gs-canon/gs_direct_registry_core.gs:824	ar_ctx_gate_step	(a:int,i:int,p:int,st:int,m:int)->int	buf	Locate the selected fixed-id gate and its true prerequisite-first ordinal.
-tools/gs-canon/gs_direct_registry_core.gs:838	ar_ctx_sep_step	(a:int,i:int,p:int,c:int)->int	buf	Find the first exact delimiter in a bounded field.
-tools/gs-canon/gs_direct_registry_core.gs:840	ar_ctx_count_step	(a:int,i:int,p:int)->int	buf	Canonical bounded selected count digits.
-tools/gs-canon/gs_direct_registry_core.gs:843	ar_ctx_summary_ok	(m:int)->int	buf	Validate selected count exactly against ordered actual GATE line count.
-tools/gs-canon/gs_direct_registry_core.gs:850	ar_ctx_select	(x:int,st:int,cert:int)->int	buf	Return target selected composite identity only for the exact reviewed row.
-tools/gs-canon/gs_direct_registry_core.gs:870	ar_proof_context	(out:int,n:int,x:int,m:int,st:int,h:int)->int	buf	a serialized x record is not trusted execution evidence. Output 264B ordinal + four identities.
+tools/gs-canon/gs_direct_registry_core.gs:839	ar_ctx_sep_step	(a:int,i:int,p:int,c:int)->int	buf	Find the first exact delimiter in a bounded field.
+tools/gs-canon/gs_direct_registry_core.gs:841	ar_ctx_count_step	(a:int,i:int,p:int)->int	buf	Canonical bounded selected count digits.
+tools/gs-canon/gs_direct_registry_core.gs:844	ar_ctx_summary_ok	(m:int)->int	buf	Validate selected count exactly against ordered actual GATE line count.
+tools/gs-canon/gs_direct_registry_core.gs:851	ar_ctx_select	(x:int,st:int,cert:int)->int	buf	Return target selected composite identity only for the exact reviewed row.
+tools/gs-canon/gs_direct_registry_core.gs:872	ar_fixed_context	(out:int,n:int,x:int,m:int,st:int,h:int,which:int)->int	buf	a serialized x record is not trusted execution evidence. Output 264B ordinal + four identities.
+tools/gs-canon/gs_direct_registry_core.gs:896	ar_phase0_lit_block0	(st:int)->int	buf	Materialize a bounded reviewed fixed recipe block.
+tools/gs-canon/gs_direct_registry_core.gs:914	ar_phase0_literals	(st:int)->int	buf	Replace only the three fixed phase0 context keys.
+tools/gs-canon/gs_direct_registry_core.gs:916	ar_phase0_cert_block0	(p:int)->int	buf	Materialize a bounded reviewed fixed recipe block.
+tools/gs-canon/gs_direct_registry_core.gs:937	ar_phase0_cert_block1	(p:int)->int	buf	Materialize a bounded reviewed fixed recipe block.
+tools/gs-canon/gs_direct_registry_core.gs:958	ar_phase0_cert_block2	(p:int)->int	buf	Materialize a bounded reviewed fixed recipe block.
+tools/gs-canon/gs_direct_registry_core.gs:975	ar_phase0_cert_v1	(p:int)->int	buf	Immutable alternate reviewed phase0 recipe descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:977	ar_fixed_cert	(p:int,which:int)->int	buf	Materialize only one of the two compiled-in recipe certificates.
+tools/gs-canon/gs_direct_registry_core.gs:979	ar_proof_context	(out:int,n:int,x:int,m:int,st:int,h:int)->int	buf	Bind the published fixed proof recipe using observed staged context.
+tools/gs-canon/gs_direct_registry_core.gs:982	ar_phase0_context	(out:int,n:int,x:int,m:int,st:int,h:int)->int	buf	Bind the fixed phase0 prerequisite using the same actual staged context.
 tools/gs-canon/gs_direct_transitive_impact.gs:10	ti_g	(st:int,k:int)->int	buf	Private scalar slots outside shared catalog and registry arenas.
 tools/gs-canon/gs_direct_transitive_impact.gs:12	ti_s	(st:int,k:int,v:int)->int	buf	Store private state.
 tools/gs-canon/gs_direct_transitive_impact.gs:14	ti_lit	(st:int,k:int)->int	-	Fixed reviewed literals.
