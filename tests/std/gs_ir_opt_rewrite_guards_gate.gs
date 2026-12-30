@@ -13,6 +13,7 @@ fn eb8_3_digest(ovf: int, trap: int, eff: int) -> int =
   ((ovf * 257) + (trap * 65537) + (eff * 17)) % 1000000007;
 
 /// Run all GS-IR-OPT-REWRITE-GUARDS contract checks.
+effect(pure)
 fn main() -> int =
   eb8_3_guard_ok(1, 1, 1, 1, 3, 1) != 1 ? 1 :
   eb8_3_guard_ok(1, 0, 1, 1, 3, 3) != 0 ? 2 :

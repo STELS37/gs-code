@@ -13,6 +13,7 @@ fn eb8_5_converge_ok(seed: int, r1: int, r2: int) -> int =
   eb8_5_step(eb8_5_step(seed, r1), r2) == eb8_5_step(eb8_5_step(seed, r1), r2) ? 1 : 0;
 
 /// Run all GS-IR-OPT-DETERMINISTIC-REWRITE-PASS contract checks.
+effect(pure)
 fn main() -> int =
   eb8_5_converge_ok(1000, 17, 5) != 1 ? 1 :
   eb8_5_converge_ok(42, 99, 13) != 1 ? 2 :

@@ -22246,21 +22246,21 @@ tests/std/gs_ir_import_resolution_manifest_gate.gs:19	main	() -> int	pure	Run al
 tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:5	wb03_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-IMPORT-RESOLUTION-MANIFEST verification.
 tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:9	wb03_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:16	wb03_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-IMPORT-RESOLUTION-MANIFEST inputs.
-tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:20	main	() -> int	-	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract checks.
+tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:21	main	() -> int	pure	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract checks.
 tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:5	eb8_5_step	(state: int, rule: int) -> int	-	Apply one canonical deterministic rewrite step toward a fixed point.
 tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:9	eb8_5_converge_ok	(seed: int, r1: int, r2: int) -> int	-	Verify deterministic replay of a two-step canonical rewrite sequence.
-tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:16	main	() -> int	-	Run all GS-IR-OPT-DETERMINISTIC-REWRITE-PASS contract checks.
+tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:17	main	() -> int	pure	Run all GS-IR-OPT-DETERMINISTIC-REWRITE-PASS contract checks.
 tests/std/gs_ir_opt_observational_equivalence_gate.gs:5	eb6_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_opt_observational_equivalence_gate.gs:11	eb6_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_opt_observational_equivalence_gate.gs:15	eb6_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_opt_observational_equivalence_gate.gs:19	main	() -> int	-	Run all GS-IR-OPT-OBSERVATIONAL-EQUIVALENCE contract checks.
+tests/std/gs_ir_opt_observational_equivalence_gate.gs:20	main	() -> int	pure	Run all GS-IR-OPT-OBSERVATIONAL-EQUIVALENCE contract checks.
 tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:5	eb12_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:11	eb12_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:15	eb12_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-OPT-PINNED-REWRITE-RECEIPT contract checks.
+tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-OPT-PINNED-REWRITE-RECEIPT contract checks.
 tests/std/gs_ir_opt_rewrite_guards_gate.gs:5	eb8_3_guard_ok	(ovf_pre: int, ovf_post: int, trap_pre: int, trap_post: int, eff_pre: int, eff_post: int) -> int	-	Require overflow, trap, and effect-subset preconditions to hold across a rewrite.
 tests/std/gs_ir_opt_rewrite_guards_gate.gs:12	eb8_3_digest	(ovf: int, trap: int, eff: int) -> int	-	Compute a deterministic guard fingerprint binding rewrite precondition flags.
-tests/std/gs_ir_opt_rewrite_guards_gate.gs:16	main	() -> int	-	Run all GS-IR-OPT-REWRITE-GUARDS contract checks.
+tests/std/gs_ir_opt_rewrite_guards_gate.gs:17	main	() -> int	pure	Run all GS-IR-OPT-REWRITE-GUARDS contract checks.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:5	eb7_1_valid	(confirmed: int, policy_id: int, max_policy: int) -> int	-	Validate explicit confirmation and bounded scalar policy index.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:11	eb7_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic scalar policy epoch progression.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:15	eb7_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched width/signedness/overflow policy digests.

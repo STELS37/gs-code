@@ -17,6 +17,7 @@ fn wb03_digest(a: int, b: int, c: int) -> int =
   ((a * 131) + (b * 31) + (c * 17) + 3) % 1000000007;
 
 /// Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract checks.
+effect(pure)
 fn main() -> int =
   wb03_check_ok(2003, 29, 13) != 1 ? 1 :
   wb03_check_ok(2067, 97, 11) != 1 ? 2 :
