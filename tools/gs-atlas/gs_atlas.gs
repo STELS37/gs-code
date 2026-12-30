@@ -4539,53 +4539,50 @@ effect(mmap, fs_ro, read, close) fn ga_z_state_dir_path(dst:int, kind:int) -> in
     )
   );
 
-/// Write "/var/lib/gsd/atlas-callers.tsv" (NUL-terminated) into p.
+/// Write ".gs-cache/atlas-callers.tsv" (NUL-terminated) into p.
 effect(mmap) fn ga_z_gsd_callers_path(p:int) -> int =
-  let u = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 118) + buf_set_byte(p, 2, 97) + buf_set_byte(p, 3, 114) +
-          buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 108) + buf_set_byte(p, 6, 105) + buf_set_byte(p, 7, 98) +
-          buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) +
-          buf_set_byte(p, 12, 47) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 116) + buf_set_byte(p, 15, 108) +
-          buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 45) + buf_set_byte(p, 19, 99) +
-          buf_set_byte(p, 20, 97) + buf_set_byte(p, 21, 108) + buf_set_byte(p, 22, 108) + buf_set_byte(p, 23, 101) +
-          buf_set_byte(p, 24, 114) + buf_set_byte(p, 25, 115) + buf_set_byte(p, 26, 46) + buf_set_byte(p, 27, 116) +
-          buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 118) + buf_set_byte(p, 30, 0) in
+  let u = buf_set_byte(p, 0, 46) + buf_set_byte(p, 1, 103) + buf_set_byte(p, 2, 115) + buf_set_byte(p, 3, 45) +
+          buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 97) + buf_set_byte(p, 6, 99) + buf_set_byte(p, 7, 104) +
+          buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 116) +
+          buf_set_byte(p, 12, 108) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 115) + buf_set_byte(p, 15, 45) +
+          buf_set_byte(p, 16, 99) + buf_set_byte(p, 17, 97) + buf_set_byte(p, 18, 108) + buf_set_byte(p, 19, 108) +
+          buf_set_byte(p, 20, 101) + buf_set_byte(p, 21, 114) + buf_set_byte(p, 22, 115) + buf_set_byte(p, 23, 46) +
+          buf_set_byte(p, 24, 116) + buf_set_byte(p, 25, 115) + buf_set_byte(p, 26, 118) + buf_set_byte(p, 27, 0) in
   p + (u & 0);
 
-/// Write "/var/lib/gsd/atlas-symbols.tsv" (NUL-terminated) into p.
+/// Write ".gs-cache/atlas-symbols.tsv" (NUL-terminated) into p.
 effect(mmap) fn ga_z_gsd_symbols_path(p:int) -> int =
-  let u = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 118) + buf_set_byte(p, 2, 97) + buf_set_byte(p, 3, 114) +
-          buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 108) + buf_set_byte(p, 6, 105) + buf_set_byte(p, 7, 98) +
-          buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) +
-          buf_set_byte(p, 12, 47) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 116) + buf_set_byte(p, 15, 108) +
-          buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 45) + buf_set_byte(p, 19, 115) +
-          buf_set_byte(p, 20, 121) + buf_set_byte(p, 21, 109) + buf_set_byte(p, 22, 98) + buf_set_byte(p, 23, 111) +
-          buf_set_byte(p, 24, 108) + buf_set_byte(p, 25, 115) + buf_set_byte(p, 26, 46) + buf_set_byte(p, 27, 116) +
-          buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 118) + buf_set_byte(p, 30, 0) in
+  let u = buf_set_byte(p, 0, 46) + buf_set_byte(p, 1, 103) + buf_set_byte(p, 2, 115) + buf_set_byte(p, 3, 45) +
+          buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 97) + buf_set_byte(p, 6, 99) + buf_set_byte(p, 7, 104) +
+          buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 116) +
+          buf_set_byte(p, 12, 108) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 115) + buf_set_byte(p, 15, 45) +
+          buf_set_byte(p, 16, 115) + buf_set_byte(p, 17, 121) + buf_set_byte(p, 18, 109) + buf_set_byte(p, 19, 98) +
+          buf_set_byte(p, 20, 111) + buf_set_byte(p, 21, 108) + buf_set_byte(p, 22, 115) + buf_set_byte(p, 23, 46) +
+          buf_set_byte(p, 24, 116) + buf_set_byte(p, 25, 115) + buf_set_byte(p, 26, 118) + buf_set_byte(p, 27, 0) in
   p + (u & 0);
 
-/// Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
+/// Open evolution/atlas-callers.tsv when CWD has .git, else $GS_STATE_DIR/atlas-callers.tsv or .gs-cache/atlas-callers.tsv.
 effect(mmap, fs_ro, read, close) fn ga_z_open_callers(mem:int) -> int =
   let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
   fd >= 0 ? fd : (let sp = ga_z_state_dir_path(mem + 2112, 5) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_callers_path(mem + 2112), 131072, 0));
 
-/// Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
+/// Open evolution/atlas-symbols.tsv when CWD has .git, else $GS_STATE_DIR/atlas-symbols.tsv or .gs-cache/atlas-symbols.tsv.
 effect(mmap, fs_ro, read, close) fn ga_z_open_symbols(mem:int) -> int =
   let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) : (0 - 1) in
   fd >= 0 ? fd : (let sp = ga_z_state_dir_path(mem + 2112, 4) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_symbols_path(mem + 2112), 131072, 0));
 
-/// Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
+/// Write ".gs-cache/atlas-roadmap.tsv" (NUL-terminated) into p.
 effect(mmap) fn ga_z_gsd_roadmap_path(p:int) -> int =
-  let u = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 118) + buf_set_byte(p, 2, 97) + buf_set_byte(p, 3, 114) +
-          buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 108) + buf_set_byte(p, 6, 105) + buf_set_byte(p, 7, 98) +
-          buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) +
-          buf_set_byte(p, 12, 47) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 116) + buf_set_byte(p, 15, 108) +
-          buf_set_byte(p, 16, 97) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 45) + buf_set_byte(p, 19, 114) +
-          buf_set_byte(p, 20, 111) + buf_set_byte(p, 21, 97) + buf_set_byte(p, 22, 100) + buf_set_byte(p, 23, 109) +
-          buf_set_byte(p, 24, 97) + buf_set_byte(p, 25, 112) + buf_set_byte(p, 26, 46) + buf_set_byte(p, 27, 116) +
-          buf_set_byte(p, 28, 115) + buf_set_byte(p, 29, 118) + buf_set_byte(p, 30, 0) in
+  let u = buf_set_byte(p, 0, 46) + buf_set_byte(p, 1, 103) + buf_set_byte(p, 2, 115) + buf_set_byte(p, 3, 45) +
+          buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 97) + buf_set_byte(p, 6, 99) + buf_set_byte(p, 7, 104) +
+          buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 47) + buf_set_byte(p, 10, 97) + buf_set_byte(p, 11, 116) +
+          buf_set_byte(p, 12, 108) + buf_set_byte(p, 13, 97) + buf_set_byte(p, 14, 115) + buf_set_byte(p, 15, 45) +
+          buf_set_byte(p, 16, 114) + buf_set_byte(p, 17, 111) + buf_set_byte(p, 18, 97) + buf_set_byte(p, 19, 100) +
+          buf_set_byte(p, 20, 109) + buf_set_byte(p, 21, 97) + buf_set_byte(p, 22, 112) + buf_set_byte(p, 23, 46) +
+          buf_set_byte(p, 24, 116) + buf_set_byte(p, 25, 115) + buf_set_byte(p, 26, 118) + buf_set_byte(p, 27, 0) in
   p + (u & 0);
 
-/// Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
+/// Open evolution/atlas-roadmap.tsv when CWD has .git, else $GS_STATE_DIR/atlas-roadmap.tsv or .gs-cache/atlas-roadmap.tsv.
 effect(mmap, fs_ro, read, close) fn ga_z_open_roadmap(mem:int) -> int =
   let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 1), 131072, 0) : (0 - 1) in
   fd >= 0 ? fd : (let sp = ga_z_state_dir_path(mem + 2112, 1) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_roadmap_path(mem + 2112), 131072, 0));
@@ -4789,7 +4786,7 @@ effect(mmap, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat) f
     qlen <= 0 ? 2 : (
       let fd0 = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
       let use_gsd = fd0 < 0 ? 1 : 0 in
-      let fd = fd0 >= 0 ? fd0 : sys_openat(0 - 100, ga_z_gsd_callers_path(mem + 2112), 131072, 0) in
+      let fd = fd0 >= 0 ? fd0 : (let sp = ga_z_state_dir_path(mem + 2112, 5) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_callers_path(mem + 2112), 131072, 0)) in
       fd < 0 ? (
         let w = sys_write(2, "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 202) in
         1 + (w & 0)
@@ -5042,14 +5039,14 @@ effect(mmap) fn ga_imp_fch(buf:int, start:int, end:int, tgt:int, sc:int) -> int 
     )
   );
 
-/// Write NUL-terminated path "/var/lib/gsd/atlas-callers.tsv" (30B) into p.
+/// Write NUL-terminated path ".gs-cache/atlas-callers.tsv" (27B) into p.
 effect(mmap) fn ga_imp_gsd_callers_path(p:int) -> int =
   let u =
-    buf_set_u64(p, 0, 7091318039309809199) +
-    buf_set_u64(p, 8, 7814978109571295023) +
-    buf_set_u64(p, 16, 7308335460847022945) +
-    buf_set_u64(p, 24, 130238242517874) +
-    ga_sb(p, 30, 0) in
+    buf_set_u64(p, 0, 7521962881231054638) +
+    buf_set_u64(p, 8, 3275068472465370981) +
+    buf_set_u64(p, 16, 3347144728002716003) +
+    buf_set_byte(p, 24, 116) + buf_set_byte(p, 25, 115) +
+    buf_set_byte(p, 26, 118) + ga_sb(p, 27, 0) in
   p + (u & 0);
 
 /// Write NUL-terminated path "ci/checks.tsv" (13B) into p.
@@ -5215,39 +5212,24 @@ effect(mmap) fn ga_imp_zero_u64(buf:int, words:int) -> int =
   let r0 = chunks > 0 ? iterate(ga_imp_zero8_step, chunks, buf, 0) : buf in
   rem > 0 ? iterate(ga_imp_zero_step, rem, r0 + (chunks * 64), 0) : r0;
 
-/// Write NUL-terminated path ".gs-cache/atlas-callers.idx" (27B) or "/var/lib/gsd/atlas-callers.idx" (30B) into p.
+/// Write NUL-terminated project-local path ".gs-cache/atlas-callers.idx" (27B) into p.
 effect(mmap) fn ga_cal_idx_path(p:int, use_gsd:int) -> int =
-  let u = use_gsd == 0 ? (
+  let u =
     buf_set_u64(p, 0, 7521962881231054638) +
     buf_set_u64(p, 8, 3275068472465370981) +
     buf_set_u64(p, 16, 3347144728002716003) +
     buf_set_byte(p, 24, 105) + buf_set_byte(p, 25, 100) +
-    buf_set_byte(p, 26, 120) + buf_set_byte(p, 27, 0)
-  ) : (
-    buf_set_u64(p, 0, 7091318039309809199) +
-    buf_set_u64(p, 8, 7814978109571295023) +
-    buf_set_u64(p, 16, 7308335460847022945) +
-    buf_set_byte(p, 24, 114) + buf_set_byte(p, 25, 115) +
-    buf_set_byte(p, 26, 46) + buf_set_byte(p, 27, 105) +
-    buf_set_byte(p, 28, 100) + buf_set_byte(p, 29, 120) + buf_set_byte(p, 30, 0)
-  ) in
-  p + (u & 0);
+    buf_set_byte(p, 26, 120) + buf_set_byte(p, 27, 0) in
+  p + ((u + (use_gsd & 0)) & 0);
 
-/// Write NUL-terminated temp path ".gs-cache/atlas-callers.idx.tmp" or "/var/lib/gsd/atlas-callers.idx.tmp" into p.
+/// Write NUL-terminated project-local temp path ".gs-cache/atlas-callers.idx.tmp" into p.
 effect(mmap) fn ga_cal_idx_tmp_path(p:int, use_gsd:int) -> int =
-  let u = use_gsd == 0 ? (
+  let u =
     buf_set_u64(p, 0, 7521962881231054638) +
     buf_set_u64(p, 8, 3275068472465370981) +
     buf_set_u64(p, 16, 3347144728002716003) +
-    buf_set_u64(p, 24, 31645543154869353)
-  ) : (
-    buf_set_u64(p, 0, 7091318039309809199) +
-    buf_set_u64(p, 8, 7814978109571295023) +
-    buf_set_u64(p, 16, 7308335460847022945) +
-    buf_set_u64(p, 24, 8371761129985045362) +
-    buf_set_byte(p, 32, 109) + buf_set_byte(p, 33, 112) + buf_set_byte(p, 34, 0)
-  ) in
-  p + (u & 0);
+    buf_set_u64(p, 24, 31645543154869353) in
+  p + ((u + (use_gsd & 0)) & 0);
 
 /// Mix one 64-byte block (8 u64 words) of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
 effect(mmap) fn ga_cal_idx_h64_step(st:int, bi:int, cbuf:int) -> int =
@@ -5352,7 +5334,7 @@ effect(mmap, fs_ro, read, close) fn ga_cal_idx_try_load(mem:int, idx_p:int, cn:i
   );
 
 /// Atomically persist pre-indexed callers graph (96B v2 header with dual content hashes + fstat tuple, htc, htf, edges) into idx_p.
-/// Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
+/// Failures (e.g. read-only cache dir) are ignored cleanly.
 effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_cal_idx_save(mem:int, use_gsd:int, cn:int, ec:int, stat_ok:int) -> int =
   let edges = mem + 31461376 in
   let htc = mem + 39849984 in
@@ -5917,7 +5899,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, un
               (sys_write(1, "other_defs: ", 12) + ga_write_u64(1, buf_u64(sr, 48), sc) + sys_write(1, "\n", 1)) : 0 in
             let cfd0 = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
             let use_gsd = cfd0 < 0 ? 1 : 0 in
-            let cfd = cfd0 >= 0 ? cfd0 : sys_openat(0 - 100, ga_imp_gsd_callers_path(mem + 2560), 131072, 0) in
+            let cfd = cfd0 >= 0 ? cfd0 : (let sp = ga_z_state_dir_path(mem + 2560, 5) in sys_openat(0 - 100, sp != 0 ? sp : ga_imp_gsd_callers_path(mem + 2560), 131072, 0)) in
             let wg = cfd < 0 ? sys_write(1, "callers_source: unavailable\n", 28) : (
               let cbuf = mem + 8392704 in let cn = sys_read(cfd, cbuf, 16777000) in let fst_ok = sys_fstat(cfd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(cfd) in
               let ws = use_gsd == 0 ?
@@ -6537,12 +6519,12 @@ effect(mmap) fn ga_nx_con_step(st:int, i:int, cbuf:int) -> int =
   );
 
 /// Populate constant string table in kt (336B) for exact-projection probes.
-/// Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs-code"(7), +160="/var/lib/gsd/atlas.bin\0"(22), +192="/usr/local/bin/gs-seed\0"(22), +224="/usr/local/bin/gs\0"(17), +256="/usr/local/libexec/gs/gs_atlas.elf\0"(34), +304="/commondir\0"(10), +320="/\0"(1).
+/// Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs-code"(7), +160=".gs-cache/atlas.bin\0"(19), +192="/usr/local/bin/gs-seed\0"(22), +224="/usr/local/bin/gs\0"(17), +256="/usr/local/libexec/gs/gs_atlas.elf\0"(34), +304="/commondir\0"(10), +320="/\0"(1).
 effect(mmap) fn ga_nx_init_proj_strs(kt:int) -> int =
   let u0 = buf_set_byte(kt, 0, 46) + buf_set_byte(kt, 1, 103) + buf_set_byte(kt, 2, 105) + buf_set_byte(kt, 3, 116) + buf_set_byte(kt, 4, 47) + buf_set_byte(kt, 5, 72) + buf_set_byte(kt, 6, 69) + buf_set_byte(kt, 7, 65) + buf_set_byte(kt, 8, 68) + buf_set_byte(kt, 9, 0) in
   let u1 = buf_set_byte(kt, 16, 46) + buf_set_byte(kt, 17, 103) + buf_set_byte(kt, 18, 105) + buf_set_byte(kt, 19, 116) + buf_set_byte(kt, 20, 47) + buf_set_byte(kt, 32, 97) + buf_set_byte(kt, 33, 116) + buf_set_byte(kt, 34, 108) + buf_set_byte(kt, 35, 97) + buf_set_byte(kt, 36, 115) + buf_set_byte(kt, 48, 103) + buf_set_byte(kt, 49, 115) + buf_set_byte(kt, 50, 45) + buf_set_byte(kt, 51, 97) + buf_set_byte(kt, 52, 116) + buf_set_byte(kt, 53, 108) + buf_set_byte(kt, 54, 97) + buf_set_byte(kt, 55, 115) in
   let u2 = buf_set_byte(kt, 64, 115) + buf_set_byte(kt, 65, 101) + buf_set_byte(kt, 66, 101) + buf_set_byte(kt, 67, 100) + buf_set_byte(kt, 80, 115) + buf_set_byte(kt, 81, 101) + buf_set_byte(kt, 82, 108) + buf_set_byte(kt, 83, 102) + buf_set_byte(kt, 84, 104) + buf_set_byte(kt, 85, 111) + buf_set_byte(kt, 86, 115) + buf_set_byte(kt, 87, 116) + buf_set_byte(kt, 96, 103) + buf_set_byte(kt, 97, 115) + buf_set_byte(kt, 98, 45) + buf_set_byte(kt, 99, 99) + buf_set_byte(kt, 100, 108) + buf_set_byte(kt, 101, 105) + buf_set_byte(kt, 112, 103) + buf_set_byte(kt, 113, 115) + buf_set_byte(kt, 114, 45) + buf_set_byte(kt, 115, 99) + buf_set_byte(kt, 116, 111) + buf_set_byte(kt, 117, 100) + buf_set_byte(kt, 118, 101) in
-  let u3 = buf_set_byte(kt, 160, 47) + buf_set_byte(kt, 161, 118) + buf_set_byte(kt, 162, 97) + buf_set_byte(kt, 163, 114) + buf_set_byte(kt, 164, 47) + buf_set_byte(kt, 165, 108) + buf_set_byte(kt, 166, 105) + buf_set_byte(kt, 167, 98) + buf_set_byte(kt, 168, 47) + buf_set_byte(kt, 169, 103) + buf_set_byte(kt, 170, 115) + buf_set_byte(kt, 171, 100) + buf_set_byte(kt, 172, 47) + buf_set_byte(kt, 173, 97) + buf_set_byte(kt, 174, 116) + buf_set_byte(kt, 175, 108) + buf_set_byte(kt, 176, 97) + buf_set_byte(kt, 177, 115) + buf_set_byte(kt, 178, 46) + buf_set_byte(kt, 179, 98) + buf_set_byte(kt, 180, 105) + buf_set_byte(kt, 181, 110) + buf_set_byte(kt, 182, 0) in
+  let u3 = buf_set_byte(kt, 160, 46) + buf_set_byte(kt, 161, 103) + buf_set_byte(kt, 162, 115) + buf_set_byte(kt, 163, 45) + buf_set_byte(kt, 164, 99) + buf_set_byte(kt, 165, 97) + buf_set_byte(kt, 166, 99) + buf_set_byte(kt, 167, 104) + buf_set_byte(kt, 168, 101) + buf_set_byte(kt, 169, 47) + buf_set_byte(kt, 170, 97) + buf_set_byte(kt, 171, 116) + buf_set_byte(kt, 172, 108) + buf_set_byte(kt, 173, 97) + buf_set_byte(kt, 174, 115) + buf_set_byte(kt, 175, 46) + buf_set_byte(kt, 176, 98) + buf_set_byte(kt, 177, 105) + buf_set_byte(kt, 178, 110) + buf_set_byte(kt, 179, 0) in
   let u4 = buf_set_byte(kt, 192, 47) + buf_set_byte(kt, 193, 117) + buf_set_byte(kt, 194, 115) + buf_set_byte(kt, 195, 114) + buf_set_byte(kt, 196, 47) + buf_set_byte(kt, 197, 108) + buf_set_byte(kt, 198, 111) + buf_set_byte(kt, 199, 99) + buf_set_byte(kt, 200, 97) + buf_set_byte(kt, 201, 108) + buf_set_byte(kt, 202, 47) + buf_set_byte(kt, 203, 98) + buf_set_byte(kt, 204, 105) + buf_set_byte(kt, 205, 110) + buf_set_byte(kt, 206, 47) + buf_set_byte(kt, 207, 103) + buf_set_byte(kt, 208, 115) + buf_set_byte(kt, 209, 45) + buf_set_byte(kt, 210, 115) + buf_set_byte(kt, 211, 101) + buf_set_byte(kt, 212, 101) + buf_set_byte(kt, 213, 100) + buf_set_byte(kt, 214, 0) in
   let u5 = buf_set_byte(kt, 224, 47) + buf_set_byte(kt, 225, 117) + buf_set_byte(kt, 226, 115) + buf_set_byte(kt, 227, 114) + buf_set_byte(kt, 228, 47) + buf_set_byte(kt, 229, 108) + buf_set_byte(kt, 230, 111) + buf_set_byte(kt, 231, 99) + buf_set_byte(kt, 232, 97) + buf_set_byte(kt, 233, 108) + buf_set_byte(kt, 234, 47) + buf_set_byte(kt, 235, 98) + buf_set_byte(kt, 236, 105) + buf_set_byte(kt, 237, 110) + buf_set_byte(kt, 238, 47) + buf_set_byte(kt, 239, 103) + buf_set_byte(kt, 240, 115) + buf_set_byte(kt, 241, 0) in
   let u6 = buf_set_byte(kt, 256, 47) + buf_set_byte(kt, 257, 117) + buf_set_byte(kt, 258, 115) + buf_set_byte(kt, 259, 114) + buf_set_byte(kt, 260, 47) + buf_set_byte(kt, 261, 108) + buf_set_byte(kt, 262, 111) + buf_set_byte(kt, 263, 99) + buf_set_byte(kt, 264, 97) + buf_set_byte(kt, 265, 108) + buf_set_byte(kt, 266, 47) + buf_set_byte(kt, 267, 108) + buf_set_byte(kt, 268, 105) + buf_set_byte(kt, 269, 98) + buf_set_byte(kt, 270, 101) + buf_set_byte(kt, 271, 120) + buf_set_byte(kt, 272, 101) + buf_set_byte(kt, 273, 99) + buf_set_byte(kt, 274, 47) + buf_set_byte(kt, 275, 103) + buf_set_byte(kt, 276, 115) + buf_set_byte(kt, 277, 47) + buf_set_byte(kt, 278, 103) + buf_set_byte(kt, 279, 115) + buf_set_byte(kt, 280, 95) + buf_set_byte(kt, 281, 97) + buf_set_byte(kt, 282, 116) + buf_set_byte(kt, 283, 108) + buf_set_byte(kt, 284, 97) + buf_set_byte(kt, 285, 115) + buf_set_byte(kt, 286, 46) + buf_set_byte(kt, 287, 101) + buf_set_byte(kt, 288, 108) + buf_set_byte(kt, 289, 102) + buf_set_byte(kt, 290, 0) in
@@ -6617,7 +6599,7 @@ effect(mmap, fs_ro, close) fn ga_nx_probe_artifacts(kt:int, q:int, abuf:int, alp
   let m_seed = (ga_og_find(q, qlen, kt + 64, 4, sc + 448) >= 0 || (tlen > 0 && ga_og_find(tptr, tlen, kt + 80, 8, sc + 448) >= 0)) ? 1 : 0 in
   let m_gs = (ga_og_find(q, qlen, kt + 96, 6, sc + 448) >= 0 || ga_og_find(q, qlen, kt + 112, 7, sc + 448) >= 0) ? 1 : 0 in
   let c0 = m_atlas == 1 ? ga_nx_probe_one(kt + 256, 34, abuf, alp, 0) : 0 in
-  let c1 = c0 + (m_atlas == 1 ? ga_nx_probe_one(kt + 160, 22, abuf, alp, c0) : 0) in
+  let c1 = c0 + (m_atlas == 1 ? ga_nx_probe_one(kt + 160, 19, abuf, alp, c0) : 0) in
   let c2 = c1 + (m_seed == 1 ? ga_nx_probe_one(kt + 192, 22, abuf, alp, c1) : 0) in
   let c3 = c2 + (m_gs == 1 ? ga_nx_probe_one(kt + 224, 17, abuf, alp, c2) : 0) in
   c3;
@@ -7010,17 +6992,14 @@ effect(mmap) fn ga_pj_path_step(ok:int, i:int, p:int) -> int =
 effect(mmap) fn ga_pj_valid_path(p:int, n:int) -> int =
   (n <= 0 || n > 256) ? 0 : iterate(ga_pj_path_step, n, 1, p);
 
-/// Write default federation root "/var/lib/gsd/projects" (21 B) and return length.
+/// Write default project-local federation root ".gs-cache/projects" (18 B) and return length.
 effect(mmap) fn ga_pj_def_root(dst:int) -> int =
-  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
-  let z1 = buf_set_u64(dst, 8, 8030604434406074159) in
-  let z2 = buf_set_byte(dst, 16, 106) in
-  let z3 = buf_set_byte(dst, 17, 101) in
-  let z4 = buf_set_byte(dst, 18, 99) in
-  let z5 = buf_set_byte(dst, 19, 116) in
-  let z6 = buf_set_byte(dst, 20, 115) in
-  let z7 = buf_set_byte(dst, 21, 0) in
-  21 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0);
+  let z0 = buf_set_u64(dst, 0, 7521962881231054638) in
+  let z1 = buf_set_u64(dst, 8, 7162247809296510821) in
+  let z2 = buf_set_byte(dst, 16, 116) in
+  let z3 = buf_set_byte(dst, 17, 115) in
+  let z4 = buf_set_byte(dst, 18, 0) in
+  18 + ((z0 + z1 + z2 + z3 + z4) & 0);
 
 /// Check whether argv pointer matches "--root".
 effect(mmap) fn ga_pj_is_root_flag(p:int) -> int =
