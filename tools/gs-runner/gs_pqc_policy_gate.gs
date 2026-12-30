@@ -43,10 +43,10 @@ fn w28_pqcpg_copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(copy
 fn w28_pqcpg_m3(p:int, i:int, a:int, b:int, c:int) -> int = (bslice_to_lower(bslice_ub(p, i)) == a && bslice_to_lower(bslice_ub(p, i+1)) == b && bslice_to_lower(bslice_ub(p, i+2)) == c) ? 1 : 0;
 /// Matches 4 bytes at p[i..i+3] case-insensitively against a..d.
 fn w28_pqcpg_m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (w28_pqcpg_m3(p, i, a, b, c) == 1 && bslice_to_lower(bslice_ub(p, i+3)) == d) ? 1 : 0;
-/// Matches 5 bytes at p[i..i+4] case-insensitively against a..e.
-fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (w28_pqcpg_m4(p, i, a, b, c, d) == 1 && bslice_to_lower(bslice_ub(p, i+4)) == e) ? 1 : 0;
-/// Matches 6 bytes at p[i..i+5] case-insensitively against a..f.
-fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && bslice_to_lower(bslice_ub(p, i+5)) == f) ? 1 : 0;
+/// Matches 5 bytes at p[i..i+4] case-insensitively against packed little-endian pat.
+fn m5(p:int, i:int, pat:int) -> int = (w28_pqcpg_m4(p, i, pat & 255, (pat >> 8) & 255, (pat >> 16) & 255, (pat >> 24) & 255) == 1 && bslice_to_lower(bslice_ub(p, i+4)) == ((pat >> 32) & 255)) ? 1 : 0;
+/// Matches 6 bytes at p[i..i+5] case-insensitively against packed little-endian pat.
+fn m6(p:int, i:int, pat:int) -> int = (m5(p, i, pat & 1099511627775) == 1 && bslice_to_lower(bslice_ub(p, i+5)) == ((pat >> 40) & 255)) ? 1 : 0;
 
 // Check if (ML|SLH|FN)[-_ ]?DSA precedes position i (where "dsa" ends)
 /// Checks whether p[i..n] starts with a post-quantum DSA prefix (ml/slh/fn).
@@ -68,22 +68,22 @@ fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
 fn match_classic_len(p:int, i:int, n:int) -> int =
   let c = bslice_to_lower(bslice_ub(p, i)) in
   c == 114 ? (i + 3 <= n && w28_pqcpg_m3(p, i, 114, 115, 97) == 1 ? 3 : 0) :
-  c == 120 ? (i + 6 <= n && m6(p, i, 120, 50, 53, 53, 49, 57) == 1 ? 6 : 0) :
+  c == 120 ? (i + 6 <= n && m6(p, i, 62883508859512) == 1 ? 6 : 0) :
   c == 101 ? (
     (i + 4 <= n && w28_pqcpg_m4(p, i, 101, 99, 100, 104) == 1) ? 4 :
-    (i + 5 <= n && m5(p, i, 101, 99, 100, 115, 97) == 1) ? 5 :
-    (i + 5 <= n && m5(p, i, 101, 100, 100, 115, 97) == 1) ? 5 :
-    (i + 7 <= n && m6(p, i, 101, 100, 50, 53, 53, 49) == 1 && bslice_ub(p, i+6) == 57) ? 7 : 0
+    (i + 5 <= n && m5(p, i, 418547786597) == 1) ? 5 :
+    (i + 5 <= n && m5(p, i, 418547786853) == 1) ? 5 :
+    (i + 7 <= n && m6(p, i, 54104595522661) == 1 && bslice_ub(p, i+6) == 57) ? 7 : 0
   ) :
   c == 99 ? (
-    (i + 10 <= n && m6(p, i, 99, 117, 114, 118, 101, 50) == 1 && w28_pqcpg_m4(p, i+6, 53, 53, 49, 57) == 1) ? 10 : 0
+    (i + 10 <= n && m6(p, i, 55411360298339) == 1 && w28_pqcpg_m4(p, i+6, 53, 53, 49, 57) == 1) ? 10 : 0
   ) :
   c == 115 ? (
-    (i + 9 <= n && w28_pqcpg_m4(p, i, 115, 101, 99, 112) == 1 && m5(p, i+4, 50, 53, 54, 107, 49) == 1) ? 9 :
-    (i + 9 <= n && w28_pqcpg_m4(p, i, 115, 101, 99, 112) == 1 && m5(p, i+4, 50, 53, 54, 114, 49) == 1) ? 9 : 0
+    (i + 9 <= n && w28_pqcpg_m4(p, i, 115, 101, 99, 112) == 1 && m5(p, i+4, 212252112178) == 1) ? 9 :
+    (i + 9 <= n && w28_pqcpg_m4(p, i, 115, 101, 99, 112) == 1 && m5(p, i+4, 212369552690) == 1) ? 9 : 0
   ) :
   c == 112 ? (
-    (i + 10 <= n && m5(p, i, 112, 114, 105, 109, 101) == 1 && m5(p, i+5, 50, 53, 54, 118, 49) == 1) ? 10 : 0
+    (i + 10 <= n && m5(p, i, 435627324016) == 1 && m5(p, i+5, 212436661554) == 1) ? 10 : 0
   ) : 0;
 
 // Scan a single line [ls, le) in buf for classic asym tokens (returns hit count for line)

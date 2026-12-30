@@ -22,22 +22,22 @@ effect(mmap) fn sset(st:int, idx:int, v:int) -> int =
 /// gs_evolve_cli: ev selftest all -> int =.
 fn ev_selftest_all() -> int =
   let c_ok =
-    ((ev_validate_cycle(0, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 0) ? 1 : 0) +
-    ((ev_validate_cycle(1, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 0) ? 1 : 0) +
-    ((ev_validate_cycle(2, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 0) ? 1 : 0) +
-    ((ev_validate_cycle(3, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 0) ? 1 : 0) +
-    ((ev_validate_cycle(4, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 0) ? 1 : 0) +
-    ((ev_validate_cycle(5, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 0) ? 1 : 0) in
+    ((((ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 0) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(1, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(1, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 0) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(2, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(2, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 0) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(3, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(3, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 0) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(4, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(4, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 0) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 0) ? 1 : 0) in
   let g_ok =
-    ((ev_validate_cycle(6, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 201) ? 1 : 0) +
-    ((ev_validate_cycle(0, 0, 0, 0, 1, 1, 0, 1, 2, 1, 0) == 202) ? 1 : 0) +
-    ((ev_validate_cycle(1, 1, 1, 0, 1, 1, 0, 1, 2, 1, 0) == 203) ? 1 : 0) +
-    ((ev_validate_cycle(2, 1, 0, 1, 1, 1, 0, 1, 2, 1, 0) == 204) ? 1 : 0) +
-    ((ev_validate_cycle(3, 1, 0, 0, 0, 1, 0, 1, 2, 1, 0) == 205) ? 1 : 0) +
-    ((ev_validate_cycle(4, 1, 0, 0, 1, 0, 0, 1, 2, 1, 0) == 205) ? 1 : 0) +
-    ((ev_validate_cycle(0, 1, 0, 0, 1, 1, 5, 1, 2, 1, 0) == 206) ? 1 : 0) +
-    ((ev_validate_cycle(5, 1, 0, 0, 1, 1, 0, 2, 2, 1, 0) == 207) ? 1 : 0) +
-    ((ev_validate_cycle(5, 1, 0, 0, 1, 1, 0, 1, 2, 0, 0) == 208) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(6, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(6, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 201) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(0, 0, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(0, 0, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 202) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(1, 1, 1, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(1, 1, 1, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 203) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(2, 1, 0, 1, 1, 1) != 0) ? ev_validate_cycle_hdr(2, 1, 0, 1, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 204) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(3, 1, 0, 0, 0, 1) != 0) ? ev_validate_cycle_hdr(3, 1, 0, 0, 0, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 205) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(4, 1, 0, 0, 1, 0) != 0) ? ev_validate_cycle_hdr(4, 1, 0, 0, 1, 0) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) == 205) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(5, 1, 2, 1, 0)) == 206) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 2, 2, 1, 0)) == 207) ? 1 : 0) +
+    ((((ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 0, 0)) == 208) ? 1 : 0) +
     ((ev_validate_rollback(0, 1, 2, 1, 1, 0) == 0) ? 1 : 0) +
     ((ev_validate_rollback(0, 2, 2, 1, 1, 0) == 207) ? 1 : 0) +
     ((ev_validate_rollback(1, 1, 2, 0, 1, 0) == 205) ? 1 : 0) +

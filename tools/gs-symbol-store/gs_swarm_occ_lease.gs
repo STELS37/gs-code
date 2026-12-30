@@ -188,7 +188,9 @@ effect(mmap) fn occ_count_active_shards_step(acc:int, sh:int, b:int) -> int =
   acc + (occ_shard_seq(b, sh) > 0 ? 1 : 0);
 
 /// Acquires an optimistic lease for a key with expected SHA-256 digest.
-effect(mmap) fn occ_acquire_sha(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick:int, ttl:int, base_sha_ptr:int) -> int =
+effect(mmap) fn occ_acquire_sha(b:int, shard_mask:int, sym_id:int, owner_id:int, now_ttl:int, base_sha_ptr:int) -> int =
+  let now_tick = now_ttl >> 32 in
+  let ttl = now_ttl & 4294967295 in
   (sym_id == 0 || owner_id == 0 || ttl <= 0) ? 5 :
   (let sh = occ_shard_id(sym_id, shard_mask) in
    let idx = occ_find_slot(b, sh, sym_id) in
@@ -227,7 +229,13 @@ effect(mmap) fn occ_release(b:int, shard_mask:int, sym_id:int, owner_id:int) -> 
      (e0 + e1 + e2) & 0)));
 
 /// Commits a lease mutation after verifying expected epoch and digest.
-effect(mmap) fn occ_commit_verified(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick:int, obs_base_ptr:int, payload_ptr:int, payload_len:int, claimed_sha_ptr:int) -> int =
+effect(mmap) fn occ_commit_verified(b:int, sh_own:int, sym_id:int, nt_len:int, obs_pay:int, claimed_sha_ptr:int) -> int =
+  let shard_mask = (sh_own >> 48) & 65535 in
+  let owner_id = sh_own & 281474976710655 in
+  let now_tick = (nt_len >> 32) & 4294967295 in
+  let payload_len = nt_len & 4294967295 in
+  let obs_base_ptr = b + ((obs_pay >> 32) & 4294967295) in
+  let payload_ptr = b + (obs_pay & 4294967295) in
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 5 :
@@ -265,7 +273,7 @@ effect(mmap) fn occ_get_base_ptr(b:int, shard_mask:int, sym_id:int) -> int =
 effect(mmap) fn occ_shard_fill_step(acc:int, i:int, b:int) -> int =
   let sym = 1001 + i in
   let base_ptr = b + 3472 in
-  let rc = occ_acquire_sha(b, 63, sym, 1000 + (i & 63), 10, 100, base_ptr) in
+  let rc = occ_acquire_sha(b, 63, sym, 1000 + (i & 63), (((10) << 32) | ((100) & 4294967295)), base_ptr) in
   acc + (rc == 0 ? 1 : 0);
 
 /// Returns the byte length of NUL-terminated string p via canonical std/slice.gs bslice_cstr_len.
@@ -683,21 +691,21 @@ effect(mmap) fn occ_run_selftest(b:int) -> int =
   let bad_sha = b + 3800 in
   let hbad = occ_copy_bytes(b + (h1 & 0), bad_sha, sha1, 64) in
   let bt = buf_set_byte(bad_sha, 0, buf_byte(bad_sha, 0) == 97 ? 98 : 97) in
-  let r1 = occ_acquire_sha(b + ((hbad + bt) & 0), 63, 11, 101, 10, 50, base_ptr) in
-  let r2 = occ_acquire_sha(b, 63, 22, 102, 10, 50, base_ptr) in
-  let r3 = occ_acquire_sha(b, 63, 33, 103, 10, 50, base_ptr) in
-  let r4 = occ_acquire_sha(b, 63, 11, 104, 20, 50, base_ptr) in
-  let r5 = occ_acquire_sha(b, 63, 11, 104, 60, 50, base_ptr) in
+  let r1 = occ_acquire_sha(b + ((hbad + bt) & 0), 63, 11, 101, (((10) << 32) | ((50) & 4294967295)), base_ptr) in
+  let r2 = occ_acquire_sha(b, 63, 22, 102, (((10) << 32) | ((50) & 4294967295)), base_ptr) in
+  let r3 = occ_acquire_sha(b, 63, 33, 103, (((10) << 32) | ((50) & 4294967295)), base_ptr) in
+  let r4 = occ_acquire_sha(b, 63, 11, 104, (((20) << 32) | ((50) & 4294967295)), base_ptr) in
+  let r5 = occ_acquire_sha(b, 63, 11, 104, (((60) << 32) | ((50) & 4294967295)), base_ptr) in
   let r6 = occ_release(b, 63, 11, 101) in
-  let r7 = occ_commit_verified(b, 63, 11, 104, 65, base_ptr, pay1, 4, bad_sha) in
-  let r8 = occ_commit_verified(b, 63, 11, 104, 65, base_ptr, pay1, 4, sha1) in
+  let r7 = occ_commit_verified(b, ((((63) & 65535) << 48) | ((104) & 281474976710655)), 11, ((((65) & 4294967295) << 32) | ((4) & 4294967295)), (((((base_ptr) - (b)) & 4294967295) << 32) | (((pay1) - (b)) & 4294967295)), bad_sha) in
+  let r8 = occ_commit_verified(b, ((((63) & 65535) << 48) | ((104) & 281474976710655)), 11, ((((65) & 4294967295) << 32) | ((4) & 4294967295)), (((((base_ptr) - (b)) & 4294967295) << 32) | (((pay1) - (b)) & 4294967295)), sha1) in
   let eq_sha = occ_eq_bytes(b, occ_get_base_ptr(b, 63, 11), sha1, 64) in
   let r9 = occ_release(b, 63, 22, 102) in
-  let r10 = occ_acquire_sha(b, 63, 22, 105, 70, 50, base_ptr) in
+  let r10 = occ_acquire_sha(b, 63, 22, 105, (((70) << 32) | ((50) & 4294967295)), base_ptr) in
   // 64-shard distribution + >4,096 scaling test (6,400 symbols across all 64 shards)
   let filled = iterate(occ_shard_fill_step, 6400, 0, b) in
   let active_shards = iterate(occ_count_active_shards_step, 64, 0, b) in
-  let r11 = occ_acquire_sha(b, 63, 7400, 9999, 15, 50, base_ptr) in
+  let r11 = occ_acquire_sha(b, 63, 7400, 9999, (((15) << 32) | ((50) & 4294967295)), base_ptr) in
   (r1 != 0 || r2 != 0 || r3 != 0) ? 11 :
   (r4 != 1 ? 12 :
   (r5 != 0 ? 13 :
@@ -721,10 +729,10 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_write(b:int, path_ptr:int) -> int =
   let p2 = occ_init_payload(pay2, 66) in
   let sha2 = b + 3820 in
   let h2 = occ_sha256_hex(b + (h1 + p2), pay2, 4, sha2) in
-  let r1 = occ_acquire_sha(b + (h2 & 0), 63, 17, 201, 10, 50, base_ptr) in
-  let r2 = occ_commit_verified(b, 63, 17, 201, 20, base_ptr, pay1, 4, sha1) in
-  let r3 = occ_acquire_sha(b, 63, 4200, 202, 10, 50, base_ptr) in
-  let r4 = occ_commit_verified(b, 63, 4200, 202, 20, base_ptr, pay2, 4, sha2) in
+  let r1 = occ_acquire_sha(b + (h2 & 0), 63, 17, 201, (((10) << 32) | ((50) & 4294967295)), base_ptr) in
+  let r2 = occ_commit_verified(b, ((((63) & 65535) << 48) | ((201) & 281474976710655)), 17, ((((20) & 4294967295) << 32) | ((4) & 4294967295)), (((((base_ptr) - (b)) & 4294967295) << 32) | (((pay1) - (b)) & 4294967295)), sha1) in
+  let r3 = occ_acquire_sha(b, 63, 4200, 202, (((10) << 32) | ((50) & 4294967295)), base_ptr) in
+  let r4 = occ_commit_verified(b, ((((63) & 65535) << 48) | ((202) & 281474976710655)), 4200, ((((20) & 4294967295) << 32) | ((4) & 4294967295)), (((((base_ptr) - (b)) & 4294967295) << 32) | (((pay2) - (b)) & 4294967295)), sha2) in
   (r1 != 0 || r2 != 0 || r3 != 0 || r4 != 0) ? 1 :
   (let wb = b + 8192 in
    let len1 = occ_append_wal_line(b, wb, 0, 17, base_ptr, sha1) in
@@ -965,7 +973,7 @@ effect(mmap, clock_gettime) fn occ_now_sec(b:int) -> int =
 effect(mmap, clock_gettime) fn occ_acquire_tier1_mono(b:int, sh:int, sym_id:int, owner_id:int, ttl_req:int, base_sha_ptr:int) -> int =
   let now = occ_now_sec(b) in
   let ttl = ttl_req < 60 ? 60 : (ttl_req > 120 ? 120 : ttl_req) in
-  let rc = occ_acquire_sha(b, sh, sym_id, owner_id, now, ttl, base_sha_ptr) in
+  let rc = occ_acquire_sha(b, sh, sym_id, owner_id, (((now) << 32) | ((ttl) & 4294967295)), base_sha_ptr) in
   rc != 0 ? rc :
   (let idx = occ_find_slot(b, sh, sym_id) in
    idx >= 1024 ? 5 : occ_wr_u64(occ_slot_ptr(b, sh, idx), 40, 1));
@@ -1390,8 +1398,8 @@ effect(mmap) fn occ_run_lease_reap_selftest(b:int) -> int =
   // Lease 1 (sym=301) expires at tick 110; Lease 2 (sym=302) expires at tick 220
   let s1 = occ_shard_id(301, 63) in
   let s2 = occ_shard_id(302, 63) in
-  let r1 = occ_acquire_sha(b + (f0 & 0), s1, 301, 501, 100, 10, base_ptr) in
-  let r2 = occ_acquire_sha(b, s2, 302, 502, 100, 120, base_ptr) in
+  let r1 = occ_acquire_sha(b + (f0 & 0), s1, 301, 501, (((100) << 32) | ((10) & 4294967295)), base_ptr) in
+  let r2 = occ_acquire_sha(b, s2, 302, 502, (((100) << 32) | ((120) & 4294967295)), base_ptr) in
   // Mark both shards dirty for bounded O(dirty) reaper
   let d0 = occ_wr_u64(b, 240464, (1 << s1) | (1 << s2)) in
   // Wrong-owner renew on sym=302 must reject rc=2
@@ -1403,7 +1411,7 @@ effect(mmap) fn occ_run_lease_reap_selftest(b:int) -> int =
   let st1 = occ_get_state(b, s1, 301) in
   let st2 = occ_get_state(b, s2, 302) in
   // Re-acquire sym=301 by new owner 601 must succeed (rc=0)
-  let r3 = occ_acquire_sha(b, s1, 301, 601, 155, 60, base_ptr) in
+  let r3 = occ_acquire_sha(b, s1, 301, 601, (((155) << 32) | ((60) & 4294967295)), base_ptr) in
   (r1 != 0 || r2 != 0) ? 41 :
   (rn_bad != 2 ? 42 :
   (rn_ok != 0 ? 43 :
@@ -1443,8 +1451,8 @@ effect(mmap, fs_rw) fn occ_run_telemetry_selftest(b:int) -> int =
   let h0 = occ_sha256_hex(b + ((f0 + p0) & 0), pay, 4, sha) in
   // Deterministic workload: 2 commits, 1 conflict, 1 contract_bump, 1 reclaim
   let s_hot = occ_shard_id(777, 63) in
-  let a1 = occ_acquire_sha(b + (h0 & 0), s_hot, 777, 1, 10, 10, base_ptr) in
-  let c_bad = occ_acquire_sha(b, s_hot, 777, 2, 12, 10, base_ptr) in
+  let a1 = occ_acquire_sha(b + (h0 & 0), s_hot, 777, 1, (((10) << 32) | ((10) & 4294967295)), base_ptr) in
+  let c_bad = occ_acquire_sha(b, s_hot, 777, 2, (((12) << 32) | ((10) & 4294967295)), base_ptr) in
   let _t_conf = c_bad != 0 ? occ_tel_inc(b, s_hot, 8) : 0 in
   let d0 = occ_wr_u64(b, 240464, 1 << s_hot) in
   let reaped = occ_reap_expired_dirty(b + (d0 & 0), 30) in
@@ -1634,7 +1642,7 @@ effect(mmap, clock_gettime) fn occ_bench_disjoint_step(st:int, i:int, b:int) -> 
   let sym = 2001 + i in
   let sh = occ_shard_id(sym, 63) in
   let t0 = occ_now_ns(b) in
-  let rc = occ_acquire_sha(b, sh, sym, i + 1, 100, 120, b + 3472) in
+  let rc = occ_acquire_sha(b, sh, sym, i + 1, (((100) << 32) | ((120) & 4294967295)), b + 3472) in
   let t1 = occ_now_ns(b) in
   let _h = occ_hist_add(b, t1 - t0) in
   let _t = rc == 0 ? occ_tel_inc(b, sh, 0) : occ_tel_inc(b, sh, 8) in
@@ -1653,13 +1661,13 @@ effect(mmap, clock_gettime) fn occ_bench_skewed_step(st:int, i:int, b:int) -> in
      br) :
   (i < 500 ?
     (let sh = occ_shard_id(7002, 63) in
-     let ar = occ_acquire_sha(b, sh, 7002, 10000 + i, 100, 120, b + 3472) in
+     let ar = occ_acquire_sha(b, sh, 7002, 10000 + i, (((100) << 32) | ((120) & 4294967295)), b + 3472) in
      let _th = ar != 0 ? occ_tel_inc(b, sh, 8) : occ_tel_inc(b, sh, 0) in
      let _ch = ar != 0 ? occ_wr_u64(b, 245520, buf_u64(b, 245520) + 1) : 0 in
      ar) :
     (let sym = 4001 + i in
      let sh = occ_shard_id(sym, 63) in
-     let ar = occ_acquire_sha(b, sh, sym, 20000 + i, 100, 120, b + 3472) in
+     let ar = occ_acquire_sha(b, sh, sym, 20000 + i, (((100) << 32) | ((120) & 4294967295)), b + 3472) in
      let _td = ar == 0 ? occ_tel_inc(b, sh, 0) : occ_tel_inc(b, sh, 8) in
      ar)) in
   let t1 = occ_now_ns(b) in
@@ -1868,9 +1876,9 @@ effect(mmap) fn occ_run_cross_epoch_gc_selftest(b:int) -> int =
   let s2 = occ_shard_id(802, 63) in
   let s3 = occ_shard_id(803, 63) in
   let cb = occ_contract_bump(b + (hs & 0), sc, 8001, 0, 14, sha) in
-  let a1 = occ_acquire_sha(b, s1, 801, 1, 10, 5, base_ptr) in
-  let a2 = occ_acquire_sha(b, s2, 802, 2, 10, 5, base_ptr) in
-  let a3 = occ_acquire_sha(b, s3, 803, 3, 10, 200, base_ptr) in
+  let a1 = occ_acquire_sha(b, s1, 801, 1, (((10) << 32) | ((5) & 4294967295)), base_ptr) in
+  let a2 = occ_acquire_sha(b, s2, 802, 2, (((10) << 32) | ((5) & 4294967295)), base_ptr) in
+  let a3 = occ_acquire_sha(b, s3, 803, 3, (((10) << 32) | ((200) & 4294967295)), base_ptr) in
   let sl1 = iterate(occ_pack_shard_head_step, 64, 0, b) in
   let th_before = b + 244032 in
   let _hb = occ_compute_tree_head_hex(b + (sl1 & 0), th_before) in

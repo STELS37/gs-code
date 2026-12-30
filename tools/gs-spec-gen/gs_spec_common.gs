@@ -8,8 +8,8 @@ fn is_ext2(buf:int, s:int, e:int, a:int, b:int) -> int =
 fn is_ext3(buf:int, s:int, e:int, a:int, b:int, c:int) -> int =
   (e - s >= 3 && buf_byte(buf, e - 3) == a && buf_byte(buf, e - 2) == b && buf_byte(buf, e - 1) == c) ? 1 : 0;
 /// Checks whether slice [s, e) matches a 4-character file extension.
-fn is_ext4(buf:int, s:int, e:int, a:int, b:int, c:int, d:int) -> int =
-  (e - s >= 4 && buf_byte(buf, e - 4) == a && buf_byte(buf, e - 3) == b && buf_byte(buf, e - 2) == c && buf_byte(buf, e - 1) == d) ? 1 : 0;
+fn is_ext4(buf:int, s:int, e:int, abcd:int) -> int =
+  (e - s >= 4 && buf_byte(buf, e - 4) == ((abcd >> 24) & 255) && buf_byte(buf, e - 3) == ((abcd >> 16) & 255) && buf_byte(buf, e - 2) == ((abcd >> 8) & 255) && buf_byte(buf, e - 1) == (abcd & 255)) ? 1 : 0;
 /// Returns 1 when slice [s, e) matches a non-GS foreign file extension.
 fn is_foreign_ext(buf:int, s:int, e:int) -> int =
   (is_ext2(buf, s, e, 46, 99) == 1 ||
@@ -17,7 +17,7 @@ fn is_foreign_ext(buf:int, s:int, e:int) -> int =
    is_ext3(buf, s, e, 46, 112, 121) == 1 ||
    is_ext3(buf, s, e, 46, 115, 104) == 1 ||
    is_ext3(buf, s, e, 46, 106, 115) == 1 ||
-   is_ext4(buf, s, e, 46, 109, 106, 115) == 1) ? 1 : 0;
+   is_ext4(buf, s, e, (46 << 24) | (109 << 16) | (106 << 8) | 115) == 1) ? 1 : 0;
 /// Compares one byte against a literal string during spec-gen scanning.
 effect(mmap) fn eq_lit_step(st:int, k:int, buf:int) -> int =
   let lit_off = k_get_u64_le(st, 48) in

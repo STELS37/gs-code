@@ -1288,14 +1288,10 @@ fn tsv_emit_id_step(acc:int, i:int, st:int) -> int =
 //   bits 7..28 : tok_off (0..4194303)
 //   bits 29..50: id_off (0..4194303)
 //   bits 51..62: id_len (0..4095)
-/// gs_ci_catalog: tsv pack (skip, at_sol, col, hit, ...) -> int =.
-fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_len:int) -> int =
-  let cc = col > 6 ? 6 : col in
+/// gs_ci_catalog: tsv pack (flags, tok_off, id_off, id_len) -> int =.
+fn tsv_pack(flags:int, tok_off:int, id_off:int, id_len:int) -> int =
   let il = id_len > 4095 ? 4095 : id_len in
-  (skip & 1)
-  | ((at_sol & 1) << 1)
-  | ((cc & 15) << 2)
-  | ((hit & 1) << 6)
+  (flags & 127)
   | ((tok_off & 4194303) << 7)
   | ((id_off & 4194303) << 29)
   | ((il & 4095) << 51);
@@ -1335,7 +1331,7 @@ fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
       at_sol != 0 ? (
         c == 35 ? 1 : (
           let g = sget(st, 116) in
-          c == 9 ? tsv_pack(0, 0, 1, g, i + 1, i, 0) : tsv_pack(0, 0, 0, g, i, i, 0)
+          c == 9 ? tsv_pack((4 | ((g & 1) << 6)), i + 1, i, 0) : tsv_pack((0 | ((g & 1) << 6)), i, i, 0)
         )
       ) : (
         let col = (state >> 2) & 15 in
@@ -1348,7 +1344,7 @@ fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
             let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
               tsv_tok_matches_any(st, tok_off, i - tok_off)
             ) : hit0 in
-            tsv_pack(0, 0, col + 1, hit, i + 1, id_off, id_len)
+            tsv_pack((((((col + 1) > 6 ? 6 : (col + 1)) & 15) << 2) | (((hit) & 1) << 6)), i + 1, id_off, id_len)
           ) : (
             (c == 44 && col == 5) ? (
               let hit0 = (state >> 6) & 1 in
@@ -1356,7 +1352,7 @@ fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
               let id_off = (state >> 29) & 4194303 in
               let id_len = (state >> 51) & 4095 in
               let hit = hit0 == 0 ? tsv_tok_matches_any(st, tok_off, i - tok_off) : 1 in
-              tsv_pack(0, 0, 5, hit, i + 1, id_off, id_len)
+              tsv_pack((20 | ((hit & 1) << 6)), i + 1, id_off, id_len)
             ) : state
           )
         )

@@ -79,19 +79,17 @@ fn notif_validate_callback(
   (rendered_len < 0 || rendered_len > notif_max_message_len()) ? 400 : 200;
 
 /// Validates fields of an incoming bid notification payload.
-fn notif_validate_bid(
-  has_calc:int,
-  transport_len:int, transport_has_text:int,
-  has_empty_flag:int,
-  has_waypoints:int, extra_waypoints:int,
-  client_name_len:int, phone_len:int, email_len:int,
-  comment_len:int, waypoint_max_len:int,
-  rendered_len:int
-) -> int =
-  (has_calc != 1) ? 400 :
-  (transport_has_text == 0 || transport_len < 1 || transport_len > notif_max_scalar()) ? 400 :
-  (has_empty_flag != 1) ? 400 :
-  (has_waypoints != 1) ? 400 :
+fn notif_validate_bid(flags:int, a_pack:int, b_pack:int, c_pack:int) -> int =
+  let transport_len = a_pack & 65535 in
+  let extra_waypoints = (a_pack >> 16) & 65535 in
+  let client_name_len = (a_pack >> 32) & 65535 in
+  let phone_len = b_pack & 65535 in
+  let email_len = (b_pack >> 16) & 65535 in
+  let comment_len = (b_pack >> 32) & 65535 in
+  let waypoint_max_len = c_pack & 65535 in
+  let rendered_len = (c_pack >> 16) & 65535 in
+  (flags != 15) ? 400 :
+  (transport_len < 1 || transport_len > notif_max_scalar()) ? 400 :
   (extra_waypoints < 0 || extra_waypoints > notif_max_extra_waypoints()) ? 400 :
   (client_name_len < 0 || client_name_len > notif_max_client_name()) ? 400 :
   (phone_len < 0 || phone_len > notif_max_phone()) ? 400 :
@@ -146,13 +144,13 @@ fn notif_selftest() -> int =
   let t15 = notif_validate_callback(0, 0, 12, 1, 0, 100) == 400 ? 0 : 15 in
   let t16 = notif_validate_callback(161, 1, 12, 1, 0, 200) == 400 ? 0 : 16 in
   let t17 = notif_validate_callback(10, 1, 12, 1, 1001, 1100) == 400 ? 0 : 17 in
-  let t18 = notif_validate_bid(1, 12, 1, 1, 1, 2, 10, 12, 20, 40, 120, 450) == 200 ? 0 : 18 in
-  let t19 = notif_validate_bid(0, 12, 1, 1, 1, 0, 10, 12, 20, 0, 100, 300) == 400 ? 0 : 19 in
-  let t20 = notif_validate_bid(1, 12, 1, 1, 1, 21, 10, 12, 20, 0, 100, 300) == 400 ? 0 : 20 in
-  let t21 = notif_validate_bid(1, 12, 1, 0, 1, 0, 10, 12, 20, 0, 100, 300) == 400 ? 0 : 21 in
-  let t22 = notif_validate_bid(1, 12, 1, 1, 1, 0, 10, 12, 321, 0, 100, 300) == 400 ? 0 : 22 in
-  let t23 = notif_validate_bid(1, 12, 1, 1, 1, 0, 10, 12, 20, 0, 513, 300) == 400 ? 0 : 23 in
-  let t24 = notif_validate_bid(1, 12, 1, 1, 1, 0, 10, 12, 20, 0, 100, 4001) == 400 ? 0 : 24 in
+  let t18 = notif_validate_bid(15, 42949804044, 171800002572, 29491320) == 200 ? 0 : 18 in
+  let t19 = notif_validate_bid(14, 42949672972, 1310732, 19660900) == 400 ? 0 : 19 in
+  let t20 = notif_validate_bid(15, 42951049228, 1310732, 19660900) == 400 ? 0 : 20 in
+  let t21 = notif_validate_bid(11, 42949672972, 1310732, 19660900) == 400 ? 0 : 21 in
+  let t22 = notif_validate_bid(15, 42949672972, 21037068, 19660900) == 400 ? 0 : 22 in
+  let t23 = notif_validate_bid(15, 42949672972, 1310732, 19661313) == 400 ? 0 : 23 in
+  let t24 = notif_validate_bid(15, 42949672972, 1310732, 262209636) == 400 ? 0 : 24 in
   let t25 = notif_validate_outbound(1, 10, 1, 24, 0) == 200 ? 0 : 25 in
   let t26 = notif_validate_outbound(0, 0, 1, 24, 0) == 4001 ? 0 : 26 in
   let t27 = notif_validate_outbound(1, 10, 0, 0, 0) == 4002 ? 0 : 27 in

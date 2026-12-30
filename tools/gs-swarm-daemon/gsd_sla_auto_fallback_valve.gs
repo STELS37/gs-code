@@ -48,7 +48,12 @@ fn gv_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
   ((opt_in == 1 && bootstrap_ready == 1) ? 1 : 0);
 
 /// Encodes a GST1 telemetry frame header and payload.
-effect(mmap) fn gv_encode_gst1(b:int, slot:int, seq:int, flags:int, qd:int, rej:int, p50:int, p95:int, p99:int) -> int =
+effect(mmap) fn gv_encode_gst1(b:int, slot_seq:int, fqr:int, p50:int, p95:int, p99:int) -> int =
+  let slot = (slot_seq >> 32) & 4294967295 in
+  let seq = slot_seq & 4294967295 in
+  let flags = (fqr >> 48) & 65535 in
+  let qd = (fqr >> 32) & 65535 in
+  let rej = fqr & 4294967295 in
   let off = (slot & 7) * 48 in
   let m0 = buf_set_u64(b, off, 1100339237703) & 0 in
   let w0 = gsd_c_wr_u16_be(b, off + 6, flags) in
@@ -79,7 +84,12 @@ effect(mmap) fn gv_eval_sla(b:int, off:int) -> int =
 
 // Record deterministic 32-byte big-endian GSR1 rollback/rearm event
 /// Emits a structured SLA valve transition event to the ring buffer.
-effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:int, new_m:int, fs:int, hs:int) -> int =
+effect(mmap) fn gv_emit_event(b:int, ev_seq:int, m_pm_nm:int, fs:int, hs:int) -> int =
+  let ev_type = (ev_seq >> 32) & 65535 in
+  let tlm_seq = ev_seq & 4294967295 in
+  let mask = (m_pm_nm >> 32) & 4294967295 in
+  let prev_m = (m_pm_nm >> 16) & 65535 in
+  let new_m = m_pm_nm & 65535 in
   let seq = gsd_c_get_u32_be(b, 1048) + 1 in
   let zseq = gsd_c_put_u32_be(b, 1048, seq) in
   let off = 512 + ((seq - 1) & 7) * 32 in
@@ -119,7 +129,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
   let zts = gsd_c_put_u32_be(b, 1060, tseq) in
   flip == -22 ? (
     let z0 = gsd_c_put_u32_be(b, 1024, 0) + gsd_c_put_u32_be(b, 1056, -22) in
-    let ze = prev == 1 ? gv_emit_event(b, 1, tseq, 1, 1, 0, 0, 0) : 0 in
+    let ze = prev == 1 ? gv_emit_event(b, (((1) & 65535) << 32) | ((tseq) & 4294967295), (((1) & 4294967295) << 32) | (((1) & 65535) << 16) | ((0) & 65535), 0, 0) : 0 in
     let zrb = prev == 1 ? gsd_c_put_u32_be(b, 1040, gsd_c_get_u32_be(b, 1040) + 1) : 0 in
     -22 + (zts + z0 + ze + zrb) * 0
   ) : (
@@ -141,7 +151,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
         let z0 = gsd_c_put_u32_be(b, 1024, nm) + gsd_c_put_u32_be(b, 1028, fs1) + gsd_c_put_u32_be(b, 1032, 0) + gsd_c_put_u32_be(b, 1036, ncd) in
         let zrb = (prev == 1 && nm == 0) ? (
           gsd_c_put_u32_be(b, 1040, gsd_c_get_u32_be(b, 1040) + 1) +
-          gv_emit_event(b, 1, tseq, mask, 1, 0, fs1, 0)
+          gv_emit_event(b, (((1) & 65535) << 32) | ((tseq) & 4294967295), (((mask) & 4294967295) << 32) | (((1) & 65535) << 16) | ((0) & 65535), fs1, 0)
         ) : 0 in
         nm + (zts + zm + z0 + zrb) * 0
       ) : (
@@ -160,7 +170,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
             let z0 = gsd_c_put_u32_be(b, 1024, nm) + gsd_c_put_u32_be(b, 1028, 0) + gsd_c_put_u32_be(b, 1032, rearm == 1 ? 0 : hs1) in
             let zra = rearm == 1 ? (
               gsd_c_put_u32_be(b, 1044, gsd_c_get_u32_be(b, 1044) + 1) +
-              gv_emit_event(b, 2, tseq, 0, 0, 1, 0, hs1)
+              gv_emit_event(b, (((2) & 65535) << 32) | ((tseq) & 4294967295), (((0) & 4294967295) << 32) | (((0) & 65535) << 16) | ((1) & 65535), 0, hs1)
             ) : 0 in
             nm + (zts + zm + z0 + zra) * 0
           )
@@ -190,19 +200,19 @@ effect(mmap) fn gv_soak_step(b:int, i:int) -> int =
   // Simulate 30 concurrent client FDs opened & closed cleanly each window
   let f_open = gsd_c_put_u32_be(b, 1068, 30) in
   let toff =
-    ph == 10 ? gv_encode_gst1(b, i, seq, 3, 0, 1, 3200, 48000, 95000) : (
+    ph == 10 ? gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((1) & 4294967295), 3200, 48000, 95000) : (
     (ph == 12 || ph == 13) ? (
       let kind = cyc % 3 in
-      kind == 0 ? gv_encode_gst1(b, i, seq, 3, 0, 2, 3300, 51000, 110000) : (
-      kind == 1 ? gv_encode_gst1(b, i, seq, 3, 0, 14, 3100, 4000, 8200) :
-                  gv_encode_gst1(b, i, seq, 3, 60, 2, 3200, 4100, 9500))
+      kind == 0 ? gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((2) & 4294967295), 3300, 51000, 110000) : (
+      kind == 1 ? gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((14) & 4294967295), 3100, 4000, 8200) :
+                  gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((3) & 65535) << 48) | (((60) & 65535) << 32) | ((2) & 4294967295), 3200, 4100, 9500))
     ) : (
     ph == 25 ? (
-      (cyc % 2) == 0 ? gv_encode_gst1(b, i, seq, 2, 0, 1, 3000, 3500, 7100) :
-        (let o = gv_encode_gst1(b, i, seq, 3, 0, 1, 3000, 3500, 7100) in
+      (cyc % 2) == 0 ? gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((2) & 65535) << 48) | (((0) & 65535) << 32) | ((1) & 4294967295), 3000, 3500, 7100) :
+        (let o = gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((1) & 4294967295), 3000, 3500, 7100) in
          let zc = buf_set_byte(b, o, 88) in
          o + zc * 0)
-    ) : gv_encode_gst1(b, i, seq, 3, 0, 1, 3000, 3400, 6800))) in
+    ) : gv_encode_gst1(b, ((i) << 32) | ((seq) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((1) & 4294967295), 3000, 3400, 6800))) in
   let m = gv_valve_step(b, toff, 1, 1) in
   let f_close = gsd_c_put_u32_be(b, 1068, 0) in
   let bad = (m != 0 && m != 1) ? 1 : (
@@ -295,7 +305,7 @@ effect(mmap) fn gv_fence_lease_selftest(b:int, tlm_off:int) -> int =
 
 /// Verifies binary ABI expectations for daemon hook integration.
 effect(mmap) fn gv_daemon_abi_check(b:int) -> int =
-  let t0 = gv_encode_gst1(b, 0, 999, 3, 0, 0, 3000, 3400, 6800) in
+  let t0 = gv_encode_gst1(b, ((0) << 32) | ((999) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((0) & 4294967295), 3000, 3400, 6800) in
   let gst_ok = (((buf_u64(b, t0) & 4294967295) == 827609927) &&
                 gv_rd_u16_be(b, t0 + 4) == 1) ? 1 : 0 in
   let e_ok = gv_daemon_hook_admit(b, 0, 0, 48, 60) in
@@ -312,8 +322,8 @@ effect(mmap) fn gv_daemon_abi_check(b:int) -> int =
 // Multi-round sustained burst -> backpressure shedding -> auto-fallback -> cooldown -> clean re-arm
 /// Runs one round-trip step of the SLA transport shim test.
 effect(mmap) fn gv_shim_round_step(b:int, r:int) -> int =
-  let t0 = gv_encode_gst1(b, 0, 300 + r * 10, 3, 0, 0, 3000, 3400, 6800) in
-  let tc = gv_encode_gst1(b, 1, 301 + r * 10, 2, 0, 1, 3000, 3500, 7100) in
+  let t0 = gv_encode_gst1(b, ((0) << 32) | ((300 + r * 10) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((0) & 4294967295), 3000, 3400, 6800) in
+  let tc = gv_encode_gst1(b, ((1) << 32) | ((301 + r * 10) & 4294967295), (((2) & 65535) << 48) | (((0) & 65535) << 32) | ((1) & 4294967295), 3000, 3500, 7100) in
   let d0 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
   let dq = gv_daemon_hook_dispatch(b, t0, 1, 1, 48, 8) in
   let df = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 60) in
@@ -332,10 +342,10 @@ effect(mmap) fn gv_shim_round_step(b:int, r:int) -> int =
 // Deterministic vectors mapped into GST1 48B contract via gv_daemon_hook_dispatch.
 /// Replays M44 interoperability frames through the valve state machine.
 effect(mmap) fn gv_m44_interop_replay(b:int) -> int =
-  let t_ok = gv_encode_gst1(b, 0, 501, 3, 2, 0, 3000, 3600, 7200) in
-  let t_jit = gv_encode_gst1(b, 1, 502, 3, 4, 1, 3500, 42000, 88000) in
-  let t_dpi = gv_encode_gst1(b, 2, 503, 3, 6, 18, 3200, 4400, 9100) in
-  let t_bad = gv_encode_gst1(b, 3, 504, 3, 2, 0, 3000, 3500, 7000) in
+  let t_ok = gv_encode_gst1(b, ((0) << 32) | ((501) & 4294967295), (((3) & 65535) << 48) | (((2) & 65535) << 32) | ((0) & 4294967295), 3000, 3600, 7200) in
+  let t_jit = gv_encode_gst1(b, ((1) << 32) | ((502) & 4294967295), (((3) & 65535) << 48) | (((4) & 65535) << 32) | ((1) & 4294967295), 3500, 42000, 88000) in
+  let t_dpi = gv_encode_gst1(b, ((2) << 32) | ((503) & 4294967295), (((3) & 65535) << 48) | (((6) & 65535) << 32) | ((18) & 4294967295), 3200, 4400, 9100) in
+  let t_bad = gv_encode_gst1(b, ((3) << 32) | ((504) & 4294967295), (((3) & 65535) << 48) | (((2) & 65535) << 32) | ((0) & 4294967295), 3000, 3500, 7000) in
   let zb = buf_set_byte(b, t_bad, 88) in
   let d1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
   let d2 = gv_daemon_hook_dispatch(b, t_jit, 1, 1, 4, 8) in
@@ -364,9 +374,9 @@ effect(mmap) fn gv_m44_interop_replay(b:int) -> int =
 // Cascade priority-lane congestion + simultaneous jitter/tamper-frame injection + back-to-back fallback/re-arm soak
 /// Runs one step of the cascading fallback soak test.
 effect(mmap) fn gv_cascade_soak_step(b:int, r:int) -> int =
-  let t_ok = gv_encode_gst1(b, 0, 700 + r * 10, 3, 2, 0, 3000, 3600, 7200) in
-  let t_jit = gv_encode_gst1(b, 1, 701 + r * 10, 3, 4, 1, 3500, 42000, 88000) in
-  let t_bad = gv_encode_gst1(b, 2, 702 + r * 10, 3, 2, 0, 3000, 3500, 7000) in
+  let t_ok = gv_encode_gst1(b, ((0) << 32) | ((700 + r * 10) & 4294967295), (((3) & 65535) << 48) | (((2) & 65535) << 32) | ((0) & 4294967295), 3000, 3600, 7200) in
+  let t_jit = gv_encode_gst1(b, ((1) << 32) | ((701 + r * 10) & 4294967295), (((3) & 65535) << 48) | (((4) & 65535) << 32) | ((1) & 4294967295), 3500, 42000, 88000) in
+  let t_bad = gv_encode_gst1(b, ((2) << 32) | ((702 + r * 10) & 4294967295), (((3) & 65535) << 48) | (((2) & 65535) << 32) | ((0) & 4294967295), 3000, 3500, 7000) in
   let zb = buf_set_byte(b, t_bad, 88) in
   let d0 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
   let dq = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 52, 64) in
@@ -388,11 +398,11 @@ effect(mmap) fn gv_cascade_soak_step(b:int, r:int) -> int =
 // Sustained gradual latency-drift ramp + partial-frame truncation + strict re-arm hysteresis check
 /// Exercises partial drift and hysteresis stability during soak.
 effect(mmap) fn gv_drift_partial_hysteresis_soak(b:int) -> int =
-  let t_ok = gv_encode_gst1(b, 0, 801, 3, 2, 0, 3000, 3600, 7200) in
-  let t_d1 = gv_encode_gst1(b, 1, 802, 3, 3, 0, 4500, 12000, 24000) in
-  let t_d2 = gv_encode_gst1(b, 2, 803, 3, 4, 1, 6000, 42000, 88000) in
-  let t_d3 = gv_encode_gst1(b, 3, 804, 3, 6, 2, 7500, 56000, 112000) in
-  let t_tr = gv_encode_gst1(b, 4, 805, 3, 2, 0, 3000, 3500, 7000) in
+  let t_ok = gv_encode_gst1(b, ((0) << 32) | ((801) & 4294967295), (((3) & 65535) << 48) | (((2) & 65535) << 32) | ((0) & 4294967295), 3000, 3600, 7200) in
+  let t_d1 = gv_encode_gst1(b, ((1) << 32) | ((802) & 4294967295), (((3) & 65535) << 48) | (((3) & 65535) << 32) | ((0) & 4294967295), 4500, 12000, 24000) in
+  let t_d2 = gv_encode_gst1(b, ((2) << 32) | ((803) & 4294967295), (((3) & 65535) << 48) | (((4) & 65535) << 32) | ((1) & 4294967295), 6000, 42000, 88000) in
+  let t_d3 = gv_encode_gst1(b, ((3) << 32) | ((804) & 4294967295), (((3) & 65535) << 48) | (((6) & 65535) << 32) | ((2) & 4294967295), 7500, 56000, 112000) in
+  let t_tr = gv_encode_gst1(b, ((4) << 32) | ((805) & 4294967295), (((3) & 65535) << 48) | (((2) & 65535) << 32) | ((0) & 4294967295), 3000, 3500, 7000) in
   let zt = buf_set_byte(b, t_tr + 5, 0) in
   // 1. Gradual latency-drift ramp crossing SLA ceiling on consecutive breaches
   let w1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
@@ -426,7 +436,13 @@ effect(mmap) fn gv_drift_partial_hysteresis_soak(b:int) -> int =
    pa1 == 0 && pa2 == 0 && pa3 == 1 && hr == 0) ? 1 : 0;
 
 /// Writes the SLA auto-fallback gate summary banner to stdout.
-effect(write, mmap) fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
+effect(write, mmap) fn emit_gate_banner(b:int, gw:int, rbra:int, flev:int, fd:int) -> int =
+  let gmask = (gw >> 32) & 4294967295 in
+  let win = gw & 4294967295 in
+  let rb = (rbra >> 32) & 4294967295 in
+  let ra = rbra & 4294967295 in
+  let fl = (flev >> 32) & 4294967295 in
+  let ev = flev & 4294967295 in
   let adm = gsd_c_get_u32_be(b, 1080) in
   let bp = gsd_c_get_u32_be(b, 1084) in
   let fb = gsd_c_get_u32_be(b, 1088) in
@@ -526,12 +542,12 @@ effect(mmap, write, exit_group) fn main(x:int) -> int =
   // Protocol-loop flip shim verification matrix
   let r_ok = gv_daemon_hook_route(b, 1, 1) in
   let h_ok = gv_daemon_hook_health(b) in
-  let t0 = gv_encode_gst1(b, 0, 201, 3, 0, 0, 3000, 3400, 6800) in
+  let t0 = gv_encode_gst1(b, ((0) << 32) | ((201) & 4294967295), (((3) & 65535) << 48) | (((0) & 65535) << 32) | ((0) & 4294967295), 3000, 3400, 6800) in
   let d_ok = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
   let d_bp_q = gv_daemon_hook_dispatch(b, t0, 1, 1, 48, 8) in
   let d_bp_fd = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 60) in
   let d_bad_adm = gv_daemon_hook_dispatch(b, t0, 1, 1, -1, 8) in
-  let t_crit = gv_encode_gst1(b, 1, 202, 2, 0, 1, 3000, 3500, 7100) in
+  let t_crit = gv_encode_gst1(b, ((1) << 32) | ((202) & 4294967295), (((2) & 65535) << 48) | (((0) & 65535) << 32) | ((1) & 4294967295), 3000, 3500, 7100) in
   let d_fb = gv_daemon_hook_dispatch(b, t_crit, 1, 1, 4, 8) in
   let r_fb = gv_daemon_hook_route(b, 1, 1) in
   let h_crit = gv_daemon_hook_health(b) in
@@ -596,5 +612,5 @@ effect(mmap, write, exit_group) fn main(x:int) -> int =
   let fl_ok = gv_fence_lease_selftest(b3, t0) in
   let gmask = g1 | g2 | g3 | g4 | g5 | g6 | g7 | g8 | g9 in
   let ok = (gmask == 511 && fl_ok == 1) ? 1 : 0 in
-  let w = ok == 1 ? emit_gate_banner(b3, gmask, win, rb_h, ra_h, fl_h, ev_h, fd_h) : 0 in
+  let w = ok == 1 ? emit_gate_banner(b3, ((gmask) << 32) | ((win) & 4294967295), ((rb_h) << 32) | ((ra_h) & 4294967295), ((fl_h) << 32) | ((ev_h) & 4294967295), fd_h) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);

@@ -174,7 +174,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
           wrc < 0 ? (
             let _w = buf_u64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
-          ) : print_summary(b5, tot, 0, tot, 1, 262144 + 32, buf_u64(b5, 160))
+          ) : print_summary(b5, tot, 0, tot, ((1 & 1) | ((262144 + 32) << 1)), buf_u64(b5, 160))
         ) : cmd_full(b4, mlen, obj_len, mfv, buf_u64(b4, 160))
       ) : cmd_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
     ) : cmd_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
@@ -381,7 +381,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
         let _iw = write_nofollow(b7, 495616, 2752512, 96 + tot * 88 + total_sz, 420) in
         let b8 = (_iw != 999999999 && buf_u64(b7, 104) > 0 && tot <= 1040) ? auto_gc_if_needed(b7, tot) : (buf_set_u64(b7, 520016, 0) != 999999999 ? b7 : b7) in
         let gc_rm = buf_u64(b8, 520016) in
-        let _ps = print_link_summary(b8, buf_u64(b8, 96), buf_u64(b8, 104), tot, reloc_cnt, 0, 1056, t0) in
+        let _ps = print_link_summary(b8, ((buf_u64(b8, 96) & 4294967295) | ((buf_u64(b8, 104) & 4294967295) << 32)), tot, reloc_cnt, ((0 & 1) | ((1056) << 1)), t0) in
         (_ps + gc_rm) != 999999999 ? 0 : 0
       )
     )
@@ -509,7 +509,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
           wrc < 0 ? (
             let _w = buf_u64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
-          ) : print_link_summary(buf_set_u64(b4, 520016, 0) != 999999999 ? b4 : b4, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b4, 160))
+          ) : print_link_summary(buf_set_u64(b4, 520016, 0) != 999999999 ? b4 : b4, ((tot & 4294967295) | ((0 & 4294967295) << 32)), tot, reloc_cnt, ((1 & 1) | ((2752512 + 32) << 1)), buf_u64(b4, 160))
         ) : cmd_link_full(b4, mlen, obj_len, mfv, buf_u64(b4, 160))
       ) : cmd_link_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
     ) : cmd_link_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
@@ -663,7 +663,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let _rc = buf_set_u64(b2s, 3400056, 3) in
             (_w + _rc) != 999999999 ? b2s : b2s
           ) : (
-            let _ps = print_link_summary(buf_set_u64(b2s, 520016, 0) != 999999999 ? b2s : b2s, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b2s, 160)) in
+            let _ps = print_link_summary(buf_set_u64(b2s, 520016, 0) != 999999999 ? b2s : b2s, ((tot & 4294967295) | ((0 & 4294967295) << 32)), tot, reloc_cnt, ((1 & 1) | ((2752512 + 32) << 1)), buf_u64(b2s, 160)) in
             (_ps + buf_set_u64(b2s, 3400056, 0)) != 999999999 ? b2s : b2s
           )
         ) : (
@@ -695,8 +695,10 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // Request  (16 B): 'G','3','I','R', version:u32=1, opcode:u32 (1=fast,2=verify,3=quit,4=ping), seq:u32
 // Response (32 B): 'G','3','I','A', status:u32, seq:u32, flags:u32, total:u32, relocs:u32, relink_us:u64
 // Zero dynamic allocations, fail-closed status=90 on malformed frame, status=42 on tamper.
-/// gs_relink_dgram: emit ipc ack [effect(mmap, write)] (b, status, seq, flags, tot, relocs, elapsed_us) -> int.
-effect(mmap, write) fn emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elapsed_us:int) -> int =
+/// gs_relink_dgram: emit ipc ack [effect(mmap, write)] (b, sf, seq, tot, relocs, elapsed_us) -> int.
+effect(mmap, write) fn emit_ipc_ack(b:int, sf:int, seq:int, tot:int, relocs:int, elapsed_us:int) -> int =
+  let status = sf & 4294967295 in
+  let flags = (sf >> 32) & 4294967295 in
   let _h =
     sb(b, 3400128 + 0, 71) + sb(b, 3400128 + 1, 51) +
     sb(b, 3400128 + 2, 73) + sb(b, 3400128 + 3, 65) +
@@ -725,22 +727,22 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
       let _rq = buf_set_u64(b, 3400256, buf_u64(b, 3400256) + 1) in
       (magic_ok == 0 || op < 1 || op > 5) ? (
         let _rj = buf_set_u64(b, 3400272, buf_u64(b, 3400272) + 1) in
-        let _a = emit_ipc_ack(b, 90, seq, 2, 0, 0, 0) in
+        let _a = emit_ipc_ack(b, ((90 & 4294967295) | ((2 & 4294967295) << 32)), seq, 0, 0, 0) in
         let _rc = buf_set_u64(b, 3400056, 90) in
         (_rq + _rj + _a + _rc) != 999999999 ? b : b
       ) : (
         op == 5 ? (
-          let _a = emit_ipc_ack(b, 0, seq, buf_u64(b, 3400040), buf_u64(b, 3400256), buf_u64(b, 3400264), buf_u64(b, 3400272)) in
+          let _a = emit_ipc_ack(b, ((0 & 4294967295) | ((buf_u64(b, 3400040) & 4294967295) << 32)), seq, buf_u64(b, 3400256), buf_u64(b, 3400264), buf_u64(b, 3400272)) in
           let _rc = buf_set_u64(b, 3400056, 0) in
           (_rq + _a + _rc) != 999999999 ? b : b
         ) : (
         op == 3 ? (
-          let _a = emit_ipc_ack(b, 0, seq, 0, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
+          let _a = emit_ipc_ack(b, ((0 & 4294967295) | ((0 & 4294967295) << 32)), seq, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
           let _q = buf_set_u64(b, 3400048, 1) + buf_set_u64(b, 3400056, 0) in
           (_rq + _a + _q) != 999999999 ? b : b
         ) : (
           op == 4 ? (
-            let _a = emit_ipc_ack(b, 0, seq, 1, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
+            let _a = emit_ipc_ack(b, ((0 & 4294967295) | ((1 & 4294967295) << 32)), seq, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
             let _rc = buf_set_u64(b, 3400056, 0) in
             (_rq + _a + _rc) != 999999999 ? b : b
           ) : (
@@ -751,7 +753,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let obj_len = cdir_len + 4 in
             let mlen = read_nofollow(b0, 5120, 8192, 65000) in
             mlen <= 0 ? (
-              let _a = emit_ipc_ack(b0, 2, seq, 0, 0, 0, w24_chc_now_us(b0) - t0) in
+              let _a = emit_ipc_ack(b0, ((2 & 4294967295) | ((0 & 4294967295) << 32)), seq, 0, 0, w24_chc_now_us(b0) - t0) in
               let _rc = buf_set_u64(b0, 3400056, 2) in
               (_a + _rc) != 999999999 ? b0 : b0
             ) : (
@@ -775,12 +777,12 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                 let wrc = osz == total_sz ? total_sz : write_nofollow(b2s, 5632, elf_off, total_sz, 493) in
                 let dt = w24_chc_now_us(b2s) - t0 in
                 wrc < 0 ? (
-                  let _a = emit_ipc_ack(b2s, 3, seq, 0, tot, reloc_cnt, dt) in
+                  let _a = emit_ipc_ack(b2s, ((3 & 4294967295) | ((0 & 4294967295) << 32)), seq, tot, reloc_cnt, dt) in
                   let _rc = buf_set_u64(b2s, 3400056, 3) in
                   (_a + _rc) != 999999999 ? b2s : b2s
                 ) : (
                   let _fh = buf_set_u64(b2s, 3400264, buf_u64(b2s, 3400264) + 1) in
-                  let _a = emit_ipc_ack(b2s, 0, seq, 1, tot, reloc_cnt, dt) in
+                  let _a = emit_ipc_ack(b2s, ((0 & 4294967295) | ((1 & 4294967295) << 32)), seq, tot, reloc_cnt, dt) in
                   let _rc = buf_set_u64(b2s, 3400056, 0) in
                   (_fh + _a + _rc) != 999999999 ? b2s : b2s
                 )
@@ -807,7 +809,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                 ) in
                 let fl = rc == 42 ? 2 : 0 in
                 let _rj = rc == 42 ? buf_set_u64(b2s, 3400272, buf_u64(b2s, 3400272) + 1) : 0 in
-                let _a = (_qc + _sv + _rj) != 999999999 ? emit_ipc_ack(b2s, rc, seq, fl, buf_u64(b2s, 3400016), buf_u64(b2s, 3400032), dt) : -1 in
+                let _a = (_qc + _sv + _rj) != 999999999 ? emit_ipc_ack(b2s, ((rc & 4294967295) | ((fl & 4294967295) << 32)), seq, buf_u64(b2s, 3400016), buf_u64(b2s, 3400032), dt) : -1 in
                 _a != 999999999 ? b2s : b2s
               )
             )
@@ -896,8 +898,12 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // Exercises cmd_link_stream_fd + ipc_step across 7 deterministic domains
 // (multi-version/malformed framing, boundary fuzz frames, cold+64x warm burst,
 //  hot-reload force-verify + post-reload warm hit, OP_STATS telemetry, OP_QUIT, cleanup).
-/// gs_relink_dgram: st pack frame [effect(mmap)] (b, idx, m0, m1, m2, m3, ver, op, seq) -> int.
-effect(mmap) fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ver:int, op:int, seq:int) -> int =
+/// gs_relink_dgram: st pack frame [effect(mmap)] (b, idx, magic_u32, ver, op, seq) -> int.
+effect(mmap) fn st_pack_frame(b:int, idx:int, magic_u32:int, ver:int, op:int, seq:int) -> int =
+  let m0 = magic_u32 & 255 in
+  let m1 = (magic_u32 >> 8) & 255 in
+  let m2 = (magic_u32 >> 16) & 255 in
+  let m3 = (magic_u32 >> 24) & 255 in
   let o = 3403000 + idx * 16 in
   let _h =
     sb(b, o + 0, m0) + sb(b, o + 1, m1) + sb(b, o + 2, m2) + sb(b, o + 3, m3) +
@@ -906,7 +912,7 @@ effect(mmap) fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ve
 
 /// gs_relink_dgram: st pack warm step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn st_pack_warm_step(b:int, i:int) -> int =
-  st_pack_frame(b, 12 + i, 71, 51, 73, 82, 1, 1, 20 + i);
+  st_pack_frame(b, 12 + i, 1380528967, 1, 1, 20 + i);
 
 /// gs_relink_dgram: st chk magic [effect(mmap)] (b, idx) -> int.
 effect(mmap) fn st_chk_magic(b:int, idx:int) -> int =
@@ -982,23 +988,23 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
   let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let br0 = st_build_tmp_name(b, 3402000, cdir_len, 113) in
   let br1 = st_build_tmp_name(br0, 3402512, cdir_len, 114) in
-  let bf0 = st_pack_frame(br1, 0, 88, 88, 88, 88, 1, 4, 1) in
-  let bf1 = st_pack_frame(bf0, 1, 71, 51, 73, 82, 0, 4, 2) in
-  let bf2 = st_pack_frame(bf1, 2, 71, 51, 73, 82, 2, 4, 3) in
-  let bf3 = st_pack_frame(bf2, 3, 71, 51, 73, 82, 9, 4, 4) in
-  let bf4 = st_pack_frame(bf3, 4, 71, 51, 73, 82, 1, 99, 5) in
-  let bf5 = st_pack_frame(bf4, 5, 71, 51, 73, 82, 1, 0, 6) in
-  let bfz0 = st_pack_frame(bf5, 6, 0, 0, 0, 0, 0, 0, 0) in
-  let bfz1 = st_pack_frame(bfz0, 7, 255, 255, 255, 255, 255, 255, 255) in
-  let bfz2 = st_pack_frame(bfz1, 8, 71, 51, 73, 82, 1, 4294967295, 7) in
-  let bfz3 = st_pack_frame(bfz2, 9, 71, 51, 73, 82, 4294967295, 1, 8) in
-  let bf6 = st_pack_frame(bfz3, 10, 71, 51, 73, 82, 1, 4, 10) in
-  let bf7 = st_pack_frame(bf6, 11, 71, 51, 73, 82, 1, 1, 11) in
+  let bf0 = st_pack_frame(br1, 0, 1482184792, 1, 4, 1) in
+  let bf1 = st_pack_frame(bf0, 1, 1380528967, 0, 4, 2) in
+  let bf2 = st_pack_frame(bf1, 2, 1380528967, 2, 4, 3) in
+  let bf3 = st_pack_frame(bf2, 3, 1380528967, 9, 4, 4) in
+  let bf4 = st_pack_frame(bf3, 4, 1380528967, 1, 99, 5) in
+  let bf5 = st_pack_frame(bf4, 5, 1380528967, 1, 0, 6) in
+  let bfz0 = st_pack_frame(bf5, 6, 0, 0, 0, 0) in
+  let bfz1 = st_pack_frame(bfz0, 7, 4294967295, 255, 255, 255) in
+  let bfz2 = st_pack_frame(bfz1, 8, 1380528967, 1, 4294967295, 7) in
+  let bfz3 = st_pack_frame(bfz2, 9, 1380528967, 4294967295, 1, 8) in
+  let bf6 = st_pack_frame(bfz3, 10, 1380528967, 1, 4, 10) in
+  let bf7 = st_pack_frame(bf6, 11, 1380528967, 1, 1, 11) in
   let bfw = iterate(st_pack_warm_step, 64, bf7) in
-  let bfh0 = st_pack_frame(bfw, 76, 71, 51, 73, 82, 1, 2, 84) in
-  let bfh1 = st_pack_frame(bfh0, 77, 71, 51, 73, 82, 1, 1, 85) in
-  let bfs = st_pack_frame(bfh1, 78, 71, 51, 73, 82, 1, 5, 99) in
-  let bfq = st_pack_frame(bfs, 79, 71, 51, 73, 82, 1, 3, 100) in
+  let bfh0 = st_pack_frame(bfw, 76, 1380528967, 1, 2, 84) in
+  let bfh1 = st_pack_frame(bfh0, 77, 1380528967, 1, 1, 85) in
+  let bfs = st_pack_frame(bfh1, 78, 1380528967, 1, 5, 99) in
+  let bfq = st_pack_frame(bfs, 79, 1380528967, 1, 3, 100) in
   let wrc = write_nofollow(bfq, 3402000, 3403000, 1280, 384) in
   wrc < 0 ? (
     let _w = sys_write(1, "O32_GATE_FAIL code=1\n", 21) in

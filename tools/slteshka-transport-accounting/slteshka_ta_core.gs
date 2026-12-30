@@ -70,21 +70,17 @@ fn ta_validate_page(page:int, size:int) -> int =
 
 // --- Row write / OCC guard (TransportAccountingWriteService) ---
 // Error codes: 200=OK, 4001=ROW_ID_REQUIRED, 4002=DUPLICATE_ROW_ID, 404=missing, 4003=ROW_VERSION_REQUIRED, 4091=ROW_LOCKED, 4092=STALE_ROW_VERSION
-/// Validates preconditions for writing a transport accounting row.
+/// Validates preconditions for writing a transport accounting row; flags bits: 0=has_row_id, 1=is_dup_row_id, 2=row_exists, 3=row_locked, 4=has_row_version.
 fn ta_check_row_write(
-  has_row_id:int,
-  is_dup_row_id:int,
-  row_exists:int,
-  row_locked:int,
-  has_row_version:int,
+  flags:int,
   client_version:int,
   server_version:int
 ) -> int =
-  (has_row_id == 0) ? 4001 :
-  (is_dup_row_id != 0) ? 4002 :
-  (row_exists == 0) ? 404 :
-  (row_locked != 0) ? 4091 :
-  (has_row_version == 0) ? 4003 :
+  ((flags & 1) == 0) ? 4001 :
+  ((flags & 2) != 0) ? 4002 :
+  ((flags & 4) == 0) ? 404 :
+  ((flags & 8) != 0) ? 4091 :
+  ((flags & 16) == 0) ? 4003 :
   (client_version != server_version) ? 4092 : 200;
 
 // --- Protected field mutation invariants (TransportAccountingWriteService lines 866..873) ---
@@ -143,11 +139,11 @@ fn ta_selftest() -> int =
   let t23 = bslice_http_check_framing(1, 0, 2, 10, ta_max_body_bytes()) == 400 ? 0 : 23 in
   let t24 = bslice_http_check_framing(1, 0, 1, ta_max_body_bytes() + 1, ta_max_body_bytes()) == 413 ? 0 : 24 in
   let t25 = (ta_validate_page(0, 50) == 200 && ta_validate_page(-1, 50) == 400 && ta_validate_page(0, 0) == 400 && ta_validate_page(0, 501) == 400) ? 0 : 25 in
-  let t26 = ta_check_row_write(1, 0, 1, 0, 1, 7, 7) == 200 ? 0 : 26 in
-  let t27 = ta_check_row_write(0, 0, 1, 0, 1, 7, 7) == 4001 ? 0 : 27 in
-  let t28 = ta_check_row_write(1, 1, 1, 0, 1, 7, 7) == 4002 ? 0 : 28 in
-  let t29 = (ta_check_row_write(1, 0, 0, 0, 1, 7, 7) == 404 && ta_check_row_write(1, 0, 1, 1, 1, 7, 7) == 4091) ? 0 : 29 in
-  let t30 = (ta_check_row_write(1, 0, 1, 0, 0, 7, 7) == 4003 && ta_check_row_write(1, 0, 1, 0, 1, 6, 7) == 4092) ? 0 : 30 in
+  let t26 = ta_check_row_write(21, 7, 7) == 200 ? 0 : 26 in
+  let t27 = ta_check_row_write(20, 7, 7) == 4001 ? 0 : 27 in
+  let t28 = ta_check_row_write(23, 7, 7) == 4002 ? 0 : 28 in
+  let t29 = (ta_check_row_write(17, 7, 7) == 404 && ta_check_row_write(29, 7, 7) == 4091) ? 0 : 29 in
+  let t30 = (ta_check_row_write(5, 7, 7) == 4003 && ta_check_row_write(21, 6, 7) == 4092) ? 0 : 30 in
   let t31 = (ta_check_field_mutation(1, 1, 0, 0, 0) == 409 && ta_check_field_mutation(2, 0, 1, 0, 0) == 409 && ta_check_field_mutation(3, 0, 0, 1, 0) == 409 && ta_check_field_mutation(4, 0, 0, 0, 1) == 409 && ta_check_field_mutation(4, 0, 0, 0, 0) == 200) ? 0 : 31 in
   let t32 = (ta_map_write_error(0) == 200 && ta_map_write_error(5) == 409 && ta_map_write_error(6) == 413 && ta_map_write_error(7) == 429 && ta_map_write_error(8) == 502 && ta_map_write_error(99) == 500) ? 0 : 32 in
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 +

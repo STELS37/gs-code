@@ -36,16 +36,17 @@ fn gcra_admit_worker(lane: int, tat: int, now_ns: int, emission_interval: int, b
   (lane == 0 ? 0 :
    (lane == 1 ? (now_ns < (tat - burst_offset) ? 1 : 0) : 3));
 
-/// Verifies GCRA admission and GSSR frame header invariants for a job.
-fn worker_verify(lane: int, tat: int, now_ns: int, emission_interval: int, burst_offset: int,
-                 magic_lo: int, magic_hi: int, rec_count: int, total_bytes: int,
-                 rtype: int, pad_zero: int, id_len: int, data_len: int, digest_ok: int) -> int =
-  let adm = gcra_admit_worker(lane, tat, now_ns, emission_interval, burst_offset) in
+/// Checks GSSR record bounds against the packet body end for worker_verify.
+fn worker_rec_ok(total_bytes: int, rec_count: int, rtype: int, pad_zero: int, id_len: int, data_len: int) -> int =
+  let body_end = total_bytes - 32 in
+  (rec_count > 0 && gssr_rec_bounds_ok(rtype, pad_zero, id_len, data_len, 16, body_end) == 0) ? 0 : 1;
+
+/// Verifies pre-admitted GSSR header, packed record check/digest flag, and returns 0 on accept.
+fn worker_verify(adm: int, magic_lo: int, magic_hi: int, rec_count: int, total_bytes: int, rec_dig: int) -> int =
   adm != 0 ? adm :
   (gssr_hdr_valid(magic_lo, magic_hi, rec_count, total_bytes) == 0 ? 1 :
-   (let body_end = total_bytes - 32 in
-    (rec_count > 0 && gssr_rec_bounds_ok(rtype, pad_zero, id_len, data_len, 16, body_end) == 0) ? 1 :
-    (digest_ok == 1 ? 0 : 1)));
+   ((rec_dig >> 1) == 0 ? 1 :
+    ((rec_dig & 1) == 1 ? 0 : 1)));
 
 // Direct <=6-register-arg zero-libc ABI entrypoints (no selftest wrapper overhead).
 // Avoids x86_64-sysv >6-arg and unconstrained signed-diff overflow lowering limits.
@@ -66,23 +67,23 @@ fn worker_verify_direct(lane: int, slack_ok: int, magic_ok: int, total_bytes: in
 /// Runs built-in positive and negative compute worker verification tests.
 fn worker_selftest() -> int =
   // 1. P0 contract-bump bypass admitted even under saturated bulk TAT
-  (worker_verify(0, 99999, 100, 10, 20, 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, 79, 0, 64, 16, 1) == 0 &&
+  (worker_verify(gcra_admit_worker(0, 99999, 100, 10, 20), 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, (worker_rec_ok(16 + 12 + 64 + 16 + 32 + 32, 1, 79, 0, 64, 16) << 1) | (1 & 1)) == 0 &&
    // 2. Bulk lane throttled under saturated TAT
-   worker_verify(1, 99999, 100, 10, 20, 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, 79, 0, 64, 16, 1) == 1 &&
+   worker_verify(gcra_admit_worker(1, 99999, 100, 10, 20), 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, (worker_rec_ok(16 + 12 + 64 + 16 + 32 + 32, 1, 79, 0, 64, 16) << 1) | (1 & 1)) == 1 &&
    // 3. Bulk lane admitted when within burst tolerance
-   worker_verify(1, 120, 100, 10, 20, 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, 82, 0, 64, 16, 1) == 0 &&
+   worker_verify(gcra_admit_worker(1, 120, 100, 10, 20), 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, (worker_rec_ok(16 + 12 + 64 + 16 + 32 + 32, 1, 82, 0, 64, 16) << 1) | (1 & 1)) == 0 &&
    // 4. Bad GSSR0001 magic fails closed
-   worker_verify(0, 0, 100, 10, 20, 12345, 825241648, 1, 172, 79, 0, 64, 16, 1) == 1 &&
+   worker_verify(gcra_admit_worker(0, 0, 100, 10, 20), 12345, 825241648, 1, 172, (worker_rec_ok(172, 1, 79, 0, 64, 16) << 1) | (1 & 1)) == 1 &&
    // 5. Invalid rtype fails closed
-   worker_verify(0, 0, 100, 10, 20, 1381192519, 825241648, 1, 172, 88, 0, 64, 16, 1) == 1 &&
+   worker_verify(gcra_admit_worker(0, 0, 100, 10, 20), 1381192519, 825241648, 1, 172, (worker_rec_ok(172, 1, 88, 0, 64, 16) << 1) | (1 & 1)) == 1 &&
    // 6. Non-zero padding fails closed
-   worker_verify(0, 0, 100, 10, 20, 1381192519, 825241648, 1, 172, 83, 1, 64, 16, 1) == 1 &&
+   worker_verify(gcra_admit_worker(0, 0, 100, 10, 20), 1381192519, 825241648, 1, 172, (worker_rec_ok(172, 1, 83, 1, 64, 16) << 1) | (1 & 1)) == 1 &&
    // 7. Digest mismatch fails closed
-   worker_verify(0, 0, 100, 10, 20, 1381192519, 825241648, 1, 172, 79, 0, 64, 16, 0) == 1 &&
+   worker_verify(gcra_admit_worker(0, 0, 100, 10, 20), 1381192519, 825241648, 1, 172, (worker_rec_ok(172, 1, 79, 0, 64, 16) << 1) | (0 & 1)) == 1 &&
    // 8. Truncated bundle fails closed
-   worker_verify(0, 0, 100, 10, 20, 1381192519, 825241648, 1, 80, 79, 0, 64, 16, 1) == 1 &&
+   worker_verify(gcra_admit_worker(0, 0, 100, 10, 20), 1381192519, 825241648, 1, 80, (worker_rec_ok(80, 1, 79, 0, 64, 16) << 1) | (1 & 1)) == 1 &&
    // 9. Unknown priority lane fails closed with INVALID_INPUT(3)
-   worker_verify(9, 0, 100, 10, 20, 1381192519, 825241648, 1, 172, 79, 0, 64, 16, 1) == 3) ? 0 : 1;
+   worker_verify(gcra_admit_worker(9, 0, 100, 10, 20), 1381192519, 825241648, 1, 172, (worker_rec_ok(172, 1, 79, 0, 64, 16) << 1) | (1 & 1)) == 3) ? 0 : 1;
 
 /// CLI entry point executing compute worker self-tests.
 fn main() -> int = worker_selftest();

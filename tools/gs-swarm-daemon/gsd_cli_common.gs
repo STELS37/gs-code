@@ -56,7 +56,7 @@ effect(mmap) fn gsd_c_get_u32_be(base:int, off:int) -> int =
 /// Mixes two 64-bit integer values into a deterministic hash word.
 fn gsd_c_mix64(a:int, b:int) -> int =
   let h0 = (a ^ b) * 1099511628211 in
-  let h1 = h0 ^ (h0 >> 30) in
+  let h1 = h0 ^ ((h0 >> 30) & 17179869183) in
   h1 * 2685821657736338717;
 
 /// Reads a 64-bit little-endian integer from buffer base at offset off.
