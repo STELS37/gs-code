@@ -506,7 +506,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_do_
   ) : (
     let _wu = gax_ga_w_unified_bin(mem + 3000) in let _j = gax_ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wu & 0)) in
     gax_ga_exists(mem + 1024 + (_j & 0)) == 0 ? (
-      let _w = sys_write(2, "TARGET_ROUTE=FAIL reason=MISSING_BIN\n", 37) in
+      let _w = sys_write(2, "ERR: TARGET_ROUTE=FAIL reason=MISSING_BIN\n", 42) in
       sys_exit(127 + (_w & 0))
     ) : (
       let _wt = gax_ga_w_target_route(mem + 3200) in let av = mem + 2048 in
@@ -1544,7 +1544,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn gax_
     gax_ga_is_dx_test(cmd) == 1 ? gax_ga_do_dx_test(mem, argc, abase, root_ptr) :
     gax_ga_is_opt_guard(cmd) == 1 ? gax_ga_do_opt_guard(mem, argc, abase) :
     (
-      let _w = sys_write(2, "Unknown command: ", 17) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, "\n", 1) in
+      let _w = sys_write(2, "ERR: Unknown command: ", 22) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, "\n", 1) in
       sys_exit(2 + (_w & 0))
     )
   );
