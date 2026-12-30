@@ -22264,24 +22264,24 @@ tests/std/gs_ir_opt_rewrite_guards_gate.gs:16	main	() -> int	-	Run all GS-IR-OPT
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:5	eb7_1_valid	(confirmed: int, policy_id: int, max_policy: int) -> int	-	Validate explicit confirmation and bounded scalar policy index.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:11	eb7_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic scalar policy epoch progression.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:15	eb7_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched width/signedness/overflow policy digests.
-tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:19	main	() -> int	-	Run all GS-IR-OPT-SCALAR-SEMANTICS-POLICY contract checks.
+tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:20	main	() -> int	pure	Run all GS-IR-OPT-SCALAR-SEMANTICS-POLICY contract checks.
 tests/std/gs_ir_proof_reuse_key_gate.gs:5	eb3_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_proof_reuse_key_gate.gs:11	eb3_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
-tests/std/gs_ir_proof_reuse_key_gate.gs:15	main	() -> int	-	Run all GS-IR-PROOF-REUSE-KEY contract checks.
+tests/std/gs_ir_proof_reuse_key_gate.gs:16	main	() -> int	pure	Run all GS-IR-PROOF-REUSE-KEY contract checks.
 tests/std/gs_ir_rebuild_artifact_cache_identity_gate.gs:5	eb17_4_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-REBUILD-ARTIFACT-CACHE-IDENTITY.
 tests/std/gs_ir_rebuild_artifact_cache_identity_gate.gs:11	eb17_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-REBUILD-ARTIFACT-CACHE-IDENTITY.
 tests/std/gs_ir_rebuild_artifact_cache_identity_gate.gs:15	eb17_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-REBUILD-ARTIFACT-CACHE-IDENTITY.
-tests/std/gs_ir_rebuild_artifact_cache_identity_gate.gs:19	main	() -> int	-	Run all GS-IR-REBUILD-ARTIFACT-CACHE-IDENTITY contract verification checks.
+tests/std/gs_ir_rebuild_artifact_cache_identity_gate.gs:20	main	() -> int	pure	Run all GS-IR-REBUILD-ARTIFACT-CACHE-IDENTITY contract verification checks.
 tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:5	eb17_5_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-REBUILD-PINNED-PLAN-RECEIPT.
 tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:11	eb17_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-REBUILD-PINNED-PLAN-RECEIPT.
 tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:15	eb17_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-REBUILD-PINNED-PLAN-RECEIPT.
-tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-REBUILD-PINNED-PLAN-RECEIPT contract verification checks.
+tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-REBUILD-PINNED-PLAN-RECEIPT contract verification checks.
 tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:4	irprm_read_ok	(slot:int, cap:int, declared:int) -> int	-	Return 1 when a semantic read entry lies within the declared manifest footprint.
 tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:8	irprm_reject_read	(slot:int, cap:int, declared:int) -> int	-	Return 1 when an undeclared or out-of-footprint semantic read is rejected.
 tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:12	irprm_pos_step	(acc:int, i:int, cap:int) -> int	-	Accumulate valid declared semantic read checks across projection entries.
 tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:16	irprm_neg_step	(acc:int, i:int, cap:int) -> int	-	Accumulate rejection checks for undeclared reads outside the manifest.
 tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:20	irprm_check	(cap:int) -> int	-	Verify complete declared semantic read footprint and undeclared-read rejection.
-tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:27	main	() -> int	-	Entry point executing gs-ir-rebuild-projection-read-manifest-gate and returning 0 on pass.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:28	main	() -> int	pure	Entry point executing gs-ir-rebuild-projection-read-manifest-gate and returning 0 on pass.
 tests/std/gs_ir_rebuild_scc_affected_schedule_gate.gs:5	eb5_1_dag_ok	(src_rank: int, dst_rank: int) -> int	-	Verify strict rank inequality across distinct SCC groups.
 tests/std/gs_ir_rebuild_scc_affected_schedule_gate.gs:10	eb5_1_group_invalid_ok	(member_dirty: int, group_invalidated: int, member_cnt: int) -> int	-	Enforce whole-group proof invalidation whenever any SCC member changes.
 tests/std/gs_ir_rebuild_scc_affected_schedule_gate.gs:16	eb5_1_sched_pin_ok	(exp_pin: int, got_pin: int, confirmed: int) -> int	-	Require pinned schedule digest match before accepting cached rebuild plan.

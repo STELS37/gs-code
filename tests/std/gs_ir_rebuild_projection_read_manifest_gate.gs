@@ -24,5 +24,6 @@ fn irprm_check(cap:int) -> int =
   (pos == cap && neg == cap && oob == 1) ? 1 : 0;
 
 /// Entry point executing gs-ir-rebuild-projection-read-manifest-gate and returning 0 on pass.
+effect(pure)
 fn main() -> int =
   irprm_check(20) == 1 ? 0 : 1;

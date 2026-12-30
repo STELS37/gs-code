@@ -16,6 +16,7 @@ fn eb17_4_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
   confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
 
 /// Run all GS-IR-REBUILD-ARTIFACT-CACHE-IDENTITY contract verification checks.
+effect(pure)
 fn main() -> int =
   eb17_4_valid(1, 0, 4) != 1 ? 1 :
   eb17_4_valid(0, 1, 4) != 0 ? 2 :

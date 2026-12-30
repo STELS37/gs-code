@@ -12,6 +12,7 @@ fn eb3_1_step_ok(prev_v: int, next_v: int) -> int =
   prev_v >= 0 && next_v > prev_v ? 1 : 0;
 
 /// Run all GS-IR-PROOF-REUSE-KEY contract checks.
+effect(pure)
 fn main() -> int =
   eb3_1_valid(1, 0, 4) != 1 ? 1 :
   eb3_1_valid(0, 1, 4) != 0 ? 2 :
