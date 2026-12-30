@@ -421,8 +421,11 @@ fn p3775_fmt_u64(dst:int, v:int, rev:int, scr:int) -> int =
    let _z = w27_p3775_wr_b(dst, r, 0) in
    r + ((cf + _z) & 0));
 
-/// Writes/updates fmt worker path (7 args) -> int.
-fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, num:int, rev:int, scr:int) -> int =
+/// Writes/updates fmt worker path (5 args) -> int.
+fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, fctx:int) -> int =
+  let num = w23_parity_3775_runner_pure_e3a824_rd64le(fctx, 0) in
+  let rev = w23_parity_3775_runner_pure_e3a824_rd64le(fctx, 8) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(fctx, 16) in
   let ln = p3775_fmt_u64(num, pid, rev, scr) in
   let ld = bslice_cstr_len(dir, 512) in
   let lt = bslice_cstr_len(tag, 512) in
@@ -435,29 +438,29 @@ fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, num:int, rev:int, scr:int
   0 + ((_c1 + _sl + _c2 + _c3 + _zz) & 0);
 
 // I/O helpers
-effect(write, mmap)
 /// Writes/updates p3775 write all step (2 args) -> int.
+effect(write, mmap)
 fn p3775_write_all_step(st:int, _i:int) -> int =
   (w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) != 0) ? st :
   (let off = w23_parity_3775_runner_pure_e3a824_rd64le(st, 24) in let tot = w23_parity_3775_runner_pure_e3a824_rd64le(st, 32) in
    (off >= tot) ? w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, 1) :
    (let w = w27_p3775_fx_write(w23_parity_3775_runner_pure_e3a824_rd64le(st, 8), w23_parity_3775_runner_pure_e3a824_rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, 2) : w23_parity_3775_runner_pure_e3a824_wr64le(st, 24, off + w)));
-effect(write, mmap)
 /// Implements p3775 w all (4 args) -> int.
+effect(write, mmap)
 fn p3775_w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (w23_parity_3775_runner_pure_e3a824_rd64le(iterate(p3775_write_all_step, 1024, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
-effect(write, mmap)
 /// Write a NUL-terminated string (bounded to 512 B) to fd.
-fn w_str(fd:int, s:int, scr:int, wscr:int) -> int = p3775_w_all(fd, s, bslice_cstr_len(s, 512), wscr);
 effect(write, mmap)
+fn w_str(fd:int, s:int, scr:int, wscr:int) -> int = p3775_w_all(fd, s, bslice_cstr_len(s, 512), wscr);
 /// Implements w u64 (6 args) -> int.
+effect(write, mmap)
 fn w_u64(fd:int, v:int, num:int, rev:int, scr:int, wscr:int) -> int =
   let ln = p3775_fmt_u64(num, v, rev, scr) in p3775_w_all(fd, num, ln, wscr);
 
-effect(read, mmap)
 /// Reads/parses w23 parity 3775 runner pure e3a824 read all step (2 args) -> int.
+effect(read, mmap)
 fn w23_parity_3775_runner_pure_e3a824_read_all_step(st:int, _i:int) -> int =
   (w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) != 0) ? st :
   (let got = w23_parity_3775_runner_pure_e3a824_rd64le(st, 24) in let cap = w23_parity_3775_runner_pure_e3a824_rd64le(st, 32) in
@@ -465,8 +468,8 @@ fn w23_parity_3775_runner_pure_e3a824_read_all_step(st:int, _i:int) -> int =
    (let r = w27_p3775_fx_read(w23_parity_3775_runner_pure_e3a824_rd64le(st, 8), w23_parity_3775_runner_pure_e3a824_rd64le(st, 16) + got, cap - got) in
     (r <= 0) ? w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, (r == 0) ? 1 : 2) : w23_parity_3775_runner_pure_e3a824_wr64le(st, 24, got + r)));
 
-effect(openat, read, close, mmap)
 /// Reads/parses p3775 read file into (4 args) -> int.
+effect(openat, read, close, mmap)
 fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) :
@@ -477,8 +480,8 @@ fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
    let _cl = sys_close(fd + (extra & 0)) in
    (st != 1 || extra > 0) ? ((0 - 1) + (_cl & 0)) : (tot + (_cl & 0)));
 
-effect(openat, write, close, mmap)
 /// Writes/updates write all to file (5 args) -> int.
+effect(openat, write, close, mmap)
 fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
   let fd = sys_openat(0 - 100, path, 655937, mode) in
   (fd < 0) ? (0 - 1) :
@@ -486,8 +489,8 @@ fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
    let _cl = sys_close(fd + (w & 0)) in
    ((w == 0) ? 0 : (0 - 1)) + (_cl & 0));
 
-effect(write, mmap)
 /// Writes/updates write pad step (2 args) -> int.
+effect(write, mmap)
 fn write_pad_step(st:int, _i:int) -> int =
   let rem = w23_parity_3775_runner_pure_e3a824_rd64le(st, 16) in
   (rem <= 0) ? st :
@@ -495,8 +498,8 @@ fn write_pad_step(st:int, _i:int) -> int =
    let _w = p3775_w_all(w23_parity_3775_runner_pure_e3a824_rd64le(st, 0), w23_parity_3775_runner_pure_e3a824_rd64le(st, 8), ch, w23_parity_3775_runner_pure_e3a824_rd64le(st, 24)) in
    w23_parity_3775_runner_pure_e3a824_wr64le(st, 16, rem - ch) + (_w & 0));
 
-effect(openat, write, close, mmap)
 /// Writes/updates write s3 file (6 args) -> int.
+effect(openat, write, close, mmap)
 fn write_s3_file(path:int, h3:int, s2_buf:int, s2_len:int, zbuf:int, scr:int) -> int =
   let fd = sys_openat(0 - 100, path, 655937, 384) in
   (fd < 0) ? (0 - 1) :
@@ -547,9 +550,11 @@ fn check_elf64_zero_libc(b:int, len:int, scr:int) -> int =
        1)));
 
 // run_elf_files
+/// Executes run elf files (6 args) -> int.
 effect(fork, openat, dup2, close, execve, exit_group, wait4, mmap)
-/// Executes run elf files (7 args) -> int.
-fn run_elf_files(exe:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
+fn run_elf_files(exe:int, in_p:int, out_p:int, av:int, ep:int, ectx:int) -> int =
+  let wst = w23_parity_3775_runner_pure_e3a824_rd64le(ectx, 0) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(ectx, 8) in
   let pid = w27_p3775_fx_fork() in
   (pid < 0) ? (0 - 1) :
   (pid == 0) ?
@@ -659,9 +664,11 @@ fn geo_hdr_step(st:int, k:int) -> int =
   let gn = w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) in
   let _w = w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_rd64le(st, 8), 16 + k * 8, (k < gn) ? 32 : 0) in st + (_w & 0);
 
+/// Reads/parses run load src (6 args) -> int.
 effect(openat, read, close, mmap)
-/// Reads/parses run load src (7 args) -> int.
-fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int, src_buf:int, scr:int) -> int =
+fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int, lctx:int) -> int =
+  let src_buf = w23_parity_3775_runner_pure_e3a824_rd64le(lctx, 0) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(lctx, 8) in
   let need_load = (p3775_cstr_eq(rel, cached_rel, scr) == 0 || w23_parity_3775_runner_pure_e3a824_rd64le(cached_len_p, 0) < 0) ? 1 : 0 in
   (need_load == 0) ? w23_parity_3775_runner_pure_e3a824_rd64le(cached_len_p, 0) :
   (let jp = p3775_join_path(full_p, 512, root, rel, scr) in
@@ -674,9 +681,22 @@ fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int,
       let _cl = w23_parity_3775_runner_pure_e3a824_wr64le(cached_len_p, 0, sl) in
       sl + ((_cr + _cl) & 0)))));
 
+/// Executes run stage1 (4 args) -> int.
 effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
-/// Executes run stage1 (12 args) -> int.
-fn run_stage1(g_builder:int, ord:int, slen:int, src_buf:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
+fn run_stage1(g_builder:int, ord:int, slen:int, sctx:int) -> int =
+  let src_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 0) in
+  let in_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 8) in
+  let out_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 16) in
+  let elf_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 24) in
+  let in_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 32) in
+  let out_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 40) in
+  let elf_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 48) in
+  let zok_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 56) in
+  let av = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 64) in
+  let ep = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 72) in
+  let wst = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 80) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 88) in
+  let ectx = sctx + 96 in
   (32 + slen * 4 > 12582912) ? (0 - 1) :
   (let _h1a = w23_parity_3775_runner_pure_e3a824_wr64le(in_buf, 0, 1048576) in
    let _h1b = w23_parity_3775_runner_pure_e3a824_wr64le(in_buf, 8, slen) in
@@ -685,7 +705,7 @@ fn run_stage1(g_builder:int, ord:int, slen:int, src_buf:int, in_buf:int, out_buf
    let _s1i = iterate(copy_i32_from_u8_step, slen, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, slen), 8, src_buf), 16, in_buf + 32)) in
    let _w1 = write_all_to_file(in_p, in_buf, 32 + slen * 4 + ((_h1a + _h1b + _h1c + _h1d + _s1i) & 0), 384, scr) in
    (_w1 != 0) ? (0 - 1) :
-   (let r1 = run_elf_files(g_builder, in_p, out_p, av, ep, wst, scr) in
+   (let r1 = run_elf_files(g_builder, in_p, out_p, av, ep, ectx) in
     (r1 != 0) ? (0 - 2) :
     (let o1 = p3775_read_file_into(out_p, out_buf, 12582912, scr) in
      (o1 < 8196) ? (0 - 2) :
@@ -693,9 +713,22 @@ fn run_stage1(g_builder:int, ord:int, slen:int, src_buf:int, in_buf:int, out_buf
       let s1_len = w23_parity_3775_runner_pure_e3a824_rd32le(out_buf, 4) in
       (s1_st != 1 || s1_len <= 0 || 8192 + s1_len * 4 > o1) ? (0 - 2) : s1_len))));
 
+/// Executes run stage2 (4 args) -> int.
 effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
-/// Executes run stage2 (11 args) -> int.
-fn run_stage2(g_resolver:int, regions:int, s1_len:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
+fn run_stage2(g_resolver:int, regions:int, s1_len:int, sctx:int) -> int =
+  let src_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 0) in
+  let in_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 8) in
+  let out_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 16) in
+  let elf_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 24) in
+  let in_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 32) in
+  let out_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 40) in
+  let elf_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 48) in
+  let zok_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 56) in
+  let av = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 64) in
+  let ep = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 72) in
+  let wst = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 80) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 88) in
+  let ectx = sctx + 96 in
   (80 + s1_len * 4 > 12582912) ? (0 - 3) :
   (let _h2a = w23_parity_3775_runner_pure_e3a824_wr64le(in_buf, 0, 1048576) in
    let _h2b = w23_parity_3775_runner_pure_e3a824_wr64le(in_buf, 8, s1_len) in
@@ -705,7 +738,7 @@ fn run_stage2(g_resolver:int, regions:int, s1_len:int, in_buf:int, out_buf:int, 
    let _c2 = copy_words(out_buf + 8192, in_buf + 80 + (_hg & 0), s1_len, scr) in
    let _w2 = write_all_to_file(in_p, in_buf, 80 + s1_len * 4 + (_c2 & 0), 384, scr) in
    (_w2 != 0) ? (0 - 3) :
-   (let r2 = run_elf_files(g_resolver, in_p, out_p, av, ep, wst, scr) in
+   (let r2 = run_elf_files(g_resolver, in_p, out_p, av, ep, ectx) in
     (r2 != 0) ? (0 - 3) :
     (let o2 = p3775_read_file_into(out_p, out_buf, 12582912, scr) in
      (o2 < 8196) ? (0 - 3) :
@@ -713,14 +746,27 @@ fn run_stage2(g_resolver:int, regions:int, s1_len:int, in_buf:int, out_buf:int, 
       let s2_len = w23_parity_3775_runner_pure_e3a824_rd32le(out_buf, 4) in
       (s2_st != 1 || s2_len <= 0 || s2_len > 760000 || 8192 + s2_len * 4 > o2) ? (0 - 3) : s2_len))));
 
+/// Executes run stage3 (4 args) -> int.
 effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
-/// Executes run stage3 (11 args) -> int.
-fn run_stage3(g_projector:int, h3:int, s2_len:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
+fn run_stage3(g_projector:int, h3:int, s2_len:int, sctx:int) -> int =
+  let src_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 0) in
+  let in_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 8) in
+  let out_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 16) in
+  let elf_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 24) in
+  let in_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 32) in
+  let out_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 40) in
+  let elf_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 48) in
+  let zok_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 56) in
+  let av = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 64) in
+  let ep = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 72) in
+  let wst = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 80) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 88) in
+  let ectx = sctx + 96 in
   let _h3a = w23_parity_3775_runner_pure_e3a824_wr64le(h3, 0, 1048576) in
   let _h3b = w23_parity_3775_runner_pure_e3a824_wr64le(h3, 8, 760000) in
   let _w3 = write_s3_file(in_p, h3 + ((_h3a + _h3b) & 0), out_buf + 8192, s2_len, in_buf, scr) in
   (_w3 != 0) ? (0 - 4) :
-  (let r3 = run_elf_files(g_projector, in_p, out_p, av, ep, wst, scr) in
+  (let r3 = run_elf_files(g_projector, in_p, out_p, av, ep, ectx) in
    (r3 != 0) ? (0 - 4) :
    (let o3 = p3775_read_file_into(out_p, out_buf, 12582912, scr) in
     let off3 = 44016 in
@@ -731,9 +777,22 @@ fn run_stage3(g_projector:int, h3:int, s2_len:int, in_buf:int, out_buf:int, in_p
      (let ir_words = 4 + 5 * n in
       (off3 + ir_words * 4 > o3) ? (0 - 4) : ir_words))));
 
+/// Executes run stage4 (5 args) -> int.
 effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
-/// Executes run stage4 (12 args) -> int.
-fn run_stage4(g_emitter:int, atlas:int, atlas_bytes:int, ir_words:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
+fn run_stage4(g_emitter:int, atlas:int, atlas_bytes:int, ir_words:int, sctx:int) -> int =
+  let src_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 0) in
+  let in_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 8) in
+  let out_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 16) in
+  let elf_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 24) in
+  let in_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 32) in
+  let out_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 40) in
+  let elf_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 48) in
+  let zok_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 56) in
+  let av = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 64) in
+  let ep = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 72) in
+  let wst = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 80) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 88) in
+  let ectx = sctx + 96 in
   let off3 = 44016 in
   let atlas_words = atlas_bytes / 4 in
   let loan_words = ir_words + atlas_words in
@@ -744,7 +803,7 @@ fn run_stage4(g_emitter:int, atlas:int, atlas_bytes:int, ir_words:int, in_buf:in
    let _c4b = copy_words(atlas, in_buf + 16 + ir_words * 4 + (_c4a & 0), atlas_words, scr) in
    let _w4 = write_all_to_file(in_p, in_buf, 16 + loan_words * 4 + (_c4b & 0), 384, scr) in
    (_w4 != 0) ? (0 - 5) :
-   (let r4 = run_elf_files(g_emitter, in_p, out_p, av, ep, wst, scr) in
+   (let r4 = run_elf_files(g_emitter, in_p, out_p, av, ep, ectx) in
     (r4 != 0) ? (0 - 5) :
     (let o4 = p3775_read_file_into(out_p, out_buf, 12582912, scr) in
      (o4 < 16) ? (0 - 5) :
@@ -754,9 +813,22 @@ fn run_stage4(g_emitter:int, atlas:int, atlas_bytes:int, ir_words:int, in_buf:in
       let moff = 1048576 in
       (s4_st != 1 || s4_ok != 1 || s4_len <= 0 || moff + s4_len * 4 > o4) ? (0 - 5) : s4_len))));
 
+/// Executes run stage5 (4 args) -> int.
 effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
-/// Executes run stage5 (14 args) -> int.
-fn run_stage5(g_linker:int, e:int, s4_len:int, in_buf:int, out_buf:int, elf_buf:int, in_p:int, out_p:int, elf_p:int, zok_p:int, av:int, ep:int, wst:int, scr:int) -> int =
+fn run_stage5(g_linker:int, e:int, s4_len:int, sctx:int) -> int =
+  let src_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 0) in
+  let in_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 8) in
+  let out_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 16) in
+  let elf_buf = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 24) in
+  let in_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 32) in
+  let out_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 40) in
+  let elf_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 48) in
+  let zok_p = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 56) in
+  let av = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 64) in
+  let ep = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 72) in
+  let wst = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 80) in
+  let scr = w23_parity_3775_runner_pure_e3a824_rd64le(sctx, 88) in
+  let ectx = sctx + 96 in
   let regions = w23_parity_3775_runner_pure_e3a824_rd32le(e, 12) in
   let scalars = w23_parity_3775_runner_pure_e3a824_rd32le(e, 16) in
   let bool_mask = w23_parity_3775_runner_pure_e3a824_rd32le(e, 20) in
@@ -779,7 +851,7 @@ fn run_stage5(g_linker:int, e:int, s4_len:int, in_buf:int, out_buf:int, elf_buf:
    let _c5 = copy_words(out_buf + moff, in_buf + 48 + ((_h5a + _h5b + _p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7) & 0), s4_len, scr) in
    let _w5 = write_all_to_file(in_p, in_buf, 16 + pay_words * 4 + (_c5 & 0), 384, scr) in
    (_w5 != 0) ? (0 - 6) :
-   (let r5 = run_elf_files(g_linker, in_p, out_p, av, ep, wst, scr) in
+   (let r5 = run_elf_files(g_linker, in_p, out_p, av, ep, ectx) in
     (r5 != 0) ? (0 - 6) :
     (let o5 = p3775_read_file_into(out_p, out_buf, 12582912, scr) in
      (o5 < 256) ? (0 - 6) :
@@ -795,12 +867,16 @@ fn run_stage5(g_linker:int, e:int, s4_len:int, in_buf:int, out_buf:int, elf_buf:
          let _mz = (in_bytes > 0) ? p3775_mem_zero(in_buf, in_bytes, scr) : 0 in
          let _wi = write_all_to_file(in_p, in_buf, in_bytes + (_mz & 0), 384, scr) in
          (_wi != 0) ? (0 - 8) :
-         (let rc = run_elf_files(elf_p, in_p, out_p, av, ep, wst, scr) in
+         (let rc = run_elf_files(elf_p, in_p, out_p, av, ep, ectx) in
           (rc == 0) ? 0 : (0 - 9)))))))));
 
+/// Executes run one (5 args) -> int.
 effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
-/// Executes run one (8 args) -> int.
-fn run_one(mem:int, meta:int, root:int, e:int, in_p:int, out_p:int, elf_p:int, zok_p:int) -> int =
+fn run_one(mem:int, meta:int, root:int, e:int, rctx:int) -> int =
+  let in_p = w23_parity_3775_runner_pure_e3a824_rd64le(rctx, 0) in
+  let out_p = w23_parity_3775_runner_pure_e3a824_rd64le(rctx, 8) in
+  let elf_p = w23_parity_3775_runner_pure_e3a824_rd64le(rctx, 16) in
+  let zok_p = w23_parity_3775_runner_pure_e3a824_rd64le(rctx, 24) in
   let src_buf = mem + 4456448 in
   let in_buf = mem + 4980736 in
   let out_buf = mem + 17563648 in
@@ -809,21 +885,39 @@ fn run_one(mem:int, meta:int, root:int, e:int, in_p:int, out_p:int, elf_p:int, z
   let ep = meta + 4672 in
   let wst = meta + 4736 in
   let scr = meta + 4864 in
-  let slen = run_load_src(root, mem + 2097152 + w23_parity_3775_runner_pure_e3a824_rd32le(e, 0), meta + 2560, meta + 3072, meta + 3584, src_buf, scr) in
+  let sctx = meta + 14400 in
+  let _sc0 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 0, src_buf) in
+  let _sc1 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 8, in_buf) in
+  let _sc2 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 16, out_buf) in
+  let _sc3 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 24, elf_buf) in
+  let _sc4 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 32, in_p) in
+  let _sc5 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 40, out_p) in
+  let _sc6 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 48, elf_p) in
+  let _sc7 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 56, zok_p) in
+  let _sc8 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 64, av) in
+  let _sc9 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 72, ep) in
+  let _sc10 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 80, wst) in
+  let _sc11 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 88, scr) in
+  let _ec0 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 96, wst) in
+  let _ec1 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 104, scr) in
+  let _lc0 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 112, src_buf) in
+  let _lc1 = w23_parity_3775_runner_pure_e3a824_wr64le(sctx, 120, scr) in
+  let _dep = (_sc0 + _sc1 + _sc2 + _sc3 + _sc4 + _sc5 + _sc6 + _sc7 + _sc8 + _sc9 + _sc10 + _sc11 + _ec0 + _ec1 + _lc0 + _lc1) & 0 in
+  let slen = run_load_src(root, mem + 2097152 + w23_parity_3775_runner_pure_e3a824_rd32le(e, 0), meta + 2560, meta + 3072, meta + 3584, sctx + 112 + _dep) in
   (slen <= 0) ? (0 - 1) :
-  (let s1_len = run_stage1(meta, w23_parity_3775_runner_pure_e3a824_rd32le(e, 4), slen, src_buf, in_buf, out_buf, in_p, out_p, av, ep, wst, scr) in
+  (let s1_len = run_stage1(meta, w23_parity_3775_runner_pure_e3a824_rd32le(e, 4), slen, sctx) in
    (s1_len <= 0) ? s1_len :
-   (let s2_len = run_stage2(meta + 512, w23_parity_3775_runner_pure_e3a824_rd32le(e, 12), s1_len, in_buf, out_buf, in_p, out_p, av, ep, wst, scr) in
+   (let s2_len = run_stage2(meta + 512, w23_parity_3775_runner_pure_e3a824_rd32le(e, 12), s1_len, sctx) in
     (s2_len <= 0) ? s2_len :
-    (let ir_words = run_stage3(meta + 1024, meta + 5120, s2_len, in_buf, out_buf, in_p, out_p, av, ep, wst, scr) in
+    (let ir_words = run_stage3(meta + 1024, meta + 5120, s2_len, sctx) in
      (ir_words <= 0) ? ir_words :
-     (let s4_len = run_stage4(meta + 1536, mem + 4390912, w23_parity_3775_runner_pure_e3a824_rd64le(meta + 4104, 0), ir_words, in_buf, out_buf, in_p, out_p, av, ep, wst, scr) in
+     (let s4_len = run_stage4(meta + 1536, mem + 4390912, w23_parity_3775_runner_pure_e3a824_rd64le(meta + 4104, 0), ir_words, sctx) in
       (s4_len <= 0) ? s4_len :
-      run_stage5(meta + 2048, e, s4_len, in_buf, out_buf, elf_buf, in_p, out_p, elf_p, zok_p, av, ep, wst, scr)))));
+      run_stage5(meta + 2048, e, s4_len, sctx)))));
 
 // Worker loop step
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 /// Executes worker step (2 args) -> int.
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn worker_step(st:int, _k:int) -> int =
   let idx = w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) in
   let sel_n = w23_parity_3775_runner_pure_e3a824_rd64le(st, 8) in
@@ -843,7 +937,12 @@ fn worker_step(st:int, _k:int) -> int =
    let jobs = w23_parity_3775_runner_pure_e3a824_rd64le(st, 80) in
    let zok_p = meta + 5184 in
    let _zz = w23_parity_3775_runner_pure_e3a824_wr64le(zok_p, 0, 0) in
-   let rc = run_one(mem, meta, root, e, in_p, out_p, elf_p, zok_p + (_zz & 0)) in
+   let rctx = meta + 14368 in
+     let _rc0 = w23_parity_3775_runner_pure_e3a824_wr64le(rctx, 0, in_p) in
+     let _rc1 = w23_parity_3775_runner_pure_e3a824_wr64le(rctx, 8, out_p) in
+     let _rc2 = w23_parity_3775_runner_pure_e3a824_wr64le(rctx, 16, elf_p) in
+     let _rc3 = w23_parity_3775_runner_pure_e3a824_wr64le(rctx, 24, zok_p) in
+     let rc = run_one(mem, meta, root, e, rctx + ((_zz + _rc0 + _rc1 + _rc2 + _rc3) & 0)) in
    let zok = w23_parity_3775_runner_pure_e3a824_rd64le(zok_p, 0) in
    let grp = w23_parity_3775_runner_pure_e3a824_rd32le(e, 8) in
    let _u0 = w23_parity_3775_runner_pure_e3a824_wr64le(ws, 0, w23_parity_3775_runner_pure_e3a824_rd64le(ws, 0) + 1) in
@@ -915,8 +1014,8 @@ fn p3775_parse_args_step(st:int, _k:int) -> int =
    w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, i + 1));
 
 // Spawn workers step
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, pipe2, unlinkat, getpid, mmap)
 /// Executes w27 p3775 spawn step (2 args) -> int.
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, pipe2, unlinkat, getpid, mmap)
 fn w27_p3775_spawn_step(st:int, w:int) -> int =
   let jobs = w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) in
   (w >= jobs) ? st :
@@ -943,9 +1042,13 @@ fn w27_p3775_spawn_step(st:int, w:int) -> int =
        let num = meta + 5200 in
        let rev = meta + 5264 in
        let ws = meta + 7680 in
-       let _f1 = fmt_worker_path(in_p, tmp_dir, s_tag_in(scr + 48), mypid + (_cp & 0), num, rev, scr) in
-       let _f2 = fmt_worker_path(out_p, tmp_dir, s_tag_out(scr + 48), mypid, num, rev, scr) in
-       let _f3 = fmt_worker_path(elf_p, tmp_dir, s_tag_elf(scr + 48), mypid, num, rev, scr) in
+       let fctx = meta + 14336 in
+       let _fc0 = w23_parity_3775_runner_pure_e3a824_wr64le(fctx, 0, num) in
+       let _fc1 = w23_parity_3775_runner_pure_e3a824_wr64le(fctx, 8, rev) in
+       let _fc2 = w23_parity_3775_runner_pure_e3a824_wr64le(fctx, 16, scr) in
+       let _f1 = fmt_worker_path(in_p, tmp_dir, s_tag_in(scr + 48), mypid + ((_cp + _fc0 + _fc1 + _fc2) & 0), fctx) in
+       let _f2 = fmt_worker_path(out_p, tmp_dir, s_tag_out(scr + 48), mypid, fctx) in
+       let _f3 = fmt_worker_path(elf_p, tmp_dir, s_tag_elf(scr + 48), mypid, fctx) in
        let _mz = p3775_mem_zero(ws, 64, scr) in
        let wst = meta + 8192 in
        let _s0 = w23_parity_3775_runner_pure_e3a824_wr64le(wst, 0, w) in
@@ -971,8 +1074,8 @@ fn w27_p3775_spawn_step(st:int, w:int) -> int =
        st + ((_cp1 + _sp) & 0))));
 
 // Reap workers step
-effect(read, close, wait4, mmap)
 /// Executes w27 p3775 reap step (2 args) -> int.
+effect(read, close, wait4, mmap)
 fn w27_p3775_reap_step(st:int, w:int) -> int =
   let jobs = w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) in
   (w >= jobs) ? st :
@@ -999,8 +1102,8 @@ fn w27_p3775_reap_step(st:int, w:int) -> int =
    let _a7 = w23_parity_3775_runner_pure_e3a824_wr64le(tot, 56, w23_parity_3775_runner_pure_e3a824_rd64le(tot, 56) + w23_parity_3775_runner_pure_e3a824_rd64le(ws, 56)) in
    st + ((_wt + _a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7) & 0));
 
-effect(mmap, openat, read, write, close, fork, dup2, execve, exit_group, wait4, pipe2, unlinkat, getpid, clock_gettime)
 /// Executes main (no args) -> int.
+effect(mmap, openat, read, write, close, fork, dup2, execve, exit_group, wait4, pipe2, unlinkat, getpid, clock_gettime)
 fn main() -> int =
   let mem = w27_p3775_fx_mmap(31457280) in
   (mem < 0) ? sys_exit(3) :
