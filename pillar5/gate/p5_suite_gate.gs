@@ -4,7 +4,8 @@
 //   2. pillar5/machine-fsm/machine_protocol_fsm_verifier.elf
 //   3. pillar5/deterministic-replay/p5_deterministic_replay.elf
 //   4. pillar5/enum-match/enum_match_verifier.elf
-// Scalar ABI (8 uint32/int64): (mode, law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, zero_libc_ok, tamper_detected)
+// Scalar ABI (6 uint32/int64): (mode, law_ok, fsm_ok, replay_ok, enum_ok, meta)
+//   meta = sha_entries_ok | (zero_libc_ok << 16) | (tamper_detected << 17)
 // Exact return codes:
 //   0  = P5_MASTER_GATE_PASS
 //   10 = ERR_SELFTEST_FAIL
@@ -17,8 +18,10 @@
 //   36 = ERR_ZERO_LIBC_VIOLATION
 //   37 = ERR_TAMPER_DETECTED
 
-/// Return 1 iff all pillar-5 law, FSM, replay, enum, SHA, zero-libc, and tamper checks pass.
-fn check_gate(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
+/// Return 1 iff all pillar-5 law, FSM, replay, enum, SHA, zero-libc, and tamper checks pass (flags: bit0=zero_libc_ok, bit1=tamper_detected).
+fn check_gate(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int =
+  let zero_libc_ok = flags & 1,
+      tamper_detected = (flags >> 1) & 1 in
   tamper_detected != 0 ? 37 :
   (zero_libc_ok != 1 ? 36 :
   (sha_entries_ok < 17 ? 35 :
@@ -27,8 +30,10 @@ fn check_gate(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok
   (replay_ok != 1 ? 33 :
   (enum_ok != 1 ? 34 : 0))))));
 
-/// Pack pillar-5 verification check booleans into a single bitmask.
-fn gate_mask(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
+/// Pack pillar-5 verification check booleans into a single bitmask (flags: bit0=zero_libc_ok, bit1=tamper_detected).
+fn gate_mask(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int =
+  let zero_libc_ok = flags & 1,
+      tamper_detected = (flags >> 1) & 1 in
   (law_ok == 1 ? 1 : 0)
   | (fsm_ok == 1 ? 2 : 0)
   | (replay_ok == 1 ? 4 : 0)
@@ -46,23 +51,25 @@ fn passed_suites(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int =
 
 /// Run the built-in self-test for the pillar-5 suite gate.
 fn w23_p5_suite_gate_cfbe17_selftest() -> int =
-  (check_gate(1, 1, 1, 1, 17, 1, 0) != 0 ? 10 :
-  (check_gate(1, 1, 1, 1, 20, 1, 0) != 0 ? 10 :
-  (check_gate(0, 1, 1, 1, 17, 1, 0) != 31 ? 10 :
-  (check_gate(1, 0, 1, 1, 17, 1, 0) != 32 ? 10 :
-  (check_gate(1, 1, 0, 1, 17, 1, 0) != 33 ? 10 :
-  (check_gate(1, 1, 1, 0, 17, 1, 0) != 34 ? 10 :
-  (check_gate(1, 1, 1, 1, 16, 1, 0) != 35 ? 10 :
-  (check_gate(1, 1, 1, 1, 17, 0, 0) != 36 ? 10 :
-  (check_gate(1, 1, 1, 1, 17, 1, 1) != 37 ? 10 :
-  (gate_mask(1, 1, 1, 1, 17, 1, 0) != 127 ? 10 :
-  (gate_mask(1, 0, 1, 1, 17, 1, 0) != 125 ? 10 :
+  (check_gate(1, 1, 1, 1, 17, 1) != 0 ? 10 :
+  (check_gate(1, 1, 1, 1, 20, 1) != 0 ? 10 :
+  (check_gate(0, 1, 1, 1, 17, 1) != 31 ? 10 :
+  (check_gate(1, 0, 1, 1, 17, 1) != 32 ? 10 :
+  (check_gate(1, 1, 0, 1, 17, 1) != 33 ? 10 :
+  (check_gate(1, 1, 1, 0, 17, 1) != 34 ? 10 :
+  (check_gate(1, 1, 1, 1, 16, 1) != 35 ? 10 :
+  (check_gate(1, 1, 1, 1, 17, 0) != 36 ? 10 :
+  (check_gate(1, 1, 1, 1, 17, 3) != 37 ? 10 :
+  (gate_mask(1, 1, 1, 1, 17, 1) != 127 ? 10 :
+  (gate_mask(1, 0, 1, 1, 17, 1) != 125 ? 10 :
   (passed_suites(1, 1, 1, 1) != 4 ? 10 :
   (passed_suites(1, 0, 1, 0) != 2 ? 10 : 0)))))))))))));
 
-/// Entry point evaluating the pillar-5 suite gate in the requested mode.
-fn main(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
+/// Entry point evaluating the pillar-5 suite gate in the requested mode (meta: low16=sha_entries_ok, bit16=zero_libc_ok, bit17=tamper_detected).
+fn main(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, meta:int) -> int =
+  let sha_entries_ok = meta & 65535,
+      flags = (meta >> 16) in
   mode == 0 ? w23_p5_suite_gate_cfbe17_selftest() :
-  (mode == 1 ? check_gate(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, zero_libc_ok, tamper_detected) :
-  (mode == 2 ? gate_mask(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, zero_libc_ok, tamper_detected) :
+  (mode == 1 ? check_gate(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, flags) :
+  (mode == 2 ? gate_mask(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, flags) :
   (mode == 3 ? passed_suites(law_ok, fsm_ok, replay_ok, enum_ok) : 30)));

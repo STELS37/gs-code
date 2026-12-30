@@ -5510,16 +5510,16 @@ pillar5/enum-match/enum_match_verifier.gs:66	match_region_priority	(tag:int) -> 
 pillar5/enum-match/enum_match_verifier.gs:73	match_transport_score	(tag:int) -> int	-	Maps transport enum tag to its baseline routing score.
 pillar5/enum-match/enum_match_verifier.gs:81	match_transport_wild	(tag:int, default_val:int) -> int	-	Maps transport enum tag to routing score with wildcard default fallback.
 pillar5/enum-match/enum_match_verifier.gs:86	w23_enum_match_verifier_da7922_selftest	() -> int	-	Runs built-in self-tests for enum match exhaustiveness and tag dispatch.
-pillar5/enum-match/enum_match_verifier.gs:124	main	(mode:int, n_variants:int, covered:int, dup:int, oob:int, wild:int, tag:int, default_val:int) -> int	-	CLI entry point dispatching enum match self-test, check, or scoring modes.
+pillar5/enum-match/enum_match_verifier.gs:124	main	(mode:int, n_variants:int, covered:int, dup:int, oob:int, meta:int) -> int	-	CLI entry point dispatching enum match self-test, check, or scoring modes (meta: bit0=wild, bits8..15=tag, bits16+=default_val).
 pillar5/enum-match/region_enum_lowered.gs:4	w23_region_enum_lowered_0759c9_decide	(r:int, dpi:int, loss:int) -> int	-	Select routing policy from lowered region enum r, DPI flag, and loss rate.
 pillar5/enum-match/region_enum_lowered.gs:12	main	(r:int, dpi:int, loss:int) -> int	-	Entry point returning the lowered region enum policy decision.
 pillar5/enum-match/region_manual_int.gs:3	decide	(r:int, dpi:int, loss:int) -> int	-	Select routing policy from manual region integer r, DPI flag, and loss rate.
 pillar5/enum-match/region_manual_int.gs:9	main	(r:int, dpi:int, loss:int) -> int	-	Entry point returning the manual integer region policy decision.
-pillar5/gate/p5_suite_gate.gs:21	check_gate	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int	-	Return 1 iff all pillar-5 law, FSM, replay, enum, SHA, zero-libc, and tamper checks pass.
-pillar5/gate/p5_suite_gate.gs:31	gate_mask	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int	-	Pack pillar-5 verification check booleans into a single bitmask.
-pillar5/gate/p5_suite_gate.gs:41	passed_suites	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int	-	Count how many of the four core pillar-5 suites passed.
-pillar5/gate/p5_suite_gate.gs:48	w23_p5_suite_gate_cfbe17_selftest	() -> int	-	Run the built-in self-test for the pillar-5 suite gate.
-pillar5/gate/p5_suite_gate.gs:64	main	(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int	-	Entry point evaluating the pillar-5 suite gate in the requested mode.
+pillar5/gate/p5_suite_gate.gs:22	check_gate	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int	-	Return 1 iff all pillar-5 law, FSM, replay, enum, SHA, zero-libc, and tamper checks pass (flags: bit0=zero_libc_ok, bit1=tamper_detected).
+pillar5/gate/p5_suite_gate.gs:34	gate_mask	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int	-	Pack pillar-5 verification check booleans into a single bitmask (flags: bit0=zero_libc_ok, bit1=tamper_detected).
+pillar5/gate/p5_suite_gate.gs:46	passed_suites	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int	-	Count how many of the four core pillar-5 suites passed.
+pillar5/gate/p5_suite_gate.gs:53	w23_p5_suite_gate_cfbe17_selftest	() -> int	-	Run the built-in self-test for the pillar-5 suite gate.
+pillar5/gate/p5_suite_gate.gs:69	main	(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, meta:int) -> int	-	Entry point evaluating the pillar-5 suite gate in the requested mode (meta: low16=sha_entries_ok, bit16=zero_libc_ok, bit17=tamper_detected)
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:26	full_mask	(n:int) -> int	-	Returns bitmask with the lowest n state bits set.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:29	row_of	(adj_lo:int, adj_hi:int, s:int) -> int	-	Reads outgoing transition bitmask for state s from packed adjacency halves.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:39	has_edge	(adj_lo:int, adj_hi:int, u:int, v:int) -> int	-	Checks whether a directed transition edge exists from state u to state v.
@@ -5531,9 +5531,9 @@ pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:85	deadlock_mask	(adj_lo:in
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:97	term_has_out	(adj_lo:int, adj_hi:int, term_m:int) -> int	-	Checks whether any terminal state has an outgoing transition.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:107	edges_in_bounds	(adj_lo:int, adj_hi:int, n:int) -> int	-	Verifies all packed transition edges target valid states within range 0..n-1.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:125	check_fsm	(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int) -> int	-	Verifies FSM bounds, reachability, deadlock freedom, and terminal absorbing invariants.
-pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:137	check_step	(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int, guard_ok:int) -> int	-	Validates a guarded single transition step against the verified FSM invariant.
-pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:146	w23_machine_protocol_fsm_verifier_523bfb_selftest	() -> int	-	Runs built-in self-tests covering valid and invalid FSM protocol cases.
-pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:185	main	(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int) -> int	-	CLI entry point dispatching FSM self-test, verification, or step-check modes.
+pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:137	check_step	(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, step:int) -> int	-	Validates a guarded single transition step against the verified FSM invariant (step: from_s | (to_s << 8) | (guard_ok << 16)).
+pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:149	w23_machine_protocol_fsm_verifier_523bfb_selftest	() -> int	-	Runs built-in self-tests covering valid and invalid FSM protocol cases.
+pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:188	main	(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, meta:int) -> int	-	CLI entry point dispatching FSM self-test, verification, or step-check modes (meta: low8=n, bits8..15=from_s, bits16..23=to_s).
 scripts/pure-gs/gs_bench_mcp_zero_libc.gs:7	cpy_step	(acc:int, i:int, st:int) -> int	buf	Loop step helper accumulating cpy state.
 scripts/pure-gs/gs_bench_mcp_zero_libc.gs:14	mem_cpy	(dst:int, src:int, n:int, tmp:int) -> int	buf	Perform mem cpy (effect: mmap).
 scripts/pure-gs/gs_bench_mcp_zero_libc.gs:20	eq_step	(acc:int, i:int, st:int) -> int	buf	Loop step helper accumulating eq state.

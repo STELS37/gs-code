@@ -133,8 +133,11 @@ fn check_fsm(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int) -> int =
   (deadlock_mask(adj_lo, adj_hi, term_m, n) != 0 ? 13 :
   ((term_m != 0 && rev_reach(adj_lo, adj_hi, term_m) != full_mask(n)) ? 14 : 0))));
 
-/// Validates a guarded single transition step against the verified FSM invariant.
-fn check_step(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int, guard_ok:int) -> int =
+/// Validates a guarded single transition step against the verified FSM invariant (step: from_s | (to_s << 8) | (guard_ok << 16)).
+fn check_step(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, step:int) -> int =
+  let from_s = step & 255,
+      to_s = (step >> 8) & 255,
+      guard_ok = (step >> 16) & 1 in
   (n < 1 || n > 7 || adj_lo < 0 || adj_lo >= 268435456 || adj_hi < 0 || adj_hi >= 2097152
    || init_m <= 0 || term_m < 0
    || (init_m & full_mask(n)) != init_m
@@ -172,21 +175,24 @@ fn w23_machine_protocol_fsm_verifier_523bfb_selftest() -> int =
   (check_fsm(vpn7_lo, vpn7_hi, 1, 64, 7) != 0 ? 10 :
   (check_fsm(auth5_lo, 0, 1, 16, 5) != 0 ? 10 :
   (check_fsm(cons6_lo, cons6_hi, 1, 0, 6) != 0 ? 10 :
-  (check_step(link_lo, 0, 1, 8, 4, 0, 1, 1) != 0 ? 10 :
-  (check_step(link_lo, 0, 1, 8, 4, 0, 2, 1) != 16 ? 10 :
-  (check_step(link_lo, 0, 1, 8, 4, 0, 1, 0) != 16 ? 10 :
-  (check_step(link_lo, 0, 1, 8, 4, 0, 4, 1) != 17 ? 10 :
-  (check_step(link_lo, 0, 1, 8, 4, 3, 0, 1) != 16 ? 10 :
+  (check_step(link_lo, 0, 1, 8, 4, 65792) != 0 ? 10 :
+  (check_step(link_lo, 0, 1, 8, 4, 66048) != 16 ? 10 :
+  (check_step(link_lo, 0, 1, 8, 4, 256) != 16 ? 10 :
+  (check_step(link_lo, 0, 1, 8, 4, 66560) != 17 ? 10 :
+  (check_step(link_lo, 0, 1, 8, 4, 65539) != 16 ? 10 :
   (fwd_reach(unreach_lo, 0, 1) != 11 ? 10 :
   (rev_reach(live_lo, 0, 8) != 9 ? 10 :
   (deadlock_mask(dead_lo, 0, 4, 3) != 2 ? 10 : 0))))))))))))))))));
 
-/// CLI entry point dispatching FSM self-test, verification, or step-check modes.
-fn main(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int) -> int =
+/// CLI entry point dispatching FSM self-test, verification, or step-check modes (meta: low8=n, bits8..15=from_s, bits16..23=to_s).
+fn main(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, meta:int) -> int =
+  let n = meta & 255,
+      from_s = (meta >> 8) & 255,
+      to_s = (meta >> 16) & 255 in
   mode == 0 ? w23_machine_protocol_fsm_verifier_523bfb_selftest() :
   (mode == 1 ? check_fsm(adj_lo, adj_hi, init_m, term_m, n) :
-  (mode == 2 ? check_step(adj_lo, adj_hi, init_m, term_m, n, from_s, to_s, 1) :
+  (mode == 2 ? check_step(adj_lo, adj_hi, init_m, term_m, n, from_s | (to_s << 8) | 65536) :
   (mode == 3 ? fwd_reach(adj_lo, adj_hi, init_m) :
   (mode == 4 ? rev_reach(adj_lo, adj_hi, term_m) :
   (mode == 5 ? deadlock_mask(adj_lo, adj_hi, term_m, n) :
-  (mode == 6 ? check_step(adj_lo, adj_hi, init_m, term_m, n, from_s, to_s, 0) : 11))))));
+  (mode == 6 ? check_step(adj_lo, adj_hi, init_m, term_m, n, from_s | (to_s << 8)) : 11))))));

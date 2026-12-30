@@ -120,8 +120,11 @@ fn w23_enum_match_verifier_da7922_selftest() -> int =
   (match_transport_score(3) != 40 ? 10 :
   (match_transport_wild(2, 99) != 99 ? 10 : 0))))))))))))))))))))));
 
-/// CLI entry point dispatching enum match self-test, check, or scoring modes.
-fn main(mode:int, n_variants:int, covered:int, dup:int, oob:int, wild:int, tag:int, default_val:int) -> int =
+/// CLI entry point dispatching enum match self-test, check, or scoring modes (meta: bit0=wild, bits8..15=tag, bits16+=default_val).
+fn main(mode:int, n_variants:int, covered:int, dup:int, oob:int, meta:int) -> int =
+  let wild = meta & 1,
+      tag = (meta >> 8) & 255,
+      default_val = meta >> 16 in
   mode == 0 ? w23_enum_match_verifier_da7922_selftest() :
   (mode == 1 ? check_match(n_variants, covered, dup, oob, wild) :
   (mode == 2 ? (invalid_enum(n_variants, covered, dup, oob, wild) != 0 ? 20 : missing_mask(n_variants, covered, wild)) :
