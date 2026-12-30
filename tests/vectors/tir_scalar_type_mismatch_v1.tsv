@@ -38,7 +38,7 @@ valid-select-f32	0	1065353216	ok	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_
 prior-bad-type-syntax	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:Widget = 7; return 0; }
 prior-missing-semicolon	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = 7 return 0; }
 prior-local-missing	22	-	local	1	30	-	-	-	-	missing	fn main()->i64 { let f:f32 = missing; return 0; }
-prior-unknown-call	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = unknown(7); return 0; }
+prior-unknown-call	23	-	unknown-call	1	30	-	-	-	-	unknown	fn main()->i64 { let f:f32 = unknown(7); return 0; }
 prior-missing-lhs	23	-	lhs	1	25	-	-	-	-	missing	fn main()->i64 { return missing + 7; }
 inner-binary-missing-semi	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f + 7 }
 if-missing-open	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); if(f) return 7; }\040

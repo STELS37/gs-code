@@ -1,0 +1,27 @@
+resource_key	locale	kind	semantic_id	text
+1101	ru	status	1	Не подключено
+1102	ru	status	2	Подключение…
+1103	ru	status	3	Подключено
+1104	ru	status	4	Связь прервана. Восстанавливается…
+1105	ru	status	5	Не удалось подключиться
+1106	ru	status	6	Подключение не восстановлено
+1107	ru	status	7	Статус не обновлён
+1201	ru	action	1	Подключить
+1202	ru	action	2	Отменить подключение
+1203	ru	action	3	Отключить
+1204	ru	action	4	Остановить восстановление
+1205	ru	action	5	Повторить подключение
+1206	ru	action	6	Обновить статус
+2101	en	status	1	Disconnected
+2102	en	status	2	Connecting…
+2103	en	status	3	Connected
+2104	en	status	4	Connection interrupted. Reconnecting…
+2105	en	status	5	Couldn't connect
+2106	en	status	6	Connection was not restored
+2107	en	status	7	Status not updated
+2201	en	action	1	Connect
+2202	en	action	2	Cancel connection
+2203	en	action	3	Disconnect
+2204	en	action	4	Stop recovery
+2205	en	action	5	Retry connection
+2206	en	action	6	Refresh status

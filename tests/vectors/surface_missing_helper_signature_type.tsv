@@ -39,24 +39,24 @@ valid-helper-crlf	0	valid	11	fn helper(x:\r\n\ti64)->\r\nint{return x+4;} fn mai
 valid-root-only	0	valid	7	fn main()->int{return 7;}
 named-ptr-param	0	check_only	-	fn helper(x:ptr)->int{return 7;} fn main()->int{return 9;}
 named-slice-param	0	check_only	-	fn helper(x:slice<i64,2>)->int{return 7;} fn main()->int{return 9;}
-legacy-unknown-return-unused	0	check_only	-	fn helper()->MissingType{return 7;} fn main()->int{return 9;}
-legacy-unknown-return-called	0	check_only	-	fn helper()->MissingType{return 7;} fn main()->int{return helper();}
-legacy-unknown-return-i64-param	0	check_only	-	fn helper(x:i64)->AbsentType{return x+1;} fn main()->int{return helper(7);}
-legacy-unknown-return-after-main	0	check_only	-	fn main()->int{return helper(7);} fn helper(x:int)->NoSuchType{return x+1;}
-legacy-unknown-return-comment	0	check_only	-	fn helper()-> // signature\n MissingType{return 7;} fn main()->int{return 9;}
-legacy-unknown-return-crlf	0	check_only	-	fn helper()->\r\n\t_AbsentType{return 7;} fn main()->int{return helper();}
-legacy-unknown-return-type-like	0	check_only	-	fn helper()->int64{return 7;} fn main()->int{return helper();}
-legacy-unknown-return-case-enum	0	check_only	-	enum Level{A=0,B=1} fn helper()->level{return 7;} fn main()->int{return 9;}
-legacy-unknown-param-unused	0	check_only	-	fn helper(x:MissingType)->int{return x+1;} fn main()->int{return 9;}
-legacy-unknown-param-called	0	check_only	-	fn helper(x:MissingType)->int{return x+1;} fn main()->int{return helper(7);}
-legacy-unknown-param-second	0	check_only	-	fn helper(a:int,b:AbsentType)->int{return a+b;} fn main()->int{return helper(3,4);}
-legacy-unknown-param-i64-result	0	check_only	-	fn helper(x:NoSuchType)->i64{return x+1;} fn main()->int{return helper(7);}
-legacy-unknown-param-after-main	0	check_only	-	fn main()->int{return helper(7);} fn helper(x:MissingType)->int{return x+1;}
-legacy-unknown-param-comment	0	check_only	-	fn helper(x: // signature\n MissingType)->int{return x+1;} fn main()->int{return helper(7);}
-legacy-unknown-param-crlf	0	check_only	-	fn helper(x:\r\n_AbsentType)->int{return x+1;} fn main()->int{return helper(7);}
-legacy-unknown-param-prefix-enum	0	check_only	-	enum Level{A=0,B=1} fn helper(x:Level2)->int{return x+1;} fn main()->int{return 9;}
-legacy-unknown-both-signatures	0	check_only	-	fn helper(x:MissingType)->AbsentType{return x+1;} fn main()->int{return helper(7);}
-legacy-unknown-signature-unrelated-enum	0	check_only	-	enum Level{A=0,B=1} fn helper(x:MissingType)->i64{return x+1;} fn main()->int{return 9;}
+legacy-unknown-return-unused	32	reject	-	fn helper()->MissingType{return 7;} fn main()->int{return 9;}
+legacy-unknown-return-called	32	reject	-	fn helper()->MissingType{return 7;} fn main()->int{return helper();}
+legacy-unknown-return-i64-param	32	reject	-	fn helper(x:i64)->AbsentType{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-return-after-main	32	reject	-	fn main()->int{return helper(7);} fn helper(x:int)->NoSuchType{return x+1;}
+legacy-unknown-return-comment	32	reject	-	fn helper()-> // signature\n MissingType{return 7;} fn main()->int{return 9;}
+legacy-unknown-return-crlf	32	reject	-	fn helper()->\r\n\t_AbsentType{return 7;} fn main()->int{return helper();}
+legacy-unknown-return-type-like	32	reject	-	fn helper()->int64{return 7;} fn main()->int{return helper();}
+legacy-unknown-return-case-enum	32	reject	-	enum Level{A=0,B=1} fn helper()->level{return 7;} fn main()->int{return 9;}
+legacy-unknown-param-unused	32	reject	-	fn helper(x:MissingType)->int{return x+1;} fn main()->int{return 9;}
+legacy-unknown-param-called	32	reject	-	fn helper(x:MissingType)->int{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-second	32	reject	-	fn helper(a:int,b:AbsentType)->int{return a+b;} fn main()->int{return helper(3,4);}
+legacy-unknown-param-i64-result	32	reject	-	fn helper(x:NoSuchType)->i64{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-after-main	32	reject	-	fn main()->int{return helper(7);} fn helper(x:MissingType)->int{return x+1;}
+legacy-unknown-param-comment	32	reject	-	fn helper(x: // signature\n MissingType)->int{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-crlf	32	reject	-	fn helper(x:\r\n_AbsentType)->int{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-prefix-enum	32	reject	-	enum Level{A=0,B=1} fn helper(x:Level2)->int{return x+1;} fn main()->int{return 9;}
+legacy-unknown-both-signatures	32	reject	-	fn helper(x:MissingType)->AbsentType{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-signature-unrelated-enum	32	reject	-	enum Level{A=0,B=1} fn helper(x:MissingType)->i64{return x+1;} fn main()->int{return 9;}
 legacy-nominal-declared-both	0	check_only	-	enum Level{A=0,B=1} fn helper(x:Level)->Level{return x;} fn main()->int{return 9;}
 legacy-nominal-declared-param	0	check_only	-	enum Level{A=0,B=1} fn helper(x:Level)->int{return 7;} fn main()->int{return 9;}
 legacy-nominal-declared-result	0	check_only	-	enum Level{A=0,B=1} fn helper()->Level{return Level.A;} fn main()->int{return 9;}
