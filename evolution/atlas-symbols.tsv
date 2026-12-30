@@ -41667,19 +41667,19 @@ tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:12	wc03_align_ok	(a
 tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:16	wc03_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
 tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:22	wc03_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
 tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:26	wc03_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
-tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-ABI-LAYOUT-ARITHMETIC deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:34	main	() -> int	pure	Run all GS-IR-ABI-LAYOUT-ARITHMETIC deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:6	wc04_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-ABI-STORAGE-GEOMETRY.
 tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:12	wc04_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
 tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:16	wc04_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
 tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:22	wc04_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
 tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:26	wc04_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
-tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-ABI-STORAGE-GEOMETRY deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:34	main	() -> int	pure	Run all GS-IR-ABI-STORAGE-GEOMETRY deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:6	wc05_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-ABI-UNION-GEOMETRY.
 tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:12	wc05_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
 tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:16	wc05_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
 tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:22	wc05_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
 tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:26	wc05_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
-tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-ABI-UNION-GEOMETRY deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:34	main	() -> int	pure	Run all GS-IR-ABI-UNION-GEOMETRY deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:5	eb19_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT verification.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:9	eb19_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:16	eb19_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT inputs.
@@ -41693,13 +41693,13 @@ tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:12	n10_0
 tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:16	n10_05_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:20	n10_05_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:25	n10_05_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:32	main	() -> int	-	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:33	main	() -> int	pure	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:6	n10_06_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
 tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:12	n10_06_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:16	n10_06_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:20	n10_06_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:25	n10_06_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:32	main	() -> int	-	Run all GS-IR-REBUILD-PROJECTION-READ-MANIFEST deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:33	main	() -> int	pure	Run all GS-IR-REBUILD-PROJECTION-READ-MANIFEST deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:6	wc01_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-TYPEID-DEFINITION-CLOSURE.
 tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:12	wc01_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
 tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:16	wc01_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.

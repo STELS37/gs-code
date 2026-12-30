@@ -30,6 +30,7 @@ fn wc05_geom_ok(max_sz: int, align: int, got_sz: int, dangling: int) -> int =
   got_sz == wc05_align_up(max_sz, align) ? 1 : 0;
 
 /// Run all GS-IR-ABI-UNION-GEOMETRY deterministic contract and negative-control checks.
+effect(pure)
 fn main() -> int =
   wc05_valid(1, 0, 4) != 1 ? 1 :
   wc05_valid(0, 1, 4) != 0 ? 2 :

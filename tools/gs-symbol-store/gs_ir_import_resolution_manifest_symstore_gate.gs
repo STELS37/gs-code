@@ -29,6 +29,7 @@ fn n10_05_count_ok(req_n: int, got_n: int, rejected_n: int) -> int =
   got_n == req_n ? 1 : 0;
 
 /// Run all GS-IR-IMPORT-RESOLUTION-MANIFEST deterministic contract and negative-control checks.
+effect(pure)
 fn main() -> int =
   n10_05_valid(1, 0, 5) != 1 ? 1 :
   n10_05_valid(0, 1, 5) != 0 ? 2 :
