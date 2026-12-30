@@ -123,22 +123,22 @@ fn write_main_gs(fd:int) -> int =
 /// Write starter build template.
 effect(write, close)
 fn write_build_sh(fd:int, b:int, nlen:int) -> int =
-  let w1 = sys_write(fd, "#!/bin/sh\nset -eu\nDIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\nif [ -n \"${GS_CODE_ROOT:-}\" ]; then\n  ROOT=\"$GS_CODE_ROOT\"\nelif [ -x \"$DIR/../../scripts/pure-gs/gs_build.elf\" ]; then\n  ROOT=\"$(CDPATH= cd -- \"$DIR/../..\" && pwd)\"\nelse\n  ROOT=\"/srv/projects/gs-code\"\nfi\n\"$ROOT/scripts/pure-gs/gs_build.elf\" \"$DIR/main.gs\" \"$DIR/", 331) in
+  let w1 = sys_write(fd, "#!/bin/sh\nset -eu\nDIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\nif [ -n \"${GS_CODE_ROOT:-}\" ]; then\n  ROOT=\"$GS_CODE_ROOT\"\nelif [ -x \"$DIR/../../scripts/pure-gs/gs_build.elf\" ]; then\n  ROOT=\"$(CDPATH= cd -- \"$DIR/../..\" && pwd)\"\nelse\n  printf 'E_GS_CODE_ROOT_UNSET\\n' >&2\n  exit 1\nfi\n\"$ROOT/scripts/pure-gs/gs_build.elf\" \"$DIR/main.gs\" \"$DIR/", 347) in
   let w2 = sys_write(fd, b + 2048, nlen) in
   let w3 = sys_write(fd, ".elf\" --regions 0 --scalars 2 --scalar-result\n", 46) in
   let c = sys_close(fd) in
-  (w1 == 331 && w2 == nlen && w3 == 46 && c == 0) ? 0 : 1;
+  (w1 == 347 && w2 == nlen && w3 == 46 && c == 0) ? 0 : 1;
 
 /// Write starter smoke template.
 effect(write, close)
 fn write_smoke_sh(fd:int, b:int, nlen:int) -> int =
-  let w1 = sys_write(fd, "#!/bin/sh\nset -eu\nDIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\nif [ -n \"${GS_CODE_ROOT:-}\" ]; then\n  ROOT=\"$GS_CODE_ROOT\"\nelif [ -x \"$DIR/../../scripts/pure-gs/gs_build.elf\" ]; then\n  ROOT=\"$(CDPATH= cd -- \"$DIR/../..\" && pwd)\"\nelse\n  ROOT=\"/srv/projects/gs-code\"\nfi\nELF=\"$DIR/", 283) in
+  let w1 = sys_write(fd, "#!/bin/sh\nset -eu\nDIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\nif [ -n \"${GS_CODE_ROOT:-}\" ]; then\n  ROOT=\"$GS_CODE_ROOT\"\nelif [ -x \"$DIR/../../scripts/pure-gs/gs_build.elf\" ]; then\n  ROOT=\"$(CDPATH= cd -- \"$DIR/../..\" && pwd)\"\nelse\n  printf 'E_GS_CODE_ROOT_UNSET\\n' >&2\n  exit 1\nfi\nELF=\"$DIR/", 299) in
   let w2 = sys_write(fd, b + 2048, nlen) in
   let w3 = sys_write(fd, ".elf\"\nif [ ! -x \"$ELF\" ]; then\n  \"$DIR/build.sh\"\nfi\nPACK=\"$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf\"\nOD=\"$ROOT/selfhost-pure-gs/bin/gs_od_read.elf\"\nENV_EXEC=\"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf\"\nTMP=\"$(mktemp)\"\ntrap 'rm -f \"$TMP\"' EXIT\n{\n  \"$PACK\" u64 42\n  \"$PACK\" u64 7\n} | \"$ENV_EXEC\" \"$ELF\" > \"$TMP\"\nRES=\"$(\"$OD\" i64 < \"$TMP\" | { read -r _first _rest; printf '%s' \"$_first\"; })\"\nEXPECTED=127880\nif [ \"$RES\" != \"$EXPECTED\" ]; then\n  echo \"SMOKE_FAIL: got=$RES expected=$EXPECTED\" >&2\n  exit 1\nfi\necho \"SMOKE_OK: ", 521) in
   let w4 = sys_write(fd, b + 2048, nlen) in
   let w5 = sys_write(fd, ".elf(42, 7) = $RES\"\n", 20) in
   let c = sys_close(fd) in
-  (w1 == 283 && w2 == nlen && w3 == 521 && w4 == nlen && w5 == 20 && c == 0) ? 0 : 1;
+  (w1 == 299 && w2 == nlen && w3 == 521 && w4 == nlen && w5 == 20 && c == 0) ? 0 : 1;
 
 /// Write starter README template.
 effect(write, close)
