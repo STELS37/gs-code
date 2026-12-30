@@ -459,4 +459,4 @@ fn ep_selftest() -> int =
   (passed == 100) ? 0 : (100 - passed);
 
 /// Entrypoint invoking `ep_selftest()` and returning its status code.
-fn main(x: int) -> int = ep_selftest();
+effect(pure) fn main(x: int) -> int = ep_selftest();
