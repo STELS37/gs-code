@@ -1,5 +1,9 @@
 import "std/slice.gs"
 import "std/sha256.gs"
+
+/// Returns stderr file descriptor (2) for structured diagnostics.
+effect(pure) fn w22_mg_stderr_fd() -> int = 2;
+
 // tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs
 // Phase 5: Pure-GS Zero-Libc Fleet Runtime Inventory, Manifest & GC Classifier
 // Read-only by default (safe on live production nodes).
@@ -1358,10 +1362,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_tmp_m
   let st = iterate(fg_tm_arg_step, 8, 6 << 16, argc) in let dry = st & 1 in let hours = (st >> 16) & 1048575 in
   let dir = mem + 350000 in let dsb = mem + 350256 in let _pd = fg_put_tm_dir(dir) in let lrd = sys_lstat(dir + (_pd & 0), dsb) in
   lrd < 0 ? (let ol = fg_tm_emit(mem+351200, dry, 0, 0, mem+350128) in let w = sys_write(1, mem+351200, ol) in w == ol ? 0 : 1) : (
-    fg_s_is_lnk(dsb) == 1 ? (let w = sys_write(2, "TM_GC_BLOCKED_SYMLINK\n", 22) in 79 + (w & 0)) : (
-      fg_is_mounted_under(dir, mem) == 1 ? (let w = sys_write(2, "TM_GC_BLOCKED_MOUNT\n", 20) in 79 + (w & 0)) : (
+    fg_s_is_lnk(dsb) == 1 ? (let w = sys_write(w22_mg_stderr_fd(), "TM_GC_BLOCKED_SYMLINK\n", 22) in 79 + (w & 0)) : (
+      fg_is_mounted_under(dir, mem) == 1 ? (let w = sys_write(w22_mg_stderr_fd(), "TM_GC_BLOCKED_MOUNT\n", 20) in 79 + (w & 0)) : (
         let dfd = sys_openat(0 - 100, dir, 196608, 0) in
-        dfd < 0 ? (let w = sys_write(2, "TM_GC_OPEN_FAILED\n", 18) in 79 + (w & 0)) : (
+        dfd < 0 ? (let w = sys_write(w22_mg_stderr_fd(), "TM_GC_OPEN_FAILED\n", 18) in 79 + (w & 0)) : (
           let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in let cutoff = buf_u64(ts, 0) - hours * 3600 in let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in
           let db = mem + 352000 in let nb = sys_getdents64(dfd, db + ((_ct + _z) & 0), 16384) in let cfg = mem + 350160 in
           let _c = buf_set_u64(cfg,0,db)+buf_set_u64(cfg,8,nb>0?nb:0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(dsb,0))+buf_set_u64(cfg,32,cutoff)+buf_set_u64(cfg,40,dry)+buf_set_u64(cfg,48,dfd) in
@@ -1450,10 +1454,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_so_au
     w == 65 ? 0 : 1
   ) : (
     fg_s_is_lnk(dsb) == 1 ? (
-      let w = sys_write(2, "STATE_ORPHAN_BLOCKED_SYMLINK\n", 29) in 79 + (w & 0)
+      let w = sys_write(w22_mg_stderr_fd(), "STATE_ORPHAN_BLOCKED_SYMLINK\n", 29) in 79 + (w & 0)
     ) : (
       let dfd = sys_openat(0 - 100, root, 196608, 0) in
-      dfd < 0 ? (let w = sys_write(2, "STATE_ORPHAN_OPEN_FAILED\n", 25) in 79 + (w & 0)) : (
+      dfd < 0 ? (let w = sys_write(w22_mg_stderr_fd(), "STATE_ORPHAN_OPEN_FAILED\n", 25) in 79 + (w & 0)) : (
         let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in
         let db = mem + 352000 in let nb = sys_getdents64(dfd, db + ((_ct + _z) & 0), 16384) in let cfg = mem + 350160 in
         let _c = buf_set_u64(cfg,0,db)+buf_set_u64(cfg,8,nb>0?nb:0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(ts,0)) in
@@ -1546,10 +1550,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_pn_batch
 effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_pn_audit(mem:int) -> int =
   let root = mem + 350000 in let dsb = mem + 350256 in let _pr = fg_put_pn_root(root) in let lr = sys_lstat(root + (_pr & 0), dsb) in
   lr < 0 || fg_s_is_lnk(dsb) == 1 ? (
-    let w = sys_write(2, "PROJECT_NAMESPACE_BLOCKED\n", 26) in 79 + (w & 0)
+    let w = sys_write(w22_mg_stderr_fd(), "PROJECT_NAMESPACE_BLOCKED\n", 26) in 79 + (w & 0)
   ) : (
     let dfd = sys_openat(0 - 100, root, 196608, 0) in
-    dfd < 0 ? (let w = sys_write(2, "PROJECT_NAMESPACE_OPEN_FAILED\n", 30) in 79 + (w & 0)) : (
+    dfd < 0 ? (let w = sys_write(w22_mg_stderr_fd(), "PROJECT_NAMESPACE_OPEN_FAILED\n", 30) in 79 + (w & 0)) : (
       let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in let cfg = mem + 350160 in
       let _c = buf_set_u64(cfg,0,mem+352000)+buf_set_u64(cfg,8,0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(ts,0))+buf_set_u64(cfg,32,dfd) in
       let _bs = iterate(fg_pn_batch_step, 16, 0, cfg + ((_ct + _z + _c) & 0)) in let _cl = sys_close(dfd) in let ob = mem + 351200 in let _p0 = sys_write(1, "PROJECT_NAMESPACE_GS_AUDIT=OK root=<GS_PROJECTS_ROOT> keep=", 59) in
@@ -1752,7 +1756,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64) fn fg_do_tr_audit(me
   let ufd = sys_openat(0 - 100, p_up + ((_pu + _zc) & 0), 655360, 0) in let unb = ufd >= 0 ? sys_read(ufd, rbuf, 128) : 0 in
   let _ucl = ufd >= 0 ? sys_close(ufd) : 0 in let up_s = unb > 0 ? fg_tr_parse_u64(rbuf, 0, unb + (_ucl & 0), sc) : 0 in
   let _su = buf_set_u64(cnt, 40, up_s) in let dfd = sys_openat(0 - 100, p_proc + (_su & 0), 196608, 0) in
-  dfd < 0 ? (let w = sys_write(2, "TMP_RESIDENCY_OPEN_FAILED\n", 26) in 79 + (w & 0)) : (
+  dfd < 0 ? (let w = sys_write(w22_mg_stderr_fd(), "TMP_RESIDENCY_OPEN_FAILED\n", 26) in 79 + (w & 0)) : (
     let cfg = mem + 370272 in let _c = buf_set_u64(cfg,0,mem+376608)+buf_set_u64(cfg,8,0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,32,dfd) in
     let _bs = iterate(fg_tr_batch_step, 64, 0, cfg + (_c & 0)) in let _cl = sys_close(dfd) in let _p0 = sys_write(1, ob + (fg_tr_k0(ob) & 0), 9) in let l1 = fg_wr_dec_f(ob, 0, buf_u64(cnt, 16), sc) in
     let _p1 = sys_write(1, ob + ((_bs + _cl + _p0) & 0), l1) in let _p2 = sys_write(1, ob + (fg_tr_k1(ob) & 0), 12) in

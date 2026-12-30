@@ -9,6 +9,10 @@
 
 import "std/sha256_fast_stream.gs";
 
+/// Returns stderr file descriptor (2) for structured diagnostics.
+effect(pure) fn w22_eg_stderr_fd() -> int = 2;
+
+
 /// gs_entrypoint_guard: eg ub [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// gs_entrypoint_guard: eg sb [effect(mmap)] (b, o, v) -> int.
@@ -1365,7 +1369,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
   let za = argc > 2 ? iterate(eg_adg_arg_step, argc - 2, 0, ctx) : 0 in
   let err = buf_u64(st, 0) in
   err != 0 ? (
-    let we = err == 78 ? sys_write(2, "AUTO_DESTRUCTIVE_GATE=BAD_PATH\n", 31) : sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in
+    let we = err == 78 ? sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=BAD_PATH\n", 31) : sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in
     sys_exit(err + ((zl + za + we) & 0))
   ) : (
     let has_rjs = buf_u64(st, 8) in
@@ -1375,12 +1379,12 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
     let ok_r = has_rjs == 1 ? eg_path_safe(prjs, 256, sc) : 1 in
     let ok_c = has_chk == 1 ? eg_path_safe(pchk, 256, sc) : 1 in
     (ok_p == 0 || ok_s == 0 || ok_r == 0 || ok_c == 0) ? (
-      let we = sys_write(2, "AUTO_DESTRUCTIVE_GATE=BAD_PATH\n", 31) in
+      let we = sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=BAD_PATH\n", 31) in
       sys_exit(78 + (we & 0))
     ) : (
       let plen = eg_read_all(ppol, pbuf, 65536, rctx) in
       plen < 0 ? (
-        let we = sys_write(2, "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL policy\n", 39) in
+        let we = sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL policy\n", 39) in
         sys_exit(79 + (we & 0))
       ) : (
         let zyd = buf_set_u64(cfg, 24, 6) + buf_set_u64(cfg, 40, 19) + buf_set_u64(cfg, 48, sc) in let d_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, lbase + 832, 0, cfg + (zyd & 0)) in
@@ -1396,7 +1400,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
           has_rjs == 1 ? (
             let jlen = eg_read_all(prjs, jbuf, 262144, rctx) in
             jlen < 0 ? (
-              let we = sys_write(2, "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL readiness\n", 42) in
+              let we = sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL readiness\n", 42) in
               sys_exit(79 + (we & 0))
             ) : (
               let rdy = eg_json_bool(jbuf, (jlen << 32) | 5, lbase + 1024, 0, cfg, sc) in
@@ -1404,14 +1408,14 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
                 let w = sys_write(1, "AUTO_DESTRUCTIVE_GATE=READY backend=github\n", 43) in
                 sys_exit(w == 43 ? 0 : 1)
               ) : (
-                let w1 = sys_write(2, "AUTO_DESTRUCTIVE_GATE=BLOCK readiness=not_ready\n", 48) in
+                let w1 = sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=BLOCK readiness=not_ready\n", 48) in
                 sys_exit(1 + (w1 & 0))
               )
             )
           ) : (
             let jlen = eg_read_all(pstat, jbuf, 262144, rctx) in
             jlen < 0 ? (
-              let we = sys_write(2, "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL status\n", 39) in
+              let we = sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL status\n", 39) in
               sys_exit(79 + (we & 0))
             ) : (
               let f0 = 0 in
@@ -1426,9 +1430,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
                 let w = sys_write(1, "AUTO_DESTRUCTIVE_GATE=READY backend=github\n", 43) in
                 sys_exit(w == 43 ? 0 : 1)
               ) : (
-                let w1 = sys_write(2, "AUTO_DESTRUCTIVE_GATE=BLOCK readiness=", 38) in
+                let w1 = sys_write(w22_eg_stderr_fd(), "AUTO_DESTRUCTIVE_GATE=BLOCK readiness=", 38) in
                 let w2 = sys_write(2, outbuf, f7) in
-                let w3 = sys_write(2, "\n", 1) in
+                let w3 = sys_write(w22_eg_stderr_fd(), "\n", 1) in
                 sys_exit(1 + ((w1 + w2 + w3) & 0))
               )
             )
@@ -1549,7 +1553,7 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
   let za = argc > 2 ? iterate(eg_drp_arg_step, argc - 2, 0, ctx) : 0 in
   let err = buf_u64(st, 0) in
   err != 0 ? (
-    let we = err == 78 ? sys_write(2, "DIRECT_RECLAIM_PRIORITY=BAD_PATH\n", 33) : sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in
+    let we = err == 78 ? sys_write(w22_eg_stderr_fd(), "DIRECT_RECLAIM_PRIORITY=BAD_PATH\n", 33) : sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in
     sys_exit(err + ((zl + za + we) & 0))
   ) : (
     let json_m = buf_u64(st, 8) in
@@ -1561,19 +1565,19 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
     let ok_s = eg_path_safe(pstale, 256, sc) in
     let ok_c = has_chk == 1 ? eg_path_safe(pchk, 256, sc) : 1 in
     (ok_p == 0 || ok_s == 0 || ok_c == 0) ? (
-      let we = sys_write(2, "DIRECT_RECLAIM_PRIORITY=BAD_PATH\n", 33) in
+      let we = sys_write(w22_eg_stderr_fd(), "DIRECT_RECLAIM_PRIORITY=BAD_PATH\n", 33) in
       sys_exit(78 + (we & 0))
     ) : (
       let plen = eg_read_all(ppol, pbuf, 65536, rctx) in
       plen < 0 ? (
-        let we = sys_write(2, "DIRECT_RECLAIM_PRIORITY=OPEN_FAIL policy\n", 41) in
+        let we = sys_write(w22_eg_stderr_fd(), "DIRECT_RECLAIM_PRIORITY=OPEN_FAIL policy\n", 41) in
         sys_exit(79 + (we & 0))
       ) : (
         let zye = buf_set_u64(cfg, 24, 22) + buf_set_u64(cfg, 40, 7) + buf_set_u64(cfg, 48, sc) in let enabled = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, lbase + 896, 0, cfg + (zye & 0)) in
         enabled == 0 ? sys_exit(0) : (
           let jlen = eg_read_all(pstale, jbuf, 262144, rctx) in
           (has_stale == 1 && jlen < 0) ? (
-            let we = sys_write(2, "DIRECT_RECLAIM_PRIORITY=OPEN_FAIL stale_state\n", 46) in
+            let we = sys_write(w22_eg_stderr_fd(), "DIRECT_RECLAIM_PRIORITY=OPEN_FAIL stale_state\n", 46) in
             sys_exit(79 + (we & 0))
           ) : (
             let zypt = buf_set_u64(cfg, 24, 22) + buf_set_u64(cfg, 40, 21) + buf_set_u64(cfg, 48, sc) in let pub_thr_bp = eg_yaml_int_in_sec(pbuf, plen, lbase + 768, lbase + 960, 80, cfg + (zypt & 0)) * 100 in
@@ -1614,7 +1618,7 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
               let w = sys_write(1, outbuf, p14) in
               sys_exit(w == p14 ? rc : 1)
             ) : (
-              let w = act == 1 ? sys_write(2, "DIRECT_RECLAIM_PRIORITY=ACTIVE\n", 31) : 0 in
+              let w = act == 1 ? sys_write(w22_eg_stderr_fd(), "DIRECT_RECLAIM_PRIORITY=ACTIVE\n", 31) : 0 in
               sys_exit(rc + (w & 0))
             )
           )
@@ -1902,75 +1906,75 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
   let za = iterate(eg_on_arg_step, na, 0, ctx + (zp & 0)) in
   let err = buf_u64(st, 0) in
   err == 78 ? (
-    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 118) in
+    let w = sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 118) in
     sys_exit(78 + ((w + za) & 0))
   ) : (
   err == 12 ? (
-    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=missing-value why=flag-requires-argument fix=pass value after --backup-gate, --offsite-gate, or --now-epoch\n", 132) in
+    let w = sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=ERR what=missing-value why=flag-requires-argument fix=pass value after --backup-gate, --offsite-gate, or --now-epoch\n", 132) in
     sys_exit(2 + ((w + za) & 0))
   ) : (
   err == 22 ? (
-    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=invalid-now-epoch why=expected-unsigned-integer-seconds fix=pass --now-epoch <unix-seconds>\n", 116) in
+    let w = sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=ERR what=invalid-now-epoch why=expected-unsigned-integer-seconds fix=pass --now-epoch <unix-seconds>\n", 116) in
     sys_exit(2 + ((w + za) & 0))
   ) : (
   err != 0 ? (
-    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --offsite-needed [--backup-gate <abs>] [--offsite-gate <abs>] [--now-epoch <sec>]\n", 152) in
+    let w = sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --offsite-needed [--backup-gate <abs>] [--offsite-gate <abs>] [--now-epoch <sec>]\n", 152) in
     sys_exit(2 + ((w + za) & 0))
   ) : (
   (eg_path_safe(bgp, 256, sc) == 0 || eg_path_safe(ogp, 256, sc) == 0) ? (
-    let wp = sys_write(2, "OFFSITE_NEEDED=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 118) in
+    let wp = sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 118) in
     sys_exit(78 + (wp & 0))
   ) : (
   let zclk = sys_clock_gettime(0, tslot) in
   let now = buf_u64(st, 8) == 1 ? buf_u64(st, 16) : buf_u64(tslot, 0) in
   let blr = eg_on_load_secure_json(bgp, sb, bbuf, 32768, lenslot, sc + (zclk & 0)) in
   blr != 0 ? (
-    let w1 = blr == 1 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-missing\n", 46) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-missing why=gate-file-not-found fix=run backup service to generate /var/lib/server-storage-gc/gates/backup-success.json\n", 158)) :
-             blr == 2 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-not-regular\n", 50) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-not-regular why=symlink-or-special-file-rejected fix=replace gate path with a regular root-owned 0600 JSON file\n", 150)) :
-             blr == 3 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-insecure-metadata\n", 56) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on backup gate file\n", 140)) :
-             blr == 5 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-not-object\n", 49) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-not-object why=top-level-json-must-be-object fix=rewrite gate file as a valid JSON object\n", 128)) :
-                        (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-invalid-json\n", 51) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-invalid-json why=empty-or-unreadable-json fix=regenerate backup gate JSON atomically\n", 123)) in
+    let w1 = blr == 1 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-missing\n", 46) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-proof-missing why=gate-file-not-found fix=run backup service to generate /var/lib/server-storage-gc/gates/backup-success.json\n", 158)) :
+             blr == 2 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-not-regular\n", 50) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-proof-not-regular why=symlink-or-special-file-rejected fix=replace gate path with a regular root-owned 0600 JSON file\n", 150)) :
+             blr == 3 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-insecure-metadata\n", 56) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on backup gate file\n", 140)) :
+             blr == 5 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-not-object\n", 49) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-proof-not-object why=top-level-json-must-be-object fix=rewrite gate file as a valid JSON object\n", 128)) :
+                        (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-invalid-json\n", 51) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-proof-invalid-json why=empty-or-unreadable-json fix=regenerate backup gate JSON atomically\n", 123)) in
     sys_exit(1 + (w1 & 0))
   ) : (
   let blen = buf_u64(lenslot, 0) in
   let bslen = eg_on_json_str(bbuf, (blen << 40) | (11 << 16) | 80, lbase + 256, bsid, cfg, sc) in
   eg_on_is_hex64(bsid, bslen) == 0 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-snapshot-id-invalid\n", 52) +
-            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 132) in
+            sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 132) in
     sys_exit(1 + (w & 0))
   ) : (
   let hlen = eg_on_read_hostname(hostp, hostbuf, 64) in
   let bhlen = eg_on_json_str(bbuf, (blen << 40) | (4 << 16) | 64, lbase + 320, bhost, cfg, sc) in
   (bhlen <= 0 || bhlen != hlen || eg_streq_n(bhost, hostbuf, hlen, sc) == 0) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-host-mismatch\n", 46) +
-            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 139) in
+            sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 139) in
     sys_exit(1 + (w & 0))
   ) : (
   let gen = eg_json_int(bbuf, (blen << 32) | 15, lbase + 384, 0, cfg, sc) in
   gen <= 0 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-time-invalid\n", 45) +
-            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 140) in
+            sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 140) in
     sys_exit(1 + (w & 0))
   ) : (
   (gen > now + 300 || now - gen > 129600) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-stale-or-future\n", 54) +
-            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-stale-or-future why=age-exceeds-36h-or-future-skew-300s fix=refresh backup proof via backup service before running offsite\n", 161) in
+            sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=backup-proof-stale-or-future why=age-exceeds-36h-or-future-skew-300s fix=refresh backup proof via backup service before running offsite\n", 161) in
     sys_exit(1 + (w & 0))
   ) : (
   let olr = eg_on_load_secure_json(ogp, sb, obuf, 32768, lenslot, sc) in
   olr != 0 ? (
-    let w1 = olr == 1 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing\n", 48) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-missing why=gate-file-not-found fix=run offsite verification to create recovery-key-offsite-verified.json\n", 145)) :
-             olr == 2 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-not-regular\n", 52) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-not-regular why=symlink-or-special-file-rejected fix=replace offsite gate path with regular root-owned 0600 file\n", 152)) :
-             olr == 3 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-insecure-metadata\n", 58) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on offsite gate file\n", 142)) :
-             olr == 5 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-not-object\n", 51) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-not-object why=top-level-json-must-be-object fix=rewrite offsite gate file as a valid JSON object\n", 137)) :
-                        (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-invalid-json\n", 53) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-invalid-json why=empty-or-unreadable-json fix=regenerate offsite gate JSON atomically\n", 125)) in
+    let w1 = olr == 1 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing\n", 48) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=offsite-proof-missing why=gate-file-not-found fix=run offsite verification to create recovery-key-offsite-verified.json\n", 145)) :
+             olr == 2 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-not-regular\n", 52) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=offsite-proof-not-regular why=symlink-or-special-file-rejected fix=replace offsite gate path with regular root-owned 0600 file\n", 152)) :
+             olr == 3 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-insecure-metadata\n", 58) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=offsite-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on offsite gate file\n", 142)) :
+             olr == 5 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-not-object\n", 51) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=offsite-proof-not-object why=top-level-json-must-be-object fix=rewrite offsite gate file as a valid JSON object\n", 137)) :
+                        (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-invalid-json\n", 53) + sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=offsite-proof-invalid-json why=empty-or-unreadable-json fix=regenerate offsite gate JSON atomically\n", 125)) in
     sys_exit(0 + (w1 & 0))
   ) : (
   let olen = buf_u64(lenslot, 0) in
   let oslen = eg_on_json_str(obuf, (olen << 40) | (11 << 16) | 80, lbase + 256, osid, cfg, sc) in
   (eg_on_is_hex64(osid, oslen) == 0 || eg_on_hex_eq64(bsid, osid, sc) == 0) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=snapshot-mismatch\n", 44) +
-            sys_write(2, "OFFSITE_NEEDED=WARN what=snapshot-mismatch why=offsite-snapshot_id-differs-from-backup fix=re-run offsite sync for current backup snapshot_id\n", 142) in
+            sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=snapshot-mismatch why=offsite-snapshot_id-differs-from-backup fix=re-run offsite sync for current backup snapshot_id\n", 142) in
     sys_exit(0 + (w & 0))
   ) : (
   eg_json_bool(obuf, (olen << 32) | 25, lbase + 512, 0, cfg, sc) != 1 ? (
@@ -1993,7 +1997,7 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
   let vep = (vlen >= 20 && eg_on_has_tz(ovutc, vlen, sc) == 1) ? eg_parse_iso_utc(ovutc, vlen) : (0 - 1) in
   (vep < 0 || vep < gen || vep > now + 300 || now - vep > 129600) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-time-not-bound-to-current-backup\n", 73) +
-            sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-time-not-bound why=verified_at_utc-missing-tz-older-than-backup-or-stale fix=re-verify offsite proof with UTC ISO-8601 timestamp >= generated_epoch\n", 187) in
+            sys_write(w22_eg_stderr_fd(), "OFFSITE_NEEDED=WARN what=offsite-proof-time-not-bound why=verified_at_utc-missing-tz-older-than-backup-or-stale fix=re-verify offsite proof with UTC ISO-8601 timestamp >= generated_epoch\n", 187) in
     sys_exit(0 + (w & 0))
   ) : (
   let z12 = eg_on_copy_lower12(sid12, bsid, sc) in
@@ -2057,59 +2061,59 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
   let za = iterate(eg_bpr_arg_step, na, 0, ctx + (zp & 0)) in
   let err = buf_u64(st, 0) in
   err == 78 ? (
-    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    let wp = sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
     sys_exit(78 + ((wp + za) & 0))
   ) : (
   err == 12 ? (
-    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=missing-value why=flag-requires-argument fix=pass value after --backup-gate or --now-epoch\n", 120) in
+    let wp = sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=ERR what=missing-value why=flag-requires-argument fix=pass value after --backup-gate or --now-epoch\n", 120) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err == 22 ? (
-    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=invalid-now-epoch why=expected-unsigned-integer-seconds fix=pass --now-epoch <unix-seconds>\n", 121) in
+    let wp = sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=ERR what=invalid-now-epoch why=expected-unsigned-integer-seconds fix=pass --now-epoch <unix-seconds>\n", 121) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err != 0 ? (
-    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --backup-proof-repair [--backup-gate <abs>] [--now-epoch <sec>]\n", 139) in
+    let wp = sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --backup-proof-repair [--backup-gate <abs>] [--now-epoch <sec>]\n", 139) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   eg_path_safe(bgp, 256, sc) == 0 ? (
-    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    let wp = sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
     sys_exit(78 + (wp & 0))
   ) : (
   let zclk = sys_clock_gettime(0, tslot) in
   let now = buf_u64(st, 8) == 1 ? buf_u64(st, 16) : buf_u64(tslot, 0) in
   let blr = eg_on_load_secure_json(bgp, sb, bbuf, 32768, lenslot, sc + (zclk & 0)) in
   blr != 0 ? (
-    let w1 = blr == 1 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-missing\n", 55) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-missing why=gate-file-not-found fix=run backup service to recreate /var/lib/server-storage-gc/gates/backup-success.json\n", 163)) :
-             blr == 2 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-not-regular\n", 59) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-not-regular why=symlink-or-special-file-rejected fix=replace gate path with regular root-owned 0600 JSON file\n", 153)) :
-             blr == 3 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-insecure-metadata\n", 65) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on backup gate file\n", 145)) :
-             blr == 5 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-not-object\n", 58) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-not-object why=top-level-json-must-be-object fix=rewrite backup gate file as a valid JSON object\n", 140)) :
-                        (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-invalid-json\n", 60) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-invalid-json why=empty-or-unreadable-json fix=regenerate backup gate JSON atomically\n", 128)) in
+    let w1 = blr == 1 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-missing\n", 55) + sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-proof-missing why=gate-file-not-found fix=run backup service to recreate /var/lib/server-storage-gc/gates/backup-success.json\n", 163)) :
+             blr == 2 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-not-regular\n", 59) + sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-proof-not-regular why=symlink-or-special-file-rejected fix=replace gate path with regular root-owned 0600 JSON file\n", 153)) :
+             blr == 3 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-insecure-metadata\n", 65) + sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on backup gate file\n", 145)) :
+             blr == 5 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-not-object\n", 58) + sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-proof-not-object why=top-level-json-must-be-object fix=rewrite backup gate file as a valid JSON object\n", 140)) :
+                        (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-invalid-json\n", 60) + sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-proof-invalid-json why=empty-or-unreadable-json fix=regenerate backup gate JSON atomically\n", 128)) in
     sys_exit(0 + (w1 & 0))
   ) : (
   let blen = buf_u64(lenslot, 0) in
   let bslen = eg_on_json_str(bbuf, (blen << 40) | (11 << 16) | 80, lbase + 256, bsid, cfg, sc) in
   eg_on_is_hex64(bsid, bslen) == 0 ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-snapshot-id-invalid\n", 61) +
-             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 137) in
+             sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 137) in
     sys_exit(0 + (w1 & 0))
   ) : (
   let hlen = eg_on_read_hostname(hostp, hostbuf, 64) in
   let bhlen = eg_on_json_str(bbuf, (blen << 40) | (4 << 16) | 64, lbase + 320, bhost, cfg, sc) in
   (bhlen <= 0 || bhlen != hlen || eg_streq_n(bhost, hostbuf, hlen, sc) == 0) ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-host-mismatch\n", 55) +
-             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 144) in
+             sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 144) in
     sys_exit(0 + (w1 & 0))
   ) : (
   let gen = eg_json_int(bbuf, (blen << 32) | 15, lbase + 384, 0, cfg, sc) in
   gen <= 0 ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-time-invalid\n", 54) +
-             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 145) in
+             sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 145) in
     sys_exit(0 + (w1 & 0))
   ) : (
   (gen > now + 300 || now - gen > 129600) ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-stale-or-future\n", 63) +
-             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-stale-or-future why=age-exceeds-36h-or-future-skew-300s fix=run backup service to refresh backup-success.json\n", 153) in
+             sys_write(w22_eg_stderr_fd(), "BACKUP_PROOF_REPAIR=WARN what=backup-proof-stale-or-future why=age-exceeds-36h-or-future-skew-300s fix=run backup service to refresh backup-success.json\n", 153) in
     sys_exit(0 + (w1 & 0))
   ) : (
   let age = now > gen ? (now - gen) : 0 in
@@ -2241,44 +2245,44 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
   let za = iterate(eg_as_arg_step, na, 0, ctx + (zp & 0)) in
   let err = buf_u64(st, 0) in
   err == 78 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 114) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 114) in
     sys_exit(78 + ((wp + za) & 0))
   ) : (
   err == 12 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=missing-value why=flag-requires-argument fix=pass value after --path or --append-line\n", 106) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=missing-value why=flag-requires-argument fix=pass value after --path or --append-line\n", 106) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err == 22 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=line-too-long why=payload-exceeds-32767-bytes fix=split or shrink --append-line payload\n", 108) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=line-too-long why=payload-exceeds-32767-bytes fix=split or shrink --append-line payload\n", 108) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err != 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --audit-sink --path <abs> [--preflight|--append-line <text>]\n", 127) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --audit-sink --path <abs> [--preflight|--append-line <text>]\n", 127) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   buf_u64(st, 8) == 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=missing-path why=--path-is-required fix=pass --audit-sink --path <abs>\n", 91) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=missing-path why=--path-is-required fix=pass --audit-sink --path <abs>\n", 91) in
     sys_exit(2 + (wp & 0))
   ) : (
   eg_path_safe(pathp, 256, sc) == 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 114) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 114) in
     sys_exit(78 + (wp & 0))
   ) : (
   let plen = eg_as_parent_dir(pathp, parentp, 256, cfg) in
   plen <= 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-parent why=cannot-resolve-parent-dir fix=pass absolute file path under an existing root directory\n", 125) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unsafe-parent why=cannot-resolve-parent-dir fix=pass absolute file path under an existing root directory\n", 125) in
     sys_exit(78 + (wp & 0))
   ) : (
   let plr = sys_lstat(parentp, sb) in
   plr != 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=parent-missing why=parent-directory-stat-failed fix=create parent directory as root:root mode 0755\n", 119) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=parent-missing why=parent-directory-stat-failed fix=create parent directory as root:root mode 0755\n", 119) in
     sys_exit(79 + (wp & 0))
   ) : (
   let pmode = eg_on_u32(sb, 24) in
   let puid = eg_on_u32(sb, 28) in
   let pgid = eg_on_u32(sb, 32) in
   ((pmode & 61440) != 16384 || puid != 0 || pgid != 0 || (pmode & 18) != 0) ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-parent-authority why=parent-must-be-root-dir-no-group-other-write fix=chown 0:0 and chmod 0755 parent directory\n", 139) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unsafe-parent-authority why=parent-must-be-root-dir-no-group-other-write fix=chown 0:0 and chmod 0755 parent directory\n", 139) in
     sys_exit(78 + (wp & 0))
   ) : (
   let tlr = sys_lstat(pathp, sb) in
@@ -2289,12 +2293,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
     ((tmode & 61440) != 32768 || tuid != 0 || tgid != 0 || (tmode & 4095) != 384) ? 1 : 0
   ) : 0 in
   pre_bad == 1 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-sink-authority why=target-must-be-regular-uid0-gid0-mode0600 fix=replace with regular root-owned 0600 file\n", 134) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unsafe-sink-authority why=target-must-be-regular-uid0-gid0-mode0600 fix=replace with regular root-owned 0600 file\n", 134) in
     sys_exit(78 + (wp & 0))
   ) : (
   let fd = sys_openat(0 - 100, pathp, 1709121, 384) in
   fd < 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=open-failed why=openat-nofollow-append-failed fix=check parent permissions and remove symlinks at target path\n", 130) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=open-failed why=openat-nofollow-append-failed fix=check parent permissions and remove symlinks at target path\n", 130) in
     sys_exit(79 + (wp & 0))
   ) : (
   let alr = sys_lstat(pathp, sb) in
@@ -2306,7 +2310,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
   ) in
   post_bad == 1 ? (
     let zc = sys_close(fd) in
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-sink-authority why=post-open-metadata-not-root-0600-regular fix=chown 0:0 and chmod 0600 target file\n", 128) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=unsafe-sink-authority why=post-open-metadata-not-root-0600-regular fix=chown 0:0 and chmod 0600 target file\n", 128) in
     sys_exit(78 + ((zc + wp) & 0))
   ) : (
   let mode = buf_u64(st, 16) in
@@ -2318,7 +2322,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
   ) : 1 in
   let zc = sys_close(fd) in
   wr_ok == 0 ? (
-    let wp = sys_write(2, "AUDIT_SINK=ERR what=write-failed why=short-or-failed-append-write fix=check disk space and filesystem health\n", 109) in
+    let wp = sys_write(w22_eg_stderr_fd(), "AUDIT_SINK=ERR what=write-failed why=short-or-failed-append-write fix=check disk space and filesystem health\n", 109) in
     sys_exit(79 + ((zc + wp) & 0))
   ) : (
     let w = sys_write(1, "AUDIT_SINK=OK\n", 14) in
@@ -2597,26 +2601,26 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, lstat, exit_group
   let za = iterate(eg_gfw_arg_step, na, 0, ctx + (z0 & 0)) in
   let err = buf_u64(st, 0) in
   err == 78 ? (
-    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    let wp = sys_write(w22_eg_stderr_fd(), "GC_FREEZER_WATCHDOG=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
     sys_exit(78 + ((wp + za) & 0))
   ) : (
   err == 12 ? (
-    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=missing-value why=flag-requires-argument fix=pass value after --policy/--state/--manual/--gc-cg/--parent-cg/--now-epoch\n", 149) in
+    let wp = sys_write(w22_eg_stderr_fd(), "GC_FREEZER_WATCHDOG=ERR what=missing-value why=flag-requires-argument fix=pass value after --policy/--state/--manual/--gc-cg/--parent-cg/--now-epoch\n", 149) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err == 22 ? (
-    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=invalid-now-epoch why=expected-unsigned-integer fix=pass non-negative integer epoch seconds after --now-epoch\n", 139) in
+    let wp = sys_write(w22_eg_stderr_fd(), "GC_FREEZER_WATCHDOG=ERR what=invalid-now-epoch why=expected-unsigned-integer fix=pass non-negative integer epoch seconds after --now-epoch\n", 139) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err != 0 ? (
-    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --gc-freezer-watchdog [--policy|--state|--manual|--gc-cg|--parent-cg|--now-epoch <val>]\n", 163) in
+    let wp = sys_write(w22_eg_stderr_fd(), "GC_FREEZER_WATCHDOG=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --gc-freezer-watchdog [--policy|--state|--manual|--gc-cg|--parent-cg|--now-epoch <val>]\n", 163) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   let safe_all = (eg_path_safe(p_pol, 256, sc) == 1 && eg_path_safe(p_st, 256, sc) == 1 &&
                   eg_path_safe(p_man, 256, sc) == 1 && eg_path_safe(p_gc, 256, sc) == 1 &&
                   eg_path_safe(p_par, 256, sc) == 1) ? 1 : 0 in
   safe_all == 0 ? (
-    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    let wp = sys_write(w22_eg_stderr_fd(), "GC_FREEZER_WATCHDOG=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
     sys_exit(78 + (wp & 0))
   ) : (
   let zt = buf_u64(st, 16) == 1 ? 0 : sys_clock_gettime(0, tsbuf) in
@@ -2944,23 +2948,23 @@ effect(mmap, fs_ro, openat, write, close, getdents64, clock_gettime, lstat, exit
   let za = iterate(eg_sog_arg_step, na, 0, ctx + (z0 & 0)) in
   let err = buf_u64(st, 0) in
   err == 78 ? (
-    let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 119) in
+    let wp = sys_write(w22_eg_stderr_fd(), "STATE_ORPHAN_GC=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 119) in
     sys_exit(78 + ((wp + za) & 0))
   ) : (
   err == 12 ? (
-    let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=missing-value why=flag-requires-argument fix=pass value after --root/--min-age/--now-epoch/--proc-root\n", 128) in
+    let wp = sys_write(w22_eg_stderr_fd(), "STATE_ORPHAN_GC=ERR what=missing-value why=flag-requires-argument fix=pass value after --root/--min-age/--now-epoch/--proc-root\n", 128) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err == 22 ? (
-    let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=invalid-integer why=expected-unsigned-integer fix=pass non-negative integer after --min-age or --now-epoch\n", 132) in
+    let wp = sys_write(w22_eg_stderr_fd(), "STATE_ORPHAN_GC=ERR what=invalid-integer why=expected-unsigned-integer fix=pass non-negative integer after --min-age or --now-epoch\n", 132) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   err != 0 ? (
-    let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --state-orphan-gc [--root|--min-age|--now-epoch|--proc-root <val>]\n", 138) in
+    let wp = sys_write(w22_eg_stderr_fd(), "STATE_ORPHAN_GC=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --state-orphan-gc [--root|--min-age|--now-epoch|--proc-root <val>]\n", 138) in
     sys_exit(2 + ((wp + za) & 0))
   ) : (
   (eg_path_safe(p_root, 256, sc) != 1 || eg_path_safe(p_proc, 256, sc) != 1) ? (
-    let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 119) in
+    let wp = sys_write(w22_eg_stderr_fd(), "STATE_ORPHAN_GC=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 119) in
     sys_exit(78 + (wp & 0))
   ) : (
   let zt = buf_u64(st, 16) == 1 ? 0 : sys_clock_gettime(0, tsbuf) in
@@ -2969,7 +2973,7 @@ effect(mmap, fs_ro, openat, write, close, getdents64, clock_gettime, lstat, exit
   let rlen = eg_cstr_len(p_root, 256) in
   let dfd = sys_openat(0 - 100, p_root, 720896, 0) in
   dfd < 0 ? (
-    let wp = sys_write(2, "STATE_ORPHAN_GC=ERR what=root-open-failed why=cannot-open-root-directory fix=verify --root exists and is a readable directory\n", 126) in
+    let wp = sys_write(w22_eg_stderr_fd(), "STATE_ORPHAN_GC=ERR what=root-open-failed why=cannot-open-root-directory fix=verify --root exists and is a readable directory\n", 126) in
     sys_exit(79 + ((wp + zt) & 0))
   ) : (
   let zk = eg_put_sog_o_hdr(kbuf + 0) + eg_put_sog_o_cand(kbuf + 32) +
@@ -3252,7 +3256,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
            buf_set_u64(actx, 16, fbuf) + buf_set_u64(actx, 24, st2) in
   let zarg = iterate(eg_da_arg_step, argc > 2 ? argc - 2 : 0, 0, actx) in
   buf_u64(st2, 32) != 0 ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-args why=unknown-or-incomplete-flag fix=use --disk-admission [--profile <name>] [--proc-root <dir>] [--cpu-online <path>] [--json]\n", 165) in
+    let we = sys_write(w22_eg_stderr_fd(), "DISK_ADMISSION=BLOCK what=invalid-args why=unknown-or-incomplete-flag fix=use --disk-admission [--profile <name>] [--proc-root <dir>] [--cpu-online <path>] [--json]\n", 165) in
     sys_exit(2 + ((zf + zs + za + zarg + we) & 0))
   ) : (
   let prof_ptr = buf_u64(st2, 0) in
@@ -3261,11 +3265,11 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
   let want_json = buf_u64(st2, 24) in
   let pid = eg_da_profile_id(prof_ptr, kbuf, sc) in
   pid < 0 ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-profile why=profile-not-allowed fix=use default|recovery|direct|direct-stream|direct-meta|archive-meta|backup-stream|census\n", 158) in
+    let we = sys_write(w22_eg_stderr_fd(), "DISK_ADMISSION=BLOCK what=invalid-profile why=profile-not-allowed fix=use default|recovery|direct|direct-stream|direct-meta|archive-meta|backup-stream|census\n", 158) in
     sys_exit(2 + ((zf + zs + za + zarg + we) & 0))
   ) : (
   (eg_da_bad_path(proc_root, sc) == 1 || eg_da_bad_path(cpu_path, sc) == 1) ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=path-traversal why=dotdot-or-empty-path fix=pass-canonical-absolute-path\n", 99) in
+    let we = sys_write(w22_eg_stderr_fd(), "DISK_ADMISSION=BLOCK what=path-traversal why=dotdot-or-empty-path fix=pass-canonical-absolute-path\n", 99) in
     sys_exit(78 + ((zf + zs + za + zarg + we) & 0))
   ) : (
   let zjc = eg_da_join(pbuf, proc_root, rel_cpu, sc) in
@@ -3282,7 +3286,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
   let n_load = eg_read_all(pbuf, tbuf, 4096, rctx) in
   let v_l1 = n_load > 0 ? eg_da_parse_x100(tbuf, n_load, pcfg) : (0 - 1) in
   (v_cs < 0 || v_is < 0 || v_if < 0 || v_mf < 0 || v_l1 < 0) ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=telemetry-read-fail why=missing-or-malformed-proc-metric fix=check-proc-pressure-and-loadavg\n", 119) in
+    let we = sys_write(w22_eg_stderr_fd(), "DISK_ADMISSION=BLOCK what=telemetry-read-fail why=missing-or-malformed-proc-metric fix=check-proc-pressure-and-loadavg\n", 119) in
     sys_exit(78 + ((zjc + zji + zjm + zjl + we) & 0))
   ) : (
   let n_on = eg_read_all(cpu_path, tbuf, 256, rctx) in
@@ -3299,7 +3303,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
   let b_mf = v_mf > lim_mf ? 1 : 0 in
   let blocked = (b_l + b_cs + b_is + b_if + b_mf) > 0 ? 1 : 0 in
   let fd = want_json == 1 ? 1 : (blocked == 0 ? 1 : 2) in
-  let m0 = want_json == 1 ? sys_write(1, "{\"ok\":", 6) : (blocked == 0 ? sys_write(1, "DISK_ADMISSION=OK profile=", 26) : sys_write(2, "DISK_ADMISSION=BLOCK profile=", 29)) in
+  let m0 = want_json == 1 ? sys_write(1, "{\"ok\":", 6) : (blocked == 0 ? sys_write(1, "DISK_ADMISSION=OK profile=", 26) : sys_write(w22_eg_stderr_fd(), "DISK_ADMISSION=BLOCK profile=", 29)) in
   let m1 = want_json == 1 ? (blocked == 0 ? sys_write(1, "true", 4) : sys_write(1, "false", 5)) : 0 in
   let p1 = eg_gfw_out_cstr(out, 2000, 0, prof_ptr, sc) in
   let zw_hdr = want_json == 1 ? (

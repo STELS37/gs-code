@@ -28,6 +28,10 @@ import "std/slice.gs"
 import "std/net_contract.gs"
 import "std/policy-eval.gs"
 
+/// Returns stderr file descriptor (2) for structured diagnostics.
+effect(pure) fn w22_ee_stderr_fd() -> int = 2;
+
+
 /// Returns expected proxy port for profile_id (1/2 -> 18983, 3 -> 18181, else 0).
 fn egress_expected_port(profile_id: int) -> int =
   (profile_id == 1) ? 18983 :
@@ -291,7 +295,7 @@ fn egress_selftest(seed: int) -> int =
 
 /// Write invalid-input JSON diagnostic to stdout.
 effect(fs_rw) fn emit_invalid() -> int =
-  let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"code\":5,\"reason\":\"invalid_profile_or_contract\"}\n", 99) in
+  let o = sys_write(w22_ee_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"code\":5,\"reason\":\"invalid_profile_or_contract\"}\n", 99) in
   sys_exit(5 + (o & 0));
 
 /// Write profile check JSON result with profile ID and reason code.
@@ -306,7 +310,7 @@ effect(fs_rw) fn emit_profile_result(profile_id: int, reason_code: int) -> int =
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 1 && reason_code == 3) ? (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"ati-direct-first\",\"code\":3,\"reason\":\"proxy_timeout\"}\n", 114) in
+    let o = sys_write(w22_ee_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"ati-direct-first\",\"code\":3,\"reason\":\"proxy_timeout\"}\n", 114) in
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 2 && reason_code == 1) ? (
@@ -314,11 +318,11 @@ effect(fs_rw) fn emit_profile_result(profile_id: int, reason_code: int) -> int =
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 2 && reason_code == 3) ? (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"gpb-ru-only\",\"code\":3,\"reason\":\"proxy_timeout\"}\n", 109) in
+    let o = sys_write(w22_ee_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"gpb-ru-only\",\"code\":3,\"reason\":\"proxy_timeout\"}\n", 109) in
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 2 && reason_code == 4) ? (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"gpb-ru-only\",\"code\":4,\"reason\":\"ru_only_refused\"}\n", 111) in
+    let o = sys_write(w22_ee_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"gpb-ru-only\",\"code\":4,\"reason\":\"ru_only_refused\"}\n", 111) in
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 3 && reason_code == 1) ? (
@@ -326,11 +330,11 @@ effect(fs_rw) fn emit_profile_result(profile_id: int, reason_code: int) -> int =
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 3 && reason_code == 3) ? (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"leasing-ru-only\",\"code\":3,\"reason\":\"proxy_timeout\"}\n", 113) in
+    let o = sys_write(w22_ee_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"leasing-ru-only\",\"code\":3,\"reason\":\"proxy_timeout\"}\n", 113) in
     sys_exit(ec + (o & 0))
   ) :
   (profile_id == 3 && reason_code == 4) ? (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"leasing-ru-only\",\"code\":4,\"reason\":\"ru_only_refused\"}\n", 115) in
+    let o = sys_write(w22_ee_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-egress-exec\",\"salt\":131721,\"profile\":\"leasing-ru-only\",\"code\":4,\"reason\":\"ru_only_refused\"}\n", 115) in
     sys_exit(ec + (o & 0))
   ) :
   emit_invalid();
@@ -638,7 +642,7 @@ fn wc_exec_python(mem: int) -> int =
   let a0 = buf_set_u64(argv, 0, py_b) | buf_set_u64(argv, 8, dc_b) | buf_set_u64(argv, 16, pc_b) | buf_set_u64(argv, 24, 0) in
   let e0 = buf_set_u64(envp, 0, r_b) | buf_set_u64(envp, 8, rt_b) | buf_set_u64(envp, 16, pp_b) | buf_set_u64(envp, 24, bc_b) | buf_set_u64(envp, 32, 0) in
   let ex = sys_execve(py_b + ((u1+u2+u3+a0+e0)&0), argv, envp) in
-  let w = sys_write(2, "status=fail executed=false reason=execve_failed\n", 48) in
+  let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=execve_failed\n", 48) in
   sys_exit(127 + ((ex + w) & 0));
 
 /// Runs 6 offline self-tests covering decision thresholds, path safety, and strict uint parsing.
@@ -711,18 +715,18 @@ fn wc_run_cli(argc: int) -> int =
   let z2 = wc_put_wal_default(mem + 1024) in
   let up = iterate(wc_parse_opts_step, argc, 0, argc, mem + ((z0 + z1 + z2) & 0)) in
   let err = buf_u64(st, 24 + (up & 0)) in
-  err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+  err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
     buf_u64(st, 16) == 1 ? wc_selftest(mem) : (
       let dry = buf_u64(st, 8) in
       let thr = buf_u64(st, 32) in
       let fd = sys_openat(0 - 100, mem + 1024, 655360, 0) in
-      fd < 0 ? (let w = sys_write(2, "status=fail executed=false reason=open_failed\n", 46) in sys_exit(2 + (w & 0))) : (
+      fd < 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=open_failed\n", 46) in sys_exit(2 + (w & 0))) : (
         let sbuf = mem + 12288 in
         let fst = sys_fstat(fd, sbuf) in
         let cl = sys_close(fd) in
-        fst != 0 ? (let w = sys_write(2, "status=fail executed=false reason=stat_failed\n", 46) in sys_exit(2 + ((cl + w) & 0))) : (
+        fst != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=stat_failed\n", 46) in sys_exit(2 + ((cl + w) & 0))) : (
           let mode = buf_u64(sbuf, 24) & 61440 in
-          mode != 32768 ? (let w = sys_write(2, "status=fail executed=false reason=not_regular_file\n", 51) in sys_exit(2 + ((cl + w) & 0))) : (
+          mode != 32768 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=not_regular_file\n", 51) in sys_exit(2 + ((cl + w) & 0))) : (
             let fsz = buf_u64(sbuf, 48) in
             let dec = wc_decide(fsz, thr, dry) in
             dec == 0 ? (let w = sys_write(1, "status=ok executed=false reason=below_threshold\n", 48) in sys_exit(0 + ((cl + w) & 0))) :
@@ -899,7 +903,7 @@ effect(fs_rw, read) fn mcr_bin_exists(path: int) -> int =
 
 /// Emits fail-closed CLI usage error for --mail-cert-renew (rc=64).
 effect(fs_rw) fn mcr_emit_bad_args() -> int =
-  let w = sys_write(2, "MAIL_CERT_RENEW=BAD_ARGS\nusage: gs_egress_exec --mail-cert-renew [--dry-run|--selftest]\n", 88) in
+  let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=BAD_ARGS\nusage: gs_egress_exec --mail-cert-renew [--dry-run|--selftest]\n", 88) in
   sys_exit(64 + (w & 0));
 
 /// Forks and execves a child directly without /bin/sh; optionally redirects stdout to /dev/null.
@@ -947,18 +951,18 @@ effect(fs_rw, mmap) fn mcr_run_selftest() -> int =
     let ok5 = ((buf_byte(mem + 2304, 0) & 255) == 47 && (buf_byte(mem + 2304, 79) & 255) == 0) ? 1 : 0 in
     let passed = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 + (z & 0) in
     (passed == 6) ? (let w = sys_write(1, "MAIL_CERT_RENEW_SELFTEST=PASS cases=6/6\n", 40) in sys_exit(0 + (w & 0))) :
-    (let w = sys_write(2, "MAIL_CERT_RENEW_SELFTEST=FAIL\n", 30) in sys_exit(2 + (w & 0)))
+    (let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW_SELFTEST=FAIL\n", 30) in sys_exit(2 + (w & 0)))
   );
 
 /// Runs certbot renew for one reviewed lineage if its .conf is non-empty.
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_renew_one(mem: int, conf_off: int, host_off: int) -> int =
   let c_ok = mcr_file_nonempty(mem + conf_off, mem + 4864) in
-  (c_ok == 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=MISSING_REVIEWED_LINEAGE\n", 41) in 1 + (w & 0)) : (
+  (c_ok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=MISSING_REVIEWED_LINEAGE\n", 41) in 1 + (w & 0)) : (
     let argv = mem + 4096 in
     let a0 = buf_set_u64(argv, 0, mem + 1280) + buf_set_u64(argv, 8, mem + 1536) + buf_set_u64(argv, 16, mem + 1664) + buf_set_u64(argv, 24, mem + host_off) in
     let a1 = buf_set_u64(argv, 32, mem + 1792) + buf_set_u64(argv, 40, mem + 1920) + buf_set_u64(argv, 48, mem + 2048) + buf_set_u64(argv, 56, 0) in
     let rc = mcr_exec_wait(mem + 1280, argv + ((a0 + a1) & 0), mem + 4352, mem + 4608, mem + 3200, 0) in
-    (rc != 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=FAILED_LINEAGE\n", 31) in 1 + (w & 0)) : 0
+    (rc != 0) ? (let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=FAILED_LINEAGE\n", 31) in 1 + (w & 0)) : 0
   );
 
 /// Runs mail-cert-health.py check directly without /bin/sh and silences stdout.
@@ -967,7 +971,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_run_health(mem: int)
   let a0 = buf_set_u64(argv, 0, mem + 2176) + buf_set_u64(argv, 8, mem + 2304) + buf_set_u64(argv, 16, mem + 2560) + buf_set_u64(argv, 24, mem + 2688) in
   let a1 = buf_set_u64(argv, 32, mem + 2816) + buf_set_u64(argv, 40, mem + 2944) + buf_set_u64(argv, 48, 0) in
   let rc = mcr_exec_wait(mem + 2176, argv + ((a0 + a1) & 0), mem + 4352, mem + 4608, mem + 3200, 1) in
-  (rc != 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=LIVE_TLS_UNVERIFIED\n", 36) in 1 + (w & 0)) : 0;
+  (rc != 0) ? (let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=LIVE_TLS_UNVERIFIED\n", 36) in 1 + (w & 0)) : 0;
 
 /// Runs --mail-cert-renew in dry-run (no execve) or live mode (flock -n, direct execve).
 effect(fs_rw, mmap, fork, execve, wait4, exit_group, read) fn mcr_run(dry_run: int) -> int =
@@ -975,9 +979,9 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group, read) fn mcr_run(dry_run: i
   (mem <= 0) ? sys_exit(3) : (
     let z = mcr_init_buf(mem) in
     let lfd = sys_openat(0 - 100, mem + (z & 0), 655426, 384) in
-    (lfd < 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=LOCK_OPEN_FAILED\n", 33) in sys_exit(3 + (w & 0))) : (
+    (lfd < 0) ? (let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=LOCK_OPEN_FAILED\n", 33) in sys_exit(3 + (w & 0))) : (
       let fl = sys_flock(lfd, 6) in
-      (fl < 0) ? (let cl = sys_close(lfd) in let w = sys_write(2, "MAIL_CERT_RENEW=ALREADY_RUNNING\n", 32) in sys_exit(75 + ((cl + w) & 0))) : (
+      (fl < 0) ? (let cl = sys_close(lfd) in let w = sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=ALREADY_RUNNING\n", 32) in sys_exit(75 + ((cl + w) & 0))) : (
         (dry_run == 1) ? (
           let c1_ok = mcr_file_nonempty(mem + 256, mem + 4864) in
           let c2_ok = mcr_file_nonempty(mem + 512, mem + 4864) in
@@ -989,8 +993,8 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group, read) fn mcr_run(dry_run: i
           (c1_ok == 1 && c2_ok == 1 && cb_ok == 1 && py_ok == 1 && hp_ok == 1) ? (
             let w = sys_write(1, "MAIL_CERT_RENEW_DRY_RUN=OK lock=free lineages=2/2 bins=3/3\n", 59) in sys_exit(0 + ((ul + cl + w) & 0))
           ) : (
-            let w1 = (c1_ok == 0 || c2_ok == 0) ? sys_write(2, "MAIL_CERT_RENEW=MISSING_REVIEWED_LINEAGE\n", 41) : 0 in
-            let w2 = (cb_ok == 0 || py_ok == 0 || hp_ok == 0) ? sys_write(2, "MAIL_CERT_RENEW=MISSING_RUNTIME_BIN\n", 36) : 0 in
+            let w1 = (c1_ok == 0 || c2_ok == 0) ? sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=MISSING_REVIEWED_LINEAGE\n", 41) : 0 in
+            let w2 = (cb_ok == 0 || py_ok == 0 || hp_ok == 0) ? sys_write(w22_ee_stderr_fd(), "MAIL_CERT_RENEW=MISSING_RUNTIME_BIN\n", 36) : 0 in
             sys_exit(3 + ((ul + cl + w1 + w2) & 0))
           )
         ) : (
@@ -1165,7 +1169,7 @@ effect(fs_rw, mmap, execve) fn fsg_exec_promote(mem: int, cur_len: int) -> int =
   let envp = mem + 12544 in
   let e0 = buf_set_u64(envp, 0, 0) in
   let rc = sys_execve(mem + 8192, argv + ((a0 + a1) & 0), envp + (e0 & 0)) in
-  let w = sys_write(2, "status=fail executed=false reason=exec_failed\n", 46) in
+  let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=exec_failed\n", 46) in
   sys_exit(2 + ((rc + w) & 0));
 
 /// Executes the fail-closed --fleet-sync-gate check.
@@ -1180,12 +1184,12 @@ effect(fs_rw, mmap, execve, read) fn fsg_run_cli(argc: int) -> int =
     let d2 = fsg_put_lock_default(mem + 2048) in
     let up = iterate(fsg_parse_step, argc, 0, argc, mem + ((z0 + z1 + d0 + d1 + d2) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? fsg_selftest() : (
         let dry = buf_u64(st, 8) in
         let cur_len = buf_u64(st, 40) in
         let lfd = sys_openat(0 - 100, mem + 2048, 655426, 420) in
-        lfd < 0 ? (let w = sys_write(2, "status=fail executed=false reason=lock_open_failed\n", 51) in sys_exit(2 + (w & 0))) : (
+        lfd < 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=lock_open_failed\n", 51) in sys_exit(2 + (w & 0))) : (
           let fl = sys_flock(lfd, 6) in
           fl < 0 ? (
             let cl = sys_close(lfd) in
@@ -1196,7 +1200,7 @@ effect(fs_rw, mmap, execve, read) fn fsg_run_cli(argc: int) -> int =
             rl <= 0 ? (
               let ul = sys_flock(lfd, 8) in
               let cl = sys_close(lfd) in
-              let w = sys_write(2, "status=fail executed=false reason=current_link_invalid\n", 55) in
+              let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=current_link_invalid\n", 55) in
               sys_exit(2 + ((ul + cl + w) & 0))
             ) : (
               let pfd = sys_openat(0 - 100, mem, 655360, 0) in
@@ -1209,7 +1213,7 @@ effect(fs_rw, mmap, execve, read) fn fsg_run_cli(argc: int) -> int =
               pfd < 0 ? (
                 let ul = sys_flock(lfd, 8) in
                 let cl = sys_close(lfd) in
-                let w = sys_write(2, "status=fail executed=false reason=pending_open_failed\n", 54) in
+                let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=pending_open_failed\n", 54) in
                 sys_exit(2 + ((ul + cl + w) & 0))
               ) : (
                 let fst = sys_fstat(pfd, mem + 4096) in
@@ -1217,14 +1221,14 @@ effect(fs_rw, mmap, execve, read) fn fsg_run_cli(argc: int) -> int =
                 fst != 0 ? (
                   let ul = sys_flock(lfd, 8) in
                   let cl = sys_close(lfd) in
-                  let w = sys_write(2, "status=fail executed=false reason=pending_stat_failed\n", 54) in
+                  let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=pending_stat_failed\n", 54) in
                   sys_exit(2 + ((pcl + ul + cl + w) & 0))
                 ) : (
                   let mode = buf_u64(mem + 4096, 24) & 61440 in
                   mode != 32768 ? (
                     let ul = sys_flock(lfd, 8) in
                     let cl = sys_close(lfd) in
-                    let w = sys_write(2, "status=fail executed=false reason=pending_not_regular\n", 54) in
+                    let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=pending_not_regular\n", 54) in
                     sys_exit(2 + ((pcl + ul + cl + w) & 0))
                   ) : (
                     let fsz = buf_u64(mem + 4096, 48) in
@@ -1426,7 +1430,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn lgg_exec_live(mem: int) 
     let b2 = buf_set_u64(argv, 16, mem + 6656 + (pr & 0)) in
     let b3 = buf_set_u64(argv, 24, 0) in
     let er = sys_execve(mem + 6144, argv + ((b0 + b1 + b2 + b3) & 0), envp) in
-    let w = sys_write(2, "status=fail executed=false reason=repair_exec_failed\n", 53) in
+    let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=repair_exec_failed\n", 53) in
     sys_exit(2 + ((er + w) & 0))
   );
 
@@ -1441,16 +1445,16 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn lgg_run_cli(argc: int) -
     let d2 = lgg_put_lock_default(mem + 2048) in
     let up = iterate(lgg_parse_step, argc, 0, argc, mem + ((z0 + d0 + d1 + d2) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? lgg_selftest() : (
         let dry = buf_u64(st, 8) in
         let ok1 = lgg_file_ok(mem, mem + 4096) in
         let ok2 = lgg_file_ok(mem + 1024, mem + 4096) in
         let ok3 = lgg_file_ok(mem + 2048, mem + 4096) in
         let dec = lgg_decide(ok1, ok2, ok3, dry) in
-        dec == 1 ? (let w = sys_write(2, "status=fail executed=false reason=lineage_invalid\n", 50) in sys_exit(2 + (w & 0))) :
-        dec == 2 ? (let w = sys_write(2, "status=fail executed=false reason=chain_invalid\n", 48) in sys_exit(2 + (w & 0))) :
-        dec == 3 ? (let w = sys_write(2, "status=fail executed=false reason=lock_invalid\n", 47) in sys_exit(2 + (w & 0))) :
+        dec == 1 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=lineage_invalid\n", 50) in sys_exit(2 + (w & 0))) :
+        dec == 2 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=chain_invalid\n", 48) in sys_exit(2 + (w & 0))) :
+        dec == 3 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=lock_invalid\n", 47) in sys_exit(2 + (w & 0))) :
         dec == 4 ? (let w = sys_write(1, "status=ok executed=false reason=would_exec_guard\n", 49) in sys_exit(0 + (w & 0))) :
         lgg_exec_live(mem)
       )
@@ -1613,7 +1617,7 @@ effect(fs_rw, exit_group) fn shg_selftest() -> int =
     let w = sys_write(1, "SHG_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "SHG_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "SHG_SELFTEST=FAIL\n", 18) in
     sys_exit(1 + (w & 0))
   );
 
@@ -1683,7 +1687,7 @@ effect(fs_rw, mmap, exit_group) fn shg_run_cli(argc: int) -> int =
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
     let up = iterate(shg_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? shg_selftest() : (
         let dry = buf_u64(st, 8) in
         let o1 = shg_check_one(1, mem) in
@@ -1696,7 +1700,7 @@ effect(fs_rw, mmap, exit_group) fn shg_run_cli(argc: int) -> int =
           let w = sys_write(1, "status=ok executed=false reason=preflight_ok checks=5/5\n", 56) in
           sys_exit(0 + (w & 0))
         ) : (
-          let w = sys_write(2, "status=fail executed=false reason=missing_or_invalid_step\n", 58) in
+          let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=missing_or_invalid_step\n", 58) in
           sys_exit(2 + (w & 0))
         )
       )
@@ -1788,7 +1792,7 @@ effect(fs_rw, exit_group) fn rsg_selftest() -> int =
     let w = sys_write(1, "RSG_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "RSG_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "RSG_SELFTEST=FAIL\n", 18) in
     sys_exit(1 + (w & 0))
   );
 
@@ -1843,7 +1847,7 @@ effect(fs_rw, mmap, exit_group) fn rsg_run_cli(argc: int) -> int =
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(rsg_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? rsg_selftest() : (
         let dry = buf_u64(st, 8) in
         let pbuf1 = mem + 2048 in
@@ -1859,7 +1863,7 @@ effect(fs_rw, mmap, exit_group) fn rsg_run_cli(argc: int) -> int =
           let w = sys_write(1, "status=ok executed=false reason=preflight_ok checks=2/2\n", 56) in
           sys_exit(0 + (w & 0))
         ) : (
-          let w = sys_write(2, "status=fail executed=false reason=registry_or_runtime_invalid\n", 62) in
+          let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=registry_or_runtime_invalid\n", 62) in
           sys_exit(2 + (w & 0))
         )
       )
@@ -1925,7 +1929,7 @@ effect(fs_rw, exit_group) fn mtg_selftest() -> int =
     let w = sys_write(1, "MTG_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MTG_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MTG_SELFTEST=FAIL\n", 18) in
     sys_exit(1 + (w & 0))
   );
 
@@ -1980,7 +1984,7 @@ effect(fs_rw, mmap, exit_group) fn mtg_run_cli(argc: int) -> int =
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(mtg_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mtg_selftest() : (
         let dry = buf_u64(st, 8) in
         let pbuf1 = mem + 2048 in
@@ -1996,7 +2000,7 @@ effect(fs_rw, mmap, exit_group) fn mtg_run_cli(argc: int) -> int =
           let w = sys_write(1, "status=ok executed=false reason=preflight_ok checks=2/2\n", 56) in
           sys_exit(0 + (w & 0))
         ) : (
-          let w = sys_write(2, "status=fail executed=false reason=telemetry_or_registry_invalid\n", 64) in
+          let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=telemetry_or_registry_invalid\n", 64) in
           sys_exit(2 + (w & 0))
         )
       )
@@ -2082,7 +2086,7 @@ effect(fs_rw, exit_group) fn smg_selftest() -> int =
     let w = sys_write(1, "SMG_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "SMG_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "SMG_SELFTEST=FAIL\n", 18) in
     sys_exit(1 + (w & 0))
   );
 
@@ -2149,7 +2153,7 @@ effect(fs_rw, mmap, exit_group) fn smg_run_cli(argc: int) -> int =
     let z2 = buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) in
     let up = iterate(smg_parse_step, argc, 0, argc, mem + ((z0 + z1 + z2) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? smg_selftest() : (
         let dry = buf_u64(st, 8) in
         let pbuf1 = mem + 2048 in
@@ -2167,7 +2171,7 @@ effect(fs_rw, mmap, exit_group) fn smg_run_cli(argc: int) -> int =
           let w = sys_write(1, "status=ok executed=false reason=preflight_ok checks=3/3\n", 56) in
           sys_exit(0 + (w & 0))
         ) : (
-          let w = sys_write(2, "status=fail executed=false reason=maint_or_registry_invalid\n", 60) in
+          let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=maint_or_registry_invalid\n", 60) in
           sys_exit(2 + (w & 0))
         )
       )
@@ -2291,7 +2295,7 @@ effect(fs_rw, mmap, exit_group) fn dep_selftest() -> int =
       let w = sys_write(1, "DEP_SELFTEST=7/7\n", 17) in
       sys_exit(0 + (w & 0))
     ) : (
-      let w = sys_write(2, "DEP_SELFTEST=FAIL\n", 18) in
+      let w = sys_write(w22_ee_stderr_fd(), "DEP_SELFTEST=FAIL\n", 18) in
       sys_exit(1 + (w & 0))
     )
   );
@@ -2430,7 +2434,7 @@ effect(fs_rw, mmap, exit_group, read) fn dep_run_cli(argc: int) -> int =
     let z2 = buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) in
     let up = iterate(dep_parse_step, argc, 0, argc, mem + ((z0 + z1 + z2) & 0)) in
     let err = buf_u64(st, 24 + (up & 0)) in
-    err != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    err != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? dep_selftest() : (
         let tbuf = mem + 2048 in
         let pbuf = mem + 3072 in
@@ -2445,7 +2449,7 @@ effect(fs_rw, mmap, exit_group, read) fn dep_run_cli(argc: int) -> int =
         let rpol = buf_u64(st, 64) == 0 ? dep_put_def_policy(polbuf) : wc_argv_copy(buf_u64(st, 72), polbuf) in
         let dfd = sys_openat(0 - 100, tbuf + (rt & 0), 720896, 0) in
         (dfd < 0) ? (
-          let w = sys_write(2, "status=fail executed=false reason=invalid_tmp_dir\n", 50) in
+          let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_tmp_dir\n", 50) in
           sys_exit(64 + (w & 0))
         ) : (
           let zd = buf_set_u64(done_ptr, 0, 0) in
@@ -2620,7 +2624,7 @@ effect(fs_rw, exit_group) fn wsp_selftest() -> int =
   tot == 6 ? (
     let w = sys_write(1, "WSP_SELFTEST=6/6\n", 17) in sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "WSP_SELFTEST=FAIL\n", 18) in sys_exit(1 + (w & 0))
+    let w = sys_write(w22_ee_stderr_fd(), "WSP_SELFTEST=FAIL\n", 18) in sys_exit(1 + (w & 0))
   );
 
 /// Parses --workspace-stale-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
@@ -2655,7 +2659,7 @@ effect(fs_rw, mmap, exit_group, read) fn wsp_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) | buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) | buf_set_u64(st, 80, 0) in
     let up = iterate(wsp_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? wsp_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -2675,7 +2679,7 @@ effect(fs_rw, mmap, exit_group, read) fn wsp_run_cli(argc: int) -> int =
         let u6 = buf_u64(st, 80) == 0 ? wsp_def_salv(p6) : wc_argv_copy(buf_u64(st, 136), p6) in
         let dfd = sys_openat(0 - 100, p6 + (u6 & 0), 720896, 0) in
         let sv_ok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 80) == 1 && sv_ok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_salvage_dir\n", 54) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 80) == 1 && sv_ok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_salvage_dir\n", 54) in sys_exit(64 + (w & 0))) : (
           let bp = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bs = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bc = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -2772,7 +2776,7 @@ effect(fs_rw, exit_group) fn inv_selftest() -> int =
     let w = sys_write(1, "INV_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "INV_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "INV_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -2805,7 +2809,7 @@ effect(fs_rw, mmap, exit_group, read) fn inv_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(inv_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? inv_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -2819,7 +2823,7 @@ effect(fs_rw, mmap, exit_group, read) fn inv_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? inv_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_inv_dir\n", 50) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_inv_dir\n", 50) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bb = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -2949,7 +2953,7 @@ effect(fs_rw, exit_group) fn pdr_selftest() -> int =
     let w = sys_write(1, "PDR_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "PDR_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "PDR_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -2984,7 +2988,7 @@ effect(fs_rw, mmap, exit_group, read) fn pdr_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) | buf_set_u64(st, 64, 0) | buf_set_u64(st, 72, 0) in
     let up = iterate(pdr_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? pdr_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3004,7 +3008,7 @@ effect(fs_rw, mmap, exit_group, read) fn pdr_run_cli(argc: int) -> int =
         let cok = cfd >= 0 ? (1 + (sys_close(cfd) & 0)) : 0 in
         let pfd = sys_openat(0 - 100, p5 + (u5 & 0), 720896, 0) in
         let pok = pfd >= 0 ? (1 + (sys_close(pfd) & 0)) : 0 in
-        ((buf_u64(st, 64) == 1 && cok == 0) || (buf_u64(st, 72) == 1 && pok == 0)) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_dir\n", 46) in sys_exit(64 + (w & 0))) : (
+        ((buf_u64(st, 64) == 1 && cok == 0) || (buf_u64(st, 72) == 1 && pok == 0)) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_dir\n", 46) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bg = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let ba = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3117,7 +3121,7 @@ effect(fs_rw, exit_group) fn gwa_selftest() -> int =
     let w = sys_write(1, "GWA_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "GWA_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "GWA_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3151,7 +3155,7 @@ effect(fs_rw, mmap, exit_group, read) fn gwa_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) | buf_set_u64(st, 64, 0) in
     let up = iterate(gwa_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? gwa_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3167,7 +3171,7 @@ effect(fs_rw, mmap, exit_group, read) fn gwa_run_cli(argc: int) -> int =
         let u4 = buf_u64(st, 64) == 0 ? gwa_def_dir(p4) : wc_argv_copy(buf_u64(st, 104), p4) in
         let dfd = sys_openat(0 - 100, p4 + (u4 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 64) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_archive_dir\n", 54) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 64) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_archive_dir\n", 54) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bc = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3242,7 +3246,7 @@ effect(fs_rw, exit_group) fn gwc_selftest() -> int =
     let w = sys_write(1, "GWC_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "GWC_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "GWC_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3275,7 +3279,7 @@ effect(fs_rw, mmap, exit_group, read) fn gwc_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(gwc_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? gwc_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3289,7 +3293,7 @@ effect(fs_rw, mmap, exit_group, read) fn gwc_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? gwa_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_archive_dir\n", 54) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_archive_dir\n", 54) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bsc = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3371,7 +3375,7 @@ effect(fs_rw, exit_group) fn sst_selftest() -> int =
     let w = sys_write(1, "SST_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "SST_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "SST_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3404,7 +3408,7 @@ effect(fs_rw, mmap, exit_group, read) fn sst_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? sst_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3418,7 +3422,7 @@ effect(fs_rw, mmap, exit_group, read) fn sst_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? sst_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3481,7 +3485,7 @@ effect(fs_rw, exit_group) fn wgg_selftest() -> int =
     let w = sys_write(1, "WGG_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "WGG_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "WGG_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3494,7 +3498,7 @@ effect(fs_rw, mmap, exit_group, read) fn wgg_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? wgg_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3508,7 +3512,7 @@ effect(fs_rw, mmap, exit_group, read) fn wgg_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? sst_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3574,7 +3578,7 @@ effect(fs_rw, exit_group) fn mgm_selftest() -> int =
     let w = sys_write(1, "MGM_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MGM_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MGM_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3606,7 +3610,7 @@ effect(fs_rw, mmap, exit_group, read) fn mgm_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
     let up = iterate(mgm_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mgm_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3618,7 +3622,7 @@ effect(fs_rw, mmap, exit_group, read) fn mgm_run_cli(argc: int) -> int =
         let u2 = buf_u64(st, 48) == 0 ? mgm_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let ok = mgm_all_ok(bs, bp, dok) in
@@ -3677,7 +3681,7 @@ effect(fs_rw, exit_group) fn mcg_selftest() -> int =
     let w = sys_write(1, "MCG_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MCG_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MCG_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3690,7 +3694,7 @@ effect(fs_rw, mmap, exit_group, read) fn mcg_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mcg_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3704,7 +3708,7 @@ effect(fs_rw, mmap, exit_group, read) fn mcg_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? sst_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3779,7 +3783,7 @@ effect(fs_rw, exit_group) fn mdv_selftest() -> int =
     let w = sys_write(1, "MDV_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MDV_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MDV_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3792,7 +3796,7 @@ effect(fs_rw, mmap, exit_group, read) fn mdv_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mdv_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3806,7 +3810,7 @@ effect(fs_rw, mmap, exit_group, read) fn mdv_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? mdv_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3881,7 +3885,7 @@ effect(fs_rw, exit_group) fn msv_selftest() -> int =
     let w = sys_write(1, "MSV_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MSV_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MSV_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3894,7 +3898,7 @@ effect(fs_rw, mmap, exit_group, read) fn msv_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? msv_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3908,7 +3912,7 @@ effect(fs_rw, mmap, exit_group, read) fn msv_run_cli(argc: int) -> int =
         let u3 = buf_u64(st, 56) == 0 ? msv_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
         let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let bst = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
@@ -3961,7 +3965,7 @@ effect(fs_rw, exit_group) fn mlb_selftest() -> int =
     let w = sys_write(1, "MLB_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MLB_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MLB_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -3975,7 +3979,7 @@ effect(fs_rw, mmap, exit_group, read) fn mlb_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mlb_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -3987,7 +3991,7 @@ effect(fs_rw, mmap, exit_group, read) fn mlb_run_cli(argc: int) -> int =
         let u2 = buf_u64(st, 48) == 0 ? sst_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let ok = mgm_all_ok(bs, bp, dok) in
@@ -4048,7 +4052,7 @@ effect(fs_rw, exit_group) fn mbp_selftest() -> int =
     let w = sys_write(1, "MBP_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MBP_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MBP_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -4079,7 +4083,7 @@ effect(fs_rw, mmap, exit_group, read) fn mbp_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
     let up = iterate(mbp_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mbp_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -4089,7 +4093,7 @@ effect(fs_rw, mmap, exit_group, read) fn mbp_run_cli(argc: int) -> int =
         let u1 = buf_u64(st, 40) == 0 ? mbp_def_dir(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let dfd = sys_openat(0 - 100, p1 + (u1 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
@@ -4146,7 +4150,7 @@ effect(fs_rw, exit_group) fn mgs_selftest() -> int =
     let w = sys_write(1, "MGS_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "MGS_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "MGS_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -4160,7 +4164,7 @@ effect(fs_rw, mmap, exit_group, read) fn mgs_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? mgs_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -4170,7 +4174,7 @@ effect(fs_rw, mmap, exit_group, read) fn mgs_run_cli(argc: int) -> int =
         let u1 = buf_u64(st, 40) == 0 ? mgs_def_dir(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let dfd = sys_openat(0 - 100, p1 + (u1 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
@@ -4226,7 +4230,7 @@ effect(fs_rw, exit_group) fn dcs_selftest() -> int =
     let w = sys_write(1, "DCS_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "DCS_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "DCS_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -4240,7 +4244,7 @@ effect(fs_rw, mmap, exit_group, read) fn dcs_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? dcs_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -4250,7 +4254,7 @@ effect(fs_rw, mmap, exit_group, read) fn dcs_run_cli(argc: int) -> int =
         let u1 = buf_u64(st, 40) == 0 ? dcs_def_dir(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let dfd = sys_openat(0 - 100, p1 + (u1 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
@@ -4305,7 +4309,7 @@ effect(fs_rw, exit_group) fn rls_selftest() -> int =
     let w = sys_write(1, "RLS_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "RLS_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "RLS_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -4319,7 +4323,7 @@ effect(fs_rw, mmap, exit_group, read) fn rls_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? rls_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -4329,7 +4333,7 @@ effect(fs_rw, mmap, exit_group, read) fn rls_run_cli(argc: int) -> int =
         let u1 = buf_u64(st, 40) == 0 ? rls_def_dir(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
         let dfd = sys_openat(0 - 100, p1 + (u1 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 40) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let ok = mbp_all_ok(bs, dok) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
@@ -4376,7 +4380,7 @@ effect(fs_rw, exit_group) fn wgc_selftest() -> int =
     let w = sys_write(1, "WGC_SELFTEST=6/6\n", 17) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "WGC_SELFTEST=FAIL\n", 18) in
+    let w = sys_write(w22_ee_stderr_fd(), "WGC_SELFTEST=FAIL\n", 18) in
     sys_exit(2 + (w & 0))
   );
 
@@ -4390,7 +4394,7 @@ effect(fs_rw, mmap, exit_group, read) fn wgc_run_cli(argc: int) -> int =
     let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
     let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
     let up = iterate(sst_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
-    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
       buf_u64(st, 16) == 1 ? wgc_selftest() : (
         let p0 = mem + 1024 in
         let p1 = mem + 2048 in
@@ -4402,7 +4406,7 @@ effect(fs_rw, mmap, exit_group, read) fn wgc_run_cli(argc: int) -> int =
         let u2 = buf_u64(st, 48) == 0 ? sst_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
         let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
         let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
-        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(w22_ee_stderr_fd(), "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
           let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
           let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
           let ok = mgm_all_ok(bs, bp, dok) in

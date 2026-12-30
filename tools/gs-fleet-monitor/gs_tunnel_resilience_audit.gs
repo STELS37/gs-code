@@ -1,4 +1,8 @@
 import "std/slice.gs"
+
+/// Returns stderr file descriptor (2) for structured diagnostics.
+effect(pure) fn w22_tr_stderr_fd() -> int = 2;
+
 // tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs
 // Permanent pure-GS zero-libc fleet resilience auditor (replaces Python audit_tunnel_resilience.py).
 // Scans /etc/systemd/system/ via sys_getdents64 + sys_openat/sys_read.
@@ -667,14 +671,14 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
             buf_set_u64(cl, 88, argc) + buf_set_u64(cl, 104, 0 - 1) in
   let _pr = iterate(cl_parse_step, 16, cl + ((_def + _in) & 0), 0) in
   buf_u64(cl, 72) + (_pr & 0) != 0 ? (
-    64 + (sys_write(2, "WHAT: invalid --cleanup-logs arguments\nWHY: unknown flag or missing/oversized --cleanup-logs-check-path\nFIX: use --cleanup-logs [--dry-run] [--cleanup-logs-check-path <dir>]\n", 174) & 0)
+    64 + (sys_write(w22_tr_stderr_fd(), "WHAT: invalid --cleanup-logs arguments\nWHY: unknown flag or missing/oversized --cleanup-logs-check-path\nFIX: use --cleanup-logs [--dry-run] [--cleanup-logs-check-path <dir>]\n", 174) & 0)
   ) : (
     let _clk = sys_clock_gettime(0, cl + 256) in
     let _sc = buf_set_u64(cl, 24, buf_u64(cl + 256, 0) - 2592000 + (_clk & 0)) in
     let rp = buf_u64(cl, 16) in let rl = cl_slen(rp) in
     let tfd = sys_openat(0 - 100, rp, 196608, 0) in
     tfd < 0 ? (
-      66 + (sys_write(2, "WHAT: cannot open cleanup-logs directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: pass an existing non-symlink directory\n", 137) & 0)
+      66 + (sys_write(w22_tr_stderr_fd(), "WHAT: cannot open cleanup-logs directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: pass an existing non-symlink directory\n", 137) & 0)
     ) : (
       let _p0 = sys_close(tfd) + cl_cp(cl + 131072, rp, rl, cl + 1280) + buf_set_u64(cl, 48, 1) in
       let _wk = iterate(cl_dir_step, 256, cl + ((_sc + _p0) & 0), 0) in
@@ -821,9 +825,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
     0 + (sys_write(1, "CLEANUP_LOGS_SELFTEST=PASS\n", 27) & 0)
   ) : (
     let ob = cl + 1152 in
-    let _w1 = sys_write(2, "CLEANUP_LOGS_SELFTEST=FAIL mask=", 32) in
+    let _w1 = sys_write(w22_tr_stderr_fd(), "CLEANUP_LOGS_SELFTEST=FAIL mask=", 32) in
     let n1 = tr_wr_dec(ob, 0, mask, cl + 1344) in
-    let _w2 = sys_write(2, ob, n1) + sys_write(2, "\n", 1) in
+    let _w2 = sys_write(2, ob, n1) + sys_write(w22_tr_stderr_fd(), "\n", 1) in
     1 + ((_w1 + _w2) & 0)
   );
 
@@ -1191,7 +1195,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64) fn ug_exec_phase_a(u
   let np = ug_scan_proj(ug, proj) in
   np < 0 ? (
     emit == 1 ? (
-      66 + (sys_write(2, "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: pass --projects-root or set GS_PROJECTS_ROOT\n", 139) & 0)
+      66 + (sys_write(w22_tr_stderr_fd(), "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: pass --projects-root or set GS_PROJECTS_ROOT\n", 139) & 0)
     ) : 66
   ) : (
     let nw = ug_scan_wants(ug, etcp) in
@@ -1226,7 +1230,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64) fn tr_do_usage_graph
   let _pa = iterate(ug_parse_step, 16, ug + (_init & 0), 0) in
   let err = buf_u64(ug, 40) in
   err != 0 ? (
-    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-a [--dry-run] [--check-root <dir>]\n", 132) & 0)
+    err + (sys_write(w22_tr_stderr_fd(), "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-a [--dry-run] [--check-root <dir>]\n", 132) & 0)
   ) : (
     let sc = ug + 4608 in
     let rel = ug + 5632 in
@@ -1309,11 +1313,11 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usag
     0 + ((sys_write(1, "USAGE_GRAPH_PHASE_A_SELFTEST=PASS\n", 34) + _cl) & 0)
   ) : (
     let ob = ug + 6144 in
-    let _e1 = sys_write(2, "USAGE_GRAPH_PHASE_A_SELFTEST=FAIL np=", 37) in
-    let _e2 = sys_write(2, ob, tr_wr_dec(ob, 0, np, sc)) + sys_write(2, " nw=", 4) in
-    let _e3 = sys_write(2, ob, tr_wr_dec(ob, 0, nw, sc)) + sys_write(2, " ps=", 4) in
-    let _e4 = sys_write(2, ob, tr_wr_dec(ob, 0, ps, sc)) + sys_write(2, " frz=", 5) in
-    let _e5 = sys_write(2, ob, tr_wr_dec(ob, 0, frz, sc)) + sys_write(2, "\n", 1) in
+    let _e1 = sys_write(w22_tr_stderr_fd(), "USAGE_GRAPH_PHASE_A_SELFTEST=FAIL np=", 37) in
+    let _e2 = sys_write(2, ob, tr_wr_dec(ob, 0, np, sc)) + sys_write(w22_tr_stderr_fd(), " nw=", 4) in
+    let _e3 = sys_write(2, ob, tr_wr_dec(ob, 0, nw, sc)) + sys_write(w22_tr_stderr_fd(), " ps=", 4) in
+    let _e4 = sys_write(2, ob, tr_wr_dec(ob, 0, ps, sc)) + sys_write(w22_tr_stderr_fd(), " frz=", 5) in
+    let _e5 = sys_write(2, ob, tr_wr_dec(ob, 0, frz, sc)) + sys_write(w22_tr_stderr_fd(), "\n", 1) in
     1 + ((_e1 + _e2 + _e3 + _e4 + _e5 + _cl) & 0)
   );
 
@@ -1570,7 +1574,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, readlink, proc, fork
   let _pa = iterate(ug_parse_step, 16, ug + (_init & 0), 0) in
   let err = buf_u64(ug, 40) in
   err != 0 ? (
-    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-b [--dry-run] [--check-root <dir>]\n", 132) & 0)
+    err + (sys_write(w22_tr_stderr_fd(), "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-b [--dry-run] [--check-root <dir>]\n", 132) & 0)
   ) : (
     let sc = ug + 4608 in
     let rel = ug + 5632 in
@@ -1643,7 +1647,7 @@ effect(mmap, write) fn tr_do_usage_graph_phase_b_selftest() -> int =
   let cl = ugb_extract_cg_unit(b, 8 + (_cg & 0), dst, st) in
   let ok_cg = (cl == 3 && tr_ub(dst, 0) == 102 && tr_ub(dst, 1) == 46 && tr_ub(dst, 2) == 115) ? 1 : 0 in
   let ok = (ok_m1 == 1 && ok_m2 == 1 && ok_r1 == 1 && ok_r2 == 1 && ok_d1 == 1 && ok_d2 == 1 && ok_cg == 1) ? 1 : 0 in
-  ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_B_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(2, "USAGE_GRAPH_PHASE_B_SELFTEST=FAIL\n", 34) & 0));
+  ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_B_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(w22_tr_stderr_fd(), "USAGE_GRAPH_PHASE_B_SELFTEST=FAIL\n", 34) & 0));
 
 
 // === --usage-graph-phase-c & --usage-graph-phase-c-selftest (pure-GS zero-libc schema-v1 JSON atomic writer) ===
@@ -2472,7 +2476,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
   let err = buf_u64(ug, 40) in
   let has_out = buf_u64(ug, 48) in
   (err != 0 || has_out == 0) ? (
-    64 + (sys_write(2, "WHAT: invalid arguments\nWHY: missing --out <path> or unknown flag\nFIX: use --usage-graph-phase-c --out <path> [--dry-run] [--check-root <dir>]\n", 143) & 0)
+    64 + (sys_write(w22_tr_stderr_fd(), "WHAT: invalid arguments\nWHY: missing --out <path> or unknown flag\nFIX: use --usage-graph-phase-c --out <path> [--dry-run] [--check-root <dir>]\n", 143) & 0)
   ) : (
     let sc = ug + 4608 in
     let rel = ug + 5632 in
@@ -2519,7 +2523,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
       let dry = buf_u64(ug, 16) in
       let wrc = dry == 1 ? 0 : ugc_write_atomic(out_p, tmp_path + (_tp & 0), jb, jlen) in
       wrc != 0 ? (
-        1 + (sys_write(2, "WHAT: atomic write failed\nWHY: temp create, write, fsync, or rename failed\nFIX: check target directory permissions\n", 115) & 0)
+        1 + (sys_write(w22_tr_stderr_fd(), "WHAT: atomic write failed\nWHY: temp create, write, fsync, or rename failed\nFIX: check target directory permissions\n", 115) & 0)
       ) : (
         let ob = ug + 6144 in
         let _o0 = sys_write(1, "USAGE_GRAPH_PHASE_C ok=true bytes=", 34) in
@@ -2552,7 +2556,7 @@ effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
   let _f2 = buf_set_u64(f2, 0, 500186426669) in
   let ok_f = (ugc_eq_flag(f1 + (_f1 & 0)) == 1 && ugc_eq_out(f2 + (_f2 & 0)) == 1) ? 1 : 0 in
   let ok = (ok_j == 1 && ok_f == 1) ? 1 : 0 in
-  ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_C_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(2, "USAGE_GRAPH_PHASE_C_SELFTEST=FAIL\n", 34) & 0));
+  ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_C_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(w22_tr_stderr_fd(), "USAGE_GRAPH_PHASE_C_SELFTEST=FAIL\n", 34) & 0));
 
 /// Compare CLI argument buffer against NUL-terminated flag literal.
 effect(mmap) fn od_eq_flag(p:int) -> int =
@@ -2699,7 +2703,7 @@ effect(mmap) fn oh_w_j2(dst:int, o:int) -> int =
 /// Handle --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>.
 effect(mmap, write) fn tr_do_omniroute_db_plan(argc:int) -> int =
   argc != 6 ? (
-    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 4 numeric args\nFIX: --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>\n", 135) in
+    let _e = sys_write(w22_tr_stderr_fd(), "WHAT: invalid arguments\nWHY: expected 4 numeric args\nFIX: --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>\n", 135) in
     64 + (_e & 0)
   ) : (
     let mem = sys_mmap_rw(16384) in
@@ -2716,7 +2720,7 @@ effect(mmap, write) fn tr_do_omniroute_db_plan(argc:int) -> int =
     let last_d = buf_u64(st, 0) in
     let cont = (ok0 == 1 && ok1 == 1 && ok2 == 1 && ok3 == 1) ? od_eval_continue(now_ep, ret_d, batch, last_d) : (0 - 1) in
     cont < 0 ? (
-      let _e = sys_write(2, "WHAT: invalid db plan parameters\nWHY: non-numeric, batch_size=0, or cutoff underflow\nFIX: pass valid non-negative integers with batch_size>=1\n", 142) in
+      let _e = sys_write(w22_tr_stderr_fd(), "WHAT: invalid db plan parameters\nWHY: non-numeric, batch_size=0, or cutoff underflow\nFIX: pass valid non-negative integers with batch_size>=1\n", 142) in
       64 + (_e & 0)
     ) : (
       let o0 = od_w_hdr(out, 0) in
@@ -2748,13 +2752,13 @@ effect(mmap, write) fn tr_do_omniroute_db_plan_selftest() -> int =
   ok == 1 ? (
     let _w = sys_write(1, "OMNIROUTE_DB_PLAN_SELFTEST=PASS\n", 32) in 0 + (_w & 0)
   ) : (
-    let _w = sys_write(2, "OMNIROUTE_DB_PLAN_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
+    let _w = sys_write(w22_tr_stderr_fd(), "OMNIROUTE_DB_PLAN_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
   );
 
 /// Handle --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>.
 effect(mmap, write) fn tr_do_omniroute_hc_eval(argc:int) -> int =
   argc != 10 ? (
-    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 8 numeric args\nFIX: --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>\n", 154) in
+    let _e = sys_write(w22_tr_stderr_fd(), "WHAT: invalid arguments\nWHY: expected 8 numeric args\nFIX: --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>\n", 154) in
     64 + (_e & 0)
   ) : (
     let mem = sys_mmap_rw(16384) in
@@ -2772,7 +2776,7 @@ effect(mmap, write) fn tr_do_omniroute_hc_eval(argc:int) -> int =
     let act = (k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7) == 8 ?
       oh_eval_policy(http_c, ((age_s) & 4294967295) | (((grace_s) & 4294967295) << 32), ((prev_f) & 4294967295) | (((max_f) & 4294967295) << 32), now_ep, ((last_r) & 4294967295) | (((cool_s) & 4294967295) << 32), st + 64) : (0 - 1) in
     act < 0 ? (
-      let _e = sys_write(2, "WHAT: invalid healthcheck parameters\nWHY: non-numeric input or max_failures=0\nFIX: pass 8 valid non-negative integers with max_failures>=1\n", 139) in
+      let _e = sys_write(w22_tr_stderr_fd(), "WHAT: invalid healthcheck parameters\nWHY: non-numeric input or max_failures=0\nFIX: pass 8 valid non-negative integers with max_failures>=1\n", 139) in
       64 + (_e & 0)
     ) : (
       let fl = buf_u64(st + 64, 8) in
@@ -2805,7 +2809,7 @@ effect(mmap, write) fn tr_do_omniroute_hc_eval_selftest() -> int =
   ok == 1 ? (
     let _w = sys_write(1, "OMNIROUTE_HC_EVAL_SELFTEST=PASS\n", 32) in 0 + (_w & 0)
   ) : (
-    let _w = sys_write(2, "OMNIROUTE_HC_EVAL_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
+    let _w = sys_write(w22_tr_stderr_fd(), "OMNIROUTE_HC_EVAL_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
   );
 
 /// Return 1 if CLI arg matches '--peer-tunnel-guard'.
@@ -2964,19 +2968,19 @@ effect(mmap) fn ptg_val_cls(p:int, len:int, cls:int, sc:int) -> int =
 
 /// Emit fixed value-free JSON failure and return 78.
 effect(fs_rw, write) fn ptg_fail_id(code:int) -> int =
-  let w1 = sys_write(2, "{\"ok\":false,\"guard\":\"peer_tunnel_guard\",\"state\":\"FAIL\",\"reason\":\"", 65) in
-  let w2 = code == 0 ? sys_write(2, "missing_key", 11) : (
-           code == 1 ? sys_write(2, "bad_port", 8) : (
-           code == 2 ? sys_write(2, "bad_host", 8) : (
-           code == 3 ? sys_write(2, "bad_alias", 9) : (
-           code == 4 ? sys_write(2, "bad_user", 8) : (
-           code == 5 ? sys_write(2, "bad_id_path", 11) : (
-           code == 6 ? sys_write(2, "id_file_stat", 12) : (
-           code == 7 ? sys_write(2, "ssh_bin_missing", 15) : (
-           code == 8 ? sys_write(2, "known_hosts_missing", 19) : (
-           code == 9 ? sys_write(2, "env_file_stat", 13) : sys_write(2, "bad_args", 8)
+  let w1 = sys_write(w22_tr_stderr_fd(), "{\"ok\":false,\"guard\":\"peer_tunnel_guard\",\"state\":\"FAIL\",\"reason\":\"", 65) in
+  let w2 = code == 0 ? sys_write(w22_tr_stderr_fd(), "missing_key", 11) : (
+           code == 1 ? sys_write(w22_tr_stderr_fd(), "bad_port", 8) : (
+           code == 2 ? sys_write(w22_tr_stderr_fd(), "bad_host", 8) : (
+           code == 3 ? sys_write(w22_tr_stderr_fd(), "bad_alias", 9) : (
+           code == 4 ? sys_write(w22_tr_stderr_fd(), "bad_user", 8) : (
+           code == 5 ? sys_write(w22_tr_stderr_fd(), "bad_id_path", 11) : (
+           code == 6 ? sys_write(w22_tr_stderr_fd(), "id_file_stat", 12) : (
+           code == 7 ? sys_write(w22_tr_stderr_fd(), "ssh_bin_missing", 15) : (
+           code == 8 ? sys_write(w22_tr_stderr_fd(), "known_hosts_missing", 19) : (
+           code == 9 ? sys_write(w22_tr_stderr_fd(), "env_file_stat", 13) : sys_write(w22_tr_stderr_fd(), "bad_args", 8)
            ))))))))) in
-  let w3 = sys_write(2, "\",\"code\":78}\n", 13) in
+  let w3 = sys_write(w22_tr_stderr_fd(), "\",\"code\":78}\n", 13) in
   78 + ((w1 + w2 + w3) & 0);
 
 /// Emit fixed value-free JSON pass and return 0.
@@ -3227,9 +3231,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_selftest() -> i
   pass == 16 ? (
     0 + (sys_write(1, "PEER_TUNNEL_GUARD_SELFTEST=PASS cases=16\n", 41) & 0) + _s
   ) : (
-    let _e1 = sys_write(2, "PEER_TUNNEL_GUARD_SELFTEST=FAIL pass=", 37) in
+    let _e1 = sys_write(w22_tr_stderr_fd(), "PEER_TUNNEL_GUARD_SELFTEST=FAIL pass=", 37) in
     let _e2 = sys_write(2, sc, tr_wr_dec(sc, 0, pass, sc + 64)) in
-    let _e3 = sys_write(2, "/16\n", 4) in
+    let _e3 = sys_write(w22_tr_stderr_fd(), "/16\n", 4) in
     1 + ((_e1 + _e2 + _e3) & 0) + _s
   );
 
@@ -3521,7 +3525,7 @@ effect(mmap, write) fn tr_do_myvpn_transit_monitor_selftest() -> int =
   ok == 1 ? (
     0 + ((sys_write(1, "MYVPN_TRANSIT_MONITOR_SELFTEST=PASS\n", 36) + _cp + _ev) & 0)
   ) : (
-    1 + ((sys_write(2, "MYVPN_TRANSIT_MONITOR_SELFTEST=FAIL\n", 36) + _cp + _ev) & 0)
+    1 + ((sys_write(w22_tr_stderr_fd(), "MYVPN_TRANSIT_MONITOR_SELFTEST=FAIL\n", 36) + _cp + _ev) & 0)
   );
 
 /// Evaluate omniroute-cc-lenec-watchdog exhausted-quota predicate.
@@ -3589,7 +3593,7 @@ effect(mmap, write) fn tr_do_omniroute_cc_lenec_watchdog_selftest() -> int =
   ok == 1 ? (
     0 + (sys_write(1, "OMNIROUTE_CC_LENEC_WATCHDOG_SELFTEST=PASS\n", 42) & 0)
   ) : (
-    1 + (sys_write(2, "OMNIROUTE_CC_LENEC_WATCHDOG_SELFTEST=FAIL\n", 42) & 0)
+    1 + (sys_write(w22_tr_stderr_fd(), "OMNIROUTE_CC_LENEC_WATCHDOG_SELFTEST=FAIL\n", 42) & 0)
   );
 
 /// Classify transient HTTP status codes.
@@ -3670,7 +3674,7 @@ effect(mmap, write) fn tr_do_omniroute_provider_limits_refresh_selftest() -> int
   ok == 1 ? (
     0 + ((sys_write(1, "OMNIROUTE_PROVIDER_LIMITS_REFRESH_SELFTEST=PASS\n", 48) + _e1 + _e2 + _e3) & 0)
   ) : (
-    1 + ((sys_write(2, "OMNIROUTE_PROVIDER_LIMITS_REFRESH_SELFTEST=FAIL\n", 48) + _e1 + _e2 + _e3) & 0)
+    1 + ((sys_write(w22_tr_stderr_fd(), "OMNIROUTE_PROVIDER_LIMITS_REFRESH_SELFTEST=FAIL\n", 48) + _e1 + _e2 + _e3) & 0)
   );
 
 
@@ -3805,7 +3809,7 @@ effect(mmap, write) fn tr_do_p1_timer_unit_audit_selftest() -> int =
   ok == 1 ? (
     0 + ((sys_write(1, "P1_TIMER_UNIT_AUDIT_SELFTEST=PASS\n", 34) + _s1 + _s2 + _s3 + _s4) & 0)
   ) : (
-    1 + ((sys_write(2, "P1_TIMER_UNIT_AUDIT_SELFTEST=FAIL\n", 34) + _s1 + _s2 + _s3 + _s4) & 0)
+    1 + ((sys_write(w22_tr_stderr_fd(), "P1_TIMER_UNIT_AUDIT_SELFTEST=FAIL\n", 34) + _s1 + _s2 + _s3 + _s4) & 0)
   );
 
 // === --backup-orchestrate & --backup-orchestrate-selftest (pure-GS zero-libc Slice A+B orchestrator core) ===
@@ -4244,16 +4248,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
   let rcpt = buf_u64(st, 128) in
   let rcpt_bad = ((op_id != 0 && rcpt == 0) || (op_id == 0 && rcpt != 0) || (op_id != 0 && bko_valid_opid(op_id, sc) == 0)) ? 1 : 0 in
   (perr != 0 || rcpt_bad != 0 || prof == 0 || dir == 0 || lock == 0 || keep < 1) ? (
-    let _e = sys_write(2, "WHAT: invalid --backup-orchestrate arguments\nWHY: missing or invalid --profile/--dir/--lock/--keep/--min-free-mb/--op-id/--receipt\nFIX: pass --profile omniroute|keycloak --dir <d> --lock <f> --keep <N> --min-free-mb <M> [--op-id <id> --receipt <f>] [--dry-run] [--json]\n", 270) in
+    let _e = sys_write(w22_tr_stderr_fd(), "WHAT: invalid --backup-orchestrate arguments\nWHY: missing or invalid --profile/--dir/--lock/--keep/--min-free-mb/--op-id/--receipt\nFIX: pass --profile omniroute|keycloak --dir <d> --lock <f> --keep <N> --min-free-mb <M> [--op-id <id> --receipt <f>] [--dry-run] [--json]\n", 270) in
     64 + ((_init + _p + _e) & 0)
   ) : (
     (bko_is_symlink(dir, rl) == 1 || bko_is_symlink(lock, rl) == 1 || (tgt != 0 && bko_is_symlink(tgt, rl) == 1) || (rcpt != 0 && bko_is_symlink(rcpt, rl) == 1)) ? (
-      let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=symlink_detected\n", 41) in
+      let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=symlink_detected\n", 41) in
       78 + (_e & 0)
     ) : (
       let rchk_fd = rcpt == 0 ? (0 - 2) : sys_openat(0 - 100, rcpt, 655360, 0) in
       rchk_fd == (0 - 40) ? (
-        let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=symlink_detected\n", 41) in
+        let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=symlink_detected\n", 41) in
         78 + (_e & 0)
       ) : (
       let r_state = rchk_fd < 0 ? 0 : (
@@ -4264,7 +4268,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
         )
       ) in
       r_state == 2 ? (
-        let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=receipt_tampered_or_foreign\n", 52) in
+        let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=receipt_tampered_or_foreign\n", 52) in
         79 + (_e & 0)
       ) : (
       r_state == 1 ? (
@@ -4297,26 +4301,26 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
       ) : (
       let dfd = sys_openat(0 - 100, dir, 720896, 0) in
       dfd < 0 ? (
-        let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=open_dir_failed\n", 40) in
+        let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=open_dir_failed\n", 40) in
         (dfd == (0 - 40) ? 78 : 66) + (_e & 0)
       ) : (
         let fmb = bko_free_mb(dir, sf) in
         (fmb < 0 || fmb < min_mb) ? (
           let _cl = sys_close(dfd) in
-          let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=low_free_space\n", 39) in
+          let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=low_free_space\n", 39) in
           75 + ((_cl + _e) & 0)
         ) : (
           let lfd = dry == 1 ? 0 : sys_openat(0 - 100, lock, 655426, 384) in
           (dry == 0 && lfd < 0) ? (
             let _cl = sys_close(dfd) in
-            let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=open_lock_failed\n", 41) in
+            let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=open_lock_failed\n", 41) in
             (lfd == (0 - 40) ? 78 : 73) + ((_cl + _e) & 0)
           ) : (
             let flk = dry == 1 ? 0 : sys_flock(lfd, 6) in
             (dry == 0 && flk < 0) ? (
               let _cl1 = sys_close(lfd) in
               let _cl2 = sys_close(dfd) in
-              let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=lock_busy\n", 34) in
+              let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=lock_busy\n", 34) in
               73 + ((_cl1 + _cl2 + _e) & 0)
             ) : (
               let _lc = dry == 1 ? 0 : (sys_fchmod(lfd, 384) + sys_fsync(lfd)) in
@@ -4364,7 +4368,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
               let _lu = dry == 1 ? 0 : (sys_flock(lfd, 8) + sys_close(lfd)) in
               let _cd = sys_close(dfd) in
               rw_rc != 0 ? (
-                let _e = sys_write(2, "BACKUP_ORCH=FAIL reason=receipt_write_failed\n", 45) in
+                let _e = sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH=FAIL reason=receipt_write_failed\n", 45) in
                 rw_rc + ((_lc + _c0 + _sc + _ds + _lu + _cd + _e) & 0)
               ) : (
               let _o = js == 1 ? (
@@ -4535,7 +4539,7 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let t10 = (bko_is_expired(um, mt_um + 100, 0, sbuf_t) == 0 && bko_is_expired(um, mt_um + 100, 14 * 86400, sbuf_t) == 0 && bko_is_expired(um, mt_um + 15 * 86400, 14 * 86400, sbuf_t) == 1) ? 1 : 0 in
   let _kul = sys_unlinkat(0 - 100, um, 0) + sys_unlinkat(0 - 100, us, 0) + sys_unlinkat(0 - 100, kd, 0) + sys_unlinkat(0 - 100, km, 0) + sys_unlinkat(0 - 100, ks, 0) + sys_unlinkat(0 - 100, tdir, 512) in
   let ok = (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1 && t6 == 1 && t7 == 1 && t8 == 1 && t9 == 1 && t10 == 1) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=10/10\n", 39) : sys_write(2, "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
+  let _w = ok == 1 ? sys_write(1, "BACKUP_ORCH_SELFTEST=PASS checks=10/10\n", 39) : sys_write(w22_tr_stderr_fd(), "BACKUP_ORCH_SELFTEST=FAIL\n", 26) in
   ok == 1 ? (0 + ((_st_s + _lk_s + _ff_s + _si + _cf + _c0 + _sc + _cd + _cl1 + _os + _tb + _kf + _mk9 + _fkc + _st9 + _c9 + _sc9 + _cd9 + _kul + _w) & 0)) : (99 + (_w & 0));
 
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
@@ -4567,7 +4571,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
     pt_eq_flag_tua(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_p1_timer_unit_audit()) : (
     pt_eq_flag_tua_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_p1_timer_unit_audit_selftest()) : (
 
-      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, --omniroute-hc-eval, or P1 timer monitor flags\n", 200) in
+      let _e = sys_write(w22_tr_stderr_fd(), "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, --omniroute-hc-eval, or P1 timer monitor flags\n", 200) in
       sys_exit(64 + (_e & 0))
     )
     )
@@ -4605,7 +4609,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
   let sc = mem + 180224 in
   let st = mem + 184320 in
   tr_run_selftest(fbuf, pat, sc) == 0 ? (
-    let e = sys_write(2, "RESILIENCE_AUDIT=SELFTEST_FAIL\n", 31) in
+    let e = sys_write(w22_tr_stderr_fd(), "RESILIENCE_AUDIT=SELFTEST_FAIL\n", 31) in
     sys_exit(99 + (e & 0))
   ) : (
     let u0 = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) +

@@ -28,6 +28,10 @@ import "std/policy-eval.gs"
 import "std/slice.gs"
 import "std/arena.gs"
 
+/// Returns stderr file descriptor (2) for structured diagnostics.
+effect(pure) fn w22_sh_stderr_fd() -> int = 2;
+
+
 // Scalar RFC 4648 helpers mirroring std/codec_base.gs (avoids pulling ints/7 transitive std/*.gs in zero-libc CLI)
 /// [subs-health] sh b64 sextet(c:int) -> int.
 fn sh_b64_sextet(c:int) -> int =
@@ -282,7 +286,7 @@ fn sh_is_min_uris_flag(p:int, n:int) -> int =
 effect(openat, read, write, close, mmap)
 fn sh_check_file(mem:int, min_uris:int) -> int =
   let fd = bslice_open_ro_nf(mem) in
-  fd < 0 ? (let u = sys_write(2, "status=fail code=410 reason=open_failed action=kept_old\n", 56) in 2 + (u & 0)) : (
+  fd < 0 ? (let u = sys_write(w22_sh_stderr_fd(), "status=fail code=410 reason=open_failed action=kept_old\n", 56) in 2 + (u & 0)) : (
     let n = w27_subh_fx_read(fd, mem + 8192, 262140) in
     let uc = w27_subh_fx_close(fd) in
     let code = sh_eval_buf(mem, mem + 8192, n < 0 ? 0 : n, min_uris) in
@@ -294,7 +298,7 @@ fn sh_check_file(mem:int, min_uris:int) -> int =
 /// [subs-health] sh emit invalid args() -> int [effect(write)].
 effect(write)
 fn sh_emit_invalid_args() -> int =
-  let u = sys_write(2, "status=fail code=410 reason=invalid_args action=kept_old\n", 57) in
+  let u = sys_write(w22_sh_stderr_fd(), "status=fail code=410 reason=invalid_args action=kept_old\n", 57) in
   2 + (u & 0);
 
 
@@ -402,21 +406,21 @@ fn sh_hc_live(mem:int) -> int =
   let tv = mem + 819232 in
   let rx = mem + 819264 in
   let fd = sys_socket(2, 1, 0) in
-  fd < 0 ? (let u = sys_write(2, "status=fail action=restart reason=socket_failed\n", 48) in 3 + (u & 0)) : (
+  fd < 0 ? (let u = sys_write(w22_sh_stderr_fd(), "status=fail action=restart reason=socket_failed\n", 48) in 3 + (u & 0)) : (
     let ut = sh_hc_set_timeout_2s(tv, fd) in
     let us = sh_hc_set_loopback_18080(sa) in
     let cr = sys_connect(fd, sa + ((ut + us) & 0), 16) in
-    cr != 0 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=connect_failed\n", 49) in 3 + ((cl + u) & 0)) : (
+    cr != 0 ? (let cl = sys_close(fd) in let u = sys_write(w22_sh_stderr_fd(), "status=fail action=restart reason=connect_failed\n", 49) in 3 + ((cl + u) & 0)) : (
       let wr = sys_write(fd, "GET /api/livez HTTP/1.0\r\nHost: 127.0.0.1:18080\r\nConnection: close\r\n\r\n", 69) in
-      wr != 69 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=write_failed\n", 47) in 3 + ((cl + u) & 0)) : (
+      wr != 69 ? (let cl = sys_close(fd) in let u = sys_write(w22_sh_stderr_fd(), "status=fail action=restart reason=write_failed\n", 47) in 3 + ((cl + u) & 0)) : (
         let n1 = sys_read(fd, rx, 4096) in
         let n2 = (n1 > 0 && n1 < 4096) ? sys_read(fd, rx + n1, 4096 - n1) : 0 in
         let cl = sys_close(fd) in
         let tot = (n1 > 0 ? n1 : 0) + (n2 > 0 ? n2 : 0) in
         let code = sh_hc_eval_livez_http(rx, tot) in
         code == 0 ? (let u = sys_write(1, "status=ok service=gs-chat-proxy endpoint=127.0.0.1:18080/api/livez\n", 67) in (cl + u) & 0) :
-        code == 1 ? (let u = sys_write(2, "status=fail action=not_ready reason=invalid_livez\n", 50) in 1 + ((cl + u) & 0)) :
-                    (let u = sys_write(2, "status=fail action=restart reason=empty_response\n", 49) in 3 + ((cl + u) & 0))
+        code == 1 ? (let u = sys_write(w22_sh_stderr_fd(), "status=fail action=not_ready reason=invalid_livez\n", 50) in 1 + ((cl + u) & 0)) :
+                    (let u = sys_write(w22_sh_stderr_fd(), "status=fail action=restart reason=empty_response\n", 49) in 3 + ((cl + u) & 0))
       )
     )
   );
