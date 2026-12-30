@@ -195,7 +195,8 @@ effect(mmap) fn handle_kv(b: int, kh: int, voff: int, vlen: int) -> int =
   kh == buf_u64(b, 1552) ?
     (is_sha256_hex(b, voff, vlen) != 1 ? 1 :
      (buf_u64(b, 1240) & 64) != 0 ? 1 :
-     (let _f = buf_set_u64(b, 1240, buf_u64(b, 1240) | 64) in 0)) :
+     (let _sv = buf_set_u64(b, 1408, voff) in
+      let _f = buf_set_u64(b, 1240, buf_u64(b, 1240) | 64) in 0)) :
   0;
 
 /// Parse one manifest KEY=VALUE line starting at slot 1200 up to slot 1208.
@@ -276,10 +277,263 @@ effect(mmap, write) fn emit_pass(b: int) -> int =
   let _wr = sys_write(1, bf + 69632, buf_u64(bf, 1400)) in
   0;
 
-/// Entrypoint: open argv[1] release manifest, validate fields and leaks fail-closed.
+
+// ---- Real tarball SHA-256 verification (reusing pure-GS SHA-256, zero libc, zero .rodata) ----
+
+/// Writes a 32-bit little-endian integer v into buffer b at offset off.
+effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, v & 255) in
+  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  b + ((w0 + w1 + w2 + w3) & 0);
+
+/// Writes a 64-bit little-endian integer v into buffer b at offset off.
+effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
+  let w0 = wr_u32(b, off, v & 4294967295) in
+  wr_u32(w0, off + 4, (v >> 32) & 4294967295);
+
+/// Reads an unsigned 32-bit little-endian integer from buffer b at offset off.
+effect(mmap) fn rd_u32(b:int, off:int) -> int =
+  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+
+/// Reads an unsigned 32-bit big-endian integer from buffer b at offset off.
+effect(mmap) fn rd_be32(b:int, off:int) -> int =
+  buf_byte(b, off) * 16777216 + buf_byte(b, off + 1) * 65536 + buf_byte(b, off + 2) * 256 + buf_byte(b, off + 3);
+
+/// Writes an unsigned 32-bit big-endian integer v into buffer b at offset off.
+effect(mmap) fn wr_be32(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, (v >> 24) & 255) in
+  let w1 = buf_set_byte(b, off + 1, (v >> 16) & 255) in
+  let w2 = buf_set_byte(b, off + 2, (v >> 8) & 255) in
+  let w3 = buf_set_byte(b, off + 3, v & 255) in
+  b + ((w0 + w1 + w2 + w3) & 0);
+
+/// Returns 32-bit unsigned right rotation of x by n bits.
+fn rotr32(x:int, n:int) -> int =
+  let u = x & 4294967295 in
+  ((u >> n) | ((u << (32 - n)) & 4294967295)) & 4294967295;
+
+/// Initializes FIPS 180-4 SHA-256 K[0..63] constants in buffer b at offset 0.
+effect(mmap) fn sha_init_k(b:int) -> int =
+  let _k0 = wr_u64(b, 0, 8158064640682241944) in
+  let _k2 = wr_u64(b, 8, (0 - 1606136187322303537)) in
+  let _k4 = wr_u64(b, 16, 6480981066509632091) in
+  let _k6 = wr_u64(b, 24, (0 - 6116909922501295452)) in
+  let _k8 = wr_u64(b, 32, 1334009978109274776) in
+  let _k10 = wr_u64(b, 40, 6128411470023722430) in
+  let _k12 = wr_u64(b, 48, (0 - 9160688885620122252)) in
+  let _k14 = wr_u64(b, 56, (0 - 4495734319865919833)) in
+  let _k16 = wr_u64(b, 64, (0 - 1171420208383170111)) in
+  let _k18 = wr_u64(b, 72, 2597628982895680966) in
+  let _k20 = wr_u64(b, 80, 5365058922554666095) in
+  let _k22 = wr_u64(b, 88, 8573033837115779548) in
+  let _k24 = wr_u64(b, 96, (0 - 6327057827470880430)) in
+  let _k26 = wr_u64(b, 104, (0 - 4658551843909851192)) in
+  let _k28 = wr_u64(b, 112, (0 - 3051310485054944269)) in
+  let _k30 = wr_u64(b, 120, 1452737877275992913) in
+  let _k32 = wr_u64(b, 128, 3322285675184065157) in
+  let _k34 = wr_u64(b, 136, 5996557280394112508) in
+  let _k36 = wr_u64(b, 144, 8532644243977171796) in
+  let _k38 = wr_u64(b, 152, (0 - 7894198244907759314)) in
+  let _k40 = wr_u64(b, 160, (0 - 6333637450904115039)) in
+  let _k42 = wr_u64(b, 168, (0 - 4076793798895891600)) in
+  let _k44 = wr_u64(b, 176, (0 - 2983346522951587815)) in
+  let _k46 = wr_u64(b, 184, 1182934259129529733) in
+  let _k48 = wr_u64(b, 192, 2177327726902690070) in
+  let _k50 = wr_u64(b, 200, 3796741972107491148) in
+  let _k52 = wr_u64(b, 208, 5681478165690322099) in
+  let _k54 = wr_u64(b, 216, 7507060719877933647) in
+  let _k56 = wr_u64(b, 224, 8693463986056692462) in
+  let _k58 = wr_u64(b, 232, (0 - 8302665152423495660)) in
+  let _k60 = wr_u64(b, 240, (0 - 6606660894350966790)) in
+  let _k62 = wr_u64(b, 248, (0 - 4147400797850065929)) in
+  _k62;
+
+/// Initializes FIPS 180-4 SHA-256 H[0..7] chaining values in buffer b at offset 256.
+effect(mmap) fn sha_init_h(b:int) -> int =
+  let h0 = wr_u64(b, 256, (0 - 4942790177982912921)) in
+  let h1 = wr_u64(h0, 264, (0 - 6534734903820487822)) in
+  let h2 = wr_u64(h1, 272, (0 - 7276294671082564993)) in
+  wr_u64(h2, 280, 6620516960021240235);
+
+/// Single step loading message schedule W[i] from padded block offset stored at slot 1024.
+effect(mmap) fn sha_load_w_step(b:int, i:int, _buf:int) -> int =
+  let moff = rd_u32(b, 1024) in
+  wr_u32(b, 320 + i * 4, rd_be32(b, moff + i * 4));
+
+/// Single step expanding message schedule W[16+i].
+effect(mmap) fn sha_exp_w_step(b:int, idx:int, _buf:int) -> int =
+  let i = idx + 16 in
+  let w15 = rd_u32(b, 320 + (i - 15) * 4) in
+  let w2 = rd_u32(b, 320 + (i - 2) * 4) in
+  let s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ ((w15 & 4294967295) >> 3) in
+  let s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ ((w2 & 4294967295) >> 10) in
+  let nv = (rd_u32(b, 320 + (i - 16) * 4) + s0 + rd_u32(b, 320 + (i - 7) * 4) + s1) & 4294967295 in
+  wr_u32(b, 320 + i * 4, nv);
+
+/// Executes one SHA-256 compression round i on working state at offset 288.
+effect(mmap) fn sha_round_step(b:int, i:int, _buf:int) -> int =
+  let a = rd_u32(b, 288) in
+  let b0 = rd_u32(b, 292) in
+  let c = rd_u32(b, 296) in
+  let d = rd_u32(b, 300) in
+  let e = rd_u32(b, 304) in
+  let f = rd_u32(b, 308) in
+  let g = rd_u32(b, 312) in
+  let h = rd_u32(b, 316) in
+  let s1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25) in
+  let ch = (e & f) ^ ((e ^ 4294967295) & g) in
+  let t1 = (h + s1 + ch + rd_u32(b, i * 4) + rd_u32(b, 320 + i * 4)) & 4294967295 in
+  let s0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22) in
+  let maj = (a & b0) ^ (a & c) ^ (b0 & c) in
+  let t2 = (s0 + maj) & 4294967295 in
+  let _0 = wr_u32(b, 316, g) in
+  let _1 = wr_u32(_0, 312, f) in
+  let _2 = wr_u32(_1, 308, e) in
+  let _3 = wr_u32(_2, 304, (d + t1) & 4294967295) in
+  let _4 = wr_u32(_3, 300, c) in
+  let _5 = wr_u32(_4, 296, b0) in
+  let _6 = wr_u32(_5, 292, a) in
+  wr_u32(_6, 288, (t1 + t2) & 4294967295);
+
+/// Single step copying H[i] into working state a..h.
+effect(mmap) fn sha_copy_h_step(b:int, i:int, _buf:int) -> int =
+  wr_u32(b, 288 + i * 4, rd_u32(b, 256 + i * 4));
+
+/// Single step adding working state into H[i].
+effect(mmap) fn sha_add_h_step(b:int, i:int, _buf:int) -> int =
+  wr_u32(b, 256 + i * 4, (rd_u32(b, 256 + i * 4) + rd_u32(b, 288 + i * 4)) & 4294967295);
+
+/// Compresses one 64-byte block at moff = base_off + blk * 64.
+effect(mmap) fn sha_block_step(b:int, blk:int, _buf:int) -> int =
+  let base_off = rd_u32(b, 1028) in
+  let _m = wr_u32(b, 1024, base_off + blk * 64) in
+  let _l = iterate(sha_load_w_step, 16, _m, _m) in
+  let _e = iterate(sha_exp_w_step, 48, _l, _l) in
+  let _c = iterate(sha_copy_h_step, 8, _e, _e) in
+  let _r = iterate(sha_round_step, 64, _c, _c) in
+  iterate(sha_add_h_step, 8, _r, _r);
+
+/// Single step zeroing byte at base + i (base stored at slot 1032).
+effect(mmap) fn zero_step(b:int, i:int, _buf:int) -> int =
+  let off = rd_u32(b, 1032) in
+  let _w = buf_set_byte(b, off + i, 0) in
+  b + (_w & 0);
+
+/// Single step copying byte from b[src_off+i] to b[dst_off+i] (slots 1036, 1040).
+effect(mmap) fn copy_in_step(b:int, i:int, _buf:int) -> int =
+  let src_off = rd_u32(b, 1036) in
+  let dst_off = rd_u32(b, 1040) in
+  let _w = buf_set_byte(b, dst_off + i, buf_byte(b, src_off + i)) in
+  b + (_w & 0);
+
+/// Copies len bytes within buffer b from src_off to dst_off.
+effect(mmap) fn copy_within(b:int, src_off:int, dst_off:int, len:int) -> int =
+  let _s = wr_u32(b, 1036, src_off) in
+  let _d = wr_u32(_s, 1040, dst_off) in
+  iterate(copy_in_step, len, _d, _d);
+
+/// Single step copying byte i from C pointer at slot 1076 to b[dst_off+i] (slot 1040).
+effect(mmap) fn copy_cstr_step(b:int, i:int, _buf:int) -> int =
+  let done = rd_u32(b, 1068) in
+  done > 0 ? b :
+  let dst_off = rd_u32(b, 1040) in
+  let ptr = rd_u32(b, 1072) + rd_u32(b, 1076) * 4294967296 in
+  let ch = buf_byte(ptr, i) in
+  ch == 0 ? wr_u32(b, 1068, i + 1) :
+  let _w = buf_set_byte(b, dst_off + i, ch) in b + (_w & 0);
+
+/// Single step storing big-endian digest word H[i] to out_off (slot 1044).
+effect(mmap) fn sha_store_step(b:int, i:int, _buf:int) -> int =
+  let out_off = rd_u32(b, 1044) in
+  wr_be32(b, out_off + i * 4, rd_u32(b, 256 + i * 4));
+
+/// Computes FIPS 180-4 SHA-256 of b[msg_off..msg_off+msg_len) into b[out_off..out_off+32).
+effect(mmap) fn sha256_buf(b:int, msg_off:int, msg_len:int, out_off:int) -> int =
+  let pad_len = (((msg_len + 9) + 63) / 64) * 64 in
+  let _z0 = wr_u32(b, 1032, 1048576) in
+  let _z = iterate(zero_step, pad_len, _z0, _z0) in
+  let _cp = copy_within(_z, msg_off, 1048576, msg_len) in
+  let _pw = buf_set_byte(_cp, 1048576 + msg_len, 128) in
+  let _p1 = _cp + (_pw & 0) in
+  let bits = msg_len * 8 in
+  let _l0 = wr_be32(_p1, 1048576 + pad_len - 8, (bits >> 32) & 4294967295) in
+  let _l1 = wr_be32(_l0, 1048576 + pad_len - 4, bits & 4294967295) in
+  let _bo = wr_u32(_l1, 1028, 1048576) in
+  let _ih = sha_init_h(_bo) in
+  let nblk = pad_len / 64 in
+  let _bl = iterate(sha_block_step, nblk, _ih, _ih) in
+  let _oo = wr_u32(_bl, 1044, out_off) in
+  iterate(sha_store_step, 8, _oo, _oo);
+
+/// Returns ASCII lowercase hex char for nibble 0..15.
+fn hex_char(nib:int) -> int =
+  nib < 10 ? 48 + nib : 87 + nib;
+
+/// Single step encoding raw byte i from src_off (slot 1048) to hex at dst_off (slot 1052).
+effect(mmap) fn hex_enc_step(b:int, i:int, _buf:int) -> int =
+  let src_off = rd_u32(b, 1048) in
+  let dst_off = rd_u32(b, 1052) in
+  let by = buf_byte(b, src_off + i) in
+  let _0 = buf_set_byte(b, dst_off + i * 2, hex_char((by >> 4) & 15)) in
+  let _1 = buf_set_byte(b, dst_off + i * 2 + 1, hex_char(by & 15)) in
+  b + ((_0 + _1) & 0);
+
+/// Encodes 32 raw bytes at src_off into 64 lowercase hex ASCII bytes at dst_off.
+effect(mmap) fn hex_encode_32(b:int, src_off:int, dst_off:int) -> int =
+  let _s = wr_u32(b, 1048, src_off) in
+  let _d = wr_u32(_s, 1052, dst_off) in
+  iterate(hex_enc_step, 32, _d, _d);
+
+/// Single step building HMAC ipad (832) and opad (896) from key block (768).
+
+/// Read up to 64 KiB chunk i of fd (slot 1032) into b[1048576 + total].
+effect(read, mmap) fn rv_read_chunk_step(b:int, i:int, _u:int) -> int =
+  buf_u64(b, 1048) != 0 ? b :
+  (let fd = buf_u64(b, 1032) in
+   let tot = buf_u64(b, 1040) in
+   let rem = 4194304 - tot in
+   rem <= 0 ? (let _e = buf_set_u64(b, 1048, 1) in b) :
+   (let want = rem > 65536 ? 65536 : rem in
+    let n = sys_read(fd, b + 6291456 + tot, want) in
+    n <= 0 ? (let _e = buf_set_u64(b, 1048, n < 0 ? 2 : 1) in b) :
+    (let _t = buf_set_u64(b, 1040, tot + n) in b)));
+
+/// Compare one hex byte i of computed digest (sb[608+i]) against manifest sha256 (b[voff+i]).
+effect(mmap) fn rv_cmp_hex_step(b:int, i:int) -> int =
+  let sb = buf_u64(b, 1456) in
+  let voff = buf_u64(b, 1408) in
+  let c1 = buf_byte(sb, 608 + i) in
+  let c2 = rd_u8(b, voff + i) in
+  c1 != c2 ? (let _m = buf_set_u64(b, 1464, 1) in b) : b;
+
+/// Open argv[2] tarball, compute its actual SHA-256 digest, and verify exact 64-hex match.
+effect(mmap, openat, read, close) fn verify_tarball_sha(b:int) -> int =
+  let b2 = copy_argv_z(b, 2, 512, 511) in
+  let fd = sys_openat(0 - 100, b2 + 512, 0, 0) in
+  fd < 0 ? 1 :
+  (let sb0 = sys_mmap_rw(12582912) in
+   let _f0 = buf_set_u64(sb0, 1032, fd) in
+   let _f1 = buf_set_u64(sb0, 1040, 0) in
+   let _f2 = buf_set_u64(sb0, 1048, 0) in
+   let sb1 = iterate(rv_read_chunk_step, 128, sb0, 0) in
+   let _cl = sys_close(fd) in
+   buf_u64(sb1, 1048) != 1 ? 1 :
+   (let tot = buf_u64(sb1, 1040) in
+    tot <= 0 ? 1 :
+    (let _ik = sha_init_k(sb1) in
+     let sb2 = sha256_buf(sb1, 6291456, tot, 576) in
+     let sb3 = hex_encode_32(sb2, 576, 608) in
+     let _ps = buf_set_u64(b2, 1456, sb3) in
+     let _pm = buf_set_u64(b2, 1464, 0) in
+     let bc = iterate(rv_cmp_hex_step, 64, b2) in
+     buf_u64(bc, 1464) != 0 ? 1 : 0)));
+
+/// Entrypoint: verify argv[1] manifest, and when argv[2] tarball is given verify real SHA-256.
 effect(mmap, openat, read, write, close) fn main() -> int =
   let argc = cli_argc() in
-  argc != 2 ? 1 :
+  (argc != 2 ? (argc != 3 ? 1 : 0) : 0) != 0 ? 1 :
   (let b0 = sys_mmap_rw(262144) in
    let b1 = copy_argv_z(b0, 1, 0, 511) in
    let fd = sys_openat(0 - 100, b1, 0, 0) in
@@ -298,7 +552,8 @@ effect(mmap, openat, read, write, close) fn main() -> int =
       let _p3 = buf_set_u64(bk, 1224, 0) in
       let _p4 = buf_set_u64(bk, 1240, 0) in
       let _p5 = buf_set_u64(bk, 1248, 0) in
+      let _p6 = buf_set_u64(bk, 1408, 0) in
       let bp = iterate(parse_line_step, 256, bk) in
       buf_u64(bp, 1224) != 0 ? 1 :
       buf_u64(bp, 1240) != 127 ? 1 :
-      emit_pass(bp)))));
+      (argc == 3 ? (verify_tarball_sha(bp) != 0 ? 1 : emit_pass(bp)) : emit_pass(bp))))));

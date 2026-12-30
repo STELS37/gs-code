@@ -37296,14 +37296,40 @@ tools/gs-release/gs_release_verify.gs:119	is_host_path_at	(b: int, p: int) -> in
 tools/gs-release/gs_release_verify.gs:145	is_host_name_at	(b: int, p: int) -> int	buf	Match "de3-netcup" or "de2-netcup" (10 B) at arena[p].
 tools/gs-release/gs_release_verify.gs:158	scan_leak_step	(b: int, i: int) -> int	buf	Scan manifest byte i for internal host/fleet leaks, setting slot 1368 on hit.
 tools/gs-release/gs_release_verify.gs:168	handle_kv	(b: int, kh: int, voff: int, vlen: int) -> int	buf	Flags bitmask in slot 1240 (must equal 127 = 0b1111111).
-tools/gs-release/gs_release_verify.gs:202	parse_line_step	(b: int, i: int) -> int	buf	Parse one manifest KEY=VALUE line starting at slot 1200 up to slot 1208.
-tools/gs-release/gs_release_verify.gs:220	out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[69632]) using cursor at arena[1400].
-tools/gs-release/gs_release_verify.gs:227	dec_div_step	(b: int, i: int) -> int	buf	Extract decimal digits of arena[1416] in reverse into arena[1432+i], count in arena[1424].
-tools/gs-release/gs_release_verify.gs:236	dec_emit_step	(b: int, i: int) -> int	buf	Emit extracted decimal digits in forward order into stdout buffer.
-tools/gs-release/gs_release_verify.gs:240	out_dec	(b: int, val: int) -> int	buf	Append decimal representation of non-negative integer val to stdout buffer.
-tools/gs-release/gs_release_verify.gs:247	init_key_hashes	(b: int) -> int	buf	Store precomputed FNV-1a-64 hashes of the 7 required manifest keys at slots 1504..1552.
-tools/gs-release/gs_release_verify.gs:258	emit_pass	(b: int) -> int	buf, write	Emit "release_verify=pass elf_count=<N> tar_det=1 python_calls=0 internal_leaks=0 post_uninstall_files=0\n".
-tools/gs-release/gs_release_verify.gs:280	main	() -> int	mmap, openat, read, write, close	Entrypoint: open argv[1] release manifest, validate fields and leaks fail-closed.
+tools/gs-release/gs_release_verify.gs:203	parse_line_step	(b: int, i: int) -> int	buf	Parse one manifest KEY=VALUE line starting at slot 1200 up to slot 1208.
+tools/gs-release/gs_release_verify.gs:221	out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[69632]) using cursor at arena[1400].
+tools/gs-release/gs_release_verify.gs:228	dec_div_step	(b: int, i: int) -> int	buf	Extract decimal digits of arena[1416] in reverse into arena[1432+i], count in arena[1424].
+tools/gs-release/gs_release_verify.gs:237	dec_emit_step	(b: int, i: int) -> int	buf	Emit extracted decimal digits in forward order into stdout buffer.
+tools/gs-release/gs_release_verify.gs:241	out_dec	(b: int, val: int) -> int	buf	Append decimal representation of non-negative integer val to stdout buffer.
+tools/gs-release/gs_release_verify.gs:248	init_key_hashes	(b: int) -> int	buf	Store precomputed FNV-1a-64 hashes of the 7 required manifest keys at slots 1504..1552.
+tools/gs-release/gs_release_verify.gs:259	emit_pass	(b: int) -> int	buf, write	Emit "release_verify=pass elf_count=<N> tar_det=1 python_calls=0 internal_leaks=0 post_uninstall_files=0\n".
+tools/gs-release/gs_release_verify.gs:284	wr_u32	(b:int, off:int, v:int) -> int	buf	Writes a 32-bit little-endian integer v into buffer b at offset off.
+tools/gs-release/gs_release_verify.gs:292	wr_u64	(b:int, off:int, v:int) -> int	buf	Writes a 64-bit little-endian integer v into buffer b at offset off.
+tools/gs-release/gs_release_verify.gs:297	rd_u32	(b:int, off:int) -> int	buf	Reads an unsigned 32-bit little-endian integer from buffer b at offset off.
+tools/gs-release/gs_release_verify.gs:301	rd_be32	(b:int, off:int) -> int	buf	Reads an unsigned 32-bit big-endian integer from buffer b at offset off.
+tools/gs-release/gs_release_verify.gs:305	wr_be32	(b:int, off:int, v:int) -> int	buf	Writes an unsigned 32-bit big-endian integer v into buffer b at offset off.
+tools/gs-release/gs_release_verify.gs:313	rotr32	(x:int, n:int) -> int	-	Returns 32-bit unsigned right rotation of x by n bits.
+tools/gs-release/gs_release_verify.gs:318	sha_init_k	(b:int) -> int	buf	Initializes FIPS 180-4 SHA-256 K[0..63] constants in buffer b at offset 0.
+tools/gs-release/gs_release_verify.gs:354	sha_init_h	(b:int) -> int	buf	Initializes FIPS 180-4 SHA-256 H[0..7] chaining values in buffer b at offset 256.
+tools/gs-release/gs_release_verify.gs:361	sha_load_w_step	(b:int, i:int, _buf:int) -> int	buf	Single step loading message schedule W[i] from padded block offset stored at slot 1024.
+tools/gs-release/gs_release_verify.gs:366	sha_exp_w_step	(b:int, idx:int, _buf:int) -> int	buf	Single step expanding message schedule W[16+i].
+tools/gs-release/gs_release_verify.gs:376	sha_round_step	(b:int, i:int, _buf:int) -> int	buf	Executes one SHA-256 compression round i on working state at offset 288.
+tools/gs-release/gs_release_verify.gs:401	sha_copy_h_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying H[i] into working state a..h.
+tools/gs-release/gs_release_verify.gs:405	sha_add_h_step	(b:int, i:int, _buf:int) -> int	buf	Single step adding working state into H[i].
+tools/gs-release/gs_release_verify.gs:409	sha_block_step	(b:int, blk:int, _buf:int) -> int	buf	Compresses one 64-byte block at moff = base_off + blk * 64.
+tools/gs-release/gs_release_verify.gs:419	zero_step	(b:int, i:int, _buf:int) -> int	buf	Single step zeroing byte at base + i (base stored at slot 1032).
+tools/gs-release/gs_release_verify.gs:425	copy_in_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying byte from b[src_off+i] to b[dst_off+i] (slots 1036, 1040).
+tools/gs-release/gs_release_verify.gs:432	copy_within	(b:int, src_off:int, dst_off:int, len:int) -> int	buf	Copies len bytes within buffer b from src_off to dst_off.
+tools/gs-release/gs_release_verify.gs:438	copy_cstr_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying byte i from C pointer at slot 1076 to b[dst_off+i] (slot 1040).
+tools/gs-release/gs_release_verify.gs:448	sha_store_step	(b:int, i:int, _buf:int) -> int	buf	Single step storing big-endian digest word H[i] to out_off (slot 1044).
+tools/gs-release/gs_release_verify.gs:453	sha256_buf	(b:int, msg_off:int, msg_len:int, out_off:int) -> int	buf	Computes FIPS 180-4 SHA-256 of b[msg_off..msg_off+msg_len) into b[out_off..out_off+32).
+tools/gs-release/gs_release_verify.gs:471	hex_char	(nib:int) -> int	-	Returns ASCII lowercase hex char for nibble 0..15.
+tools/gs-release/gs_release_verify.gs:475	hex_enc_step	(b:int, i:int, _buf:int) -> int	buf	Single step encoding raw byte i from src_off (slot 1048) to hex at dst_off (slot 1052).
+tools/gs-release/gs_release_verify.gs:484	hex_encode_32	(b:int, src_off:int, dst_off:int) -> int	buf	Encodes 32 raw bytes at src_off into 64 lowercase hex ASCII bytes at dst_off.
+tools/gs-release/gs_release_verify.gs:492	rv_read_chunk_step	(b:int, i:int, _u:int) -> int	read, buf	Read up to 64 KiB chunk i of fd (slot 1032) into b[1048576 + total].
+tools/gs-release/gs_release_verify.gs:504	rv_cmp_hex_step	(b:int, i:int) -> int	buf	Compare one hex byte i of computed digest (sb[608+i]) against manifest sha256 (b[voff+i]).
+tools/gs-release/gs_release_verify.gs:512	verify_tarball_sha	(b:int) -> int	mmap, openat, read, close	Open argv[2] tarball, compute its actual SHA-256 digest, and verify exact 64-hex match.
+tools/gs-release/gs_release_verify.gs:534	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify argv[1] manifest, and when argv[2] tarball is given verify real SHA-256.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:52	m32	(x:int) -> int	-	Masks integer x to an unsigned 32-bit value.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:56	eq_step	(b:int, i:int) -> int	buf	Compares byte i of two staged strings during intern lookup.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:65	grdw16_cp_step	(b:int, i:int) -> int	buf	Copies byte i of a string into the deduplicated rodata buffer.
