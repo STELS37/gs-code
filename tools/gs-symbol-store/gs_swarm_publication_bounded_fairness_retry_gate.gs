@@ -17,6 +17,7 @@ fn eb20_3_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 3) % 1000000007;
 
 /// Run all GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY contract checks.
+effect(pure)
 fn main() -> int =
   eb20_3_check_ok(2000 + 3, 19, 7) != 1 ? 1 :
   eb20_3_check_ok(64 + 3, 97, 11) != 1 ? 2 :

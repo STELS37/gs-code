@@ -17,6 +17,7 @@ fn eb22_5_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 5) % 1000000007;
 
 /// Run all GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE contract checks.
+effect(pure)
 fn main() -> int =
   eb22_5_check_ok(2200 + 5, 29, 7) != 1 ? 1 :
   eb22_5_check_ok(83 + 5, 97, 13) != 1 ? 2 :

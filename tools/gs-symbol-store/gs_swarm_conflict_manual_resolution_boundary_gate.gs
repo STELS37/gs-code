@@ -17,6 +17,7 @@ fn eb21_2_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 2) % 1000000007;
 
 /// Run all GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY contract checks.
+effect(pure)
 fn main() -> int =
   eb21_2_check_ok(2100 + 2, 23, 7) != 1 ? 1 :
   eb21_2_check_ok(71 + 2, 89, 11) != 1 ? 2 :

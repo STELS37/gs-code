@@ -17,6 +17,7 @@ fn eb20_2_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 2) % 1000000007;
 
 /// Run all GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF contract checks.
+effect(pure)
 fn main() -> int =
   eb20_2_check_ok(2000 + 2, 19, 7) != 1 ? 1 :
   eb20_2_check_ok(64 + 2, 97, 11) != 1 ? 2 :

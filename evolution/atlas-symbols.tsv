@@ -41921,7 +41921,7 @@ tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:21	main	() 
 tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:5	eb21_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION verification.
 tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:9	eb21_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION.
 tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:16	eb21_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION inputs.
-tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION contract checks.
 tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:5	eb20_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-DECISION-RECEIPT verification.
 tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:9	eb20_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-DECISION-RECEIPT.
 tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:16	eb20_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-DECISION-RECEIPT inputs.
@@ -41929,7 +41929,7 @@ tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:21	main	() -> i
 tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:5	eb21_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY verification.
 tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:9	eb21_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY.
 tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:16	eb21_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY inputs.
-tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY contract checks.
 tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:5	eb20_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-READ-PROVENANCE verification.
 tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:9	eb20_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-READ-PROVENANCE.
 tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:16	eb20_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-READ-PROVENANCE inputs.
@@ -42110,15 +42110,15 @@ tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:21	main	(
 tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:5	eb22_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE verification.
 tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:9	eb22_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE.
 tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:16	eb22_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE inputs.
-tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE contract checks.
+tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE contract checks.
 tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:5	eb20_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY verification.
 tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:9	eb20_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY.
 tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:16	eb20_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY inputs.
-tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY contract checks.
+tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY contract checks.
 tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:5	eb20_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF verification.
 tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:9	eb20_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF.
 tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:16	eb20_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF inputs.
-tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF contract checks.
+tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF contract checks.
 tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:6	sr_preimage_ok	(branch_frozen: int, base_match: int, dep_ok: int) -> int	-	Validate immutable branch proof precondition before semantic rebase evaluation.
 tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:10	sr_reuse_ok	(rw_conflict: int, read_changed: int, write_changed: int) -> int	-	Determine whether unchanged semantic proof may be reused across rebase.
 tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:16	sr_revalidate_ok	(reused: int, revalidated: int, receipt_exact: int) -> int	-	Require fresh artifact revalidation whenever composed inputs or outputs changed.
