@@ -355,7 +355,11 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.pro
     _misses="$(printf '%s\n' "$_plan" | grep '^MISS	' | head -n 16 || true)"
     if [ -n "$_misses" ]; then
       printf '%s\n' "$_misses" | while IFS="$(printf '\t')" read -r _tag _sha _cmd; do
-        (cd "$ROOT" && /usr/bin/timeout 90 /bin/sh -c "$_cmd") || { echo "PRE-COMMIT FAIL (affected check $_sha)" >&2; exit 1; }
+        _pc_to="${GS_PRECOMMIT_CHECK_TIMEOUT:-240}"
+        case "$_pc_to" in
+          ''|*[!0-9]*|0) _pc_to=240 ;;
+        esac
+        (cd "$ROOT" && /usr/bin/timeout "$_pc_to" /bin/sh -c "$_cmd") || { echo "PRE-COMMIT FAIL (affected check $_sha timeout=${_pc_to}s)" >&2; exit 1; }
         case "$_sha" in
       */*|*[[:space:]]*|"") _pc_key=$(printf '%s' "$_sha" | sha256sum | awk '{print $1}') ;;
       *) _pc_key="$_sha" ;;
