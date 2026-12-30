@@ -90,7 +90,7 @@ fn strip_step(acc:int, iter:int, b:int) -> int =
 
 effect(openat, read, close, mmap)
 /// Reads file p, strips // comments and comment-only lines, and verifies length and four anchors.
-fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, b:int, err:int) -> int =
+fn check_one(p:int, exp_n:int, want_b:int, b:int, err:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? err :
   let raw_n = sys_read(fd, b + 4096, 520192) in
@@ -108,10 +108,10 @@ fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, b:int, err:int) -
   n != exp_n ? err :
   let q = n / 4 in
   let h = n / 2 in
-  (buf_byte(b, 524288 + 0) & 255) != b0 ? err :
-  (buf_byte(b, 524288 + q) & 255) != b1 ? err :
-  (buf_byte(b, 524288 + h) & 255) != b2 ? err :
-  (buf_byte(b, 524288 + n - 1) & 255) != b3 ? err :
+  (buf_byte(b, 524288 + 0) & 255) != (want_b & 255) ? err :
+  (buf_byte(b, 524288 + q) & 255) != ((want_b >> 8) & 255) ? err :
+  (buf_byte(b, 524288 + h) & 255) != ((want_b >> 16) & 255) ? err :
+  (buf_byte(b, 524288 + n - 1) & 255) != ((want_b >> 24) & 255) ? err :
   0 + ((_cl + s0 + s1 + s2 + s3 + s4 + s5 + _dn) & 0);
 
 effect(openat, read, close, mmap)
@@ -130,17 +130,17 @@ fn main(argc_dummy:int) -> int =
   argc != 9 ? (let _e = sys_exit(201) in 201) :
   let b = sys_mmap_rw(1048576) in
   b < 0 ? (let _e = sys_exit(202) in 202) :
-  let r1 = check_one(cli_argv_ptr(1), 64852, 10, 48, 53, 10, b, 11) in
+  let r1 = check_one(cli_argv_ptr(1), 69788, 171012106, b, 11) in
   r1 != 0 ? (let _e = sys_exit(r1) in r1) :
-  let r2 = check_one(cli_argv_ptr(2), 82011, 105, 41, 45, 10, b, 12) in
+  let r2 = check_one(cli_argv_ptr(2), 82807, 169900649, b, 12) in
   r2 != 0 ? (let _e = sys_exit(r2) in r2) :
-  let r3 = check_one(cli_argv_ptr(3), 22361, 105, 41, 10, 10, b, 13) in
+  let r3 = check_one(cli_argv_ptr(3), 23887, 175644777, b, 13) in
   r3 != 0 ? (let _e = sys_exit(r3) in r3) :
-  let r4 = check_one(cli_argv_ptr(4), 39023, 105, 32, 10, 10, b, 14) in
+  let r4 = check_one(cli_argv_ptr(4), 39565, 169880681, b, 14) in
   r4 != 0 ? (let _e = sys_exit(r4) in r4) :
-  let r5 = check_one(cli_argv_ptr(5), 62976, 10, 32, 45, 10, b, 15) in
+  let r5 = check_one(cli_argv_ptr(5), 73610, 170671370, b, 15) in
   r5 != 0 ? (let _e = sys_exit(r5) in r5) :
-  let r6 = check_one(cli_argv_ptr(6), 111799, 105, 58, 97, 10, b, 16) in
+  let r6 = check_one(cli_argv_ptr(6), 134057, 170461801, b, 16) in
   r6 != 0 ? (let _e = sys_exit(r6) in r6) :
   let r7 = check_nonempty(cli_argv_ptr(7), b, 17) in
   r7 != 0 ? (let _e = sys_exit(r7) in r7) :

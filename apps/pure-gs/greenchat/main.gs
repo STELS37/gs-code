@@ -35,42 +35,47 @@ machine GreenChatMessageFsm {
 }
 
 node(GuardPipeline)
-/// 4-bit nibble guard wrapper for GreenChat r6 flags (pure -> base..base+3 or prev). Checks bit0/bit1 directly, bit2 via gc_age_err_tpl(age_lim), bit3 via gc_skew_err_tpl(skew_lim).
-fn gc_r6_wrap4(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, skew_lim:int, base:int) -> int =
-  let q = fl >= p0 * 16 ? 15 : (fl < 0 ? 0 : fl / p0) in
-  (q % 2) == 1 ? base :
-  (((q / 2) % 2) == 1 ? base + 1 :
-  (gc_age_err_tpl((q / 4) % 2, lt, rt, ns, age_lim) == 1 ? base + 2 :
-  (gc_skew_err_tpl(q / 8, lt, rt, skew_lim) == 1 ? base + 3 :
-    prev)));
+/// Extract 4-bit nibble quotient at power-of-16 position p0 (pure -> 0..15).
+fn gc_r6_q(fl:int, p0:int) -> int =
+  fl >= p0 * 16 ? 15 : (fl < 0 ? 0 : fl / p0);
 
-/// 4-bit nibble age-only guard wrapper for GreenChat r6 flags (pure -> base..base+3 or prev). Checks bits 0..2 directly and bit3 via gc_age_err_tpl(age_lim).
-fn gc_r6_wrap4_a(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, base:int) -> int =
-  let q = fl >= p0 * 16 ? 15 : (fl < 0 ? 0 : fl / p0) in
-  (q % 2) == 1 ? base :
-  (((q / 2) % 2) == 1 ? base + 1 :
-  (((q / 4) % 2) == 1 ? base + 2 :
-  (gc_age_err_tpl(q / 8, lt, rt, ns, age_lim) == 1 ? base + 3 :
-    prev)));
+/// Evaluate 4-bit nibble guard checks with age and skew predicates (pure -> offset 0..3 or -1).
+fn gc_r6_eval4(q:int, lt:int, rt:int, ns:int, age_lim:int, skew_lim:int) -> int =
+  (q % 2) == 1 ? 0 :
+  (((q / 2) % 2) == 1 ? 1 :
+  (gc_age_err_tpl((q / 4) % 2, lt, rt, ns, age_lim) == 1 ? 2 :
+  (gc_skew_err_tpl(q / 8, lt, rt, skew_lim) == 1 ? 3 : -1)));
 
-/// Top 3-bit flag guard (pure -> base..base+2 or p9). Short-circuits when fl<2^60 or p9 already in 90001..base-1; bit2 dispatches skew or age check per is_skew.
-fn gc_r6_top3(p9:int, lt:int, rt:int, ns:int, fl:int, base:int, lim:int, is_skew:int) -> int =
-  fl < 1152921504606846976 || (p9 >= 90001 && p9 <= base - 1) ? p9 :
-  let q = fl / 1152921504606846976 in
-  (q % 2) == 1 ? base :
-  (((q / 2) % 2) == 1 ? base + 1 :
-  ((is_skew == 1 ? gc_skew_err_tpl((q / 4) % 2, lt, rt, lim) : gc_age_err_tpl((q / 4) % 2, lt, rt, ns, lim)) == 1 ? base + 2 :
-    p9));
+/// Evaluate 4-bit nibble age-only guard checks (pure -> offset 0..3 or -1).
+fn gc_r6_eval4_a(q:int, lt:int, rt:int, ns:int, age_lim:int) -> int =
+  (q % 2) == 1 ? 0 :
+  (((q / 2) % 2) == 1 ? 1 :
+  (((q / 4) % 2) == 1 ? 2 :
+  (gc_age_err_tpl(q / 8, lt, rt, ns, age_lim) == 1 ? 3 : -1)));
 
-/// Single r6 guard step for GreenChat v52 band starting at 90144+4*k (pure -> updated code or prev) using gc_r6_wrap4_a with scaled age limit.
+/// Evaluate top 3-bit flag guard with age predicate (pure -> offset 0..2 or -1).
+fn gc_r6_eval3_age(q:int, lt:int, rt:int, ns:int, lim:int) -> int =
+  (q % 2) == 1 ? 0 :
+  (((q / 2) % 2) == 1 ? 1 :
+  (gc_age_err_tpl((q / 4) % 2, lt, rt, ns, lim) == 1 ? 2 : -1));
+
+/// Evaluate top 3-bit flag guard with skew predicate (pure -> offset 0..2 or -1).
+fn gc_r6_eval3_skew(q:int, lt:int, rt:int, lim:int) -> int =
+  (q % 2) == 1 ? 0 :
+  (((q / 2) % 2) == 1 ? 1 :
+  (gc_skew_err_tpl((q / 4) % 2, lt, rt, lim) == 1 ? 2 : -1));
+
+/// Single r6 guard step for GreenChat v52 band starting at 90144+4*k (pure -> updated code or prev).
 fn gc52_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
   let lo = 90144 + 4 * k in
   prev >= 90001 && prev <= lo - 1 ? prev :
   let p0 = iterate(gc_mul16, k + 1, 1) in
   let sh = iterate(gc_dbl, k + 1, 1) in
-  fl < p0 ? prev : gc_r6_wrap4_a(prev, lt, rt, ns, fl, p0, 317089382400 * sh, lo);
+  fl < p0 ? prev :
+  let o = gc_r6_eval4_a(gc_r6_q(fl, p0), lt, rt, ns, 317089382400 * sh) in
+  o >= 0 ? lo + o : prev;
 
-/// Single r6 guard step for GreenChat v68 band starting at 90203+4*k (pure -> updated code or prev) using gc_r6_wrap4 with stepped age and 86400*sh skew limits.
+/// Single r6 guard step for GreenChat v68 band starting at 90203+4*k (pure -> updated code or prev).
 fn gc68_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
   let lo = 90203 + 4 * k in
   prev >= 90001 && prev <= lo - 1 ? prev :
@@ -79,21 +84,169 @@ fn gc68_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
   let age = k <= 8 ? 20780769764966400 * sh :
     (k <= 11 ? 5319877059831398400 + (k - 8) * 1000000000000000000 :
     (k == 12 ? 8819877059831398400 : (k == 13 ? 9019877059831398400 : 9119877059831398400))) in
-  fl < p0 ? prev : gc_r6_wrap4(prev, lt, rt, ns, fl, p0, age, 86400 * sh, lo);
+  fl < p0 ? prev :
+  let o = gc_r6_eval4(gc_r6_q(fl, p0), lt, rt, ns, age, 86400 * sh) in
+  o >= 0 ? lo + o : prev;
 
 /// Double accumulator helper for iterate() power-of-two scaling (pure -> x * 2).
 fn gc_dbl(x:int, i:int) -> int = x * 2;
 /// Multiply accumulator by 16 for iterate() nibble-shift scaling (pure -> x * 16).
 fn gc_mul16(x:int, i:int) -> int = x * 16;
-/// Parameterized r6 guard step for v84..v148 iterative bands (pure -> updated code or prev). Selects age/skew scaling curve via mode 0..3.
-fn gc_r6_iter_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int, base0:int, age0:int, skew0:int, mode:int) -> int =
-  let lo = base0 + 4 * k in
+
+/// Single r6 guard step for GreenChat band starting at 90266+4*k (mode 0, pure -> updated code or prev).
+fn gc84_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let lo = 90266 + 4 * k in
   prev >= 90001 && prev <= lo - 1 ? prev :
   let p0 = k == 0 ? 1 : iterate(gc_mul16, k, 1) in
   let sh = k == 0 ? 1 : iterate(gc_dbl, k, 1) in
-  let age = mode == 3 ? age0 : (mode == 0 ? age0 * sh : (mode == 1 ? (k >= 5 ? 2097152000000 : age0 * sh) : (k == 0 ? 2097152000000 : 60000))) in
-  let skew = mode == 3 ? skew0 : (mode == 0 ? skew0 * sh : (mode == 1 ? (k >= 5 ? 3774873600 : skew0 * sh) : 3774873600)) in
-  fl < p0 ? prev : gc_r6_wrap4(prev, lt, rt, ns, fl, p0, age, skew, lo);
+  let age = 1000000 * sh in
+  let skew = 3600 * sh in
+  fl < p0 ? prev :
+  let o = gc_r6_eval4(gc_r6_q(fl, p0), lt, rt, ns, age, skew) in
+  o >= 0 ? lo + o : prev;
+
+/// Single r6 guard step for GreenChat band starting at 90329+4*k (mode 1, pure -> updated code or prev).
+fn gc100_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let lo = 90329 + 4 * k in
+  prev >= 90001 && prev <= lo - 1 ? prev :
+  let p0 = k == 0 ? 1 : iterate(gc_mul16, k, 1) in
+  let sh = k == 0 ? 1 : iterate(gc_dbl, k, 1) in
+  let age = k >= 5 ? 2097152000000 : 65536000000 * sh in
+  let skew = k >= 5 ? 3774873600 : 117964800 * sh in
+  fl < p0 ? prev :
+  let o = gc_r6_eval4(gc_r6_q(fl, p0), lt, rt, ns, age, skew) in
+  o >= 0 ? lo + o : prev;
+
+/// Single r6 guard step for GreenChat band starting at 90392+4*k (mode 2, pure -> updated code or prev).
+fn gc116_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let lo = 90392 + 4 * k in
+  prev >= 90001 && prev <= lo - 1 ? prev :
+  let p0 = k == 0 ? 1 : iterate(gc_mul16, k, 1) in
+  let sh = k == 0 ? 1 : iterate(gc_dbl, k, 1) in
+  let age = k == 0 ? 2097152000000 : 60000 in
+  let skew = 3774873600 in
+  fl < p0 ? prev :
+  let o = gc_r6_eval4(gc_r6_q(fl, p0), lt, rt, ns, age, skew) in
+  o >= 0 ? lo + o : prev;
+
+/// Single r6 guard step for GreenChat band starting at 90455+4*k (mode 3, pure -> updated code or prev).
+fn gc132_step(prev:int, k:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let lo = 90455 + 4 * k in
+  prev >= 90001 && prev <= lo - 1 ? prev :
+  let p0 = k == 0 ? 1 : iterate(gc_mul16, k, 1) in
+  let sh = k == 0 ? 1 : iterate(gc_dbl, k, 1) in
+  let age = 60000 in
+  let skew = 3774873600 in
+  fl < p0 ? prev :
+  let o = gc_r6_eval4(gc_r6_q(fl, p0), lt, rt, ns, age, skew) in
+  o >= 0 ? lo + o : prev;
+
+/// Unrolled pure runner for gc52_step over k=0..13 (strict nargs<=5, zero iterate() nargs>6).
+fn gc52_run(p0:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let s0 = gc52_step(p0, 0, lt, rt, ns, fl) in
+  let s1 = gc52_step(s0, 1, lt, rt, ns, fl) in
+  let s2 = gc52_step(s1, 2, lt, rt, ns, fl) in
+  let s3 = gc52_step(s2, 3, lt, rt, ns, fl) in
+  let s4 = gc52_step(s3, 4, lt, rt, ns, fl) in
+  let s5 = gc52_step(s4, 5, lt, rt, ns, fl) in
+  let s6 = gc52_step(s5, 6, lt, rt, ns, fl) in
+  let s7 = gc52_step(s6, 7, lt, rt, ns, fl) in
+  let s8 = gc52_step(s7, 8, lt, rt, ns, fl) in
+  let s9 = gc52_step(s8, 9, lt, rt, ns, fl) in
+  let s10 = gc52_step(s9, 10, lt, rt, ns, fl) in
+  let s11 = gc52_step(s10, 11, lt, rt, ns, fl) in
+  let s12 = gc52_step(s11, 12, lt, rt, ns, fl) in
+  gc52_step(s12, 13, lt, rt, ns, fl);
+
+/// Unrolled pure runner for gc68_step over k=0..14 (strict nargs<=5, zero iterate() nargs>6).
+fn gc68_run(p0:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let s0 = gc68_step(p0, 0, lt, rt, ns, fl) in
+  let s1 = gc68_step(s0, 1, lt, rt, ns, fl) in
+  let s2 = gc68_step(s1, 2, lt, rt, ns, fl) in
+  let s3 = gc68_step(s2, 3, lt, rt, ns, fl) in
+  let s4 = gc68_step(s3, 4, lt, rt, ns, fl) in
+  let s5 = gc68_step(s4, 5, lt, rt, ns, fl) in
+  let s6 = gc68_step(s5, 6, lt, rt, ns, fl) in
+  let s7 = gc68_step(s6, 7, lt, rt, ns, fl) in
+  let s8 = gc68_step(s7, 8, lt, rt, ns, fl) in
+  let s9 = gc68_step(s8, 9, lt, rt, ns, fl) in
+  let s10 = gc68_step(s9, 10, lt, rt, ns, fl) in
+  let s11 = gc68_step(s10, 11, lt, rt, ns, fl) in
+  let s12 = gc68_step(s11, 12, lt, rt, ns, fl) in
+  let s13 = gc68_step(s12, 13, lt, rt, ns, fl) in
+  gc68_step(s13, 14, lt, rt, ns, fl);
+
+/// Unrolled pure runner for gc84_step over k=0..14 (strict nargs<=5, zero iterate() nargs>6).
+fn gc84_run(p0:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let s0 = gc84_step(p0, 0, lt, rt, ns, fl) in
+  let s1 = gc84_step(s0, 1, lt, rt, ns, fl) in
+  let s2 = gc84_step(s1, 2, lt, rt, ns, fl) in
+  let s3 = gc84_step(s2, 3, lt, rt, ns, fl) in
+  let s4 = gc84_step(s3, 4, lt, rt, ns, fl) in
+  let s5 = gc84_step(s4, 5, lt, rt, ns, fl) in
+  let s6 = gc84_step(s5, 6, lt, rt, ns, fl) in
+  let s7 = gc84_step(s6, 7, lt, rt, ns, fl) in
+  let s8 = gc84_step(s7, 8, lt, rt, ns, fl) in
+  let s9 = gc84_step(s8, 9, lt, rt, ns, fl) in
+  let s10 = gc84_step(s9, 10, lt, rt, ns, fl) in
+  let s11 = gc84_step(s10, 11, lt, rt, ns, fl) in
+  let s12 = gc84_step(s11, 12, lt, rt, ns, fl) in
+  let s13 = gc84_step(s12, 13, lt, rt, ns, fl) in
+  gc84_step(s13, 14, lt, rt, ns, fl);
+
+/// Unrolled pure runner for gc100_step over k=0..14 (strict nargs<=5, zero iterate() nargs>6).
+fn gc100_run(p0:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let s0 = gc100_step(p0, 0, lt, rt, ns, fl) in
+  let s1 = gc100_step(s0, 1, lt, rt, ns, fl) in
+  let s2 = gc100_step(s1, 2, lt, rt, ns, fl) in
+  let s3 = gc100_step(s2, 3, lt, rt, ns, fl) in
+  let s4 = gc100_step(s3, 4, lt, rt, ns, fl) in
+  let s5 = gc100_step(s4, 5, lt, rt, ns, fl) in
+  let s6 = gc100_step(s5, 6, lt, rt, ns, fl) in
+  let s7 = gc100_step(s6, 7, lt, rt, ns, fl) in
+  let s8 = gc100_step(s7, 8, lt, rt, ns, fl) in
+  let s9 = gc100_step(s8, 9, lt, rt, ns, fl) in
+  let s10 = gc100_step(s9, 10, lt, rt, ns, fl) in
+  let s11 = gc100_step(s10, 11, lt, rt, ns, fl) in
+  let s12 = gc100_step(s11, 12, lt, rt, ns, fl) in
+  let s13 = gc100_step(s12, 13, lt, rt, ns, fl) in
+  gc100_step(s13, 14, lt, rt, ns, fl);
+
+/// Unrolled pure runner for gc116_step over k=0..14 (strict nargs<=5, zero iterate() nargs>6).
+fn gc116_run(p0:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let s0 = gc116_step(p0, 0, lt, rt, ns, fl) in
+  let s1 = gc116_step(s0, 1, lt, rt, ns, fl) in
+  let s2 = gc116_step(s1, 2, lt, rt, ns, fl) in
+  let s3 = gc116_step(s2, 3, lt, rt, ns, fl) in
+  let s4 = gc116_step(s3, 4, lt, rt, ns, fl) in
+  let s5 = gc116_step(s4, 5, lt, rt, ns, fl) in
+  let s6 = gc116_step(s5, 6, lt, rt, ns, fl) in
+  let s7 = gc116_step(s6, 7, lt, rt, ns, fl) in
+  let s8 = gc116_step(s7, 8, lt, rt, ns, fl) in
+  let s9 = gc116_step(s8, 9, lt, rt, ns, fl) in
+  let s10 = gc116_step(s9, 10, lt, rt, ns, fl) in
+  let s11 = gc116_step(s10, 11, lt, rt, ns, fl) in
+  let s12 = gc116_step(s11, 12, lt, rt, ns, fl) in
+  let s13 = gc116_step(s12, 13, lt, rt, ns, fl) in
+  gc116_step(s13, 14, lt, rt, ns, fl);
+
+/// Unrolled pure runner for gc132_step over k=0..14 (strict nargs<=5, zero iterate() nargs>6).
+fn gc132_run(p0:int, lt:int, rt:int, ns:int, fl:int) -> int =
+  let s0 = gc132_step(p0, 0, lt, rt, ns, fl) in
+  let s1 = gc132_step(s0, 1, lt, rt, ns, fl) in
+  let s2 = gc132_step(s1, 2, lt, rt, ns, fl) in
+  let s3 = gc132_step(s2, 3, lt, rt, ns, fl) in
+  let s4 = gc132_step(s3, 4, lt, rt, ns, fl) in
+  let s5 = gc132_step(s4, 5, lt, rt, ns, fl) in
+  let s6 = gc132_step(s5, 6, lt, rt, ns, fl) in
+  let s7 = gc132_step(s6, 7, lt, rt, ns, fl) in
+  let s8 = gc132_step(s7, 8, lt, rt, ns, fl) in
+  let s9 = gc132_step(s8, 9, lt, rt, ns, fl) in
+  let s10 = gc132_step(s9, 10, lt, rt, ns, fl) in
+  let s11 = gc132_step(s10, 11, lt, rt, ns, fl) in
+  let s12 = gc132_step(s11, 12, lt, rt, ns, fl) in
+  let s13 = gc132_step(s12, 13, lt, rt, ns, fl) in
+  gc132_step(s13, 14, lt, rt, ns, fl);
 
 /// Timestamp staleness predicate (pure -> 1 if fl==1 and ns-max(lt,rt)>lim, else 0).
 fn gc_age_err_tpl(fl:int, lt:int, rt:int, ns:int, lim:int) -> int
@@ -360,9 +513,9 @@ fn gc26_prev_core_v12(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int 
   (gc_age_err_tpl(_i67_sess_idle, lt, rt, ns, 14400) == 1 ? 90043 :
     (p7 >= 0 ? p7 + 225000000000000000 : p7 - 225000000000000000)))));
 /// GreenChat v20 guard layer adding ext_flags evaluation (pure -> code int).
-fn gc26_prev_core_v20(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int) -> int =
+fn gc26_prev_core_v20(p0:int, lt:int, rt:int, ns:int, ext_flags:int) -> int =
   let _f_base = ext_flags < 0 ? ext_flags : (ext_flags & 9223372032559808527) in
-  let p0 = (let _i11_prev = gc26_prev_core_v12(lt, rt, ns, ma, pc, flags) in
+  let p0 = (let _i11_prev = p0 in
   _f_base == 0 || (_i11_prev >= 90001 && _i11_prev <= 90043) ? _i11_prev : (let _i44_aud_lag = _f_base >= 8 ? 1 : 0 in
   let _i44_z1 = _i44_aud_lag == 1 ? _f_base - 8 : _f_base in
   let _i44_wh_sig = _i44_z1 >= 4 ? 1 : 0 in
@@ -466,9 +619,9 @@ fn gc26_prev_core_v20(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   (gc_age_err_tpl(_i57_chn_mt, lt, rt, ns, 2419200) == 1 ? 90075 :
     (p6 >= 0 ? p6 + 10000000000000 : p6 - 10000000000000)))));
 /// GreenChat v26 guard layer adding ext2_flags evaluation (pure -> code int).
-fn gc26_prev_core_v26(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
+fn gc26_prev_core_v26(p0:int, lt:int, rt:int, ns:int, ext2_flags:int) -> int =
   let _f_base = ext2_flags < 0 ? ext2_flags : (ext2_flags & 9223372036837998607) in
-  let p0 = (let _i12_prev = gc26_prev_core_v20(lt, rt, ns, ma, pc, flags, ext_flags) in
+  let p0 = (let _i12_prev = p0 in
   _f_base == 0 || (_i12_prev >= 90001 && _i12_prev <= 90075) ? _i12_prev : (let _i38_kr_du = _f_base >= 8 ? 1 : 0 in
   let _i38_y1 = _i38_kr_du == 1 ? _f_base - 8 : _f_base in
   let _i38_br_lp = _i38_y1 >= 4 ? 1 : 0 in
@@ -546,9 +699,9 @@ fn gc26_prev_core_v26(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   (gc_age_err_tpl(_i48_ac_ag, lt, rt, ns, 154828800) == 1 ? 90099 :
     (p4 >= 0 ? p4 + 200000000 : p4 - 200000000)))));
 /// GreenChat v36 guard layer extending validation through ext3_flags (pure -> code int).
-fn gc36_prev_core_v36(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int) -> int =
+fn gc36_prev_core_v36(p0:int, lt:int, rt:int, ns:int, ext2_flags:int) -> int =
   let _f_base = ext2_flags < 0 ? ext2_flags : (ext2_flags & 16777215) in
-  let p0 = gc26_prev_core_v26(lt, rt, ns, ma, pc, flags, ext_flags, _f_base) in
+  let p0 = p0 in
   let _f9 = ext2_flags < 0 ? ext2_flags : (ext2_flags & 268435455) in
   let p1 = _f9 < 16777216 || (p0 >= 90001 && p0 <= 90099) ? p0 : (let _i50_ke_ag = _f9 >= 134217728 ? 1 : 0 in
   let _i50_s1 = _i50_ke_ag == 1 ? _f9 - 134217728 : _f9 in
@@ -677,67 +830,67 @@ fn gc36_prev_core_v36(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_fla
   (gc_skew_err_tpl(_i39_ep_ag, lt, rt, 86400) == 1 ? 90139 :
     p9))));
 
-/// GreenChat v52 guard layer iterating gc52_step over ext_flags band 90144+ (pure -> code int).
-fn gc52_prev_core_v52(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int) -> int =
-  let prev = gc36_prev_core_v36(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags) in
-  let p0 = ext3_flags <= 0 || (prev >= 90001 && prev <= 90139) ? prev : gc_r6_wrap4(prev, lt, rt, ns, ext3_flags, 1, 317089382400, 43200, 90140) in
-  let p9 = iterate(gc52_step, 14, p0, lt, rt, ns, ext3_flags) in
-  gc_r6_top3(p9, lt, rt, ns, ext3_flags, 90200, 10390384882483200, 0);
+/// GreenChat v52 guard layer running gc52_step over ext3_flags band 90144+ (pure -> code int).
+fn gc52_prev_core_v52(prev:int, lt:int, rt:int, ns:int, ext3_flags:int) -> int =
+  let p0 = ext3_flags <= 0 || (prev >= 90001 && prev <= 90139) ? prev :
+    (let o0 = gc_r6_eval4(gc_r6_q(ext3_flags, 1), lt, rt, ns, 317089382400, 43200) in o0 >= 0 ? 90140 + o0 : prev) in
+  let p9 = gc52_run(p0, lt, rt, ns, ext3_flags) in
+  ext3_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90199) ? p9 :
+    (let o = gc_r6_eval3_age(ext3_flags / 1152921504606846976, lt, rt, ns, 10390384882483200) in o >= 0 ? 90200 + o : p9);
 
-/// GreenChat v68 guard layer iterating gc68_step over band 90203+ (pure -> code int).
-fn gc68_prev_core_v68(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int) -> int =
-  let prev = gc52_prev_core_v52(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags) in
-  let p9 = iterate(gc68_step, 15, prev, lt, rt, ns, ext4_flags) in
-  gc_r6_top3(p9, lt, rt, ns, ext4_flags, 90263, 9199877059831398400, 0);
+/// GreenChat v68 guard layer running gc68_step over ext4_flags band 90203+ (pure -> code int).
+fn gc68_prev_core_v68(prev:int, lt:int, rt:int, ns:int, ext4_flags:int) -> int =
+  let p9 = gc68_run(prev, lt, rt, ns, ext4_flags) in
+  ext4_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90262) ? p9 :
+    (let o = gc_r6_eval3_age(ext4_flags / 1152921504606846976, lt, rt, ns, 9199877059831398400) in o >= 0 ? 90263 + o : p9);
 
-/// GreenChat v84 guard layer iterating gc_r6_iter_step (pure -> code int).
-fn gc84_prev_core_v84(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int) -> int =
-  let prev = gc68_prev_core_v68(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags) in
-  let p9 = iterate(gc_r6_iter_step, 15, prev, lt, rt, ns, ext5_flags, 90266, 1000000, 3600, 0) in
-  gc_r6_top3(p9, lt, rt, ns, ext5_flags, 90326, 32768000000, 0);
+/// GreenChat v84 guard layer running gc84_step over ext5_flags band 90266+ (pure -> code int).
+fn gc84_prev_core_v84(prev:int, lt:int, rt:int, ns:int, ext5_flags:int) -> int =
+  let p9 = gc84_run(prev, lt, rt, ns, ext5_flags) in
+  ext5_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90325) ? p9 :
+    (let o = gc_r6_eval3_age(ext5_flags / 1152921504606846976, lt, rt, ns, 32768000000) in o >= 0 ? 90326 + o : p9);
 
-/// GreenChat v100 guard layer iterating gc_r6_iter_step (pure -> code int).
-fn gc100_prev_core_v100(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int) -> int =
-  let prev = gc84_prev_core_v84(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags) in
-  let p9 = iterate(gc_r6_iter_step, 15, prev, lt, rt, ns, ext6_flags, 90329, 65536000000, 117964800, 1) in
-  gc_r6_top3(p9, lt, rt, ns, ext6_flags, 90389, 3774873600, 1);
+/// GreenChat v100 guard layer running gc100_step over ext6_flags band 90329+ (pure -> code int).
+fn gc100_prev_core_v100(prev:int, lt:int, rt:int, ns:int, ext6_flags:int) -> int =
+  let p9 = gc100_run(prev, lt, rt, ns, ext6_flags) in
+  ext6_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90388) ? p9 :
+    (let o = gc_r6_eval3_skew(ext6_flags / 1152921504606846976, lt, rt, 3774873600) in o >= 0 ? 90389 + o : p9);
 
-/// GreenChat v116 guard layer iterating gc_r6_iter_step (pure -> code int).
-fn gc116_prev_core_v116(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int) -> int =
-  let prev = gc100_prev_core_v100(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags) in
-  let p9 = iterate(gc_r6_iter_step, 15, prev, lt, rt, ns, ext7_flags, 90392, 2097152000000, 3774873600, 2) in
-  gc_r6_top3(p9, lt, rt, ns, ext7_flags, 90452, 60000, 0);
+/// GreenChat v116 guard layer running gc116_step over ext7_flags band 90392+ (pure -> code int).
+fn gc116_prev_core_v116(prev:int, lt:int, rt:int, ns:int, ext7_flags:int) -> int =
+  let p9 = gc116_run(prev, lt, rt, ns, ext7_flags) in
+  ext7_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90451) ? p9 :
+    (let o = gc_r6_eval3_age(ext7_flags / 1152921504606846976, lt, rt, ns, 60000) in o >= 0 ? 90452 + o : p9);
 
-/// GreenChat v132 guard layer iterating gc_r6_iter_step (pure -> code int).
-fn gc132_prev_core_v132(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int) -> int =
-  let prev = gc116_prev_core_v116(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags) in
-  let p9 = iterate(gc_r6_iter_step, 15, prev, lt, rt, ns, ext8_flags, 90455, 60000, 3774873600, 3) in
-  gc_r6_top3(p9, lt, rt, ns, ext8_flags, 90515, 60000, 0);
-
+/// GreenChat v132 guard layer running gc132_step over ext8_flags band 90455+ (pure -> code int).
+fn gc132_prev_core_v132(prev:int, lt:int, rt:int, ns:int, ext8_flags:int) -> int =
+  let p9 = gc132_run(prev, lt, rt, ns, ext8_flags) in
+  ext8_flags < 1152921504606846976 || (p9 >= 90001 && p9 <= 90514) ? p9 :
+    (let o = gc_r6_eval3_age(ext8_flags / 1152921504606846976, lt, rt, ns, 60000) in o >= 0 ? 90515 + o : p9);
 /// GreenChat v148 guard layer iterating gc_r6_iter_step (pure -> code int).
-fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int) -> int =
+fn gc148_prev_core_v148(prev:int, lt:int, rt:int, ns:int, ext9_flags:int) -> int =
   let _f_base = ext9_flags < 0 ? ext9_flags : (ext9_flags & 15) in
-  let p0 = (let _i23_prev = gc132_prev_core_v132(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags) in
+  let p0 = (let _i23_prev = prev in
   _f_base < 1 || (_i23_prev >= 90001 && _i23_prev <= 90517) ? _i23_prev :
-  gc_r6_wrap4(_i23_prev, lt, rt, ns, _f_base, 1, 60000, 3774873600, 90518)) in
+  (let o = gc_r6_eval4(gc_r6_q(_f_base, 1), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90518 + o : _i23_prev)) in
   let _f6 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 255) in
   let p1 = _f6 < 16 || (p0 >= 90001 && p0 <= 90521) ? p0 :
-  gc_r6_wrap4(p0, lt, rt, ns, _f6, 16, 60000, 3774873600, 90522) in
+  (let o = gc_r6_eval4(gc_r6_q(_f6, 16), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90522 + o : p0) in
   let _f5 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 4095) in
   let p2 = _f5 < 256 || (p1 >= 90001 && p1 <= 90525) ? p1 :
-  gc_r6_wrap4(p1, lt, rt, ns, _f5, 256, 60000, 3774873600, 90526) in
+  (let o = gc_r6_eval4(gc_r6_q(_f5, 256), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90526 + o : p1) in
   let _f4 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 65535) in
   let p3 = _f4 < 4096 || (p2 >= 90001 && p2 <= 90529) ? p2 :
-  gc_r6_wrap4(p2, lt, rt, ns, _f4, 4096, 60000, 3774873600, 90530) in
+  (let o = gc_r6_eval4(gc_r6_q(_f4, 4096), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90530 + o : p2) in
   let _f3 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 1048575) in
   let p4 = _f3 < 65536 || (p3 >= 90001 && p3 <= 90533) ? p3 :
-  gc_r6_wrap4(p3, lt, rt, ns, _f3, 65536, 60000, 3774873600, 90534) in
+  (let o = gc_r6_eval4(gc_r6_q(_f3, 65536), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90534 + o : p3) in
   let _f2 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 16777215) in
   let p5 = _f2 < 1048576 || (p4 >= 90001 && p4 <= 90537) ? p4 :
-  gc_r6_wrap4(p4, lt, rt, ns, _f2, 1048576, 60000, 3774873600, 90538) in
+  (let o = gc_r6_eval4(gc_r6_q(_f2, 1048576), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90538 + o : p4) in
   let _f1 = ext9_flags < 0 ? ext9_flags : (ext9_flags & 268435455) in
   let p6 = _f1 < 16777216 || (p5 >= 90001 && p5 <= 90541) ? p5 :
-  gc_r6_wrap4(p5, lt, rt, ns, _f1, 16777216, 60000, 3774873600, 90542) in
+  (let o = gc_r6_eval4(gc_r6_q(_f1, 16777216), lt, rt, ns, 60000, 3774873600) in o >= 0 ? 90542 + o : p5) in
   let wts = lt >= rt ? lt : rt in
   let diff = lt >= rt ? lt - rt : rt - lt in
   let p140 = ext9_flags < 0 || (ext9_flags & 4026531840) == 0 || (p6 >= 90001 && p6 <= 90545) ? p6 :
@@ -794,7 +947,7 @@ fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
   ((ext9_flags & 4611686018427387904) != 0 && (ns - wts) > 60000 ? 90580 :
     p147)));
 /// GreenChat v163 guard aggregator over 16 parameters including ext10_flags (pure -> 90001..90640 or 0).
-fn gc163_prev_v163(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
+fn gc163_prev_v163(prev:int, lt:int, rt:int, ns:int, ext10_flags:int) -> int =
   let l14 = ext10_flags < 0 ? ext10_flags : (ext10_flags & 8358680908399640575) in
   let h13 = l14 < 0 ? l14 : (l14 & 9007199254740991999) in
   let l13 = h13 < 0 ? h13 : (h13 & 9169328841326329855) in
@@ -813,7 +966,7 @@ fn gc163_prev_v163(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:
   let h6 = l7 < 0 ? l7 : (l7 & 9223372036049469439) in
   let l6 = h6 < 0 ? h6 : (h6 & 9223372036653449215) in
   let x4_1 = l6 < 0 ? l6 : (l6 & 9223372036804444159) in
-  let p148 = gc148_prev_core_v148(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, ext9_flags) in
+  let p148 = prev in
   let wts = lt >= rt ? lt : rt in
   let diff = lt >= rt ? lt - rt : rt - lt in
   let p149 = x4_1 < 0 || (x4_1 & 15) == 0 || (p148 >= 90001 && p148 <= 90580) ? p148 :
@@ -908,7 +1061,7 @@ fn gc163_prev_v163(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:
     p162))));
 
 /// Second-half extended guard checks for GreenChat v178 (pure -> updated code or prev).
-fn gc178_guard_ext_v178_p2(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts:int) -> int =
+fn gc178_guard_ext_v178_p2(prev:int, lt:int, rt:int, ma:int, pc:int) -> int =
   (ma > 819200 && ma <= 1000000 && pc > 1 && pc < 10 ? 90759 :
   (ma > 409600 && ma < 819200 && pc > 50 && pc < 100 ? 90760 :
   (ma > 204800 && ma <= 409600 && pc > 50 && pc < 100 ? 90761 :
@@ -962,7 +1115,8 @@ fn gc178_guard_ext_v178_p2(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts
     (ma > 200 && ma < 400 ? 90974 : (ma > 400 && ma < 800 ? 90975 : prev)) : prev))))))))))))))))))))))))))))))))))))))))))))));
 
 /// Extended guard checks for GreenChat v178 delegating second half to gc178_guard_ext_v178_p2 (pure -> code int).
-fn gc178_guard_ext_v178(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts:int) -> int =
+fn gc178_guard_ext_v178(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int) -> int =
+  let wts = lt >= rt ? lt : rt in
   (prev >= 90581 && prev <= 90691) || (ma <= 10 && pc <= 1) ? prev :
   (ma > 10 && ma <= 50 && pc > 10 && pc < 50 ? 90692 :
   (ns > wts && (ns - wts) > 5000 && (ns - wts) < 10000 && pc > 800 ? 90693 :
@@ -1031,7 +1185,7 @@ fn gc178_guard_ext_v178(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts:in
   (ma > 819200 && ma <= 1000000 && pc > 50 && pc < 100 ? 90756 :
   (ns > wts && (ns - wts) == 1 && pc > 50 && pc < 100 ? 90757 :
   (lt > rt && (lt - rt) > 2 && (lt - rt) < 5 && ma > 100 ? 90758 :
-  gc178_guard_ext_v178_p2(prev, lt, rt, ns, ma, pc, wts))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+  gc178_guard_ext_v178_p2(prev, lt, rt, ma, pc))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 node(Ingress)
 /// Top-level GreenChat unified message-validation step (pure, 16 int inputs -> verdict code). Rejects negative lt/rt/ns (90648/90649/90650), delegates through gc163_prev_v163, enforces ext10_flags (90641..90643), ma/pc bounds (90644..90647), max age 86400000 (90651), and monotonicity (90652/90653).
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
@@ -1040,7 +1194,18 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   (ns < 0 ? 90650 :
   (let h14 = ext10_flags >= 4611686018427387904 ? ext10_flags - 4611686018427387904 : ext10_flags in
   let l15 = h14 < 0 ? h14 : (h14 & 5764607523034234879) in
-  let p163 = gc163_prev_v163(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, ext9_flags, l15) in
+  let p_v12 = gc26_prev_core_v12(lt, rt, ns, ma, pc, flags) in
+  let p_v20 = gc26_prev_core_v20(p_v12, lt, rt, ns, ext_flags) in
+  let p_v26 = gc26_prev_core_v26(p_v20, lt, rt, ns, ext2_flags) in
+  let p_v36 = gc36_prev_core_v36(p_v26, lt, rt, ns, ext2_flags) in
+  let p_v52 = gc52_prev_core_v52(p_v36, lt, rt, ns, ext3_flags) in
+  let p_v68 = gc68_prev_core_v68(p_v52, lt, rt, ns, ext4_flags) in
+  let p_v84 = gc84_prev_core_v84(p_v68, lt, rt, ns, ext5_flags) in
+  let p_v100 = gc100_prev_core_v100(p_v84, lt, rt, ns, ext6_flags) in
+  let p_v116 = gc116_prev_core_v116(p_v100, lt, rt, ns, ext7_flags) in
+  let p_v132 = gc132_prev_core_v132(p_v116, lt, rt, ns, ext8_flags) in
+  let p_v148 = gc148_prev_core_v148(p_v132, lt, rt, ns, ext9_flags) in
+  let p163 = gc163_prev_v163(p_v148, lt, rt, ns, l15) in
   let wts = lt >= rt ? lt : rt in
   let p164 = ext10_flags < 1152921504606846976 || (p163 >= 90001 && p163 <= 90640) ? p163 :
     (h14 >= 3458764513820540928 || (h14 < 2305843009213693952 && h14 >= 1152921504606846976) ? 90641 :
@@ -1117,7 +1282,7 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
   (rt > lt && (rt - lt) > 10000000 && (rt - lt) < 100000000 && ma > 100 ? 90690 :
   (ma == 10 && pc > 1 && pc < 10 ? 90691 :
     p176))))) in
-  gc178_guard_ext_v178(p177, lt, rt, ns, ma, pc, wts)))));
+  gc178_guard_ext_v178(p177, lt, rt, ns, ma, pc)))));
 
 // === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
 

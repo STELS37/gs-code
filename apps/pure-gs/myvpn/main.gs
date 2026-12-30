@@ -54,20 +54,18 @@ topology MyVpnCore {
 
 node(RelaySelect)
 /// Relay selector for MyVPN v326 (pure -> 0=None, 1=PrimaryA, 2=SecondaryB). Respects relay_mask, quota<100, circuit breakers cb_a_open/cb_b_open, drain flags, and RTT+load score with +25 quota>=85 penalty and +20 flap>=2 hysteresis.
-fn mvpn_v326_pick(
-rtt_a:int,
-load_a:int,
-rtt_b:int,
-load_b:int,
-quota_a:int,
-quota_b:int,
-relay_mask:int,
-drain_a:int,
-drain_b:int,
-cb_a_open:int,
-cb_b_open:int,
-flap_count:int
-) -> int =
+fn mvpn_v326_pick(rtt_ab:int, load_ab:int, quota_ab:int, flags:int, flap_count:int) -> int =
+  let rtt_a = (rtt_ab >> 32) in
+  let rtt_b = (rtt_ab << 32) >> 32 in
+  let load_a = (load_ab >> 32) in
+  let load_b = (load_ab << 32) >> 32 in
+  let quota_a = (quota_ab >> 32) in
+  let quota_b = (quota_ab << 32) >> 32 in
+  let relay_mask = flags & 3 in
+  let drain_a = (flags >> 2) & 1 in
+  let drain_b = (flags >> 3) & 1 in
+  let cb_a_open = (flags >> 4) & 1 in
+  let cb_b_open = (flags >> 5) & 1 in
 let a_ok = (relay_mask == 1 || relay_mask == 3) && quota_a < 100 && cb_a_open == 0 ? 1 : 0 in
 let b_ok = relay_mask >= 2 && quota_b < 100 && cb_b_open == 0 ? 1 : 0 in
 let sa = rtt_a + load_a + (quota_a >= 85 ? 25 : 0) in
@@ -88,23 +86,19 @@ quic_ok == 1 && loss_pct <= 5 && rtt <= 200 ? 2 :
 (quic_ok == 0 || loss_pct >= 15 ? 3 : 1);
 node(Dispatch)
 /// Mid-priority flag/telemetry action dispatcher (pure -> encoded action+delay code). Checks cf/gf high flag bits, s2, multihop degradation, telemetry spikes, roaming/cooldown flaps, loss/QUIC fallback, and baseline relay code.
-fn mvpn_v326_mid(
-cf:int,
-gf:int,
-s2:int,
-multihop_degraded:int,
-telemetry_spike:int,
-roam_ev:int,
-flap_count:int,
-cooldown_rem_s:int,
-loss_pct:int,
-quic_ok:int,
-dpd_missed:int,
-dpd_s:int,
-cd_s:int,
-pick:int,
-mode:int
-) -> int =
+fn mvpn_v326_mid(cf:int, gf:int, s2:int, flags_m:int, flap_cd_loss:int, dpd_sc_pm:int) -> int =
+  let multihop_degraded = flags_m & 1 in
+  let telemetry_spike = (flags_m >> 1) & 1 in
+  let roam_ev = (flags_m >> 2) & 1 in
+  let quic_ok = (flags_m >> 3) & 1 in
+  let flap_count = flap_cd_loss >> 32 in
+  let cooldown_rem_s = (flap_cd_loss >> 16) & 65535 in
+  let loss_pct = flap_cd_loss & 65535 in
+  let dpd_missed = (dpd_sc_pm >> 32) & 65535 in
+  let dpd_s = (dpd_sc_pm >> 16) & 255 in
+  let cd_s = (dpd_sc_pm >> 8) & 255 in
+  let pick = (dpd_sc_pm >> 4) & 15 in
+  let mode = dpd_sc_pm & 15 in
 let dc = pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10 in
 let dg = pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + mode in
 let dm = pick * 1000 + cd_s * 10 + 1 in
@@ -356,7 +350,10 @@ ra > 0 ? ra : (hi > 0 ? hi : ((relay_mask & 2097152) != 0 ? 1430000 + dc :
 ((relay_mask & 4) != 0 ? 1240000 + dg : 0)))))))))))))))))))))));
 node(Ingress)
 /// Stage-1 critical guard evaluator (pure -> 40000..180000+action code or 0). Prioritizes killswitch (bits 2/3 unset -> 60000+), guard bit 1/9/5, DNS failure backoff, DPD/no-relay (50000+), and WireGuard idle rekey (40000+).
-fn mvpn_v326_s1(guard_flags:int, ctrl_flags:int, pick:int, dpd_missed:int, dns_fails:int, wg_idle_s:int, dpd_s:int, dns_s:int) -> int =
+fn mvpn_v326_s1(guard_flags:int, ctrl_flags:int, pick_dpd_dns:int, dpd_missed:int, dns_fails:int, wg_idle_s:int) -> int =
+  let pick = (pick_dpd_dns >> 16) & 255 in
+  let dpd_s = (pick_dpd_dns >> 8) & 255 in
+  let dns_s = pick_dpd_dns & 255 in
   ((std_bit_get(guard_flags, 3)) == 0 || (std_bit_get(guard_flags, 2)) == 0 ? (60000 + ((dpd_missed & 65535) > 0 ? dpd_s * 10 : 50)) :
   ((std_bit_get(guard_flags, 1)) == 1 ? (70000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 2) * 10 + 5) :
   ((std_bit_get(guard_flags, 9)) == 1 ? (180000 + pick * 1000 + 300) :
@@ -398,7 +395,9 @@ fn mvpn_v326_df_disp(dns_fails:int, dpd_missed:int, v326_dc:int, v326_dg:int) ->
     mvpn_v326_fc_q16(dpd_missed, 65536, 4200000, v326_dc, v326_dg))))))));
 
 /// Composite stage-4 dispatcher checking flap_count, loss_pct, wg_idle_s, then dns_fails/dpd_missed (pure -> first nonzero action code or 0).
-fn mvpn_v326_disp4(flap_count:int, loss_pct:int, wg_idle_s:int, dns_fails:int, dpd_missed:int, v326_dc:int, v326_dg:int) -> int =
+fn mvpn_v326_disp4(flap_count:int, loss_pct:int, wg_idle_s:int, dns_fails:int, dpd_missed:int, v326_dc_dg:int) -> int =
+  let v326_dc = v326_dc_dg >> 32 in
+  let v326_dg = (v326_dc_dg << 32) >> 32 in
   let v326_fc = mvpn_v326_fc_disp(flap_count, v326_dc, v326_dg) in
   let v326_lp = mvpn_v326_lp_disp(loss_pct, v326_dc, v326_dg) in
   let v326_wg = mvpn_v326_wg_disp(wg_idle_s, v326_dc, v326_dg) in
@@ -406,14 +405,27 @@ fn mvpn_v326_disp4(flap_count:int, loss_pct:int, wg_idle_s:int, dns_fails:int, d
   v326_fc > 0 ? v326_fc : (v326_lp > 0 ? v326_lp : (v326_wg > 0 ? v326_wg : v326_df));
 
 /// Top-level MyVPN v326 decision entrypoint (pure, 15 int inputs -> action+backoff+mode code). Selects relay (mvpn_v326_pick), transport (mvpn_v326_transport), and returns highest-priority nonzero stage among s1, cooldown, disp4, rm_disp, hi3, hi2, hi, or mid.
-fn mvpn_unified_migration_v326_decide(rtt_a:int, load_a:int, rtt_b:int, load_b:int, quota_a:int, quota_b:int, wg_idle_s:int, loss_pct:int, dpd_missed:int, dns_fails:int, flap_count:int, cooldown_rem_s:int, relay_mask:int, ctrl_flags:int, guard_flags:int) -> int =
+fn mvpn_unified_migration_v326_decide(rlq_ab:int, ctrl_guard:int, net_state:int, dpd_dns:int, flap_count:int, cooldown_rem_s:int) -> int =
+  let rtt_a = (rlq_ab >> 48) & 65535 in
+  let rtt_b = (rlq_ab >> 32) & 65535 in
+  let load_a = (rlq_ab >> 24) & 255 in
+  let load_b = (rlq_ab >> 16) & 255 in
+  let quota_a = (rlq_ab >> 8) & 255 in
+  let quota_b = rlq_ab & 255 in
+  let relay_mask = (ctrl_guard >> 56) & 255 in
+  let ctrl_flags = (ctrl_guard >> 28) & 268435455 in
+  let guard_flags = ctrl_guard & 268435455 in
+  let wg_idle_s = net_state >> 16 in
+  let loss_pct = net_state & 65535 in
+  let dpd_missed = dpd_dns >> 32 in
+  let dns_fails = (dpd_dns << 32) >> 32 in
   let cd_lo = cooldown_rem_s & 65535 in
-  let pick = mvpn_v326_pick(rtt_a & 65535, load_a, rtt_b & 65535, load_b, quota_a, quota_b, relay_mask & 3, std_bit_get(ctrl_flags, 8), std_bit_get(ctrl_flags, 9), std_bit_get(ctrl_flags, 6), std_bit_get(ctrl_flags, 7), flap_count) in
+  let pick = mvpn_v326_pick(((rtt_a & 65535) << 32) | (rtt_b & 65535), (load_a << 32) | (load_b & 4294967295), (quota_a << 32) | (quota_b & 4294967295), (relay_mask & 3) | (std_bit_get(ctrl_flags, 8) << 2) | (std_bit_get(ctrl_flags, 9) << 3) | (std_bit_get(ctrl_flags, 6) << 4) | (std_bit_get(ctrl_flags, 7) << 5), flap_count) in
   let dpd_s = ((dpd_missed & 65535) == 0 ? 0 : ((dpd_missed & 65535) == 1 ? 5 : ((dpd_missed & 65535) == 2 ? 15 : ((dpd_missed & 65535) == 3 ? 30 : 60)))) in
   let dns_s = ((dns_fails & 65535) == 0 ? 0 : ((dns_fails & 65535) == 1 ? 2 : ((dns_fails & 65535) == 2 ? 6 : ((dns_fails & 65535) == 3 ? 15 : ((dns_fails & 65535) == 4 ? 30 : 60))))) in
   let cd_s = (cd_lo > 60 ? 60 : (cd_lo > 0 ? cd_lo : 30)) in
   let mode = mvpn_v326_transport(pick, rtt_a & 65535, rtt_b & 65535, std_bit_get(ctrl_flags, 2), loss_pct) in
-  let s1 = mvpn_v326_s1(guard_flags, ctrl_flags, pick, dpd_missed, dns_fails, wg_idle_s, dpd_s, dns_s) in
+  let s1 = mvpn_v326_s1(guard_flags, ctrl_flags, (pick << 16) | (dpd_s << 8) | (dns_s & 255), dpd_missed, dns_fails, wg_idle_s) in
   let s2 = ((std_bit_get(ctrl_flags, 10)) == 1 ? (170000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 10) * 10) :
   ((std_bit_get(ctrl_flags, 11)) == 1 ? (190000 + pick * 1000 + (dpd_s > 0 ? dpd_s : 5) * 10 + 3) :
   (((ctrl_flags & 768) != 0 ? 1 : 0) == 1 ? (160000 + pick * 1000 + 50 + mode) :
@@ -429,9 +441,9 @@ fn mvpn_unified_migration_v326_decide(rtt_a:int, load_a:int, rtt_b:int, load_b:i
   ((cooldown_rem_s & 2305843009213693952) != 0 ? 2300000 + v326_dg :
   mvpn_v326_ext_lo(cooldown_rem_s, v326_dc, v326_dg)))) in
   let v326_d = mvpn_v326_rm_disp(relay_mask, guard_flags, rtt_a, rtt_b, v326_dc, v326_dg) in
-  let v326_4 = mvpn_v326_disp4(flap_count, loss_pct, wg_idle_s, dns_fails, dpd_missed, v326_dc, v326_dg) in
+  let v326_4 = mvpn_v326_disp4(flap_count, loss_pct, wg_idle_s, dns_fails, dpd_missed, (v326_dc << 32) | (v326_dg & 4294967295)) in
   s1 > 0 ? s1 : (v326_e > 0 ? v326_e : (v326_4 > 0 ? v326_4 : (v326_d > 0 ? v326_d : (hi3 > 0 ? hi3 : (hi2 > 0 ? hi2 : (hi > 0 ? hi :
-  mvpn_v326_mid(ctrl_flags, guard_flags, s2, std_bit_get(guard_flags, 6), std_bit_get(guard_flags, 7), ctrl_flags & 1, flap_count, cd_lo, loss_pct, std_bit_get(ctrl_flags, 2), dpd_missed & 65535, dpd_s, cd_s, pick, mode)))))));
+  mvpn_v326_mid(ctrl_flags, guard_flags, s2, std_bit_get(guard_flags, 6) | (std_bit_get(guard_flags, 7) << 1) | ((ctrl_flags & 1) << 2) | (std_bit_get(ctrl_flags, 2) << 3), (flap_count << 32) | ((cd_lo & 65535) << 16) | (loss_pct & 65535), ((dpd_missed & 65535) << 32) | ((dpd_s & 255) << 16) | ((cd_s & 255) << 8) | ((pick & 15) << 4) | (mode & 15))))))));
 
 law transport_dpi_fallback_on_quic_block {
   binds: mvpn_v326_transport;

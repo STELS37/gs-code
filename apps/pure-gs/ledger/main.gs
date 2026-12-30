@@ -44,10 +44,12 @@ fn f_hi3(x:int, s:int, c1:int, c2:int, c3:int) -> int =
   x < 0 ? 0 : (x >= s * 7 ? c1 : ((d & 1) != 0 ? c1 : ((d & 2) != 0 ? c2 : ((d & 4) != 0 ? c3 : 0))));
 
 /// Ledger: proto chk 40 146 over 10 parameters returning int.
-fn proto_chk_40_146(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+fn proto_chk_40_146(rt:int, st:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+  let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+  let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
   rt >= 40 && rt <= 146 ?
     (st >= 38 && st <= rt - 3 ? st * 5 + 13 :
-      (st != rt - 2 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? rt * 5 + 3 :
+      (st != rt - 2 || bad_hdr != 0 ? rt * 5 + 3 :
         (rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? rt * 5 + 4 :
           (st >= rt - 1 && st <= 144 ? st * 5 + 13 : 0)))) :
     (st >= 38 && st <= 144 ? st * 5 + 13 : 0);
@@ -551,9 +553,11 @@ fn proto72_flag_hi_code(rt:int, p14:int) -> int =
 rt != 36 ? 0 :
 f_hi3(p14, 68719476736000000, 180, 181, 182);
 /// Ledger: proto72 check over 10 parameters returning int.
-fn proto72_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+fn proto72_check(rt:int, st:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
 rt == 36 ?
-(st != 34 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 183 :
+(st != 34 || bad_hdr != 0 ? 183 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 75 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 184 : 0)) :
 (st == 34 ? 183 : 0);
 /// Ledger: proto73 flag hi code over (rt, p14) returning int.
@@ -561,21 +565,27 @@ fn proto73_flag_hi_code(rt:int, p14:int) -> int =
 rt != 37 ? 0 :
 f_hi3(p14, 549755813888000000, 185, 186, 187);
 /// Ledger: proto73 check over 10 parameters returning int.
-fn proto73_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+fn proto73_check(rt:int, st:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
 rt == 37 ?
-(st != 35 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 188 :
+(st != 35 || bad_hdr != 0 ? 188 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 60 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 189 : 0)) :
 (st == 35 ? 188 : 0);
 /// Ledger: proto74 check over 10 parameters returning int.
-fn proto74_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+fn proto74_check(rt:int, st:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
 rt == 38 ?
-(st != 36 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 193 :
+(st != 36 || bad_hdr != 0 ? 193 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 67 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 194 : 0)) :
 (st == 36 ? 193 : 0);
 /// Ledger: proto75 check over 10 parameters returning int.
-fn proto75_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+fn proto75_check(rt:int, st:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
 rt == 39 ?
-(st != 37 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 198 :
+(st != 37 || bad_hdr != 0 ? 198 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 75 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 199 : 0)) :
 (st == 37 ? 198 : 0);
 /// Ledger: hi rem after 536870912m over (x) returning int.
@@ -626,24 +636,33 @@ fn proto183_flag_hi_code(rt:int, p14:int) -> int =
     let base = 1016000000000000000 + ((rt - 147) / 4) * 4000000000000000 in
     p14 < base ? 0 : f_hi3(p14 - base, p_flag_s(rt), rt * 5, rt * 5 + 1, rt * 5 + 2) : 0;
 /// Ledger: proto183 check over 10 parameters returning int.
-fn proto183_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+fn proto183_check(rt:int, st:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
 (st >= 145 && st <= 433 && (rt < 147 || rt > 435 || st < rt - 2)) ? st * 5 + 13 :
 (rt >= 147 && rt <= 435 ?
-(st != rt - 2 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? (rt - 2) * 5 + 13 :
+(st != rt - 2 || bad_hdr != 0 ? (rt - 2) * 5 + 13 :
 (rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? (rt - 2) * 5 + 14 : 0)) : 0);
 /// Ledger: verify tail 69 72 over 10 parameters returning int.
-fn verify_tail_69_72(record_type:int, status:int, proof_failed:int, elf_flags:int, ancestor_count:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-claim_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 168 :
+fn verify_tail_69_72(record_type:int, status:int, bad_hdr:int, p7:int, p8:int, p910:int) -> int =
+let pf_v = bad_hdr & 1 in
+let ef_v = 0 in
+let anc_v = ((bad_hdr >> 1) & 1) == 0 ? 1 : 0 in
+let seq_v = ((bad_hdr >> 2) & 1) == 0 ? 1 : 0 in
+let bh_any = (pf_v != 0 || anc_v < 1 || seq_v <= 0) ? 1 : 0 in
+let p9 = p910 == 4294967295 ? (0 - 1) : ((p910 >> 16) & 65535) in
+let p10 = p910 == 4294967295 ? (0 - 1) : (p910 & 65535) in
+claim_contract_bad(record_type, status, pf_v, ef_v, anc_v, seq_v) == 1 ? 168 :
 (claim_coverage_and_days_bad(record_type, p7, p8, p9, p10) == 1 ? 169 :
-(backstop_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 173 :
+(backstop_contract_bad(record_type, status, pf_v, ef_v, anc_v, seq_v) == 1 ? 173 :
 (backstop_ratio_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 174 :
-(upgrade_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 178 :
+(upgrade_contract_bad(record_type, status, pf_v, ef_v, anc_v, seq_v) == 1 ? 178 :
 (upgrade_ratio_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 179 :
-(let _r1 = proto72_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r1 != 0 ? _r1 :
-(let _r2 = proto73_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r2 != 0 ? _r2 :
-(let _r3 = proto74_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r3 != 0 ? _r3 :
-(let _r4 = proto75_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r4 != 0 ? _r4 :
-(let _rchk = proto_chk_40_146(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _rchk != 0 ? _rchk : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))));
+(let _r1 = proto72_check(record_type, status, bh_any, p7, p8, p910) in _r1 != 0 ? _r1 :
+(let _r2 = proto73_check(record_type, status, bh_any, p7, p8, p910) in _r2 != 0 ? _r2 :
+(let _r3 = proto74_check(record_type, status, bh_any, p7, p8, p910) in _r3 != 0 ? _r3 :
+(let _r4 = proto75_check(record_type, status, bh_any, p7, p8, p910) in _r4 != 0 ? _r4 :
+(let _rchk = proto_chk_40_146(record_type, status, bh_any, p7, p8, p910) in _rchk != 0 ? _rchk : proto183_check(record_type, status, bh_any, p7, p8, p910)))))))))));
 node(VerifyEntry)
 /// Ledger: verify ledger record v74 over zero arguments.
 fn verify_ledger_record_v74(
@@ -770,7 +789,7 @@ record_type_valid(record_type) == 0 ? 10 :
 (rent_amount_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 159 :
 (feeburn_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count, seq) == 1 ? 163 :
 (feeburn_ratio_and_epochs_bad(record_type, p7, p8, p9, p10) == 1 ? 164 :
-verify_tail_69_72(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+verify_tail_69_72(record_type, status, ((proof_failed != 0 || elf_flags != 0) ? 1 : 0) | ((ancestor_count < 1 ? 1 : 0) << 1) | ((seq <= 0 ? 1 : 0) << 2), p7, p8, (((p9) < 0 || (p9) > 100 || (p10) < 1 || (p10) > 365) ? 4294967295 : (((p9) << 16) | ((p10) & 65535))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 
 // === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
 

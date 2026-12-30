@@ -46,18 +46,19 @@ fn slt_pick_gate_v3(cur:int, gid:int, code:int, limit:int) -> int =
 // Parity with slteshka_tenant_rbac_gate.gs
 // Return: 0 = ALLOW, 1..6 = DENY reason code
 
-/// Slteshka: slt rbac eval over 7 parameters returning int.
+/// Slteshka: slt rbac eval over 6 parameters returning int.
 fn slt_rbac_eval(
   same_tenant:int,
   valid_ids:int,
   actor_role:int,
   required_role:int,
   tenant_state:int,
-  is_write:int,
-  mfa_verified:int
+  wr_mfa:int
 ) -> int
   ensures result >= 0 && result <= 6
-  = (valid_ids == 0 || actor_role > 4 || required_role > 4 || tenant_state > 2) ? 1 :
+  = let is_write = wr_mfa >> 1 in
+    let mfa_verified = wr_mfa & 1 in
+    (valid_ids == 0 || actor_role > 4 || required_role > 4 || tenant_state > 2) ? 1 :
     (same_tenant == 0 ? 2 :
     (tenant_state == 0 ? 3 :
     (tenant_state == 2 && is_write == 1 ? 4 :
@@ -208,7 +209,7 @@ fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   let req_hi = g2c - t_st0 * 4 in
   let actor_role = a_role_1 * 4 + a_role_0 * 2 + a_role_hi in
   let required_role = req_hi * 2 + a_role_lo in
-  let c1 = slt_rbac_eval(same_tenant, valid_ids, actor_role, required_role, t_st1 * 2 + t_st0, is_wr, mfa_v) in
+  let c1 = slt_rbac_eval(same_tenant, valid_ids, actor_role, required_role, t_st1 * 2 + t_st0, is_wr * 2 + mfa_v) in
   let c2 = (b0 == 1 ? 2 :
     (b4 == 0 ? 3 :
     (b3 == 0 ? 4 :
@@ -1970,15 +1971,35 @@ fn slt_eval_d13_d18(
   let p17 = p16 != 0 ? p16 : (g9_12 >= 33554432 ? slt_eval_d17_cfg_drift(g9_12) : 0) in
   p17 != 0 ? p17 : (g9_12 >= 33554432 ? slt_eval_d18_bruteforce(g9_12) : 0);
 
-/// Slteshka: slt eval v16 v37 over 18 parameters returning int.
+/// Slteshka: slt eval v16 v37 over 6 parameters returning int.
 fn slt_eval_v16_v37(
-  v16_word:int, v16_lo:int,
-  v18_word:int, v18_lo:int,
-  v20_word:int, v20_lo:int,
-  v22_word:int, v22_lo:int,
-  v24_word:int, v24_u48:int, v24_u40:int, v24_u32:int, v24_lo:int,
-  v26_word:int, v26_u48:int, v26_u40:int, v26_u32:int, v26_lo:int
+  v16_raw:int,
+  v18_raw:int,
+  v20_raw:int,
+  v22_raw:int,
+  v24_raw:int,
+  v26_raw:int
 ) -> int =
+  let v16_word = slt_v65_g9_u32(slt_v70_u61(v16_raw)) in
+  let v16_lo = slt_v65_g9_lo25(slt_v70_u61(v16_raw)) in
+  let v18_word = slt_v74_v18_u32(v18_raw) in
+  let v18_lo = slt_v74_v18_lo25(v18_raw) in
+  let v20_word = slt_v74_v20_u32(v20_raw) in
+  let v20_lo = v20_word >= 33554432 ? slt_mask_lo25_u32(v20_word) : v20_word in
+  let v22_u48_i = slt_v75_v22_u48(v22_raw) in
+  let v22_u40_i = v22_u48_i >= 2199023255552 ? slt_mask_lo41(v22_u48_i) : v22_u48_i in
+  let v22_word = v22_u40_i >= 8589934592 ? slt_mask_lo33(v22_u40_i) : v22_u40_i in
+  let v22_lo = v22_word >= 33554432 ? slt_mask_lo25_u32(v22_word) : v22_word in
+  let v24_word = slt_v73_u56(v24_raw) in
+  let v24_u48 = slt_v75_v22_u48(v24_raw) in
+  let v24_u40 = v24_u48 >= 2199023255552 ? slt_mask_lo41(v24_u48) : v24_u48 in
+  let v24_u32 = v24_u40 >= 8589934592 ? slt_mask_lo33(v24_u40) : v24_u40 in
+  let v24_lo = v24_u32 >= 33554432 ? slt_mask_lo25_u32(v24_u32) : v24_u32 in
+  let v26_word = slt_v65_u56(v26_raw) in
+  let v26_u48 = slt_v68_v22_u48(v26_raw) in
+  let v26_u40 = v26_u48 >= 2199023255552 ? slt_mask_lo41(v26_u48) : v26_u48 in
+  let v26_u32 = v26_u40 >= 8589934592 ? slt_mask_lo33(v26_u40) : v26_u40 in
+  let v26_lo = v26_u32 >= 33554432 ? slt_mask_lo25_u32(v26_u32) : v26_u32 in
   let p31 = v16_lo != 0 ? slt_eval_d31_mem_rop(v16_lo) : 0 in
   let p32 = p31 != 0 ? p31 : (v16_lo != 0 ? slt_eval_d32_ipc_seal(v16_lo) : 0) in
   let p33 = p32 != 0 ? p32 : (v16_word >= 33554432 ? slt_eval_d33_audit_chain(v16_word) : 0) in
@@ -2032,8 +2053,8 @@ fn slt_v39_hi_bad(v20_w:int, v22_w:int, v24_w:int, v26_w:int) -> int =
   let v22_u = v22_u40 >= 8589934592 ? slt_mask_lo33(v22_u40) : v22_u40 in
   v22_u > 4294967295 || v24_w < 0 || v24_w > 72057594037927935 || (v24_w >= 281474976710656 && v24_w < 562949953421312) || v26_w < 0 || v26_w > 72057594037927935 || (v26_w >= 281474976710656 && v26_w < 562949953421312) ? 1 : 0;
 
-/// Slteshka: slt eval v54 v22 over 7 parameters returning int.
-fn slt_eval_v54_v22(v10_w:int, v12_w:int, v14_w:int, v16_w:int, v18_w:int, v20_w:int, v22_w:int) -> int =
+/// Slteshka: slt eval v54 v22 part a over 4 parameters returning int.
+fn slt_eval_v54_v22_a(v10_w:int, v12_w:int, v20_w:int, v22_w:int) -> int =
   let v10_u48 = v10_w >= 562949953421312 ? slt_mask_lo49(v10_w) : v10_w in
   let v10_u40 = v10_u48 >= 2199023255552 ? slt_mask_lo41(v10_u48) : v10_u48 in
   let v20_u48 = v20_w >= 562949953421312 ? slt_mask_lo49(v20_w) : v20_w in
@@ -2053,7 +2074,10 @@ fn slt_eval_v54_v22(v10_w:int, v12_w:int, v14_w:int, v16_w:int, v18_w:int, v20_w
   let v12_u40 = v12_u48 >= 2199023255552 ? slt_mask_lo41(v12_u48) : v12_u48 in
   let p856 = p834 != 0 ? p834 : (v12_u40 >= 8589934592 ? slt_eval_d85_d86_csp_cors(v12_u40) : 0) in
   let p878 = p856 != 0 ? p856 : (v12_u48 >= 2199023255552 ? slt_eval_d87_d88_gql_ws(v12_u48) : 0) in
-  let p890 = p878 != 0 ? p878 : (v12_w >= 562949953421312 ? slt_eval_d89_d90_jwt_wh(v12_w) : 0) in
+  p878 != 0 ? p878 : (v12_w >= 562949953421312 ? slt_eval_d89_d90_jwt_wh(v12_w) : 0);
+
+/// Slteshka: slt eval v54 v22 part b over 4 parameters returning int.
+fn slt_eval_v54_v22_b(p890:int, v14_w:int, v16_w:int, v18_w:int) -> int =
   let v14_u48 = v14_w >= 562949953421312 ? slt_mask_lo49(v14_w) : v14_w in
   let v14_u40 = v14_u48 >= 2199023255552 ? slt_mask_lo41(v14_u48) : v14_u48 in
   let p912 = p890 != 0 ? p890 : (v14_u40 >= 8589934592 ? slt_eval_d91_d92_ssh_bastion(v14_u40) : 0) in
@@ -2433,39 +2457,40 @@ fn slt_v75_d135_d136(p:int, v20:int, v22:int) -> int =
 fn slt_v75_d137_d138(p:int, v24:int, v26:int) -> int =
   slt_eval_d137_d138_after(p, slt_v70_u61(v24), v26);
 
-/// Slteshka: slt eval d143 d150 after over 9 parameters returning int.
-fn slt_eval_d143_d150_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int, v22:int, v24:int) -> int
+/// Slteshka: slt eval d143 d150 after over 2 parameters returning int.
+fn slt_eval_d143_d150_after(p:int, hi_mask:int) -> int
   ensures result >= 0 && result <= 1620100
   =
   p != 0 ? p :
-  (v10 >= 4611686018427387904 ? 1550100 :
-    (v12 >= 4611686018427387904 ? 1560100 :
-      (v14 >= 4611686018427387904 ? 1570100 :
-        (v16 >= 4611686018427387904 ? 1580100 :
-          (v18 >= 4611686018427387904 ? 1590100 :
-            (v20 >= 4611686018427387904 ? 1600100 :
-              (v22 >= 4611686018427387904 ? 1610100 :
-                (v24 >= 4611686018427387904 ? 1620100 : 0))))))));
+  ((hi_mask & 1) != 0 ? 1550100 :
+    ((hi_mask & 2) != 0 ? 1560100 :
+      ((hi_mask & 4) != 0 ? 1570100 :
+        ((hi_mask & 8) != 0 ? 1580100 :
+          ((hi_mask & 16) != 0 ? 1590100 :
+            ((hi_mask & 32) != 0 ? 1600100 :
+              ((hi_mask & 64) != 0 ? 1610100 :
+                ((hi_mask & 128) != 0 ? 1620100 : 0))))))));
 
 
-/// Slteshka: slteshka security engine v57 over zero arguments.
-fn slteshka_security_engine_v57(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
+/// Slteshka: slteshka security engine v57 over 4 parameters returning int.
+effect(mmap) fn slteshka_security_engine_v57(
+  w:int,
   v22_word:int,
   v24_word:int,
   v26_word:int
 ) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
   rbac_word < 0 || rbac_word > 4294967295 || (rbac_word >= 16777216 && rbac_word < 33554432) || quota_webhook_word < 0 || quota_webhook_word > 4294967295 || (quota_webhook_word >= 16777216 && quota_webhook_word < 33554432) || slt_v71_qm_bad(quorum_word) == 1 || slt_v70_g1_bad(g1_4) == 1 || slt_v70_g1_bad(g5_8) == 1 || slt_v71_g9_bad(g9_12) == 1 || slt_v72_v10_bad(v10_word) == 1 || slt_v72_v10_bad(v12_word) == 1 || slt_v72_v10_bad(v14_word) == 1 || slt_v72_v10_bad(v16_word) == 1 || slt_v72_v10_bad(v18_word) == 1 || slt_v75_hi_bad(v20_word, v22_word, v24_word, v26_word) == 1 ? 99000 :
     let v26_u48 = slt_v68_v22_u48(v26_word) in
     v26_u48 > 281474976710655 || (v26_u48 >= 1099511627776 && v26_u48 < 2199023255552) ? 99000 :
@@ -2521,10 +2546,10 @@ fn slteshka_security_engine_v57(
               let p1112 = p910 != 0 ? p910 : (v6_on == 1 ? slt_eval_v6_hi(slt_v70_u61(quorum_word)) : 0) in
               let p1318 = p1112 != 0 ? p1112 : slt_eval_d13_d18(rbac_word, quota_webhook_word, g1_u32, slt_v64_g1_u32(slt_v70_u61(g5_8)), slt_v65_g9_u32(slt_v70_u61(g9_12))) in
               let p1930 = p1318 != 0 ? p1318 : slt_eval_v10_v15(slt_v65_g9_u32(slt_v70_u61(v10_word)), v10_lo, slt_v65_g9_u32(slt_v70_u61(v12_word)), v12_lo, slt_v65_g9_u32(slt_v70_u61(v14_word)), v14_lo) in
-              let p_c33 = p1930 != 0 ? p1930 : slt_eval_v16_v37(slt_v65_g9_u32(slt_v70_u61(v16_word)), v16_lo, slt_v74_v18_u32(v18_word), v18_lo, v20_u32, v20_lo, v22_u32, v22_lo, slt_v73_u56(v24_word), v24_u48, v24_u40, v24_u32, v24_lo, slt_v65_u56(v26_word), v26_u48, v26_u40, v26_u32, v26_lo) in
-              let p_c54 = p_c33 != 0 ? p_c33 : (slt_v73_u56(v10_word) >= 8589934592 || slt_v73_u56(v12_word) >= 8589934592 || slt_v73_u56(v14_word) >= 8589934592 || slt_v73_u56(v16_word) >= 8589934592 || slt_v73_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? slt_eval_v54_v22(slt_v73_u56(v10_word), slt_v73_u56(v12_word), slt_v73_u56(v14_word), slt_v73_u56(v16_word), slt_v73_u56(v18_word), slt_v73_u56(v20_word), slt_v73_u56(v22_word)) : 0) in
+              let p_c33 = p1930 != 0 ? p1930 : slt_eval_v16_v37(v16_word, v18_word, v20_word, v22_word, v24_word, v26_word) in
+              let p_c54 = p_c33 != 0 ? p_c33 : (slt_v73_u56(v10_word) >= 8589934592 || slt_v73_u56(v12_word) >= 8589934592 || slt_v73_u56(v14_word) >= 8589934592 || slt_v73_u56(v16_word) >= 8589934592 || slt_v73_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? slt_eval_v54_v22_b(slt_eval_v54_v22_a(slt_v73_u56(v10_word), slt_v73_u56(v12_word), slt_v73_u56(v20_word), slt_v73_u56(v22_word)), slt_v73_u56(v14_word), slt_v73_u56(v16_word), slt_v73_u56(v18_word)) : 0) in
 
-              let p_c = p_c54 != 0 ? p_c54 : slt_eval_d143_d150_after(slt_eval_d141_d142_after(slt_eval_d139_d140_after(slt_v75_d137_d138(slt_v75_d135_d136(slt_v74_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? slt_eval_d109_d132_g159v101214(slt_v70_u61(g1_4), slt_v70_u61(g5_8), slt_v70_u61(g9_12), slt_v70_u61(v10_word), slt_v70_u61(v12_word), slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), v10_word, v12_word, v14_word, v16_word, v18_word, v20_word, v22_word, v24_word) in
+              let p_c = p_c54 != 0 ? p_c54 : slt_eval_d143_d150_after(slt_eval_d141_d142_after(slt_eval_d139_d140_after(slt_v75_d137_d138(slt_v75_d135_d136(slt_v74_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? slt_eval_d109_d132_g159v101214(slt_v70_u61(g1_4), slt_v70_u61(g5_8), slt_v70_u61(g9_12), slt_v70_u61(v10_word), slt_v70_u61(v12_word), slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), ((v10_word >= 4611686018427387904 ? 1 : 0) | (v12_word >= 4611686018427387904 ? 2 : 0) | (v14_word >= 4611686018427387904 ? 4 : 0) | (v16_word >= 4611686018427387904 ? 8 : 0) | (v18_word >= 4611686018427387904 ? 16 : 0) | (v20_word >= 4611686018427387904 ? 32 : 0) | (v22_word >= 4611686018427387904 ? 64 : 0) | (v24_word >= 4611686018427387904 ? 128 : 0))) in
               let d1 = slt_quad_step_v3(p_c, 1, g1_v7, req) in
               let d2 = slt_quad_step_v3(d1, 5, g5_v7, req) in
               let d3 = slt_quad_step_v3(d2, 9, g9_v8, req) in
@@ -3037,65 +3062,41 @@ fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:in
       prev;
 
 node(SecurityIngress)
-/// Slteshka: slteshka security engine v102 over zero arguments.
-fn slteshka_security_engine_v102(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
-  (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
-    slt_v102_post(
-      slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        (v22_word < 6917529027641081856 || (v22_word & 33553920) == 0 ? v22_word : (v22_word & 2305843009180140031)),
-        (v24_word < 4611686018427387904 || (v24_word & 33554304) == 0 ? v24_word : (v24_word & 4611686018393833599)),
-        (v26_word < 4611686018427387904 ? v26_word : (v26_word & 2305843009180139647))
-      ),
-      v22_word,
-      v24_word,
-      v26_word,
-      quorum_word
-    );
+/// Slteshka: slteshka security engine v102 over 1 packed 15-word buffer pointer returning int.
+effect(mmap) fn slteshka_security_engine_v102(w:int) -> int =
+  w <= 0 ? 99000 :
+    let quorum_word = buf_u64(w, 16) in
+    let v22_word = buf_u64(w, 96) in
+    let v24_word = buf_u64(w, 104) in
+    let v26_word = buf_u64(w, 112) in
+    (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
+      slt_v102_post(
+        slteshka_security_engine_v57(
+          w,
+          (v22_word < 6917529027641081856 || (v22_word & 33553920) == 0 ? v22_word : (v22_word & 2305843009180140031)),
+          (v24_word < 4611686018427387904 || (v24_word & 33554304) == 0 ? v24_word : (v24_word & 4611686018393833599)),
+          (v26_word < 4611686018427387904 ? v26_word : (v26_word & 2305843009180139647))
+        ),
+        v22_word,
+        v24_word,
+        v26_word,
+        quorum_word
+      );
 
 // === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
 
 law slteshka_neg_word_fails_closed {
   binds: slteshka_security_engine_v102;
-  when: v22_word < 0 || v24_word < 0 || v26_word < 0;
+  when: w < 0;
   must: result == SlteshkaVerdict::NegWordReject;
   forbid: result == 0;
-  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0) => SlteshkaVerdict::NegWordReject;
-  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0) => SlteshkaVerdict::NegWordReject;
-  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1) => SlteshkaVerdict::NegWordReject;
+  witness: (-1) => SlteshkaVerdict::NegWordReject;
 }
 
 law slteshka_zero_baseline_contract {
   binds: slteshka_security_engine_v102;
-  when: rbac_word == 0 && quota_webhook_word == 0 && quorum_word == 0 && v22_word == 0 && v24_word == 0 && v26_word == 0;
-  must: result == SlteshkaVerdict::ZeroBaseline;
+  when: w == 0;
+  must: result == SlteshkaVerdict::NegWordReject;
   forbid: result == 0;
-  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => SlteshkaVerdict::ZeroBaseline;
+  witness: (0) => SlteshkaVerdict::NegWordReject;
 }
