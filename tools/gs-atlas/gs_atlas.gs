@@ -4962,7 +4962,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_bc_contract_try(mem:int, q:int, ql
         ) : (
           let cw = sys_close(wfd) in
           let raw = mem + 1048576 in let sc = mem + 49600 in
-          let nr = ga_og_read_all(rfd, raw, 32000, sc) in
+          let nr = sys_read(rfd, raw, 8192) in
           let cr = sys_close(rfd) in
           let stp = gsc + 16 in let w = sys_wait4(pid, stp, 0, 0) in
           let wst = buf_byte(stp, 0) | (buf_byte(stp, 1) << 8) | (buf_byte(stp, 2) << 16) | (buf_byte(stp, 3) << 24) in
@@ -5972,12 +5972,110 @@ effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try(mem:int, sym:in
   let h0 = ga_q_ipc_try_sock(mem, sym, slen, 1) in
   h0 == 1 ? 1 : ga_q_ipc_try_sock(mem, sym, slen, 0);
 
+/// Count newline bytes in raw GSBI lookup buffer for other_defs calculation.
+effect(mmap) fn ga_bc_nl_cnt_step(st:int, i:int, raw:int) -> int =
+  let n = buf_u64(st, 0) in
+  i >= n ? st : (
+    let c = buf_u64(st, 8) in
+    let u = buf_byte(raw, i) == 10 ? ga_put64(st, 8, c + 1) : 0 in
+    st + (u & 0)
+  );
+
+/// Invoke gs-atlas-bin-cache lookup into raw buffer; return bytes read on exit 0 else 0.
+effect(mmap, fs_ro, read, write, close) fn ga_bc_exec_raw(mem:int, q:int, raw:int, maxl:int) -> int =
+  let gsc = mem + 53248 in
+  let sb = ga_bc_bin_path(gsc + 512) in
+  let a1 = ga_bc_arg_lookup(gsc + 640) in
+  let a2 = ga_bc_gsbi_path(gsc + 704) in
+  let bfd = sys_openat(0 - 100, sb, 131072, 0) in
+  bfd < 0 ? 0 : (
+    let bcl = sys_close(bfd) in
+    let cfd = sys_openat(0 - 100, a2, 131072, 0) in
+    cfd < 0 ? (0 + (bcl & 0)) : (
+      let ccl = sys_close(cfd) in
+      let fds = gsc in
+      let pr = sys_pipe2(fds, 0) in
+      pr < 0 ? (0 + ((bcl + ccl) & 0)) : (
+        let rfd = buf_byte(fds, 0) | (buf_byte(fds, 1) << 8) | (buf_byte(fds, 2) << 16) | (buf_byte(fds, 3) << 24) in
+        let wfd = buf_byte(fds, 4) | (buf_byte(fds, 5) << 8) | (buf_byte(fds, 6) << 16) | (buf_byte(fds, 7) << 24) in
+        let pid = sys_fork() in
+        pid < 0 ? (let c0 = sys_close(rfd) + sys_close(wfd) in 0 + ((bcl + ccl + c0) & 0)) :
+        pid == 0 ? (
+          let d0 = sys_dup2(wfd, 1) in let d1 = sys_close(rfd) + sys_close(wfd) in
+          let av = gsc + 64 in let ep = gsc + 128 in
+          let u0 = ga_put64(av, 0, sb) + ga_put64(av, 8, a1) + ga_put64(av, 16, a2) + ga_put64(av, 24, q) + ga_put64(av, 32, 0) + ga_put64(ep, 0, 0) in
+          let ex = sys_execve(sb, av, ep + ((d0 + d1 + u0) & 0)) in
+          sys_exit(127 + (ex & 0))
+        ) : (
+          let cw = sys_close(wfd) in let sc = mem + 49600 in
+          let nr = ga_og_read_all(rfd, raw, maxl, sc) in
+          let cr = sys_close(rfd) in
+          let stp = gsc + 16 in let w = sys_wait4(pid, stp, 0, 0) in
+          let wst = buf_byte(stp, 0) | (buf_byte(stp, 1) << 8) | (buf_byte(stp, 2) << 16) | (buf_byte(stp, 3) << 24) in
+          let exc = (wst & 127) == 0 ? ((wst >> 8) & 255) : 127 in
+          (w < 0 || exc != 0 || nr <= 0) ? (0 + ((bcl + ccl + cw + cr) & 0)) : (nr + ((bcl + ccl + cw + cr) & 0))
+        )
+      )
+    )
+  );
+
+/// Fast-path `gs-atlas query <sym>` symbol lookup using gs-atlas-bin-cache; return 1 on hit else 0.
+effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat) fn ga_bc_query_try(mem:int, sym:int, slen:int) -> int =
+  let raw = mem + 4096 in
+  let nr = ga_bc_exec_raw(mem, sym, raw, 262144) in
+  nr <= 0 ? 0 : (
+    let sc = mem + 1024 in let cst = mem + 512 in
+    let nl0 = ga_imp_fch(raw, 0, nr, 10, sc) in
+    let fe = nl0 >= 0 ? nl0 : nr in
+    let t1 = ga_imp_fch(raw, 0, fe, 9, sc) in
+    let t2 = t1 >= 0 ? ga_imp_fch(raw, t1 + 1, fe, 9, sc) : (0 - 1) in
+    let t3 = t2 >= 0 ? ga_imp_fch(raw, t2 + 1, fe, 9, sc) : (0 - 1) in
+    let t4 = t3 >= 0 ? ga_imp_fch(raw, t3 + 1, fe, 9, sc) : (0 - 1) in
+    (t1 < 0 || t2 < 0 || t3 < 0 || t4 < 0) ? 0 : (
+      let uz = ga_put64(cst, 0, nr) + ga_put64(cst, 8, 0) in
+      let cr = iterate(ga_bc_nl_cnt_step, 262144, cst + (uz & 0), raw) in
+      let nlines = buf_u64(cr, 8) in
+      let odefs = nlines > 1 ? (nlines - 1) : 0 in
+      let col0 = ga_imp_fch(raw, 0, t1, 58, sc) in
+      let fptr = raw in let flen = col0 >= 0 ? col0 : t1 in
+      let def_line = col0 >= 0 ? ga_imp_parse_u64(raw + col0 + 1, t1 - (col0 + 1)) : 1 in
+      let wi =
+        sys_write(1, "symbol: ", 8) + sys_write(1, sym, slen) + sys_write(1, "\n", 1) +
+        sys_write(1, "location: ", 10) + sys_write(1, raw, t1) + sys_write(1, "\n", 1) +
+        sys_write(1, "file: ", 6) + sys_write(1, fptr, flen) + sys_write(1, "\n", 1) +
+        sys_write(1, "signature: ", 11) + sys_write(1, raw + t2 + 1, t3 - (t2 + 1)) + sys_write(1, "\n", 1) +
+        sys_write(1, "effects: ", 9) + sys_write(1, raw + t3 + 1, t4 - (t3 + 1)) + sys_write(1, "\n", 1) +
+        sys_write(1, "doc: ", 5) + sys_write(1, raw + t4 + 1, fe - (t4 + 1)) + sys_write(1, "\n", 1) in
+      let w_od = odefs > 0 ? (sys_write(1, "other_defs: ", 12) + ga_write_u64(1, odefs, sc) + sys_write(1, "\n", 1)) : 0 in
+      let cfd0 = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
+      let use_gsd = cfd0 < 0 ? 1 : 0 in
+      let cfd = cfd0 >= 0 ? cfd0 : (let sp = ga_z_state_dir_path(mem + 2560, 5) in sys_openat(0 - 100, sp != 0 ? sp : ga_imp_gsd_callers_path(mem + 2560), 131072, 0)) in
+      let wg = cfd < 0 ? sys_write(1, "callers_source: unavailable\n", 28) : (
+        let cbuf = mem + 8392704 in let cn = sys_read(cfd, cbuf, 16777000) in let fst_ok = sys_fstat(cfd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(cfd) in
+        let ws = use_gsd == 0 ?
+          sys_write(1, "callers_source: evolution/atlas-callers.tsv\n", 44) :
+          sys_write(1, "callers_source: $GS_STATE_DIR/atlas-callers.tsv\n", 48) in
+        let ec = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc, fst_ok) in
+        let we = sys_write(1, "graph_edges: ", 13) + ga_write_u64(1, ec, sc) + sys_write(1, "\n", 1) in
+        let ndep = ga_imp_bfs(mem, 1, sym, slen, 4, 64) in
+        let wd = ga_imp_emit_bfs(mem, ndep, 0, sc) in
+        let ncal = ga_imp_bfs(mem, 0, sym, slen, 4, 64) in
+        let wc = ga_imp_emit_bfs(mem, ncal, 1, sc) in
+        (ccl + ws + we + wd + wc) & 0
+      ) in
+      let w_inv = ga_imp_emit_invariants(mem, fptr, flen, def_line, sc) in
+      let w_chk = ga_imp_emit_checks(mem, fptr, flen, sc) in
+      1 + ((wi + w_od + wg + w_inv + w_chk) & 0)
+    )
+  );
+
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
 effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
     let sym = cli_argv_ptr(2) in let slen = ga_strlen(sym, 128, mem + 256) in
     slen <= 0 ? 2 : (
       ga_q_ipc_try(mem, sym, slen) == 1 ? 0 : (
+      ga_bc_query_try(mem, sym, slen) == 1 ? 0 : (
       let sfd = ga_z_open_symbols(mem) in
       sfd < 0 ? (let w = sys_write(2, "ERR missing evolution/atlas-symbols.tsv and $GS_STATE_DIR/atlas-symbols.tsv\n", 76) in 1 + (w & 0)) : (
         let sbuf = mem + 4096 in let sn = sys_read(sfd, sbuf, 8388600) in let scl = sys_close(sfd) in
@@ -6033,6 +6131,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, un
             0 + ((scl + wi + w_od + wg + w_inv + w_chk) & 0)
           )
         )
+      )
       )
       )
     )
