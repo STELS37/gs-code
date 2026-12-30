@@ -864,7 +864,7 @@ fn main() -> int =
     let rounds = argc >= 4 ? mp_parse_int(cli_argv_ptr(3), 4) : 1 in
     let slen = mp_load_secret(mem) in
     slen <= 0 ? (
-      let _w = sys_write(2, "MESH_PROBE_WRAPPER_ERR missing GW_SHADOW_SECRET\n", 48) in
+      let _w = sys_write(2, "ERR: MESH_PROBE_WRAPPER_ERR missing GW_SHADOW_SECRET\n", 53) in
       sys_exit(2 + ((_sp + _w) & 0))
     ) : (
       let now_ep = mp_now_epoch(mem + 104256) in
@@ -873,7 +873,7 @@ fn main() -> int =
     )
   ) : (
     argc < 3 ? (
-      let _w = sys_write(2, "usage: slteshka_mesh_probe <port> <jwt> [rounds] | --build-jwt-and-run <port> [rounds]\n", 87) in
+      let _w = sys_write(2, "Usage: slteshka_mesh_probe <port> <jwt> [rounds] | --build-jwt-and-run <port> [rounds]\n", 87) in
       sys_exit(2 + (_w & 0))
     ) : (
       let port = mp_parse_int(cli_argv_ptr(1), 6) in

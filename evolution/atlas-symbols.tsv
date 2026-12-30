@@ -31275,7 +31275,7 @@ tools/gs-compute-worker/gs_compute_worker.gs:89	main	() -> int	pure	CLI entry po
 tools/gs-compute-worker/gs_crossnode_preflight.gs:26	pf_check_peer	(peer_id: int, peer_pin_ok: int, epoch_skew: int,	-	Validate peer pin verification status and epoch skew bounds for peer_id.
 tools/gs-compute-worker/gs_crossnode_preflight.gs:36	pf_select_route	(peer_id: int, primary_mtu: int, overlay_mtu: int,	-	Select the best route path for peer_id from primary and overlay MTUs.
 tools/gs-compute-worker/gs_crossnode_preflight.gs:49	pf_selftest	() -> int	-	Run the built-in self-test for cross-node preflight checks.
-tools/gs-compute-worker/gs_crossnode_preflight.gs:74	main	() -> int	-	Entry point returning the cross-node preflight self-test verdict.
+tools/gs-compute-worker/gs_crossnode_preflight.gs:74	main	() -> int	io, write	Entry point returning the cross-node preflight self-test verdict.
 tools/gs-compute-worker/gs_cutover_dryrun.gs:17	cutover_step	(stage: int, pf_ok: int, gate_ok: int,	-	Evaluates one state transition of the cutover preflight/gate workflow.
 tools/gs-compute-worker/gs_cutover_dryrun.gs:31	quorum_fault_step	(alive_nodes: int, epoch_ok: int, narrow_mtu_only: int,	-	Evaluates quorum fault tolerance under node loss and MTU constraints.
 tools/gs-compute-worker/gs_cutover_dryrun.gs:44	p3_oneshot_accept	(de3_ov_mtu: int, de2_ov_mtu: int, ru_ov_mtu: int,	-	Validates phase3 oneshot overlay MTU thresholds across cluster nodes.
@@ -31284,7 +31284,7 @@ tools/gs-compute-worker/gs_cutover_dryrun.gs:77	flap_dampen_step	(tripped_prev: 
 tools/gs-compute-worker/gs_cutover_dryrun.gs:87	multi_node_soak_step	(impaired_nodes: int, overlay_mtu_ok: int, primary_mtu_ok: int,	-	Evaluates multi-node soak health given impaired nodes and MTU flags.
 tools/gs-compute-worker/gs_cutover_dryrun.gs:100	skew_keyrot_step	(skew_ab_s: int, skew_ac_s: int, lease_rem_s: int,	-	Checks clock skew and remaining lease bounds for key rotation safety.
 tools/gs-compute-worker/gs_cutover_dryrun.gs:111	cutover_selftest	() -> int	-	Runs built-in self-tests for cutover dryrun state machine checks.
-tools/gs-compute-worker/gs_cutover_dryrun.gs:138	main	() -> int	-	CLI entry point executing cutover dryrun self-tests.
+tools/gs-compute-worker/gs_cutover_dryrun.gs:138	main	() -> int	io, write	CLI entry point executing cutover dryrun self-tests.
 tools/gs-compute-worker/gssr_lru_dispatch.gs:22	gssr_admit	(prio:int, burst_limit:int, used:int, now_ms:int, tat_ms:int) -> int	-	Evaluate GCRA admission control for priority, burst limit, and token state.
 tools/gs-compute-worker/gssr_lru_dispatch.gs:32	gssr_compute	(seed:int, salt:int, cas_hit:int, load_pct:int, max_load:int) -> int	-	Compute dispatch cost/score given CAS hit flag and current load ratio.
 tools/gs-compute-worker/gssr_lru_dispatch.gs:42	gssr_frame_ok	(frame_bytes:int, min_bytes:int, max_bytes:int) -> int	-	Check whether frame_bytes lies within inclusive bounds [min_bytes, max_bytes].
@@ -41682,7 +41682,7 @@ tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:33	main	() -> int	-	Ru
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:5	eb19_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT verification.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:9	eb19_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:16	eb19_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT inputs.
-tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:20	main	() -> int	-	Run all GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT contract checks.
+tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT contract checks.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:5	eb20_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY verification.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:9	eb20_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:16	eb20_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY inputs.

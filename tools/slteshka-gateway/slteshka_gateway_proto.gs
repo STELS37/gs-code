@@ -173,7 +173,7 @@ fn gw_selftest() -> int =
 effect(fs_rw) fn main() -> int =
   let rc = gw_selftest() in
   rc != 0 ? (
-    let e = sys_write(2, "GW_SELFTEST_FAIL\n", 17) in
+    let e = sys_write(2, "ERR: GW_SELFTEST_FAIL\n", 22) in
     sys_exit(rc + e * 0)
   ) : (
     let w = sys_write(1, "GW_SELFTEST_OK routes=58 tests=33\n", 34) in

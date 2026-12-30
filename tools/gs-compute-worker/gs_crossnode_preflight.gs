@@ -71,4 +71,4 @@ fn pf_selftest() -> int =
    pf_select_route(0, -1, 1420, 1, 1, 0) == 1) ? 0 : 1;
 
 /// Entry point returning the cross-node preflight self-test verdict.
-fn main() -> int = pf_selftest();
+effect(io, write) fn main() -> int = pf_selftest();

@@ -17,7 +17,7 @@ fn eb19_5_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 5) % 1000000007;
 
 /// Run all GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb19_5_check_ok(1000 + 5, 17, 5) != 1 ? 1 :
   eb19_5_check_ok(42 + 5, 99, 13) != 1 ? 2 :
   eb19_5_step(5, 10) != 5 ? 3 :

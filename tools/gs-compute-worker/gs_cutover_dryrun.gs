@@ -135,4 +135,4 @@ fn cutover_selftest() -> int =
    skew_keyrot_step(0, 0, 5, 0, 2, 1) == 1) ? 0 : 1;
 
 /// CLI entry point executing cutover dryrun self-tests.
-fn main() -> int = cutover_selftest();
+effect(io, write) fn main() -> int = cutover_selftest();
