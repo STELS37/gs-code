@@ -66136,6 +66136,10 @@ buf_u64	tools/gs-atlas/gs_atlas.gs:1470	ga_match_at
 ga_put64	tools/gs-atlas/gs_atlas.gs:1470	ga_match_at
 buf_u64	tools/gs-atlas/gs_atlas.gs:1470	ga_match_at
 ga_match_at	tools/gs-atlas/gs_atlas.gs:1479	ga_fleet_hit
+buf_u64	tools/gs-atlas/gs_atlas.gs:1479	ga_fleet_hit
+ga_match_at	tools/gs-atlas/gs_atlas.gs:1479	ga_fleet_hit
+buf_u64	tools/gs-atlas/gs_atlas.gs:1479	ga_fleet_hit
+ga_match_at	tools/gs-atlas/gs_atlas.gs:1479	ga_fleet_hit
 ga_slices_eq	tools/gs-atlas/gs_atlas.gs:1501	ga_dynamic_keep_hit
 buf_u64	tools/gs-atlas/gs_atlas.gs:1511	ga_protected_reason
 buf_byte	tools/gs-atlas/gs_atlas.gs:1511	ga_protected_reason

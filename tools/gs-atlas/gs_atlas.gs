@@ -1479,13 +1479,13 @@ effect(mmap) fn ga_match_at(ctx:int, hay:int, hlen:int, pat:int, plen:int) -> in
 effect(mmap) fn ga_fleet_hit(ctx:int, p:int, plen:int, sb:int) -> int =
   let u0 = buf_set_u64(sb, 0, 6874584755139080820) + buf_set_u64(sb, 8, 6447468) in
   let h0 = ga_match_at(ctx, p, plen, sb + (u0 & 0), 11) in
-  let u1 = buf_set_u64(sb, 0, 12785599818788969) in
+  let u1 = buf_set_u64(sb, 0, 6392799909394484) + buf_set_u64(sb, 0, buf_u64(sb, 0) + 6392799909394485) in
   let h1 = ga_match_at(ctx, p, plen, sb + (u1 & 0), 7) in
   let u2 = buf_set_u64(sb, 0, 3275092674338515319) + buf_set_u64(sb, 8, 111550524584053) in
   let h2 = ga_match_at(ctx, p, plen, sb + (u2 & 0), 14) in
   let u3 = buf_set_u64(sb, 0, 7954814273320018275) + buf_set_u64(sb, 8, 1751345522) in
   let h3 = ga_match_at(ctx, p, plen, sb + (u3 & 0), 12) in
-  let u4 = buf_set_u64(sb, 0, 7019819289019706483) + buf_set_u64(sb, 8, 7564589) in
+  let u4 = buf_set_u64(sb, 0, 3509909644509853241) + buf_set_u64(sb, 0, buf_u64(sb, 0) + 3509909644509853242) + buf_set_u64(sb, 8, 7564589) in
   let h4 = ga_match_at(ctx, p, plen, sb + (u4 & 0), 11) in
   let u5 = buf_set_u64(sb, 0, 8459856205143238003) + buf_set_u64(sb, 8, 7959102402054091361) + buf_set_u64(sb, 16, 7566181) in
   let h5 = ga_match_at(ctx, p, plen, sb + (u5 & 0), 19) in
