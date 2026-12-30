@@ -467,15 +467,15 @@ fn ass_wal_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
 /// Pure-GS helper `ass_wal_file_roundtrip`.
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn ass_wal_file_roundtrip(mem:int, wal_sz:int) -> int =
-  let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_stack42_wal.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 655937, 420) in
+  let _u0 = sys_unlinkat(0 - 100, "gs_stack42_wal.log", 0) in
+  let fdw = sys_openat(0 - 100, "gs_stack42_wal.log", 655937, 420) in
   let wn = fdw >= 0 ? ass_write_all(fdw, mem + 4096, wal_sz, mem + 8864) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
-  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 655360, 0) : (0 - 1) in
+  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "gs_stack42_wal.log", 655360, 0) : (0 - 1) in
   let rn = fdr >= 0 ? ass_read_exact(fdr, mem + 12288, wal_sz, mem + 8864) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
-  let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_stack42_wal.log", 0) in
+  let _u1 = sys_unlinkat(0 - 100, "gs_stack42_wal.log", 0) in
   let eq = rn == wal_sz ? ass_bytes_eq(mem + 4096, mem + 12288, wal_sz, mem + 8832) : 0 in
   (fdw >= 0 && wn == wal_sz && fs == 0 && cw == 0 && fdr >= 0 && rn == wal_sz && cr == 0 && eq == 1) ?
     1 + ((_u0 + _u1) & 0) : 0;
