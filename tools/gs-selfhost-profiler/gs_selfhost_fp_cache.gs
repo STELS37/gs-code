@@ -1,5 +1,7 @@
 /// Pure-GS zero-libc content-addressed fixed-point stage-cache gate (286640).
 /// Streams the 5 live selfhost stage sources, SHA256SUMS, and gs-seed via sys_openat/sys_read.
+/// Contract: emits FP_CACHE_FAIL (rc=1) on key mismatch; non-strict gs-selfhost-fp-check self-heals
+/// only after verifying gs-seed --fixed-point 5/5 (rc=0), then atomically refreshes the key.
 /// Zero direct recursion: all loops use iterate(...). Zero fn > 6 params.
 /// Memory layout inside sys_mmap_rw(131072):
 ///   0..7       : active fd
