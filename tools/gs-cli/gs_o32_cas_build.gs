@@ -663,8 +663,8 @@ effect(mmap, write) fn dc_print_summary(base:int, db:int, rc:int, ndeps:int, ela
   w == total ? rc : 1;
 
 /// Spawn o32_backend.elf with prepared argv/envp at db+1024/db+2048 and return exit code.
-effect(mmap, proc, fork, execve, wait4, exit_group)
 /// Spawn the O32 backend compiler binary for the prepared dependency bundle.
+effect(mmap, proc, fork, execve, wait4, exit_group)
 fn dc_spawn_o32(db:int, o32_bin:int) -> int =
   let av = db + 1024 in
   let ev = db + 2048 in
@@ -698,9 +698,9 @@ effect(mmap, fs_ro, read, close) fn dc_hash_dep_step(acc:int, i:int, db:int) -> 
   acc + (u & 0);
 
 /// Compute 128-bit CAS key for default mode, incorporating 2-hop resolved dep files when resolver is available.
-effect(mmap, fs_ro, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
 /// Compute the content-addressed CAS key incorporating source bytes and resolved deps.
-fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, key_ptr:int, ha0:int, hb0:int) -> int =
+effect(mmap, fs_ro, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
+fn dc_compute_cas_key_with_deps(base:int, src_path:int, key_ptr:int, ha0:int, hb0:int) -> int =
   let db = base + 1638400 in
   let dr_def = db + 256 in
   let dr_sys = db + 320 in
@@ -731,8 +731,8 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
   );
 
 /// Run --emit-lib fast-path standalone first; on rc=45 auto-resolve 2-hop std/ dep closure and retry.
-effect(mmap, fs_ro, read, write, close, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group)
 /// Execute emit-lib build mode for src_path with CAS cache directory cdir_path.
+effect(mmap, fs_ro, read, write, close, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group)
 fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
   let t0 = w27_o32b_now_us(base + 64) in
   let db = base + 1638400 in
@@ -814,7 +814,9 @@ effect(mmap) fn sc_write_dep_step(off:int, i:int, db:int) -> int =
   (off + 8 + plen + 1) + ((u0 + u1 + u2) & 0);
 
 /// Persist sidecar "<cache_dir>/<src_key>.d" with magic, n_deps, full_key, slen, and dep paths.
-effect(mmap, fs_rw, write, close) fn sc_save(base:int, cdir:int, cdir_len:int, src_key:int, full_key:int, slen:int, n_deps:int) -> int =
+effect(mmap, fs_rw, write, close) fn sc_save(base:int, cdir:int, cdir_len:int, src_key:int, full_key:int, slen_ndeps:int) -> int =
+  let n_deps = slen_ndeps & 127 in
+  let slen = slen_ndeps >> 7 in
   let sc_buf = base + 2400000 in
   let sc_path = base + 2432768 in
   let db = base + 1638400 in
@@ -850,7 +852,7 @@ effect(mmap, fs_ro, read, close) fn sc_verify_dep_step(off:int, i:int, db:int) -
   (off + 8 + plen + 1) + (u & 0);
 
 /// Try zero-fork warm key resolution using sidecar "<cache_dir>/<src_key>.d". Returns 1 on verified hit key in key_ptr, else 0.
-effect(mmap, fs_ro, read, close) fn sc_try_fast_key(base:int, cdir:int, cdir_len:int, src_key:int, ha0:int, hb0:int, slen:int, key_ptr:int) -> int =
+effect(mmap, fs_ro, read, close) fn sc_try_fast_key(base:int, cdir:int, cdir_len:int, src_key:int, slen:int, key_ptr:int) -> int =
   let sc_buf = base + 2400000 in
   let sc_path = base + 2432768 in
   let db = base + 1638400 in
@@ -860,7 +862,7 @@ effect(mmap, fs_ro, read, close) fn sc_try_fast_key(base:int, cdir:int, cdir_len
   (buf_u64(sc_buf, 0) != 211598439239 || buf_u64(sc_buf, 48) != slen) ? 0 :
   let n_deps = buf_u64(sc_buf, 8) in
   (n_deps < 0 || n_deps > 64) ? 0 :
-  let uh = w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 192, ha0) + w27_o32b_wr64(db, 200, hb0) + w27_o32b_wr64(db, 208, sc_sz) in
+  let uh = w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 208, sc_sz) in
   let end_off = n_deps > 0 ? iterate(sc_verify_dep_step, n_deps, 64 + (uh & 0), db) : 64 + (uh & 0) in
   end_off < 64 ? 0 :
   let ha = buf_u64(db, 192) in
@@ -903,8 +905,9 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let ha0 = hash_a_fast(src_buf, slen, (2166136261 ^ slen) ^ salt_a) in
   let hb0 = hash_b_fast(src_buf, slen, (1315423911 ^ (slen * 2654435761)) ^ salt_b) in
   let sk0 = write_hex16(base, src_key_ptr, ha0) + write_hex16(base, src_key_ptr + 16, hb0) + w27_o32b_sb(src_key_ptr, 32, 0) in
-  let fast_ok = sc_try_fast_key(base, cdir_path, cdir_len, src_key_ptr + (sk0 & 0), ha0, hb0, slen, key_ptr) in
-  let uk = fast_ok == 1 ? 32 : dc_compute_cas_key_with_deps(base, src_path, src_buf, slen, key_ptr, ha0, hb0) in
+  let _hprep = w27_o32b_wr64(base + 1638400, 192, ha0) + w27_o32b_wr64(base + 1638400, 200, hb0) in
+  let fast_ok = sc_try_fast_key(base, cdir_path, cdir_len, src_key_ptr + ((sk0 + _hprep) & 0), slen, key_ptr) in
+  let uk = fast_ok == 1 ? 32 : dc_compute_cas_key_with_deps(base, src_path, key_ptr, ha0, hb0) in
   let n_deps_sc = fast_ok == 1 ? 0 : buf_u64(base + 1638400, 0) in
   let cpath = base + 256 in
   let c0 = w27_o32b_copy_bytes(base, cpath, cdir_path, cdir_len) in
@@ -917,7 +920,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let hit_sz = cas_stream_copy_elf(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), out_path, 493, elf_buf) in
   hit_sz <= (0 - 2) ? sys_exit(3) :
   hit_sz > 0 ? (
-    let _sc = fast_ok == 1 ? 0 : sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
+    let _sc = fast_ok == 1 ? 0 : sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, (slen << 7) | (n_deps_sc & 127)) in
     let t1 = w27_o32b_now_us(base + 80) in
     sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr) + (_sc & 0))
   ) : (
@@ -933,7 +936,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
     let rsz = prc == 0 ? cas_stream_copy_elf(base, cpath, out_path, 493, elf_buf) : (0 - 1) in
     (prc == 0 && rsz <= (0 - 2)) ? sys_exit(3) :
     rsz > 0 ? (
-      let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
+      let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, (slen << 7) | (n_deps_sc & 127)) in
       let t1 = w27_o32b_now_us(base + 80) in
       sys_exit(print_remote_hit(base, t1 - t0, rsz, key_ptr) + (_sc & 0))
     ) : (
@@ -942,7 +945,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
       let miss_sz = cas_stream_copy_elf(base, cpath, out_path, 493, elf_buf) in
       miss_sz == (0 - 1) ? sys_exit(5) :
       miss_sz <= (0 - 2) ? sys_exit(6) :
-      let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
+      let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, (slen << 7) | (n_deps_sc & 127)) in
       let t1 = w27_o32b_now_us(base + 80) in
       sys_exit(print_result(base, 0, t1 - t0, miss_sz, key_ptr) + (_sc & 0))
     )

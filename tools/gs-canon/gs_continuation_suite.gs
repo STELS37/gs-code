@@ -7,13 +7,13 @@ import "gs_ob_common.gs"
 
 
 // Output buffer helper (direct write)
-effect(write)
 /// gs_continuation_suite: write cstr (ptr, len) -> int = sys_write(1, ptr, len);.
+effect(write)
 fn write_cstr(ptr:int, len:int) -> int = sys_write(1, ptr, len);
 
 // Generic buffer writer (dst ptr in slot 2, pos in slot 3)
-effect(mmap)
 /// gs_continuation_suite: bp put (st, b) -> int =.
+effect(mmap)
 fn bp_put(st:int, b:int) -> int =
   let p = sget(st, 3) in
   let u = wr_b(sget(st, 2), p, b) in
@@ -91,8 +91,8 @@ fn buf_contains(st:int, hay:int, hlen:int, needle:int) -> int =
   let s0 = sset(sset(sset(sset(st, 31, needle), 33, hay), 35, nlen), 36, hlen) in
   iterate(contains_step, hlen - nlen + 1, 0, s0);
 
-effect(openat, write, close, mmap)
 /// gs_continuation_suite: write cstr file (st, path, data) -> int =.
+effect(openat, write, close, mmap)
 fn write_cstr_file(st:int, path:int, data:int) -> int =
   let len = bslice_cstr_len(data, 8192) in
   let fd = sys_openat(0 - 100, path, 131649, 420) in
@@ -101,8 +101,8 @@ fn write_cstr_file(st:int, path:int, data:int) -> int =
   let cl = sys_close(fd + (wr & 0)) in
   wr == len ? (0 + (cl & 0)) : (0 - 1);
 
-effect(openat, read, close, mmap)
 /// gs_continuation_suite: read out file (st, path) -> int =.
+effect(openat, read, close, mmap)
 fn read_out_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
@@ -112,8 +112,8 @@ fn read_out_file(st:int, path:int) -> int =
   let u = wr_b(st + 4096, r, 0) in
   r + (cl & 0) + (u & 0);
 
-effect(openat, close, dup2, fork, execve, wait4, mmap)
 /// gs_continuation_suite: run child (st, bin, out_path) -> int =.
+effect(openat, close, dup2, fork, execve, wait4, mmap)
 fn run_child(st:int, bin:int, out_path:int) -> int =
   let u_env = (st + (buf_set_u64(st, 1200, 0) & 0)) in
   let u_ws = (st + (buf_set_u64(st, 1280, 0) & 0)) in
@@ -135,40 +135,15 @@ fn run_child(st:int, bin:int, out_path:int) -> int =
 fn set_arg(st:int, idx:int, ptr:int) -> int =
   let u = (st + (buf_set_u64(st, 1024 + idx * 8, ptr) & 0)) in st + (u & 0);
 
+/// gs_continuation_suite: execute staged argv in st and verify exit code plus stdout needle.
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
-/// gs_continuation_suite: gcnts run check (st, bin, out_p, cmd, ...) -> int =.
-fn gcnts_run_check(st:int, bin:int, out_p:int, cmd:int, path:int, exp_rc:int, needle:int) -> int =
-  let s = set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, 0) in
-  let rc = run_child(s, bin, out_p) in
-  let n = read_out_file(s, out_p) in
-  (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
+fn gcnts_exec_check(st:int, bin:int, out_p:int, exp_rc:int, needle:int) -> int =
+  let rc = run_child(st, bin, out_p) in
+  let n = read_out_file(st, out_p) in
+  (rc == exp_rc && buf_contains(st, st + 4096, n, needle) == 1) ? 0 : 1;
 
-effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
-/// gs_continuation_suite: run cmd3 (st, bin, out_p, cmd, ...) -> int =.
-fn run_cmd3(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, exp_rc:int, needle:int) -> int =
-  let s = set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, 0) in
-  let rc = run_child(s, bin, out_p) in
-  let n = read_out_file(s, out_p) in
-  (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
-
-effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
-/// gs_continuation_suite: run cmd5 (st, bin, out_p, cmd, ...) -> int =.
-fn run_cmd5(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:int, exp_rc:int, needle:int) -> int =
-  let s = set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, a4), 5, a5), 6, 0) in
-  let rc = run_child(s, bin, out_p) in
-  let n = read_out_file(s, out_p) in
-  (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
-
-effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
-/// gs_continuation_suite: run cmd6 (st, bin, out_p, cmd, ...) -> int =.
-fn run_cmd6(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:int, a6:int, exp_rc:int, needle:int) -> int =
-  let s = set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, a4), 5, a5), 6, a6), 7, 0) in
-  let rc = run_child(s, bin, out_p) in
-  let n = read_out_file(s, out_p) in
-  (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
-
-effect(write, unlink, exit_group, mmap)
 /// gs_continuation_suite: fail code (st, code, fx_p, lk_p, ...) -> int =.
+effect(write, unlink, exit_group, mmap)
 fn fail_code(st:int, code:int, fx_p:int, lk_p:int, out_p:int) -> int =
   let u1 = sys_unlink(fx_p) in
   let u2 = sys_unlink(lk_p) in
@@ -647,8 +622,8 @@ fn mk_tmp_bin(st:int, pid:int) -> int =
   let p = gcnts_bp_put_uint(p, pid) in
   pool_end(bp_put4(p, 46, 101, 108, 102));
 
-effect(openat, close, dup2, fork, execve, wait4, mmap)
 /// gs_continuation_suite: build cont bin (st, out_bin, out_p) -> int =.
+effect(openat, close, dup2, fork, execve, wait4, mmap)
 fn build_cont_bin(st:int, out_bin:int, out_p:int) -> int =
   let seed = mk_c_seed(st) in
   let f0 = mk_c_0(st) in
@@ -657,8 +632,8 @@ fn build_cont_bin(st:int, out_bin:int, out_p:int) -> int =
   let s = set_arg(set_arg(set_arg(s, 8, mk_c_sca(st)), 9, f0), 10, 0) in
   run_child(s, seed, out_p);
 
-effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap, exit_group)
 /// gs_continuation_suite: main (argc_dummy) -> int =.
+effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(262144) in
@@ -843,47 +818,47 @@ fn main(argc_dummy:int) -> int =
   (r1 != 0 || buf_contains(s0, s0 + 4096, n1, m_stok) == 0) ? fail_code(s0, 11, fx_p, lk_p, out_p) :
 
   // 2. read-only check on CONTINUATION.jsonl
-  gcnts_run_check(s0, bin_p, out_p, c_chk, live_p, 0, m_ok) != 0 ? fail_code(s0, 12, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_chk), 2, live_p), 3, 0), bin_p, out_p, 0, m_ok) != 0 ? fail_code(s0, 12, fx_p, lk_p, out_p) :
   buf_contains(s0, s0 + 4096, read_out_file(s0, out_p), m_c0) == 0 ? fail_code(s0, 13, fx_p, lk_p, out_p) :
 
   // 3. 3 cycles (self-loop, 2-cycle, 3-cycle) all rc=8
   write_cstr_file(s0, fx_p, fx_cyc1(s0)) != 0 ? fail_code(s0, 20, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 21, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_nxt, fx_p, 8, m_cycl) != 0 ? fail_code(s0, 22, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_chk), 2, fx_p), 3, 0), bin_p, out_p, 8, m_c1) != 0 ? fail_code(s0, 21, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_nxt), 2, fx_p), 3, 0), bin_p, out_p, 8, m_cycl) != 0 ? fail_code(s0, 22, fx_p, lk_p, out_p) :
   write_cstr_file(s0, fx_p, fx_cyc2(s0)) != 0 ? fail_code(s0, 23, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 24, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_chk), 2, fx_p), 3, 0), bin_p, out_p, 8, m_c1) != 0 ? fail_code(s0, 24, fx_p, lk_p, out_p) :
   write_cstr_file(s0, fx_p, fx_cyc3(s0)) != 0 ? fail_code(s0, 25, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 26, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_chk), 2, fx_p), 3, 0), bin_p, out_p, 8, m_c1) != 0 ? fail_code(s0, 26, fx_p, lk_p, out_p) :
 
   // 4. diamond DAG (no false positive)
   write_cstr_file(s0, fx_p, fx_diamond(s0)) != 0 ? fail_code(s0, 30, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 0, m_c0) != 0 ? fail_code(s0, 31, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_chk), 2, fx_p), 3, 0), bin_p, out_p, 0, m_c0) != 0 ? fail_code(s0, 31, fx_p, lk_p, out_p) :
 
   // 5. gc-locks (2 expired -> 0 idempotent)
   write_cstr_file(s0, fx_p, fx_gc(s0)) != 0 ? fail_code(s0, 40, fx_p, lk_p, out_p) :
-  run_cmd3(s0, bin_p, out_p, c_gc, fx_p, s_1000, 0, m_gc2) != 0 ? fail_code(s0, 41, fx_p, lk_p, out_p) :
-  run_cmd3(s0, bin_p, out_p, c_gc, fx_p, s_1000, 0, m_gc0) != 0 ? fail_code(s0, 42, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_gc), 2, fx_p), 3, s_1000), 4, 0), bin_p, out_p, 0, m_gc2) != 0 ? fail_code(s0, 41, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_gc), 2, fx_p), 3, s_1000), 4, 0), bin_p, out_p, 0, m_gc0) != 0 ? fail_code(s0, 42, fx_p, lk_p, out_p) :
 
   // 6. malformed JSONL (rc=1)
   write_cstr_file(s0, fx_p, fx_bad(s0)) != 0 ? fail_code(s0, 50, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 1, m_fail) != 0 ? fail_code(s0, 51, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_chk), 2, fx_p), 3, 0), bin_p, out_p, 1, m_fail) != 0 ? fail_code(s0, 51, fx_p, lk_p, out_p) :
 
   // 7. topo next + done (pos & neg)
   write_cstr_file(s0, fx_p, fx_topo(s0)) != 0 ? fail_code(s0, 60, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_nxt, fx_p, 0, m_ta) != 0 ? fail_code(s0, 61, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_nxt), 2, fx_p), 3, 0), bin_p, out_p, 0, m_ta) != 0 ? fail_code(s0, 61, fx_p, lk_p, out_p) :
   let nt1 = read_out_file(s0, out_p) in
   (buf_contains(s0, s0 + 4096, nt1, m_tr) == 0 || buf_contains(s0, s0 + 4096, nt1, m_tb) != 0) ? fail_code(s0, 62, fx_p, lk_p, out_p) :
-  run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_noid, s_ag1, s_sha, 3, m_noid) != 0 ? fail_code(s0, 63, fx_p, lk_p, out_p) :
-  run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_tdone, s_ag1, s_sha, 9, m_donee) != 0 ? fail_code(s0, 64, fx_p, lk_p, out_p) :
-  run_cmd6(s0, bin_p, out_p, c_clm, fx_p, s_ta, s_ag1, s_300, s_1000, 0, m_clmok) != 0 ? fail_code(s0, 65, fx_p, lk_p, out_p) :
-  run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_ta, s_ag2, s_sha, 4, m_lock) != 0 ? fail_code(s0, 66, fx_p, lk_p, out_p) :
-  run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_ta, s_ag1, s_sha, 0, m_dok) != 0 ? fail_code(s0, 67, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_don), 2, fx_p), 3, s_noid), 4, s_ag1), 5, s_sha), 6, 0), bin_p, out_p, 3, m_noid) != 0 ? fail_code(s0, 63, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_don), 2, fx_p), 3, s_tdone), 4, s_ag1), 5, s_sha), 6, 0), bin_p, out_p, 9, m_donee) != 0 ? fail_code(s0, 64, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_clm), 2, fx_p), 3, s_ta), 4, s_ag1), 5, s_300), 6, s_1000), 7, 0), bin_p, out_p, 0, m_clmok) != 0 ? fail_code(s0, 65, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_don), 2, fx_p), 3, s_ta), 4, s_ag2), 5, s_sha), 6, 0), bin_p, out_p, 4, m_lock) != 0 ? fail_code(s0, 66, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_don), 2, fx_p), 3, s_ta), 4, s_ag1), 5, s_sha), 6, 0), bin_p, out_p, 0, m_dok) != 0 ? fail_code(s0, 67, fx_p, lk_p, out_p) :
   let nf = read_out_file(s0, fx_p) in
   buf_contains(s0, s0 + 4096, nf, m_dsha) == 0 ? fail_code(s0, 68, fx_p, lk_p, out_p) :
-  gcnts_run_check(s0, bin_p, out_p, c_nxt, fx_p, 0, m_tb) != 0 ? fail_code(s0, 69, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_nxt), 2, fx_p), 3, 0), bin_p, out_p, 0, m_tb) != 0 ? fail_code(s0, 69, fx_p, lk_p, out_p) :
   let nt2 = read_out_file(s0, out_p) in
   (buf_contains(s0, s0 + 4096, nt2, m_tr) == 0 || buf_contains(s0, s0 + 4096, nt2, m_ta) != 0) ? fail_code(s0, 70, fx_p, lk_p, out_p) :
-  run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_ta, s_ag1, s_sha, 9, m_donee) != 0 ? fail_code(s0, 71, fx_p, lk_p, out_p) :
+  gcnts_exec_check(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(s0, 0, bin_p), 1, c_don), 2, fx_p), 3, s_ta), 4, s_ag1), 5, s_sha), 6, 0), bin_p, out_p, 9, m_donee) != 0 ? fail_code(s0, 71, fx_p, lk_p, out_p) :
 
   // Cleanup & PASS
   let u1 = sys_unlink(fx_p) in

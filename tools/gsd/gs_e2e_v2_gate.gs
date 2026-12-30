@@ -44,14 +44,21 @@ effect(mmap) fn tx_set(b:int, i:int, f:int, v:int) -> int = wr_u64(b, 32768 + i 
 
 // gs mcp v2 binary frame codec (magic=1196641586 "GSM2", ver=2, 48-byte request)
 // +0 magic(u32), +4 ver(u32), +8 tier(u64), +16 key(u64), +24 expected_ver(u64), +32 val(u64), +40 tag(u64)
-/// Serializes an MCP request frame into the wire buffer.
-effect(mmap) fn encode_mcp_req(b:int, off:int, magic:int, ver:int, tier:int, key:int, exp_v:int, val:int) -> int =
-  let tag = mix64(magic ^ ver ^ tier ^ key ^ exp_v ^ val) in
+/// Writes MCP request header fields and returns buffer handle.
+effect(mmap) fn encode_mcp_hdr(b:int, off:int, magic:int, ver:int, tier:int, key:int) -> int =
   let b1 = wr_u32(b, off + 0, magic) in
   let b2 = wr_u32(b1, off + 4, ver) in
   let b3 = wr_u64(b2, off + 8, tier) in
-  let b4 = wr_u64(b3, off + 16, key) in
-  let b5 = wr_u64(b4, off + 24, exp_v) in
+  wr_u64(b3, off + 16, key);
+
+/// Completes MCP request encoding with version, value, and auth tag.
+effect(mmap) fn encode_mcp_req(b:int, off:int, exp_v:int, val:int) -> int =
+  let magic = rd_u32(b, off + 0) in
+  let ver = rd_u32(b, off + 4) in
+  let tier = rd_u64(b, off + 8) in
+  let key = rd_u64(b, off + 16) in
+  let tag = mix64(magic ^ ver ^ tier ^ key ^ exp_v ^ val) in
+  let b5 = wr_u64(b, off + 24, exp_v) in
   let b6 = wr_u64(b5, off + 32, val) in
   wr_u64(b6, off + 40, tag);
 
@@ -123,7 +130,7 @@ effect(mmap) fn commit_via_mcp_step(acc:int, i:int, b:int) -> int =
   let tier = tx_get(b, i, 16) in
   let sh = mix64(key) & 63 in
   let v = rd_u64(b, sh * 8) in
-  let b0 = encode_mcp_req(b, 2048, 1196641586, 2, tier, key, v, val) in
+  let b0 = encode_mcp_req(encode_mcp_hdr(b, 2048, 1196641586, 2, tier, key), 2048, v, val) in
   let ok = dispatch_mcp_frame(b0, 2048) in
   ok == 0 ? acc :
   let tpos = ctr_get(b0, 40) in
@@ -206,13 +213,13 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_gate(b:int
   let mroot = iterate(merkle_fold_step, 97, 1469598103934665603, bx) in
   // Fail-closed negative checks via gs mcp v2 frame codec:
   // 1. Malformed magic
-  let b1 = encode_mcp_req(bx, 2048, 3735928559, 2, 0, 2000, 0, 1) in
+  let b1 = encode_mcp_req(encode_mcp_hdr(bx, 2048, 3735928559, 2, 0, 2000), 2048, 0, 1) in
   let neg_magic = dispatch_mcp_frame(b1, 2048) == 0 ? 1 : 0 in
   // 2. Bad policy tier (>1)
-  let b2 = encode_mcp_req(b1, 2048, 1196641586, 2, 9, 2000, 0, 1) in
+  let b2 = encode_mcp_req(encode_mcp_hdr(b1, 2048, 1196641586, 2, 9, 2000), 2048, 0, 1) in
   let neg_policy = dispatch_mcp_frame(b2, 2048) == 0 ? 1 : 0 in
   // 3. Stale CAS version on already-committed key 2000
-  let b3 = encode_mcp_req(b2, 2048, 1196641586, 2, 0, 2000, 0, 99999) in
+  let b3 = encode_mcp_req(encode_mcp_hdr(b2, 2048, 1196641586, 2, 0, 2000), 2048, 0, 99999) in
   let neg_cas = dispatch_mcp_frame(b3, 2048) == 0 ? 1 : 0 in
   // Crash replay check
   let ok_wr = write_txlog(b3, 97) in
@@ -267,11 +274,11 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_stress500(
   let sh_hits = iterate(count_shards_step, 64, 0, bx) in
   let head1 = compute_tree_head(bx + (sh_hits & 0)) in
   let mroot = iterate(merkle_fold_step, 485, 1469598103934665603, bx) in
-  let b1 = encode_mcp_req(bx, 2048, 3735928559, 2, 0, 2000, 0, 1) in
+  let b1 = encode_mcp_req(encode_mcp_hdr(bx, 2048, 3735928559, 2, 0, 2000), 2048, 0, 1) in
   let neg_magic = dispatch_mcp_frame(b1, 2048) == 0 ? 1 : 0 in
-  let b2 = encode_mcp_req(b1, 2048, 1196641586, 2, 9, 2000, 0, 1) in
+  let b2 = encode_mcp_req(encode_mcp_hdr(b1, 2048, 1196641586, 2, 9, 2000), 2048, 0, 1) in
   let neg_policy = dispatch_mcp_frame(b2, 2048) == 0 ? 1 : 0 in
-  let b3 = encode_mcp_req(b2, 2048, 1196641586, 2, 0, 2000, 0, 99999) in
+  let b3 = encode_mcp_req(encode_mcp_hdr(b2, 2048, 1196641586, 2, 0, 2000), 2048, 0, 99999) in
   let neg_cas = dispatch_mcp_frame(b3, 2048) == 0 ? 1 : 0 in
   let ok_wr = write_txlog(b3, 485) in
   let head2 = replay_txlog(b3 + (ok_wr & 0), 485) in
@@ -286,9 +293,7 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_stress500(
   let _ev = emit_verdict(b3 + (_u & 0), pass) in
   (pass == 1 ? 0 : 1) + (_ev & 0);
 
-effect(mmap)
-effect(mmap)
-/// Entry point for the gsd end-to-end v2 verification gate.
+/// Entry point for the gsd e2e v2 gate.
 effect(openat, read, write, close, unlinkat, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(131072) in
   let b = wr_path(b0, 57344) in

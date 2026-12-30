@@ -496,14 +496,14 @@ fn arg_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
   bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == 0 ? 1 : 0;
 
 /// Checks whether a CLI argument matches a 6-byte literal.
-fn arg_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == e && bslice_ub(p, 5) == f && bslice_ub(p, 6) == 0 ? 1 : 0;
+fn arg_eq6(p:int, w0:int, w1:int) -> int =
+  bslice_ub(p, 0) == (w0 & 255) && bslice_ub(p, 1) == ((w0 >> 8) & 255) && bslice_ub(p, 2) == ((w0 >> 16) & 255) && bslice_ub(p, 3) == (w1 & 255) && bslice_ub(p, 4) == ((w1 >> 8) & 255) && bslice_ub(p, 5) == ((w1 >> 16) & 255) && bslice_ub(p, 6) == 0 ? 1 : 0;
 
 /// Parses the target architecture selector from CLI arguments.
 fn parse_target(p:int) -> int =
-  arg_eq6(p, 120, 56, 54, 95, 54, 52) == 1 ? 0 :
+  arg_eq6(p, 3553400, 3421791) == 1 ? 0 :
   (buf_u64(p, 0) == 14696520761893217) ? 1 :
-  arg_eq6(p, 119, 97, 115, 109, 51, 50) == 1 ? 2 : (0 - 1);
+  arg_eq6(p, 7561591, 3289965) == 1 ? 2 : (0 - 1);
 
 /// Parses the built-in test program selector from CLI arguments.
 fn parse_prog(p:int) -> int =
@@ -511,8 +511,8 @@ fn parse_prog(p:int) -> int =
   (buf_u64(p, 0) == 3923589004929886320 && buf_u64(p, 2) == 13570668099105657) ? 1 :
   arg_eq4(p, 102, 100, 105, 118) == 1 ? 2 : (0 - 1);
 
-effect(fs_ro, fs_rw, openat, write)
 /// Writes the compiled target artifact bytes to an output file.
+effect(fs_ro, fs_rw, openat, write)
 fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 30) :
@@ -520,8 +520,8 @@ fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
   let uc = sys_close(fd) in
   w == n ? 0 : (0 - 31);
 
-effect(write)
 /// Writes the self-test pass summary line to stdout.
+effect(write)
 fn emit_pass_msg(m:int) -> int =
   let p = w27_tf32_put_b(m, 0, 71) in
   let p_u0 = put_b_pack8(p, 1, 5495890588589446227, 8) in
@@ -529,8 +529,8 @@ fn emit_pass_msg(m:int) -> int =
   let p = put_b_pack8(p, 17, 676691, 3) in
   sys_write(1, p, 20) == 20 ? 0 : 99;
 
-effect(write)
 /// Runs the 3-way x86-64, AArch64, and wasm32 f32 IR self-test.
+effect(write)
 fn w27_tf32_run_selftest(base:int) -> int =
   let ir = base + 1024 in
   let u0 = build_prog_arith(ir) in
@@ -564,8 +564,8 @@ fn w27_tf32_run_selftest(base:int) -> int =
   ir_verify(base, 1) != 0 ? 26 :
   emit_pass_msg(base + 32768);
 
-effect(mmap, fs_rw, write, exit_group)
 /// Entry point for the 3-way typed f32 IR compiler and self-test tool.
+effect(mmap, fs_rw, write, exit_group)
 fn main(unused:int) -> int =
   let argc = cli_argc() in
   let base = sys_mmap_rw(65536) in

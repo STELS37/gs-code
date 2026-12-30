@@ -201,7 +201,9 @@ effect(mmap) fn sg_cstr_byte_step(op:int, j:int, ctx:int) -> int =
   sg_em(out, p, 41);
 
 /// Expands a sugar string literal into explicit byte-store statements.
-effect(mmap) fn sg_expand_cstr(mem:int, inb:int, out:int, op:int, arg_s:int, arg_l:int, str_buf:int, str_l:int) -> int =
+effect(mmap) fn sg_expand_cstr(mem:int, op:int, arg_s:int, arg_l:int, str_buf:int, str_l:int) -> int =
+  let inb = mem + 4096 in
+  let out = mem + 1052672 in
   let ctx = mem + 256 in
   let u = sg_put64(ctx, 0, mem) + sg_put64(ctx, 8, inb) + sg_put64(ctx, 16, out) +
           sg_put64(ctx, 24, arg_s) + sg_put64(ctx, 32, arg_l) + sg_put64(ctx, 40, str_buf) + sg_put64(ctx, 48, str_l) in
@@ -254,7 +256,7 @@ effect(mmap) fn sg_step(st:int, k:int, mem:int) -> int =
         let s_s = q1 + 1 in
         let dlen = sg_decode_str(mem, inb, s_s, q2, dec) in
         let op2 = is_cstr == 1 ?
-          sg_expand_cstr(mem, inb, out, op, a_s, a_e - a_s, dec, dlen) :
+          sg_expand_cstr(mem, op, a_s, a_e - a_s, dec, dlen) :
           (
             let p = sg_emit_sw(out, op) in
             let p = sg_copy_span(mem, inb, a_s, a_e - a_s, out, p) in
@@ -272,8 +274,8 @@ effect(mmap) fn sg_step(st:int, k:int, mem:int) -> int =
     )
   );
 
-effect(mmap, fs_ro, fs_rw, read, write, close, exit_group)
 /// Entry point for the gs-sugar syntax lowering tool.
+effect(mmap, fs_ro, fs_rw, read, write, close, exit_group)
 fn main() -> int =
   let ac = cli_argc() in
   ac < 3 ? (

@@ -116,7 +116,9 @@ effect(mmap) fn bl_clear_slot(tbl:int, slot:int) -> int =
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Populates lease slot fields for port, connection id, device, epoch, and timestamp.
-effect(mmap) fn bl_write_slot(tbl:int, slot:int, port:int, cid:int, dev_id:int, epoch:int, now_ms:int) -> int =
+effect(mmap) fn bl_write_slot(tbl:int, slot_port:int, cid:int, dev_id:int, epoch:int, now_ms:int) -> int =
+  let slot = slot_port >> 16 in
+  let port = slot_port & 65535 in
   let z0 = bl_set_u32(tbl, bl_off(slot, 0), 1) + bl_set_u32(tbl, bl_off(slot, 4), port) in
   let z1 = bl_set_u32(tbl, bl_off(slot, 8), cid) + bl_set_u32(tbl, bl_off(slot, 12), dev_id) in
   let z2 = bl_set_u32(tbl, bl_off(slot, 16), epoch) + bl_set_u32(tbl, bl_off(slot, 20), now_ms) in
@@ -131,11 +133,11 @@ effect(mmap) fn bl_acquire(tbl:int, port:int, cid:int, dev_id:int, epoch:int, no
   let ex = bl_find_port(tbl, port) in
   ex >= 0 ? (
     bl_get_u32(tbl, bl_off(ex, 8)) == cid
-      ? bl_write_slot(tbl, ex, port, cid, dev_id, epoch, now_ms)
+      ? bl_write_slot(tbl, (ex << 16) | (port & 65535), cid, dev_id, epoch, now_ms)
       : -409
   ) : (
     let fr = bl_find_free(tbl) in
-    fr < 0 ? -507 : bl_write_slot(tbl, fr, port, cid, dev_id, epoch, now_ms)
+    fr < 0 ? -507 : bl_write_slot(tbl, (fr << 16) | (port & 65535), cid, dev_id, epoch, now_ms)
   );
 
 /// Releases the lease for port only if cid is owner and fence/lease guard passes.
@@ -1048,8 +1050,8 @@ effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
   sys_write(1, out + ((a + b) & 0), 10);
 
 /// Runs the loopback WebSocket/TCP bridge daemon forwarding listen_port to upstream_port.
-effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 /// Run the lease half-open bridge daemon forwarding listen_port to upstream_port.
+effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
   let sa_br = tbl + 2048 in
   let sa_up = tbl + 2064 in
@@ -1110,8 +1112,8 @@ effect(mmap) fn test_fence_lease_guard(tbl:int) -> int =
   (a_se == -7 && r_se == -7 && a_ex == -3 && r_ex == -3 && a_ok >= 0 && r_ok >= 0) ? 1 : 0;
 
 /// Executes the full lease, WebSocket, timeout, and loopback selftest suite.
-effect(mmap, net_tcp, read, write, close, exit_group)
 /// Execute the built-in self-test for the lease half-open bridge daemon.
+effect(mmap, net_tcp, read, write, close, exit_group)
 fn bl_run_selftest(tbl:int) -> int =
   let out = tbl + 1024 in
   let _fl0 = buf_set_u64(tbl, 15872, 1) + buf_set_u64(tbl, 15880, 1000) + buf_set_u64(tbl, 15888, 1) + buf_set_u64(tbl, 15896, 2000) in
@@ -1134,8 +1136,8 @@ fn bl_run_selftest(tbl:int) -> int =
   sys_exit(rc + (w & 0));
 
 /// Allocates arena memory, ignores SIGPIPE, and dispatches --listen or selftest mode.
-effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 /// Entry point for the gsd lease half-open bridge daemon CLI.
+effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let tbl = sys_mmap_rw(16384) in
   let _fl0 = buf_set_u64(tbl, 15872, 1) + buf_set_u64(tbl, 15880, 1000) + buf_set_u64(tbl, 15888, 1) + buf_set_u64(tbl, 15896, 2000000000000) in

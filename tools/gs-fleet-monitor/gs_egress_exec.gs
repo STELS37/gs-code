@@ -367,27 +367,27 @@ effect(fs_rw) fn run_profile_cli(argc: int) -> int =
 
 
 // --- mcp-wal-compact zero-libc gate & direct execve (Slice 1) ---
-effect(mmap)
 /// Writes byte v into buffer b at offset i and returns 0 for data-dependency chaining.
+effect(mmap)
 fn wc_wb(b: int, i: int, v: int) -> int = let r = buf_set_byte(b, i, v & 255) in r & 0;
 
 
-effect(mmap)
 /// Copies NUL-terminated argv[idx] into dst (max 511 bytes) and returns length.
+effect(mmap)
 fn wc_argv_step(i: int, k: int, idx: int, dst: int) -> int =
   let c = cli_argv_byte(idx, i) & 255 in
   let u = wc_wb(dst, i, c) in
   c == 0 ? i : i + 1 + u;
 
-effect(mmap)
 /// Copies NUL-terminated argv[idx] into dst and returns its byte length.
+effect(mmap)
 fn wc_argv_copy(idx: int, dst: int) -> int =
   let n = iterate(wc_argv_step, 511, 0, idx, dst) in
   let z = wc_wb(dst, n, 0) in
   n + (z & 0);
 
-effect(mmap)
 /// Exact NUL-terminated match for `--wal-compact` (13 bytes).
+effect(mmap)
 fn wc_is_wal_compact(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 &&
    (cli_argv_byte(idx,2)&255)==119 && (cli_argv_byte(idx,3)&255)==97 &&
@@ -397,8 +397,8 @@ fn wc_is_wal_compact(idx: int) -> int =
    (cli_argv_byte(idx,10)&255)==97 && (cli_argv_byte(idx,11)&255)==99 &&
    (cli_argv_byte(idx,12)&255)==116 && (cli_argv_byte(idx,13)&255)==0) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for `--dry-run` (9 bytes).
+effect(mmap)
 fn wc_is_dry_run(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 &&
    (cli_argv_byte(idx,2)&255)==100 && (cli_argv_byte(idx,3)&255)==114 &&
@@ -406,8 +406,8 @@ fn wc_is_dry_run(idx: int) -> int =
    (cli_argv_byte(idx,6)&255)==114 && (cli_argv_byte(idx,7)&255)==117 &&
    (cli_argv_byte(idx,8)&255)==110 && (cli_argv_byte(idx,9)&255)==0) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for `--wal-path` (10 bytes).
+effect(mmap)
 fn wc_is_wal_path(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 &&
    (cli_argv_byte(idx,2)&255)==119 && (cli_argv_byte(idx,3)&255)==97 &&
@@ -416,8 +416,8 @@ fn wc_is_wal_path(idx: int) -> int =
    (cli_argv_byte(idx,8)&255)==116 && (cli_argv_byte(idx,9)&255)==104 &&
    (cli_argv_byte(idx,10)&255)==0) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for `--threshold-bytes` (17 bytes).
+effect(mmap)
 fn wc_is_threshold_bytes(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 &&
    (cli_argv_byte(idx,2)&255)==116 && (cli_argv_byte(idx,3)&255)==104 &&
@@ -429,8 +429,8 @@ fn wc_is_threshold_bytes(idx: int) -> int =
    (cli_argv_byte(idx,14)&255)==116 && (cli_argv_byte(idx,15)&255)==101 &&
    (cli_argv_byte(idx,16)&255)==115 && (cli_argv_byte(idx,17)&255)==0) ? 1 : 0;
 
-effect(mmap)
 /// Rejects relative paths or `..` traversal components in path buffer p[0..n].
+effect(mmap)
 fn wc_path_dotdot_step(acc: int, i: int, p: int, n: int) -> int =
   acc != 0 ? 1 : (
     i >= n ? 0 : (
@@ -440,14 +440,14 @@ fn wc_path_dotdot_step(acc: int, i: int, p: int, n: int) -> int =
     )
   );
 
-effect(mmap)
 /// Returns 1 iff p[0..n] is a non-empty absolute path without `..` segments.
+effect(mmap)
 fn wc_path_safe_abs(p: int, n: int) -> int =
   (n <= 1 || n >= 511 || bslice_ub(p, 0) != 47) ? 0 :
   (iterate(wc_path_dotdot_step, n, 0, p, n) == 0 ? 1 : 0);
 
-effect(mmap)
 /// Strict decimal parser step for uint64 threshold bytes; returns -1 on invalid digit or overflow.
+effect(mmap)
 fn wc_parse_u64_step(acc: int, i: int, p: int, n: int) -> int =
   acc < 0 ? acc : (
     i >= n ? acc : (
@@ -458,21 +458,21 @@ fn wc_parse_u64_step(acc: int, i: int, p: int, n: int) -> int =
     )
   );
 
-effect(mmap)
 /// Parses strict positive decimal threshold in [1 .. 17179869184] (16 GiB), or returns -1.
+effect(mmap)
 fn wc_parse_threshold(p: int, n: int) -> int =
   (n <= 0 || n > 12) ? (0 - 1) : (
     let v = iterate(wc_parse_u64_step, n, 0, p, n) in
     (v >= 1 && v <= 17179869184) ? v : (0 - 1)
   );
 
-effect(mmap)
 /// Evaluates WAL size decision: 0=below_threshold, 1=would_compact (dry-run), 2=exec_compact.
+effect(mmap)
 fn wc_decide(size: int, threshold: int, dry_run: int) -> int =
   size < threshold ? 0 : (dry_run == 1 ? 1 : 2);
 
-effect(mmap)
 /// Writes default admission-fence.wal path.
+effect(mmap)
 fn wc_put_wal_default(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 3418922014267695407) & 0 in
   let z1 = buf_set_u64(dst, 8, 8319383698888684144) & 0 in
@@ -486,8 +486,8 @@ fn wc_put_wal_default(dst: int) -> int =
   let z9 = buf_set_u64(dst, 68, 30506461992149870) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8|z9) & 0;
 
-effect(mmap)
 /// Writes control-plane venv python path.
+effect(mmap)
 fn wc_put_py1(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8101259051840665135) & 0 in
   let z1 = buf_set_u64(dst, 8, 7090204225407511855) & 0 in
@@ -499,8 +499,8 @@ fn wc_put_py1(dst: int) -> int =
   let z7 = buf_set_u64(dst, 53, 31084741859569711) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7) & 0;
 
-effect(mmap)
 /// Writes fallback venv python path.
+effect(mmap)
 fn wc_put_py2(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8098436605526699823) & 0 in
   let z1 = buf_set_u64(dst, 8, 7954877984780154669) & 0 in
@@ -509,14 +509,14 @@ fn wc_put_py2(dst: int) -> int =
   let z4 = buf_set_u64(dst, 27, 31084741859569711) & 0 in
   (z0|z1|z2|z3|z4) & 0;
 
-effect(mmap)
 /// Writes `-c` python flag.
+effect(mmap)
 fn wc_put_dash_c(dst: int) -> int =
   let z0 = wc_wb(dst,0,45)|wc_wb(dst,1,99)|wc_wb(dst,2,0) in
   (z0) & 0;
 
-effect(mmap)
 /// Writes inline compact_exec_wal Python driver string.
+effect(mmap)
 fn wc_put_pycode(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7647240202119834985) & 0 in
   let z1 = buf_set_u64(dst, 8, 4283901206133108595) & 0 in
@@ -540,8 +540,8 @@ fn wc_put_pycode(dst: int) -> int =
   let z19 = buf_set_u64(dst, 151, 11594489255914597) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8|z9|z10|z11|z12|z13|z14|z15|z16|z17|z18|z19) & 0;
 
-effect(mmap)
 /// Writes control-plane MCP_WEBAGENTS_ROOT env entry.
+effect(mmap)
 fn wc_put_r1(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 4702397202491786061) & 0 in
   let z1 = buf_set_u64(dst, 8, 5715735688587920711) & 0 in
@@ -554,8 +554,8 @@ fn wc_put_r1(dst: int) -> int =
   let z8 = buf_set_u64(dst, 64, 28555834798400882) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8) & 0;
 
-effect(mmap)
 /// Writes fallback MCP_WEBAGENTS_ROOT env entry.
+effect(mmap)
 fn wc_put_r2(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 4702397202491786061) & 0 in
   let z1 = buf_set_u64(dst, 8, 5715735688587920711) & 0 in
@@ -565,8 +565,8 @@ fn wc_put_r2(dst: int) -> int =
   let z5 = buf_set_u64(dst, 38, 32772479289292131) & 0 in
   (z0|z1|z2|z3|z4|z5) & 0;
 
-effect(mmap)
 /// Writes control-plane PYTHONPATH env entry.
+effect(mmap)
 fn wc_put_pp1(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 4706347713025038672) & 0 in
   let z1 = buf_set_u64(dst, 8, 3418902227354208340) & 0 in
@@ -579,8 +579,8 @@ fn wc_put_pp1(dst: int) -> int =
   let z8 = buf_set_u64(dst, 60, 27991861736338273) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8) & 0;
 
-effect(mmap)
 /// Writes fallback PYTHONPATH env entry.
+effect(mmap)
 fn wc_put_pp2(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 4706347713025038672) & 0 in
   let z1 = buf_set_u64(dst, 8, 3419481639917275220) & 0 in
@@ -590,8 +590,8 @@ fn wc_put_pp2(dst: int) -> int =
   let z5 = buf_set_u64(dst, 34, 27991861737320037) & 0 in
   (z0|z1|z2|z3|z4|z5) & 0;
 
-effect(mmap)
 /// Writes MCP_WEBAGENTS_RUNTIME env entry.
+effect(mmap)
 fn wc_put_rt(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 4702397202491786061) & 0 in
   let z1 = buf_set_u64(dst, 8, 6148081252815488327) & 0 in
@@ -603,8 +603,8 @@ fn wc_put_rt(dst: int) -> int =
   let z7 = buf_set_u64(dst, 53, 28549272340166002) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7) & 0;
 
-effect(mmap)
 /// Writes PYTHONDONTWRITEBYTECODE=1 env entry.
+effect(mmap)
 fn wc_put_pybc(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 5711776329835501904) & 0 in
   let z1 = buf_set_u64(dst, 8, 4775315653787079758) & 0 in
@@ -612,14 +612,14 @@ fn wc_put_pybc(dst: int) -> int =
   let z3 = buf_set_u64(dst, 18, 13859641566905157) & 0 in
   (z0|z1|z2|z3) & 0;
 
-effect(fs_rw, mmap, read)
 /// Checks whether an executable path exists via O_RDONLY|O_NOFOLLOW|O_CLOEXEC openat.
+effect(fs_rw, mmap, read)
 fn wc_path_exists(p: int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
 
-effect(fs_rw, mmap, execve)
 /// Directly execves selected venv Python without /bin/sh or heredoc to run compact_exec_wal().
+effect(fs_rw, mmap, execve)
 fn wc_exec_python(mem: int) -> int =
   let py_b = mem + 18432 in
   let dc_b = mem + 19456 in
@@ -641,8 +641,8 @@ fn wc_exec_python(mem: int) -> int =
   let w = sys_write(2, "status=fail executed=false reason=execve_failed\n", 48) in
   sys_exit(127 + ((ex + w) & 0));
 
-effect(fs_rw, mmap)
 /// Runs 6 offline self-tests covering decision thresholds, path safety, and strict uint parsing.
+effect(fs_rw, mmap)
 fn wc_selftest(mem: int) -> int =
   let b = mem + 4096 in
   let d1 = wc_decide(47987355, 67108864, 0) in
@@ -660,8 +660,8 @@ fn wc_selftest(mem: int) -> int =
   ok == 1 ? (let w = sys_write(1, "GS_WAL_COMPACT_SELFTEST=PASS cases=6/6\n", 39) in sys_exit(0 + (w & 0))) :
             (let w = sys_write(2, "GS_WAL_COMPACT_SELFTEST=FAIL\n", 29) in sys_exit(2 + (w & 0)));
 
-effect(fs_rw, mmap)
 /// Parses --wal-compact options into state buffer (idx, dry_run, selftest, err, threshold, wal_path).
+effect(fs_rw, mmap)
 fn wc_parse_opts_step(i: int, k: int, argc: int, mem: int) -> int =
   let st = mem + 16384 in
   let err = buf_u64(st, 24) in
@@ -701,8 +701,8 @@ fn wc_parse_opts_step(i: int, k: int, argc: int, mem: int) -> int =
     buf_set_u64(st, 24, 64)
   );
 
-effect(fs_rw, mmap, execve, read)
 /// Executes the fail-closed --wal-compact gate: O_NOFOLLOW+fstat size check before Python execve.
+effect(fs_rw, mmap, execve, read)
 fn wc_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   let st = mem + 16384 in
@@ -744,8 +744,6 @@ effect(mmap) fn mcr_sb(b: int, o: int, v: int) -> int = buf_set_byte(b, o, v & 2
 /// Returns 1 iff argv[idx] matches exact NUL-terminated flag --mail-cert-renew.
 fn mcr_is_mode_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 108 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 110 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 119 && (cli_argv_byte(idx, 17) & 255) == 0) ? 1 : 0;
-/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --selftest.
-
 /// Writes NUL-terminated string (mcr_put_lock_path) into dst.
 effect(mmap) fn mcr_put_lock_path(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7165064483142201903) in
@@ -2011,8 +2009,6 @@ effect(fs_rw, mmap, exit_group) fn mtg_run_cli(argc: int) -> int =
 effect(mmap) fn smg_is_mode_flag(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==115 && (cli_argv_byte(idx,3)&255)==97 && (cli_argv_byte(idx,4)&255)==108 && (cli_argv_byte(idx,5)&255)==101 && (cli_argv_byte(idx,6)&255)==115 && (cli_argv_byte(idx,7)&255)==45 && (cli_argv_byte(idx,8)&255)==109 && (cli_argv_byte(idx,9)&255)==97 && (cli_argv_byte(idx,10)&255)==105 && (cli_argv_byte(idx,11)&255)==110 && (cli_argv_byte(idx,12)&255)==116 && (cli_argv_byte(idx,13)&255)==45 && (cli_argv_byte(idx,14)&255)==103 && (cli_argv_byte(idx,15)&255)==117 && (cli_argv_byte(idx,16)&255)==97 && (cli_argv_byte(idx,17)&255)==114 && (cli_argv_byte(idx,18)&255)==100 && (cli_argv_byte(idx,19)&255)==0) ? 1 : 0;
 
-/// Exact NUL-terminated match for `--script` (9 bytes).
-
 /// Exact NUL-terminated match for `--dep-check` (12 bytes).
 effect(mmap) fn smg_is_dep_flag(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==100 && (cli_argv_byte(idx,3)&255)==101 && (cli_argv_byte(idx,4)&255)==112 && (cli_argv_byte(idx,5)&255)==45 && (cli_argv_byte(idx,6)&255)==99 && (cli_argv_byte(idx,7)&255)==104 && (cli_argv_byte(idx,8)&255)==101 && (cli_argv_byte(idx,9)&255)==99 && (cli_argv_byte(idx,10)&255)==107 && (cli_argv_byte(idx,11)&255)==0) ? 1 : 0;
@@ -2358,7 +2354,8 @@ effect(mmap) fn dep_scan_buf_step(acc: int, i: int, dbuf: int, nread: int, pos_p
   );
 
 /// Reads up to 64 getdents64 chunks from dir fd and accumulates matching export count.
-effect(fs_rw, mmap, read) fn dep_scan_batch_step(acc: int, i: int, fd: int, dbuf: int, pos_ptr: int, done_ptr: int) -> int =
+effect(fs_rw, mmap, read) fn dep_scan_batch_step(acc: int, i: int, fd: int, dbuf: int, pos_ptr: int) -> int =
+  let done_ptr = pos_ptr + 64 in
   buf_u64(done_ptr, 0) != 0 ? acc : (
     let nread = sys_getdents64(fd, dbuf, 8192) in
     (nread <= 0) ? (
@@ -2452,7 +2449,7 @@ effect(fs_rw, mmap, exit_group, read) fn dep_run_cli(argc: int) -> int =
           sys_exit(64 + (w & 0))
         ) : (
           let zd = buf_set_u64(done_ptr, 0, 0) in
-          let exports = iterate(dep_scan_batch_step, 64, 0, dfd, dbuf + (zd & 0), pos_ptr, done_ptr) in
+          let exports = iterate(dep_scan_batch_step, 64, 0, dfd, dbuf + (zd & 0), pos_ptr) in
           let cld = sys_close(dfd) in
           let pfd = sys_openat(0 - 100, pbuf + (rp & 0), 655360, 0) in
           let pend_ok = (pfd < 0) ? 0 : (
@@ -2486,8 +2483,6 @@ effect(mmap) fn wsp_is_mode_flag(idx: int) -> int =
   (p == 0) ? 0 : (
     buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7809651266868831073 && buf_u64(p, 16) == 7596559257364868453 && (buf_byte(p, 24) & 255) == 103 && (buf_byte(p, 25) & 255) == 104 && (buf_byte(p, 26) & 255) == 116 && (buf_byte(p, 27) & 255) == 0
   ) ? 1 : 0;
-
-/// Checks whether argv[idx] equals '--policy'.
 
 /// Checks whether argv[idx] equals '--state'.
 effect(mmap) fn wsp_is_state_flag(idx: int) -> int =
@@ -2530,8 +2525,6 @@ effect(mmap) fn wsp_is_salv_flag(idx: int) -> int =
   (p == 0) ? 0 : (
     buf_u64(p, 0) == 7449365466510994733 && (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 45 && (buf_byte(p, 10) & 255) == 100 && (buf_byte(p, 11) & 255) == 105 && (buf_byte(p, 12) & 255) == 114 && (buf_byte(p, 13) & 255) == 0
   ) ? 1 : 0;
-
-/// Writes default policy.yaml path into dst.
 
 /// Writes default workspace-stale-gc.json path into dst.
 effect(mmap) fn wsp_def_state(dst: int) -> int =
@@ -2612,17 +2605,17 @@ effect(fs_rw, mmap, read) fn wsp_stat_reg(path: int, sbuf: int, min_sz: int) -> 
   );
 
 /// Pure decision helper: returns 1 iff all 7 workspace-stale preflight checks passed.
-fn wsp_all_ok(p: int, s: int, c: int, pr: int, r: int, lk: int, sv: int) -> int =
-  (p >= 1 && s >= 1 && c >= 1 && pr >= 1 && r >= 1 && lk == 1 && sv == 1) ? 1 : 0;
+fn wsp_all_ok(p: int, s: int, c: int, pr: int, r: int, lk_sv: int) -> int =
+  (p >= 1 && s >= 1 && c >= 1 && pr >= 1 && r >= 1 && ((lk_sv >> 1) & 1) == 1 && (lk_sv & 1) == 1) ? 1 : 0;
 
 /// Runs 6/6 pure-GS unit checks for wsp_all_ok.
 effect(fs_rw, exit_group) fn wsp_selftest() -> int =
-  let c1 = (wsp_all_ok(10, 10, 10, 10, 10, 1, 1) == 1) ? 1 : 0 in
-  let c2 = (wsp_all_ok(0, 10, 10, 10, 10, 1, 1) == 0) ? 1 : 0 in
-  let c3 = (wsp_all_ok(10, 0, 10, 10, 10, 1, 1) == 0) ? 1 : 0 in
-  let c4 = (wsp_all_ok(10, 10, 10, 10, 10, 0, 1) == 0) ? 1 : 0 in
-  let c5 = (wsp_all_ok(10, 10, 10, 10, 10, 1, 0) == 0) ? 1 : 0 in
-  let c6 = (wsp_all_ok(1, 1, 1, 1, 1, 1, 1) == 1) ? 1 : 0 in
+  let c1 = (wsp_all_ok(10, 10, 10, 10, 10, 3) == 1) ? 1 : 0 in
+  let c2 = (wsp_all_ok(0, 10, 10, 10, 10, 3) == 0) ? 1 : 0 in
+  let c3 = (wsp_all_ok(10, 0, 10, 10, 10, 3) == 0) ? 1 : 0 in
+  let c4 = (wsp_all_ok(10, 10, 10, 10, 10, 1) == 0) ? 1 : 0 in
+  let c5 = (wsp_all_ok(10, 10, 10, 10, 10, 2) == 0) ? 1 : 0 in
+  let c6 = (wsp_all_ok(1, 1, 1, 1, 1, 3) == 1) ? 1 : 0 in
   let tot = c1 + c2 + c3 + c4 + c5 + c6 in
   tot == 6 ? (
     let w = sys_write(1, "WSP_SELFTEST=6/6\n", 17) in sys_exit(0 + (w & 0))
@@ -2689,7 +2682,7 @@ effect(fs_rw, mmap, exit_group, read) fn wsp_run_cli(argc: int) -> int =
           let bpr = wsp_stat_reg(p3 + (u3 & 0), sbuf, 1) in
           let br = wsp_stat_reg(p4 + (u4 & 0), sbuf, 1) in
           let lk = wsp_stat_reg(p5 + (u5 & 0), sbuf, 0) >= 0 ? 1 : 0 in
-          let ok = wsp_all_ok(bp, bs, bc, bpr, br, lk, sv_ok) in
+          let ok = wsp_all_ok(bp, bs, bc, bpr, br, ((lk & 1) << 1) | (sv_ok & 1)) in
           let w0 = ok == 1 ? sys_write(1, "status=ok executed=false policy_bytes=", 38) : sys_write(1, "status=fail executed=false policy_bytes=", 40) in
           let w1 = dep_write_uint(bp >= 0 ? bp : 0, ftmp) + (w0 & 0) in
           let w2 = sys_write(1, " state_bytes=", 13) + (w1 & 0) in
@@ -2741,8 +2734,6 @@ effect(mmap) fn inv_def_script(dst: int) -> int =
   let z3 = buf_set_u64(dst, 24, 7954894533403045481) in
   let z4 = buf_set_u64(dst, 32, 29400041021140852) in
   39 + ((z0 | z1 | z2 | z3 | z4) & 0);
-
-/// Writes default policy.yaml path into dst.
 
 /// Writes default backup-success.json gate path into dst.
 effect(mmap) fn inv_def_bgate(dst: int) -> int =
@@ -3345,8 +3336,6 @@ effect(mmap) fn sst_def_script(dst: int) -> int =
   let z4 = buf_set_u64(dst, 32, 133522722681701) in
   38 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
-/// Writes default '/opt/server-storage-gc/policy.yaml' path into dst.
-
 /// Writes default '/var/lib/server-storage-gc/selftest.json' path into dst.
 effect(mmap) fn sst_def_state(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
@@ -3478,8 +3467,6 @@ effect(mmap) fn wgg_def_state(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 7434708946765574757) in
   let z6 = buf_set_u64(dst, 48, 121424956763747) in
   54 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
-
-/// Pure decision helper for --workspace-generated-preflight (returns 1 iff all 4 inputs are valid).
 
 /// Runs 6 deterministic assertions covering --workspace-generated-preflight decision rules.
 effect(fs_rw, exit_group) fn wgg_selftest() -> int =
@@ -3677,8 +3664,6 @@ effect(mmap) fn mcg_def_state(dst: int) -> int =
   let z6 = buf_set_u64(dst, 48, 474316237358) in
   53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
-/// Pure decision helper for --myvpn-cache-gc-preflight (returns 1 iff all 4 inputs are valid).
-
 /// Runs 6 deterministic assertions covering --myvpn-cache-gc-preflight decision rules.
 effect(fs_rw, exit_group) fn mcg_selftest() -> int =
   let c0 = sst_all_ok(41745, 22657, 2865, 1) == 1 ? 1 : 0 in
@@ -3780,8 +3765,6 @@ effect(mmap) fn mdv_def_dir(dst: int) -> int =
   let z4 = buf_set_u64(dst, 32, 8387236743448978477) in
   let z5 = buf_set_u64(dst, 40, 128009174611501) in
   46 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
-
-/// Pure decision helper for --myvpn-dataset-vault-preflight (returns 1 iff all 4 inputs are valid).
 
 /// Runs 6 deterministic assertions covering --myvpn-dataset-vault-preflight decision rules.
 effect(fs_rw, exit_group) fn mdv_selftest() -> int =
@@ -3885,8 +3868,6 @@ effect(mmap) fn msv_def_dir(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 500035838326) in
   45 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
-/// Pure decision helper for --myvpn-source-vault-preflight (returns 1 iff all 4 inputs are valid).
-
 /// Runs 6 deterministic assertions covering --myvpn-source-vault-preflight decision rules.
 effect(fs_rw, exit_group) fn msv_selftest() -> int =
   let c0 = sst_all_ok(13750, 22657, 145, 1) == 1 ? 1 : 0 in
@@ -3966,8 +3947,6 @@ effect(mmap) fn mlb_def_script(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 7738135659049480805) in
   let z6 = buf_set_u64(dst, 48, 448609022069) in
   53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
-
-/// Pure decision helper for --mailbox-longterm-backup-preflight (returns 1 iff script, policy, and state dir are valid).
 
 /// Runs 6 deterministic assertions covering --mailbox-longterm-backup-preflight decision rules.
 effect(fs_rw, exit_group) fn mlb_selftest() -> int =
@@ -4154,8 +4133,6 @@ effect(mmap) fn mgs_def_dir(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 7235938) in
   43 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
-/// Pure decision helper for --mail-gh-sync-preflight (returns 1 iff script and bin dir are valid).
-
 /// Runs 6 deterministic assertions covering --mail-gh-sync-preflight decision rules.
 effect(fs_rw, exit_group) fn mgs_selftest() -> int =
   let c0 = mbp_all_ok(2857, 1) == 1 ? 1 : 0 in
@@ -4236,8 +4213,6 @@ effect(mmap) fn dcs_def_dir(dst: int) -> int =
   let z4 = buf_set_u64(dst, 32, 1937010793) in
   36 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
-/// Pure decision helper for --de3-config-sync-preflight (returns 1 iff script and scripts dir are valid).
-
 /// Runs 6 deterministic assertions covering --de3-config-sync-preflight decision rules.
 effect(fs_rw, exit_group) fn dcs_selftest() -> int =
   let c0 = mbp_all_ok(10046, 1) == 1 ? 1 : 0 in
@@ -4317,8 +4292,6 @@ effect(mmap) fn rls_def_dir(dst: int) -> int =
   let z2 = buf_set_u64(dst, 16, 25445) in
   18 + ((z0 | z1 | z2) & 0);
 
-/// Pure decision helper for --ripa-links-sync-preflight (returns 1 iff script and libexec dir are valid).
-
 /// Runs 6 deterministic assertions covering --ripa-links-sync-preflight decision rules.
 effect(fs_rw, exit_group) fn rls_selftest() -> int =
   let c0 = mbp_all_ok(5857, 1) == 1 ? 1 : 0 in
@@ -4389,8 +4362,6 @@ effect(mmap) fn wgc_def_script(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 3347132607453683557) in
   let z6 = buf_set_u64(dst, 48, 6712421) in
   51 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
-
-/// Pure decision helper for --workspace-gc-preflight (returns 1 iff worker binary, policy, and state dir are valid).
 
 /// Runs 6 deterministic assertions covering --workspace-gc-preflight decision rules.
 effect(fs_rw, exit_group) fn wgc_selftest() -> int =

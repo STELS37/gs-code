@@ -202,8 +202,8 @@ fn check_hex64(st:int, off:int) -> int =
    check_hex8(st, off + 48) &
    check_hex8(st, off + 56));
 
-effect(mmap)
 /// Strictly parses an unsigned decimal integer at st+off..off+len via std/arena.gs:k_parse_i64; returns -1 on empty/non-digit.
+effect(mmap)
 fn parse_dec(st:int, off:int, len:int) -> int =
   (len <= 0 || buf_byte(st, off) == 45) ? (0 - 1) : (
     let v = k_parse_i64(st, off, len, st + 4352) in
@@ -576,7 +576,10 @@ effect(mmap) fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
    (sym_ok == 1 && base_ok == 1 && sha_ok == 1) ? 1 : 0);
 
 /// Compute dual-hash key for one landed record entry.
-fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_s:int, tgt_len:int, pay_s:int, pay_len:int) -> int =
+fn compute_entry_hash(st:int, base:int, prev_s:int, seq_spec:int, tgt_spec:int, pay_spec:int) -> int =
+  let seq_s = seq_spec >> 32 in let seq_len = seq_spec & 4294967295 in
+  let tgt_s = tgt_spec >> 32 in let tgt_len = tgt_spec & 4294967295 in
+  let pay_s = pay_spec >> 32 in let pay_len = pay_spec & 4294967295 in
   let h0 = glnd_fnv_init() in
   let h1 = w23_gs_land_d99c9f_fnv_buf(h0, st, base + seq_s, seq_len) in
   let h2 = glnd_fnv_byte(h1, 9) in
@@ -609,7 +612,7 @@ effect(openat, read, close, mmap, write) fn process_tsv_line(st:int, ls:int, le:
    let got_h = hash_len == 16 ? parse_hex16(st, base + hash_s) : (0 - 1) in
    let exp_prev = w23_gs_land_d99c9f_sget(st, 9) in
    let exp_seq = w23_gs_land_d99c9f_sget(st, 10) in
-   let exp_h = compute_entry_hash(st, base, ls, seq_len, prev_s, tgt_s, tgt_len, pay_s, pay_len) in
+   let exp_h = compute_entry_hash(st, base, prev_s, (ls << 32) | seq_len, (tgt_s << 32) | tgt_len, (pay_s << 32) | pay_len) in
    let bad = (seq != exp_seq || prev_h != exp_prev || got_h != exp_h || tgt_len <= 0 || tgt_len >= 500) ? 1 : 0 in
    bad != 0 ? w28_land_sset(w28_land_sset(st, 11, 0), 5, 1) :
    (let st1 = w28_land_sset(w28_land_sset(st, 9, got_h), 10, exp_seq + 1) in
@@ -770,7 +773,7 @@ effect(mmap) fn build_selftest_line(st:int) -> int =
   let st2 = bslice_move_n(st1 + ((z1 + z2) & 0), 8228, st1 + ((z1 + z2) & 0), 16448, 22) in
   let z3 = buf_set_u64(st2, 8250, 174812937) in
   let st3 = st2 + (z3 & 0) in
-  let h = compute_entry_hash(st3, 8192, 0, 1, 2, 36, 22, 59, 2) in
+  let h = compute_entry_hash(st3, 8192, 2, (0 << 32) | 1, (36 << 32) | 22, (59 << 32) | 2) in
   fmt_hex16(st3, 8211, h);
 
 /// Execute built-in end-to-end self-test for gs_land.

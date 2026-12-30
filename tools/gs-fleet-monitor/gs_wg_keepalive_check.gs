@@ -55,18 +55,10 @@ effect(mmap) fn wgk_is_off(b: int, s: int, e: int) -> int =
    wgk_ub(b, s + 1) == 102 &&
    wgk_ub(b, s + 2) == 102) ? 1 : 0;
 
-/// Check one peer line [ls, le) using scratchpad at st = b + 65536.
-/// Returns 0 (OK / ignored) or 2 (violation).
-effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
-  let _a = wgk_s32(st, 24, ls) in
-  let _b = wgk_s32(st, 28, 0) in
-  let _c = wgk_s32(st, 32, 0) in
-  let _d = wgk_s32(st, 36, 0) in
-  let _e = wgk_s32(st, 40, 0) in
-  let _f = wgk_s32(st, 44, 0) in
-  let _g = wgk_s32(st, 60, ls) in
-  let _w1 = while (wgk_g32(st, 24) <= le) {
-    let p = wgk_g32(st, 24) in
+/// [wg_keepalive] Lowered while-loop step 1 for wgk_check_line.
+effect(mmap) fn wgk_ws_1(acc: int, _wi: int, b: int, le: int, st: int) -> int =
+  (wgk_g32(st, 24) <= le) ? (
+    let _wr = (let p = wgk_g32(st, 24) in
     let is_end = (p == le) ? 1 : 0 in
     let is_sep = (is_end == 1) ? 1 : ((wgk_ub(b, p) == 9) ? 1 : 0) in
     let _u = (is_sep == 1) ? (
@@ -78,8 +70,34 @@ effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
       let _ns = wgk_s32(st, 60, p + 1) in
       (_u3 + _u8 + _nc + _ns) & 0
     ) : 0 in
-    wgk_s32(st, 24, p + 1) + (_u & 0)
-  } in
+    wgk_s32(st, 24, p + 1) + (_u & 0)) in acc + (_wr & 0)
+  ) : acc;
+
+/// [wg_keepalive] Lowered while-loop step 2 for wgk_check_line.
+effect(mmap) fn wgk_ws_2(acc: int, _wi: int, b: int, ka_e: int, st: int) -> int =
+  (wgk_g32(st, 24) < ka_e) ? (
+    let _wr = (let p = wgk_g32(st, 24) in
+        let ch = wgk_ub(b, p) in
+        let okd = (ch >= 48 && ch <= 57) ? 1 : 0 in
+        let _upd = (okd == 1) ? (
+          let acc = wgk_g32(st, 48) in
+          let _na = (acc < 100000000) ? (acc * 10 + (ch - 48)) : acc in
+          wgk_s32(st, 48, _na) + wgk_s32(st, 52, 1)
+        ) : wgk_s32(st, 56, 1) in
+        wgk_s32(st, 24, p + 1) + (_upd & 0)) in acc + (_wr & 0)
+  ) : acc;
+
+/// Check one peer line [ls, le) using scratchpad at st = b + 65536.
+/// Returns 0 (OK / ignored) or 2 (violation).
+effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
+  let _a = wgk_s32(st, 24, ls) in
+  let _b = wgk_s32(st, 28, 0) in
+  let _c = wgk_s32(st, 32, 0) in
+  let _d = wgk_s32(st, 36, 0) in
+  let _e = wgk_s32(st, 40, 0) in
+  let _f = wgk_s32(st, 44, 0) in
+  let _g = wgk_s32(st, 60, ls) in
+  let _w1 = iterate(wgk_ws_1, 131072, 0, b, le, st) in
   let ncol = wgk_g32(st, 28) in
   let _dep = (_a + _b + _c + _d + _e + _f + _g + _w1) & 0 in
   (ncol < 9) ? (0 + _dep) : (
@@ -94,17 +112,7 @@ effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
       let _p1 = wgk_s32(st, 48, 0) in
       let _p2 = wgk_s32(st, 52, 0) in
       let _p3 = wgk_s32(st, 56, 0) in
-      let _w2 = while (wgk_g32(st, 24) < ka_e) {
-        let p = wgk_g32(st, 24) in
-        let ch = wgk_ub(b, p) in
-        let okd = (ch >= 48 && ch <= 57) ? 1 : 0 in
-        let _upd = (okd == 1) ? (
-          let acc = wgk_g32(st, 48) in
-          let _na = (acc < 100000000) ? (acc * 10 + (ch - 48)) : acc in
-          wgk_s32(st, 48, _na) + wgk_s32(st, 52, 1)
-        ) : wgk_s32(st, 56, 1) in
-        wgk_s32(st, 24, p + 1) + (_upd & 0)
-      } in
+      let _w2 = iterate(wgk_ws_2, 131072, 0, b, ka_e, st) in
       let _d2 = (_p0 + _p1 + _p2 + _p3 + _w2) & 0 in
       let valid = wgk_g32(st, 52) in
       let bad = wgk_g32(st, 56) in
@@ -113,35 +121,47 @@ effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
     )
   );
 
-/// Check full buffer b[0..n) line by line. Returns 0 or 2.
-effect(mmap) fn wgk_check_buf(b: int, st: int, n: int) -> int =
-  let _0 = wgk_s32(st, 0, 0) in
-  let _1 = wgk_s32(st, 12, 0) in
-  let _w = while (wgk_g32(st, 0) < n && wgk_g32(st, 12) == 0) {
-    let pos = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 3 for wgk_check_buf.
+effect(mmap) fn wgk_ws_3(acc: int, _wi: int, b: int, n: int, st: int) -> int =
+  (wgk_g32(st, 4) < n && wgk_ub(b, wgk_g32(st, 4)) != 10) ? (
+    let _wr = (wgk_s32(st, 4, wgk_g32(st, 4) + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// [wg_keepalive] Lowered while-loop step 4 for wgk_check_buf.
+effect(mmap) fn wgk_ws_4(acc: int, _wi: int, b: int, n: int, st: int) -> int =
+  (wgk_g32(st, 0) < n && wgk_g32(st, 12) == 0) ? (
+    let _wr = (let pos = wgk_g32(st, 0) in
     let _nl0 = wgk_s32(st, 4, pos) in
-    let _wn = while (wgk_g32(st, 4) < n && wgk_ub(b, wgk_g32(st, 4)) != 10) {
-      wgk_s32(st, 4, wgk_g32(st, 4) + 1)
-    } in
+    let _wn = iterate(wgk_ws_3, 131072, 0, b, n, st) in
     let nl = wgk_g32(st, 4) in
     let le = (nl > pos && wgk_ub(b, nl - 1) == 13) ? (nl - 1) : nl in
     let rc = (le > pos) ? wgk_check_line(b, st, pos, le) : 0 in
     let _ur = (rc != 0) ? wgk_s32(st, 12, 2) : 0 in
-    wgk_s32(st, 0, nl + 1) + ((_nl0 + _wn + _ur) & 0)
-  } in
+    wgk_s32(st, 0, nl + 1) + ((_nl0 + _wn + _ur) & 0)) in acc + (_wr & 0)
+  ) : acc;
+
+/// Check full buffer b[0..n) line by line. Returns 0 or 2.
+effect(mmap) fn wgk_check_buf(b: int, st: int, n: int) -> int =
+  let _0 = wgk_s32(st, 0, 0) in
+  let _1 = wgk_s32(st, 12, 0) in
+  let _w = iterate(wgk_ws_4, 131072, 0, b, n, st) in
   wgk_g32(st, 12) + ((_0 + _1 + _w) & 0);
+
+/// [wg_keepalive] Lowered while-loop step 5 for wgk_read_all_stdin.
+effect(fs_rw, read) fn wgk_ws_5(acc: int, _wi: int, b: int, cap: int, st: int) -> int =
+  (wgk_g32(st, 16) < cap && wgk_g32(st, 20) > 0) ? (
+    let _wr = (let got = wgk_g32(st, 16) in
+    let n = sys_read(0, b + got, cap - got) in
+    let _sn = wgk_s32(st, 20, n) in
+    let _sg = (n > 0) ? wgk_s32(st, 16, got + n) : 0 in
+    (_sn + _sg) & 0) in acc + (_wr & 0)
+  ) : acc;
 
 /// Read all available bytes from stdin into buffer.
 effect(fs_rw, read) fn wgk_read_all_stdin(b: int, st: int, cap: int) -> int =
   let _0 = wgk_s32(st, 16, 0) in
   let _1 = wgk_s32(st, 20, 1) in
-  let _w = while (wgk_g32(st, 16) < cap && wgk_g32(st, 20) > 0) {
-    let got = wgk_g32(st, 16) in
-    let n = sys_read(0, b + got, cap - got) in
-    let _sn = wgk_s32(st, 20, n) in
-    let _sg = (n > 0) ? wgk_s32(st, 16, got + n) : 0 in
-    (_sn + _sg) & 0
-  } in
+  let _w = iterate(wgk_ws_5, 131072, 0, b, cap, st) in
   wgk_g32(st, 16) + ((_0 + _1 + _w) & 0);
 
 /// Selftest fixture builders.
@@ -356,17 +376,21 @@ fn wgk_is_dir_flag(idx: int) -> int =
    (cli_argv_byte(idx, 4) & 255) == 114 &&
    (cli_argv_byte(idx, 5) & 255) == 0) ? 1 : 0;
 
+/// [wg_keepalive] Lowered while-loop step 6 for wgk_copy_argv.
+effect(mmap) fn wgk_ws_6(acc: int, _wi: int, dst: int, idx: int, st: int) -> int =
+  (wgk_g32(st, 4) == 0 && wgk_g32(st, 0) < 512) ? (
+    let _wr = (let i = wgk_g32(st, 0) in
+    let ch = cli_argv_byte(idx, i) & 255 in
+    let _s = wgk_sb(dst, i, ch) in
+    let _u = (ch == 0) ? wgk_s32(st, 4, 1) : wgk_s32(st, 0, i + 1) in
+    (_s + _u) & 0) in acc + (_wr & 0)
+  ) : acc;
+
 /// Copy argv[idx] into dst[0..511] NUL-terminated. Returns length (>=0) or (0-1) on overflow/empty.
 effect(mmap) fn wgk_copy_argv(dst: int, st: int, idx: int) -> int =
   let _0 = wgk_s32(st, 0, 0) in
   let _1 = wgk_s32(st, 4, 0) in
-  let _w = while (wgk_g32(st, 4) == 0 && wgk_g32(st, 0) < 512) {
-    let i = wgk_g32(st, 0) in
-    let ch = cli_argv_byte(idx, i) & 255 in
-    let _s = wgk_sb(dst, i, ch) in
-    let _u = (ch == 0) ? wgk_s32(st, 4, 1) : wgk_s32(st, 0, i + 1) in
-    (_s + _u) & 0
-  } in
+  let _w = iterate(wgk_ws_6, 131072, 0, dst, idx, st) in
   let _dep = (_0 + _1 + _w) & 0 in
   let done = wgk_g32(st, 4) in
   let len = wgk_g32(st, 0) in
@@ -389,20 +413,24 @@ effect(mmap) fn wgk_is_dot_or_dotdot(buf: int, off: int) -> int =
   let c2 = wgk_ub(buf, off + 21) in
   (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
-/// Scan getdents64 buffer buf[0..n) for any entry other than "." and "..".
-/// Returns 1 if non-empty, 0 if only dot entries.
-effect(mmap) fn wgk_sg_scan_dents(buf: int, st: int, n: int) -> int =
-  let _0 = wgk_s32(st, 0, 0) in
-  let _1 = wgk_s32(st, 4, 0) in
-  let _w = while (wgk_g32(st, 0) + 19 < n && wgk_g32(st, 4) == 0) {
-    let off = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 7 for wgk_sg_scan_dents.
+effect(mmap) fn wgk_ws_7(acc: int, _wi: int, buf: int, n: int, st: int) -> int =
+  (wgk_g32(st, 0) + 19 < n && wgk_g32(st, 4) == 0) ? (
+    let _wr = (let off = wgk_g32(st, 0) in
     let reclen = wgk_ub(buf, off + 16) | (wgk_ub(buf, off + 17) << 8) in
     (reclen < 20 || off + reclen > n) ? wgk_s32(st, 4, 2) : (
       let is_dot = wgk_is_dot_or_dotdot(buf, off) in
       let _f = (is_dot == 0) ? wgk_s32(st, 4, 1) : 0 in
       wgk_s32(st, 0, off + reclen) + (_f & 0)
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Scan getdents64 buffer buf[0..n) for any entry other than "." and "..".
+/// Returns 1 if non-empty, 0 if only dot entries.
+effect(mmap) fn wgk_sg_scan_dents(buf: int, st: int, n: int) -> int =
+  let _0 = wgk_s32(st, 0, 0) in
+  let _1 = wgk_s32(st, 4, 0) in
+  let _w = iterate(wgk_ws_7, 131072, 0, buf, n, st) in
   let _dep = (_0 + _1 + _w) & 0 in
   let res = wgk_g32(st, 4) in
   (res == 1) ? (1 + _dep) : ((res == 2) ? ((0 - 1) + _dep) : (0 + _dep));
@@ -452,6 +480,20 @@ effect(fs_rw) fn wgk_sg_bad_args() -> int =
   let o = sys_write(2, "status=error reason=bad_args\n", 29) in
   sys_exit(64 + (o & 0));
 
+/// [wg_keepalive] Lowered while-loop step 8 for wgk_sg_check_dir.
+effect(fs_rw, read) fn wgk_ws_8(acc: int, _wi: int, dents: int, fd: int, st: int) -> int =
+  (wgk_g32(st, 64) == 0 && wgk_g32(st, 68) == 0) ? (
+    let _wr = (let n = sys_getdents64(fd, dents, 4096) in
+      (n < 0) ? wgk_s32(st, 68, 1) : (
+        (n == 0) ? wgk_s32(st, 64, 1) : (
+          let r = wgk_sg_scan_dents(dents, st, n) in
+          (r == 1) ? wgk_s32(st, 64, 2) : (
+            (r < 0) ? wgk_s32(st, 68, 1) : 0
+          )
+        )
+      )) in acc + (_wr & 0)
+  ) : acc;
+
 /// Execute --salvage-gate directory check on NUL-terminated path at dirp.
 effect(fs_rw, read) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int) -> int =
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 0 | 65536 | 131072 | 524288 = 720896
@@ -462,17 +504,7 @@ effect(fs_rw, read) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int
   ) : (
     let _st0 = wgk_s32(st, 64, 0) in
     let _st1 = wgk_s32(st, 68, 0) in
-    let _w = while (wgk_g32(st, 64) == 0 && wgk_g32(st, 68) == 0) {
-      let n = sys_getdents64(fd, dents, 4096) in
-      (n < 0) ? wgk_s32(st, 68, 1) : (
-        (n == 0) ? wgk_s32(st, 64, 1) : (
-          let r = wgk_sg_scan_dents(dents, st, n) in
-          (r == 1) ? wgk_s32(st, 64, 2) : (
-            (r < 0) ? wgk_s32(st, 68, 1) : 0
-          )
-        )
-      )
-    } in
+    let _w = iterate(wgk_ws_8, 131072, 0, dents, fd, st) in
     let _cl = sys_close(fd + ((_st0 + _st1 + _w) & 0)) in
     let err = wgk_g32(st, 68) in
     let done = wgk_g32(st, 64) in
@@ -495,6 +527,22 @@ effect(fs_rw, read) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int
     )
   );
 
+/// [wg_keepalive] Lowered while-loop step 9 for wgk_run_salvage_gate.
+effect(fs_rw, mmap) fn wgk_ws_9(acc: int, _wi: int, ac: int, dirp: int, st: int) -> int =
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 140) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
+    (pe_is_dry_run_flag(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_dir_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(dirp, st, i + 1) in
+        (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 140, 1)
+      ) : wgk_s32(st, 140, 1)
+    )) in acc + (_wr & 0)
+  ) : acc;
+
 /// Parse strict CLI flags for --salvage-gate and dispatch directory check.
 effect(fs_rw, mmap) fn wgk_run_salvage_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
@@ -507,19 +555,7 @@ effect(fs_rw, mmap) fn wgk_run_salvage_gate(ac: int) -> int =
   let _i1 = wgk_s32(st, 132, 0) in
   let _i2 = wgk_s32(st, 136, 0) in
   let _i3 = wgk_s32(st, 140, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 140) == 0) {
-    let i = wgk_g32(st, 128) in
-    (pe_is_dry_run_flag(i) == 1) ? (
-      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
-    ) : (
-      (wgk_is_dir_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
-        let cp = wgk_copy_argv(dirp, st, i + 1) in
-        (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
-          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
-        ) : wgk_s32(st, 140, 1)
-      ) : wgk_s32(st, 140, 1)
-    )
-  } in
+  let _wp = iterate(wgk_ws_9, 512, 0, ac, dirp, st) in
   let _dep = (_def + _i0 + _i1 + _i2 + _i3 + _wp) & 0 in
   let bad = wgk_g32(st, 140) in
   let dry = wgk_g32(st, 132) in
@@ -533,39 +569,39 @@ effect(fs_rw, mmap) fn wgk_run_salvage_gate(ac: int) -> int =
 //   - Compact sorted JSON summary on stdout; zero live writes
 // =====================================================================
 
-effect(mmap)
 /// Exact NUL-terminated match for --storage-convergence.
+effect(mmap)
 fn sc_is_sc_flag(p:int, n:int) -> int =
   (n == 21 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 8243124909658811749 && wgk_ub(p, 16) == 103 && wgk_ub(p, 17) == 101 && wgk_ub(p, 18) == 110 && wgk_ub(p, 19) == 99 && wgk_ub(p, 20) == 101) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for --storage-convergence-selftest.
+effect(mmap)
 fn sc_is_selftest_flag(p:int, n:int) -> int =
   (n == 30 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 8243124909658811749 && buf_u64(p, 16) == 7310236533635573095 && wgk_ub(p, 24) == 108 && wgk_ub(p, 25) == 102 && wgk_ub(p, 26) == 116 && wgk_ub(p, 27) == 101 && wgk_ub(p, 28) == 115 && wgk_ub(p, 29) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for --dry-run.
+effect(mmap)
 fn sc_is_dryrun_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 8462876649416043821 && wgk_ub(p, 8) == 110) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for --check-dir.
+effect(mmap)
 fn sc_is_check_dir_flag(p:int, n:int) -> int =
   (n == 11 && buf_u64(p, 0) == 3272818841408974125 && wgk_ub(p, 8) == 100 && wgk_ub(p, 9) == 105 && wgk_ub(p, 10) == 114) ? 1 : 0;
 
-effect(mmap)
 /// Matches 4-byte JSON literal true.
+effect(mmap)
 fn sc_is_true_4(p:int, n:int) -> int =
   (n == 4 && wgk_ub(p,0)==116 && wgk_ub(p,1)==114 && wgk_ub(p,2)==117 && wgk_ub(p,3)==101) ? 1 : 0;
 
-effect(mmap)
 /// Matches sweep scope targeted-or-dry-run.
+effect(mmap)
 fn sc_is_targeted_scope(p:int, n:int) -> int =
   (n == 19 && buf_u64(p, 0) == 7234316355316638068 && buf_u64(p, 8) == 3276775978473516845 && wgk_ub(p, 16) == 114 && wgk_ub(p, 17) == 117 && wgk_ub(p, 18) == 110) ? 1 : 0;
 
 
-effect(mmap)
 /// Writes default /var/lib/server-storage-gc path.
+effect(mmap)
 fn sc_w_def_dir(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7091318039309809199) in
   let u1 = buf_set_u64(b, off + 8, 3274791438451569455) in
@@ -573,8 +609,8 @@ fn sc_w_def_dir(b:int, off:int) -> int =
   let u3 = wgk_sb(b, off + 24, 103) | wgk_sb(b, off + 25, 99) in
   26 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes track filename.
+effect(mmap)
 fn sc_w_f_track(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7598825419263473765) in
   let u1 = buf_set_u64(b, off + 8, 7311152469766923638) in
@@ -583,8 +619,8 @@ fn sc_w_f_track(b:int, off:int) -> int =
   let u4 = wgk_sb(b, off + 32, 110) in
   33 + ((u0 | u1 | u2 | u3 | u4) & 0);
 
-effect(mmap)
 /// Writes github-salvage-offload.json filename.
+effect(mmap)
 fn sc_w_f_gh(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8299397944716847463) in
   let u1 = buf_set_u64(b, off + 8, 8011170806853168225) in
@@ -592,8 +628,8 @@ fn sc_w_f_gh(b:int, off:int) -> int =
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes trading-public-data-gc.json filename.
+effect(mmap)
 fn sc_w_f_tr(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 3271705053242684020) in
   let u1 = buf_set_u64(b, off + 8, 7218535082185880944) in
@@ -601,16 +637,16 @@ fn sc_w_f_tr(b:int, off:int) -> int =
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes myvpn-cache-direct.json filename.
+effect(mmap)
 fn sc_w_f_md(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7017502596729829741) in
   let u1 = buf_set_u64(b, off + 8, 7310021024155002979) in
   let u2 = wgk_sb(b, off + 16, 99) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 46) | wgk_sb(b, off + 19, 106) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 111) | wgk_sb(b, off + 22, 110) in
   23 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes myvpn-cache-recovery.json filename.
+effect(mmap)
 fn sc_w_f_mr(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7017502596729829741) in
   let u1 = buf_set_u64(b, off + 8, 8026370501966653539) in
@@ -618,8 +654,8 @@ fn sc_w_f_mr(b:int, off:int) -> int =
   let u3 = wgk_sb(b, off + 24, 110) in
   25 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes myvpn-source-vault-offload.json filename.
+effect(mmap)
 fn sc_w_f_ms(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8030812512888191341) in
   let u1 = buf_set_u64(b, off + 8, 8458171512525124213) in
@@ -627,8 +663,8 @@ fn sc_w_f_ms(b:int, off:int) -> int =
   let u3 = wgk_sb(b, off + 24, 97) | wgk_sb(b, off + 25, 100) | wgk_sb(b, off + 26, 46) | wgk_sb(b, off + 27, 106) | wgk_sb(b, off + 28, 115) | wgk_sb(b, off + 29, 111) | wgk_sb(b, off + 30, 110) in
   31 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes myvpn-dataset-vault-offload.json filename.
+effect(mmap)
 fn sc_w_f_mv(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7017784071706540397) in
   let u1 = buf_set_u64(b, off + 8, 7022850646872383860) in
@@ -636,24 +672,24 @@ fn sc_w_f_mv(b:int, off:int) -> int =
   let u3 = buf_set_u64(b, off + 24, 7957705966469013871) in
   32 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes docker-gc-pending.json filename.
+effect(mmap)
 fn sc_w_f_dk(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7434724339777498980) in
   let u1 = buf_set_u64(b, off + 8, 7956000642037722467) in
   let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 46) | wgk_sb(b, off + 18, 106) | wgk_sb(b, off + 19, 115) | wgk_sb(b, off + 20, 111) | wgk_sb(b, off + 21, 110) in
   22 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes workspace-stale-gc.json filename.
+effect(mmap)
 fn sc_w_f_ws(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
   let u1 = buf_set_u64(b, off + 8, 3271139870175866213) in
   let u2 = wgk_sb(b, off + 16, 103) | wgk_sb(b, off + 17, 99) | wgk_sb(b, off + 18, 46) | wgk_sb(b, off + 19, 106) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 111) | wgk_sb(b, off + 22, 110) in
   23 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes workspace-generated-gc.json filename.
+effect(mmap)
 fn sc_w_f_wg(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
   let u1 = buf_set_u64(b, off + 8, 7021786293846093157) in
@@ -662,190 +698,190 @@ fn sc_w_f_wg(b:int, off:int) -> int =
   27 + ((u0 | u1 | u2 | u3) & 0);
 
 
-effect(mmap)
 /// Writes key remaining_dirs.
+effect(mmap)
 fn sc_w_k_rem_dirs(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7956011615611872626) in
   let u1 = wgk_sb(b, off + 8, 103) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 100) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 115) in
   14 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key candidate_count.
+effect(mmap)
 fn sc_w_k_cand_cnt(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8386094384959873379) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 111) | wgk_sb(b, off + 12, 117) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 116) in
   15 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key backlog_count.
+effect(mmap)
 fn sc_w_k_bl_cnt(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 6874585867653177698) in
   let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 111) | wgk_sb(b, off + 10, 117) | wgk_sb(b, off + 11, 110) | wgk_sb(b, off + 12, 116) in
   13 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key direct_count.
+effect(mmap)
 fn sc_w_k_dir_cnt(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7160569902794959204) in
   let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 117) | wgk_sb(b, off + 10, 110) | wgk_sb(b, off + 11, 116) in
   12 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key deleted.
+effect(mmap)
 fn sc_w_k_deleted(b:int, off:int) -> int =
   let u0 = wgk_sb(b, off + 0, 100) | wgk_sb(b, off + 1, 101) | wgk_sb(b, off + 2, 108) | wgk_sb(b, off + 3, 101) | wgk_sb(b, off + 4, 116) | wgk_sb(b, off + 5, 101) | wgk_sb(b, off + 6, 100) in
   7 + ((u0) & 0);
 
-effect(mmap)
 /// Writes key recovery_count.
+effect(mmap)
 fn sc_w_k_rec_cnt(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8751168585283626354) in
   let u1 = wgk_sb(b, off + 8, 95) | wgk_sb(b, off + 9, 99) | wgk_sb(b, off + 10, 111) | wgk_sb(b, off + 11, 117) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 116) in
   14 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key remaining_candidates.
+effect(mmap)
 fn sc_w_k_rem_cand(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7956011615611872626) in
   let u1 = buf_set_u64(b, off + 8, 7235424701590495079) in
   let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 115) in
   20 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes key deleted_bytes.
+effect(mmap)
 fn sc_w_k_del_bytes(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 6873730481866433892) in
   let u1 = wgk_sb(b, off + 8, 98) | wgk_sb(b, off + 9, 121) | wgk_sb(b, off + 10, 116) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 115) in
   13 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key freed_bytes.
+effect(mmap)
 fn sc_w_k_freed_bytes(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8746658311109440102) in
   let u1 = wgk_sb(b, off + 8, 116) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 115) in
   11 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key generated_utc.
+effect(mmap)
 fn sc_w_k_gen_utc(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7310575239085057383) in
   let u1 = wgk_sb(b, off + 8, 100) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 117) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 99) in
   13 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key updated_utc.
+effect(mmap)
 fn sc_w_k_upd_utc(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 6873730481798803573) in
   let u1 = wgk_sb(b, off + 8, 117) | wgk_sb(b, off + 9, 116) | wgk_sb(b, off + 10, 99) in
   11 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key inventory_fingerprint.
+effect(mmap)
 fn sc_w_k_inv_fp(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8245937460236152425) in
   let u1 = buf_set_u64(b, off + 8, 8243108416883941241) in
   let u2 = wgk_sb(b, off + 16, 112) | wgk_sb(b, off + 17, 114) | wgk_sb(b, off + 18, 105) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 116) in
   21 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes key inventory_complete.
+effect(mmap)
 fn sc_w_k_inv_ok(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8245937460236152425) in
   let u1 = buf_set_u64(b, off + 8, 7308339910638002041) in
   let u2 = wgk_sb(b, off + 16, 116) | wgk_sb(b, off + 17, 101) in
   18 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes key scope.
+effect(mmap)
 fn sc_w_k_scope(b:int, off:int) -> int =
   let u0 = wgk_sb(b, off + 0, 115) | wgk_sb(b, off + 1, 99) | wgk_sb(b, off + 2, 111) | wgk_sb(b, off + 3, 112) | wgk_sb(b, off + 4, 101) in
   5 + ((u0) & 0);
 
-effect(mmap)
 /// Writes key inventory_stat_errors.
+effect(mmap)
 fn sc_w_k_stat_err(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8245937460236152425) in
   let u1 = buf_set_u64(b, off + 8, 7304685082532601721) in
   let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 114) | wgk_sb(b, off + 18, 111) | wgk_sb(b, off + 19, 114) | wgk_sb(b, off + 20, 115) in
   21 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes key zero_streak.
+effect(mmap)
 fn sc_w_k_zstreak(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8247343671351076218) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 97) | wgk_sb(b, off + 10, 107) in
   11 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes key last_marker.
+effect(mmap)
 fn sc_w_k_last_m(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8241989049807757676) in
   let u1 = wgk_sb(b, off + 8, 107) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 114) in
   11 + ((u0 | u1) & 0);
 
 
-effect(mmap)
 /// Writes metric name github_local_salvage.
+effect(mmap)
 fn sc_w_n_gh(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7809068535286884711) in
   let u1 = buf_set_u64(b, off + 8, 7809650082514559855) in
   let u2 = wgk_sb(b, off + 16, 118) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 103) | wgk_sb(b, off + 19, 101) in
   20 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes metric name trading_public_data.
+effect(mmap)
 fn sc_w_n_tr(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 6874584755139080820) in
   let u1 = buf_set_u64(b, off + 8, 7232608831021413744) in
   let u2 = wgk_sb(b, off + 16, 97) | wgk_sb(b, off + 17, 116) | wgk_sb(b, off + 18, 97) in
   19 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes metric name myvpn_direct.
+effect(mmap)
 fn sc_w_n_md(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7594299799591352685) in
   let u1 = wgk_sb(b, off + 8, 114) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 99) | wgk_sb(b, off + 11, 116) in
   12 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes metric name myvpn_recovery.
+effect(mmap)
 fn sc_w_n_mr(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7310010073113590125) in
   let u1 = wgk_sb(b, off + 8, 99) | wgk_sb(b, off + 9, 111) | wgk_sb(b, off + 10, 118) | wgk_sb(b, off + 11, 101) | wgk_sb(b, off + 12, 114) | wgk_sb(b, off + 13, 121) in
   14 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes metric name myvpn_source_vault.
+effect(mmap)
 fn sc_w_n_ms(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8030867488469580141) in
   let u1 = buf_set_u64(b, off + 8, 8458171727273489013) in
   let u2 = wgk_sb(b, off + 16, 108) | wgk_sb(b, off + 17, 116) in
   18 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes metric name myvpn_dataset_vault.
+effect(mmap)
 fn sc_w_n_mv(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7017839047287929197) in
   let u1 = buf_set_u64(b, off + 8, 7022905622453772660) in
   let u2 = wgk_sb(b, off + 16, 117) | wgk_sb(b, off + 17, 108) | wgk_sb(b, off + 18, 116) in
   19 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes metric name docker_pending.
+effect(mmap)
 fn sc_w_n_dk(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8097316434954383204) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 110) | wgk_sb(b, off + 10, 100) | wgk_sb(b, off + 11, 105) | wgk_sb(b, off + 12, 110) | wgk_sb(b, off + 13, 103) in
   14 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes metric name workspace_stale.
+effect(mmap)
 fn sc_w_n_ws(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
   let u1 = wgk_sb(b, off + 8, 101) | wgk_sb(b, off + 9, 95) | wgk_sb(b, off + 10, 115) | wgk_sb(b, off + 11, 116) | wgk_sb(b, off + 12, 97) | wgk_sb(b, off + 13, 108) | wgk_sb(b, off + 14, 101) in
   15 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Writes metric name workspace_generated.
+effect(mmap)
 fn sc_w_n_wg(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7161128523522010999) in
   let u1 = buf_set_u64(b, off + 8, 7021786293846105957) in
@@ -910,8 +946,8 @@ fn sc_app_end(dst:int, pos:int) -> int =
   );
 
 
-effect(mmap)
 /// Selftest fixture 1.
+effect(mmap)
 fn sc_st_j1(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7955997339208000123) in
   let u1 = buf_set_u64(b, off + 8, 8318827341524987497) in
@@ -922,15 +958,15 @@ fn sc_st_j1(b:int, off:int) -> int =
   let u6 = wgk_sb(b, off + 48, 57) | wgk_sb(b, off + 49, 125) | wgk_sb(b, off + 50, 125) in
   51 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0);
 
-effect(mmap)
 /// Selftest fixture 2b.
+effect(mmap)
 fn sc_st_j2b(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 2462397222019474043) in
   let u1 = wgk_sb(b, off + 8, 98) | wgk_sb(b, off + 9, 34) | wgk_sb(b, off + 10, 58) | wgk_sb(b, off + 11, 50) | wgk_sb(b, off + 12, 125) in
   13 + ((u0 | u1) & 0);
 
-effect(mmap)
 /// Selftest fixture 3.
+effect(mmap)
 fn sc_st_j3(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
   let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
@@ -952,8 +988,8 @@ fn sc_st_j3(b:int, off:int) -> int =
   let u17 = wgk_sb(b, off + 136, 58) | wgk_sb(b, off + 137, 48) | wgk_sb(b, off + 138, 125) in
   139 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
 
-effect(mmap)
 /// Selftest fixture 5.
+effect(mmap)
 fn sc_st_j5(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
   let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
@@ -975,8 +1011,8 @@ fn sc_st_j5(b:int, off:int) -> int =
   let u17 = wgk_sb(b, off + 136, 34) | wgk_sb(b, off + 137, 58) | wgk_sb(b, off + 138, 48) | wgk_sb(b, off + 139, 125) in
   140 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
 
-effect(mmap)
 /// Selftest fixture 6.
+effect(mmap)
 fn sc_st_j6(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
   let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
@@ -999,8 +1035,8 @@ fn sc_st_j6(b:int, off:int) -> int =
   let u18 = buf_set_u64(b, off + 144, 9020773973263282034) in
   152 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17 | u18) & 0);
 
-effect(mmap)
 /// Selftest fixture 7.
+effect(mmap)
 fn sc_st_j7(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7310579611361092219) in
   let u1 = buf_set_u64(b, off + 8, 2482439370538377060) in
@@ -1022,8 +1058,8 @@ fn sc_st_j7(b:int, off:int) -> int =
   let u17 = wgk_sb(b, off + 136, 58) | wgk_sb(b, off + 137, 49) | wgk_sb(b, off + 138, 125) in
   139 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11 | u12 | u13 | u14 | u15 | u16 | u17) & 0);
 
-effect(mmap)
 /// Selftest track 3.
+effect(mmap)
 fn sc_st_tr3(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8102938293810176635) in
   let u1 = buf_set_u64(b, off + 8, 7308890739925410657) in
@@ -1039,8 +1075,8 @@ fn sc_st_tr3(b:int, off:int) -> int =
   let u11 = wgk_sb(b, off + 88, 125) | wgk_sb(b, off + 89, 125) in
   90 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11) & 0);
 
-effect(mmap)
 /// Selftest track 4.
+effect(mmap)
 fn sc_st_tr4(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8102938293810176635) in
   let u1 = buf_set_u64(b, off + 8, 7308890739925410657) in
@@ -1056,8 +1092,8 @@ fn sc_st_tr4(b:int, off:int) -> int =
   let u11 = wgk_sb(b, off + 88, 125) | wgk_sb(b, off + 89, 125) in
   90 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8 | u9 | u10 | u11) & 0);
 
-effect(mmap)
 /// Selftest bad flag.
+effect(mmap)
 fn sc_st_badflag(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7449361081668152621) in
   let u1 = buf_set_u64(b, off + 8, 8243124909658811749) in
@@ -1065,37 +1101,47 @@ fn sc_st_badflag(b:int, off:int) -> int =
   22 + ((u0 | u1 | u2) & 0);
 
 
-effect(write)
 /// Emits fail-closed rc=64 error for malformed --storage-convergence CLI arguments.
+effect(write)
 fn sc_emit_bad_args() -> int =
   let u = sys_write(2, "STORAGE_CONVERGENCE=BAD_ARGS\n", 29) in
   64 + (u & 0);
 
-effect(mmap)
-/// Copies argv[idx] into dst (max 4095 bytes) and NUL-terminates; returns length.
-fn sc_argv_copy(idx:int, dst:int) -> int =
-  let i = wgk_s32(dst, 4096, 0) in
-  let _w = while (wgk_g32(dst, 4096) < 4095) {
-    let k = wgk_g32(dst, 4096) in
+/// [wg_keepalive] Lowered while-loop step 10 for sc_argv_copy.
+effect(mmap) fn wgk_ws_10(acc: int, _wi: int, dst: int, idx: int) -> int =
+  (wgk_g32(dst, 4096) < 4095) ? (
+    let _wr = (let k = wgk_g32(dst, 4096) in
     let c = cli_argv_byte(idx, k) & 255 in
     let _s = wgk_sb(dst, k, c) in
-    (c == 0) ? wgk_s32(dst, 4096, 4096 + k) : wgk_s32(dst, 4096, k + 1)
-  } in
+    (c == 0) ? wgk_s32(dst, 4096, 4096 + k) : wgk_s32(dst, 4096, k + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// Copies argv[idx] into dst (max 4095 bytes) and NUL-terminates; returns length.
+effect(mmap) fn sc_argv_copy(idx:int, dst:int) -> int =
+  let i = wgk_s32(dst, 4096, 0) in
+  let _w = iterate(wgk_ws_10, 131072, 0, dst, idx) in
   let raw = wgk_g32(dst, 4096) in
   let len = raw >= 4096 ? (raw - 4096) : raw in
   let _z = wgk_sb(dst, len, 0) in
   len + ((i + _w + _z) & 0);
 
-effect(mmap)
+/// [wg_keepalive] Lowered while-loop step 11 for sc_eq_buf.
+effect(mmap) fn wgk_ws_11(acc: int, _wi: int) -> int =
+  let n = buf_u64(acc, 0) in
+  let p = buf_u64(acc, 8) in
+  let s = buf_u64(acc, 16) in
+  let tmp = buf_u64(acc, 24) in
+  (wgk_g32(tmp, 0) < n && wgk_g32(tmp, 4) == 0) ? (
+    let _wr = (let i = wgk_g32(tmp, 0) in
+      (wgk_ub(p, i) != wgk_ub(s, i)) ? wgk_s32(tmp, 4, 1) : wgk_s32(tmp, 0, i + 1)) in acc + (_wr & 0)
+  ) : acc;
+
 /// Checks whether two byte slices p[0..n) and s[0..slen) are identical.
-fn sc_eq_buf(p:int, n:int, s:int, slen:int, tmp:int) -> int =
+effect(mmap) fn sc_eq_buf(p:int, n:int, s:int, slen:int, tmp:int) -> int =
   n != slen ? 0 : (
     let _a = wgk_s32(tmp, 0, 0) in
     let _b = wgk_s32(tmp, 4, 0) in
-    let _w = while (wgk_g32(tmp, 0) < n && wgk_g32(tmp, 4) == 0) {
-      let i = wgk_g32(tmp, 0) in
-      (wgk_ub(p, i) != wgk_ub(s, i)) ? wgk_s32(tmp, 4, 1) : wgk_s32(tmp, 0, i + 1)
-    } in
+    let _w = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, n) + buf_set_u64(_wc, 8, p) + buf_set_u64(_wc, 16, s) + buf_set_u64(_wc, 24, tmp)) & 0 in iterate(wgk_ws_11, 131072, _wc + _wpz)) in
     (wgk_g32(tmp, 4) == 0 ? 1 : 0) + ((_a + _b + _w) & 0)
   );
 
@@ -1103,67 +1149,97 @@ fn sc_eq_buf(p:int, n:int, s:int, slen:int, tmp:int) -> int =
 effect(mmap)
 fn sc_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
-effect(mmap)
+/// [wg_keepalive] Lowered while-loop step 12 for sc_copy_bytes.
+effect(mmap) fn wgk_ws_12(acc: int, _wi: int) -> int =
+  let dst = buf_u64(acc, 0) in
+  let n2 = buf_u64(acc, 8) in
+  let src = buf_u64(acc, 16) in
+  let tmp = buf_u64(acc, 24) in
+  (wgk_g32(tmp, 0) < n2) ? (
+    let _wr = (let i = wgk_g32(tmp, 0) in
+    let _s = wgk_sb(dst, i, wgk_ub(src, i)) in
+    wgk_s32(tmp, 0, i + 1) + (_s & 0)) in acc + (_wr & 0)
+  ) : acc;
+
 /// Copies len bytes from src into dst and NUL-terminates (capped at max-1).
-fn sc_copy_bytes(dst:int, src:int, len:int, max:int, tmp:int) -> int =
+effect(mmap) fn sc_copy_bytes(dst:int, src:int, len:int, max:int, tmp:int) -> int =
   let n = len < (max - 1) ? len : (max - 1) in
   let n2 = n > 0 ? n : 0 in
   let _a = wgk_s32(tmp, 0, 0) in
-  let _w = while (wgk_g32(tmp, 0) < n2) {
-    let i = wgk_g32(tmp, 0) in
-    let _s = wgk_sb(dst, i, wgk_ub(src, i)) in
-    wgk_s32(tmp, 0, i + 1) + (_s & 0)
-  } in
+  let _w = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, dst) + buf_set_u64(_wc, 8, n2) + buf_set_u64(_wc, 16, src) + buf_set_u64(_wc, 24, tmp)) & 0 in iterate(wgk_ws_12, 131072, _wc + _wpz)) in
   let _z = wgk_sb(dst, n2, 0) in
   n2 + ((_a + _w + _z) & 0);
 
-effect(mmap)
 /// Appends a single byte into dst at pos if pos < max-1; returns next pos.
+effect(mmap)
 fn sc_put_b(dst:int, pos:int, max:int, ch:int) -> int =
   pos >= (max - 1) ? pos : (let u = wgk_sb(dst, pos, ch) in pos + 1 + (u & 0));
 
-effect(mmap)
+/// [wg_keepalive] Lowered while-loop step 13 for sc_put_buf (packed ctx).
+effect(mmap) fn wgk_ws_13(_wc: int, _wi: int) -> int =
+  let dst = buf_u64(_wc, 0) in
+  let pos = buf_u64(_wc, 8) in
+  let src = buf_u64(_wc, 16) in
+  let t2 = buf_u64(_wc, 24) in
+  let tmp = buf_u64(_wc, 32) in
+  (wgk_g32(tmp, 0) < t2) ? (
+    let _wr = (let i = wgk_g32(tmp, 0) in
+    let _s = wgk_sb(dst, pos + i, wgk_ub(src, i)) in
+    wgk_s32(tmp, 0, i + 1) + (_s & 0)) in _wc + (_wr & 0)
+  ) : _wc;
+
 /// Appends n bytes from src into dst at pos (bounded by max-1); returns next pos.
-fn sc_put_buf(dst:int, pos:int, max:int, src:int, n:int, tmp:int) -> int =
+effect(mmap) fn sc_put_buf(dst:int, pos:int, max:int, src:int, n:int, tmp:int) -> int =
   let room = (max - 1) - pos in
   let take = n < room ? n : room in
   let t2 = take > 0 ? take : 0 in
   let _a = wgk_s32(tmp, 0, 0) in
-  let _w = while (wgk_g32(tmp, 0) < t2) {
-    let i = wgk_g32(tmp, 0) in
-    let _s = wgk_sb(dst, pos + i, wgk_ub(src, i)) in
-    wgk_s32(tmp, 0, i + 1) + (_s & 0)
-  } in
+  let _w = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, dst) + buf_set_u64(_wc, 8, pos) + buf_set_u64(_wc, 16, src) + buf_set_u64(_wc, 24, t2) + buf_set_u64(_wc, 32, tmp)) & 0 in iterate(wgk_ws_13, 131072, _wc + _wpz)) in
   (pos + t2) + ((_a + _w) & 0);
 
-effect(mmap)
+/// [wg_keepalive] Lowered while-loop step 14 for sc_put_u64.
+effect(mmap) fn wgk_ws_14(acc: int, _wi: int, tmp: int) -> int =
+  (wgk_g32(tmp, 0) > 0 && wgk_g32(tmp, 4) < 20) ? (
+    let _wr = (let q = wgk_g32(tmp, 0) in
+      let d = wgk_g32(tmp, 4) in
+      let _s = wgk_sb(tmp, 16 + d, 48 + (q % 10)) in
+      wgk_s32(tmp, 0, q / 10) + wgk_s32(tmp, 4, d + 1) + (_s & 0)) in acc + (_wr & 0)
+  ) : acc;
+
+/// [wg_keepalive] Lowered while-loop step 15 for sc_put_u64.
+effect(mmap) fn wgk_ws_15(acc: int, _wi: int) -> int =
+  let cnt = buf_u64(acc, 0) in
+  let dst = buf_u64(acc, 8) in
+  let pos = buf_u64(acc, 16) in
+  let tmp = buf_u64(acc, 24) in
+  (wgk_g32(tmp, 0) < cnt) ? (
+    let _wr = (let i = wgk_g32(tmp, 0) in
+        let _s = wgk_sb(dst, pos + i, wgk_ub(tmp, 16 + cnt - 1 - i)) in
+        wgk_s32(tmp, 0, i + 1) + (_s & 0)) in acc + (_wr & 0)
+  ) : acc;
+
 /// Appends non-negative integer v as decimal ASCII into dst at pos.
-fn sc_put_u64(dst:int, pos:int, max:int, v:int, tmp:int) -> int =
+effect(mmap) fn sc_put_u64(dst:int, pos:int, max:int, v:int, tmp:int) -> int =
   let nv = v < 0 ? 0 : v in
   nv == 0 ? sc_put_b(dst, pos, max, 48) : (
     let _a = wgk_s32(tmp, 0, nv) in
     let _b = wgk_s32(tmp, 4, 0) in
-    let _w1 = while (wgk_g32(tmp, 0) > 0 && wgk_g32(tmp, 4) < 20) {
-      let q = wgk_g32(tmp, 0) in
-      let d = wgk_g32(tmp, 4) in
-      let _s = wgk_sb(tmp, 16 + d, 48 + (q % 10)) in
-      wgk_s32(tmp, 0, q / 10) + wgk_s32(tmp, 4, d + 1) + (_s & 0)
-    } in
+    let _w1 = iterate(wgk_ws_14, 131072, 0, tmp) in
     let cnt = wgk_g32(tmp, 4) in
     (pos + cnt) >= max ? pos : (
       let _c = wgk_s32(tmp, 0, 0) in
-      let _w2 = while (wgk_g32(tmp, 0) < cnt) {
-        let i = wgk_g32(tmp, 0) in
-        let _s = wgk_sb(dst, pos + i, wgk_ub(tmp, 16 + cnt - 1 - i)) in
-        wgk_s32(tmp, 0, i + 1) + (_s & 0)
-      } in
+      let _w2 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, cnt) + buf_set_u64(_wc, 8, dst) + buf_set_u64(_wc, 16, pos) + buf_set_u64(_wc, 24, tmp)) & 0 in iterate(wgk_ws_15, 131072, _wc + _wpz)) in
       (pos + cnt) + ((_a + _b + _w1 + _c + _w2) & 0)
     )
   );
 
-effect(mmap)
 /// Appends `"key":val` (with leading comma if cnt > 0) into a JSON object buffer.
-fn sc_kv_append(dst:int, pos:int, max:int, cnt:int, key:int, klen:int, val:int, tmp:int) -> int =
+effect(mmap)
+fn sc_kv_append(dst:int, pos:int, max:int, cnt:int, _cx:int) -> int =
+  let key = buf_u64(_cx, 0) in
+  let klen = buf_u64(_cx, 8) in
+  let val = buf_u64(_cx, 16) in
+  let tmp = buf_u64(_cx, 24) in
   let p0 = cnt > 0 ? sc_put_b(dst, pos, max, 44) : pos in
   let p1 = sc_put_b(dst, p0, max, 34) in
   let p2 = sc_put_buf(dst, p1, max, key, klen, tmp) in
@@ -1171,22 +1247,38 @@ fn sc_kv_append(dst:int, pos:int, max:int, cnt:int, key:int, klen:int, val:int, 
   let p4 = sc_put_b(dst, p3, max, 58) in
   sc_put_u64(dst, p4, max, val, tmp);
 
-effect(mmap)
 /// Appends `"key"` (with leading comma if cnt > 0) into a JSON array buffer.
-fn sc_arr_append(dst:int, pos:int, max:int, cnt:int, key:int, klen:int, tmp:int) -> int =
+effect(mmap)
+fn sc_arr_append(dst:int, pos:int, max:int, cnt:int, _cx:int) -> int =
+  let key = buf_u64(_cx, 0) in
+  let klen = buf_u64(_cx, 8) in
+  let tmp = buf_u64(_cx, 16) in
   let p0 = cnt > 0 ? sc_put_b(dst, pos, max, 44) : pos in
   let p1 = sc_put_b(dst, p0, max, 34) in
   let p2 = sc_put_buf(dst, p1, max, key, klen, tmp) in
   sc_put_b(dst, p2, max, 34);
 
-effect(mmap)
-/// Finds top-level JSON key in object b[0..len), returning value start offset or -1 if absent.
-fn sc_find_key_val(b:int, len:int, key:int, klen:int, st:int) -> int =
-  // st: 0=pos, 4=depth, 8=instr, 12=esc, 16=res, 20=done, 24=tmp
-  let _i0 = buf_set_u64(st, 0, 0) | wgk_s32(st, 8, 0) in
-  let _i1 = wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0 - 1) | wgk_s32(st, 20, 0) in
-  let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 20) == 0) {
-    let pos = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 16 for sc_find_key_val.
+effect(mmap) fn wgk_ws_16(acc: int, _wi: int, b: int, len: int, st: int) -> int =
+  (wgk_g32(st, 24) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 24))) == 1) ? (
+    let _wr = (wgk_s32(st, 24, wgk_g32(st, 24) + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// [wg_keepalive] Lowered while-loop step 17 for sc_find_key_val.
+effect(mmap) fn wgk_ws_17(acc: int, _wi: int, b: int, len: int, st: int) -> int =
+  (wgk_g32(st, 24) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 24))) == 1) ? (
+    let _wr = (wgk_s32(st, 24, wgk_g32(st, 24) + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// [wg_keepalive] Lowered while-loop step 18 for sc_find_key_val (packed ctx).
+effect(mmap) fn wgk_ws_18(_wc: int, _wi: int) -> int =
+  let b = buf_u64(_wc, 0) in
+  let key = buf_u64(_wc, 8) in
+  let klen = buf_u64(_wc, 16) in
+  let len = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 0) < len && wgk_g32(st, 20) == 0) ? (
+    let _wr = (let pos = wgk_g32(st, 0) in
     let c = wgk_ub(b, pos) in
     let depth = wgk_g32(st, 4) in
     let instr = wgk_g32(st, 8) in
@@ -1204,80 +1296,93 @@ fn sc_find_key_val(b:int, len:int, key:int, klen:int, st:int) -> int =
     c == 34 ? (
       (depth == 1 && (pos + 1 + klen) < len && wgk_ub(b, pos + 1 + klen) == 34 && sc_eq_buf(b + pos + 1, klen, key, klen, st + 32) == 1) ? (
         let _q = wgk_s32(st, 24, pos + 1 + klen + 1) in
-        let _ws1 = while (wgk_g32(st, 24) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 24))) == 1) {
-          wgk_s32(st, 24, wgk_g32(st, 24) + 1)
-        } in
+        let _ws1 = iterate(wgk_ws_16, 131072, 0, b, len, st) in
         let aq = wgk_g32(st, 24) in
         (aq < len && wgk_ub(b, aq) == 58) ? (
           let _v = wgk_s32(st, 24, aq + 1) in
-          let _ws2 = while (wgk_g32(st, 24) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 24))) == 1) {
-            wgk_s32(st, 24, wgk_g32(st, 24) + 1)
-          } in
+          let _ws2 = iterate(wgk_ws_17, 131072, 0, b, len, st) in
           wgk_s32(st, 16, wgk_g32(st, 24)) + wgk_s32(st, 20, 1) + ((_q + _ws1 + _v + _ws2) & 0)
         ) : (wgk_s32(st, 8, 1) + wgk_s32(st, 0, pos + 1) + ((_q + _ws1) & 0))
       ) : (wgk_s32(st, 8, 1) + wgk_s32(st, 0, pos + 1))
     ) :
-    wgk_s32(st, 0, pos + 1)
-  } in
+    wgk_s32(st, 0, pos + 1)) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Finds top-level JSON key in object b[0..len), returning value start offset or -1 if absent.
+effect(mmap) fn sc_find_key_val(b:int, len:int, key:int, klen:int, st:int) -> int =
+  // st: 0=pos, 4=depth, 8=instr, 12=esc, 16=res, 20=done, 24=tmp
+  let _i0 = buf_set_u64(st, 0, 0) | wgk_s32(st, 8, 0) in
+  let _i1 = wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0 - 1) | wgk_s32(st, 20, 0) in
+  let _w = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, b) + buf_set_u64(_wc, 8, key) + buf_set_u64(_wc, 16, klen) + buf_set_u64(_wc, 24, len) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_18, 131072, _wc + _wpz)) in
   let res = wgk_g32(st, 16) in
   (res == 4294967295 ? (0 - 1) : res) + ((_i0 + _i1 + _w) & 0);
 
-effect(mmap)
+/// [wg_keepalive] Lowered while-loop step 19 for sc_json_int.
+effect(mmap) fn wgk_ws_19(acc: int, _wi: int, b: int, len: int, st: int) -> int =
+  (wgk_g32(st, 0) < len && wgk_g32(st, 4) < 18 && wgk_ub(b, wgk_g32(st, 0)) >= 48 && wgk_ub(b, wgk_g32(st, 0)) <= 57) ? (
+    let _wr = (let p = wgk_g32(st, 0) in
+      let mag = wgk_g32(st, 8) in
+      wgk_s32(st, 8, (mag * 10) + (wgk_ub(b, p) - 48)) +
+      wgk_s32(st, 4, wgk_g32(st, 4) + 1) +
+      wgk_s32(st, 0, p + 1)) in acc + (_wr & 0)
+  ) : acc;
+
 /// Reads a signed integer JSON field at top level (truncating fractional part), or returns def.
-fn sc_json_int(b:int, len:int, key:int, klen:int, def:int, st:int) -> int =
+effect(mmap) fn sc_json_int(b:int, len:int, key:int, klen:int, def:int, st:int) -> int =
   let vpos = sc_find_key_val(b, len, key, klen, st) in
   (vpos < 0 || vpos >= len) ? def : (
     let c0 = wgk_ub(b, vpos) in
     let neg = c0 == 45 ? 1 : 0 in
     let dstart = neg == 1 ? (vpos + 1) : vpos in
     let _a = wgk_s32(st, 0, dstart) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) in
-    let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 4) < 18 && wgk_ub(b, wgk_g32(st, 0)) >= 48 && wgk_ub(b, wgk_g32(st, 0)) <= 57) {
-      let p = wgk_g32(st, 0) in
-      let mag = wgk_g32(st, 8) in
-      wgk_s32(st, 8, (mag * 10) + (wgk_ub(b, p) - 48)) +
-      wgk_s32(st, 4, wgk_g32(st, 4) + 1) +
-      wgk_s32(st, 0, p + 1)
-    } in
+    let _w = iterate(wgk_ws_19, 131072, 0, b, len, st) in
     let nd = wgk_g32(st, 4) in
     let mag = wgk_g32(st, 8) in
     nd == 0 ? (def + ((_a + _w) & 0)) : ((neg == 1 ? (0 - mag) : mag) + ((_a + _w) & 0))
   );
 
-effect(mmap)
 /// Reads a boolean JSON field at top level: returns 1 if literal true, else 0.
+effect(mmap)
 fn sc_json_bool(b:int, len:int, key:int, klen:int, st:int) -> int =
   let vpos = sc_find_key_val(b, len, key, klen, st) in
   (vpos < 0 || (vpos + 4) > len) ? 0 : sc_is_true_4(b + vpos, 4);
 
-effect(mmap)
-/// Reads a JSON string field at top level into dst (NUL-terminated), returning copied length.
-fn sc_json_str(b:int, len:int, key:int, klen:int, dst:int, max:int, st:int) -> int =
-  let vpos = sc_find_key_val(b, len, key, klen, st) in
-  (vpos < 0 || vpos >= len || wgk_ub(b, vpos) != 34) ? (let u = wgk_sb(dst, 0, 0) in u & 0) : (
-    let _a = wgk_s32(st, 0, 0) in
-    let lim = (len - (vpos + 1)) < (max - 1) ? (len - (vpos + 1)) : (max - 1) in
-    let _w = while (wgk_g32(st, 0) < lim) {
-      let i = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 20 for sc_json_str (packed ctx).
+effect(mmap) fn wgk_ws_20(_wc: int, _wi: int) -> int =
+  let b = buf_u64(_wc, 0) in
+  let dst = buf_u64(_wc, 8) in
+  let lim = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let vpos = buf_u64(_wc, 32) in
+  (wgk_g32(st, 0) < lim) ? (
+    let _wr = (let i = wgk_g32(st, 0) in
       let c = wgk_ub(b, vpos + 1 + i) in
       (c == 34 || c == 92) ? wgk_s32(st, 0, lim + i + 1) : (
         let _s = wgk_sb(dst, i, c) in
         wgk_s32(st, 0, i + 1) + (_s & 0)
-      )
-    } in
+      )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Reads a JSON string field at top level into dst (NUL-terminated), returning copied length.
+effect(mmap) fn sc_json_str(b:int, len:int, key:int, klen:int, _cx:int) -> int =
+  let dst = buf_u64(_cx, 0) in
+  let max = buf_u64(_cx, 8) in
+  let st = buf_u64(_cx, 16) in
+  let vpos = sc_find_key_val(b, len, key, klen, st) in
+  (vpos < 0 || vpos >= len || wgk_ub(b, vpos) != 34) ? (let u = wgk_sb(dst, 0, 0) in u & 0) : (
+    let _a = wgk_s32(st, 0, 0) in
+    let lim = (len - (vpos + 1)) < (max - 1) ? (len - (vpos + 1)) : (max - 1) in
+    let _w = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, b) + buf_set_u64(_wc, 8, dst) + buf_set_u64(_wc, 16, lim) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, vpos)) & 0 in iterate(wgk_ws_20, 131072, _wc + _wpz)) in
     let raw = wgk_g32(st, 0) in
     let slen = raw > lim ? (raw - lim - 1) : raw in
     let _z = wgk_sb(dst, slen, 0) in
     slen + ((_a + _w + _z) & 0)
   );
 
-effect(mmap)
-/// Extracts a top-level JSON object value `{...}` for key into dst; returns byte length or 0.
-fn sc_json_obj_slice(b:int, len:int, key:int, klen:int, dst:int, max:int, st:int) -> int =
-  let vpos = sc_find_key_val(b, len, key, klen, st) in
-  (vpos < 0 || vpos >= len || wgk_ub(b, vpos) != 123) ? (let u = wgk_sb(dst, 0, 0) in u & 0) : (
-    let _i0 = wgk_s32(st, 0, vpos) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0) in
-    let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 16) == 0) {
-      let pos = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 21 for sc_json_obj_slice.
+effect(mmap) fn wgk_ws_21(acc: int, _wi: int, b: int, len: int, st: int) -> int =
+  (wgk_g32(st, 0) < len && wgk_g32(st, 16) == 0) ? (
+    let _wr = (let pos = wgk_g32(st, 0) in
       let c = wgk_ub(b, pos) in
       let depth = wgk_g32(st, 4) in
       let instr = wgk_g32(st, 8) in
@@ -1293,24 +1398,32 @@ fn sc_json_obj_slice(b:int, len:int, key:int, klen:int, dst:int, max:int, st:int
       c == 125 ? (
         depth <= 1 ? wgk_s32(st, 16, pos + 1) : (wgk_s32(st, 4, depth - 1) + wgk_s32(st, 0, pos + 1))
       ) :
-      wgk_s32(st, 0, pos + 1)
-    } in
+      wgk_s32(st, 0, pos + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// Extracts a top-level JSON object value `{...}` for key into dst; returns byte length or 0.
+effect(mmap) fn sc_json_obj_slice(b:int, len:int, key:int, klen:int, _cx:int) -> int =
+  let dst = buf_u64(_cx, 0) in
+  let max = buf_u64(_cx, 8) in
+  let st = buf_u64(_cx, 16) in
+  let vpos = sc_find_key_val(b, len, key, klen, st) in
+  (vpos < 0 || vpos >= len || wgk_ub(b, vpos) != 123) ? (let u = wgk_sb(dst, 0, 0) in u & 0) : (
+    let _i0 = wgk_s32(st, 0, vpos) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0) in
+    let _w = iterate(wgk_ws_21, 131072, 0, b, len, st) in
     let endp = wgk_g32(st, 16) in
     endp <= vpos ? (let z = wgk_sb(dst, 0, 0) in (_i0 + _w + z) & 0) : sc_copy_bytes(dst, b + vpos, endp - vpos, max, st + 32)
   );
 
-effect(mmap)
-/// Mirrors exhaustive-convergence.py docker_pending: non-dict JSON (e.g. `[]`) coerces to `{}` (0).
-fn sc_docker_dict_len(b:int, len:int, st:int) -> int =
-  let _p = wgk_s32(st, 0, 0) in
-  let _ws = while (wgk_g32(st, 0) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 0))) == 1) {
-    wgk_s32(st, 0, wgk_g32(st, 0) + 1)
-  } in
-  let p = wgk_g32(st, 0) in
-  (len <= 0 || p >= len || wgk_ub(b, p) != 123) ? ((_p + _ws) & 0) : (
-    let _i0 = wgk_s32(st, 0, 0) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0) in
-    let _w = while (wgk_g32(st, 0) < len) {
-      let pos = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 22 for sc_docker_dict_len.
+effect(mmap) fn wgk_ws_22(acc: int, _wi: int, b: int, len: int, st: int) -> int =
+  (wgk_g32(st, 0) < len && sc_is_ws(wgk_ub(b, wgk_g32(st, 0))) == 1) ? (
+    let _wr = (wgk_s32(st, 0, wgk_g32(st, 0) + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// [wg_keepalive] Lowered while-loop step 23 for sc_docker_dict_len.
+effect(mmap) fn wgk_ws_23(acc: int, _wi: int, b: int, len: int, st: int) -> int =
+  (wgk_g32(st, 0) < len) ? (
+    let _wr = (let pos = wgk_g32(st, 0) in
       let c = wgk_ub(b, pos) in
       let depth = wgk_g32(st, 4) in
       let instr = wgk_g32(st, 8) in
@@ -1327,13 +1440,22 @@ fn sc_docker_dict_len(b:int, len:int, st:int) -> int =
       c == 91  ? (wgk_s32(st, 4, depth + 1) + wgk_s32(st, 0, pos + 1)) :
       c == 93  ? (wgk_s32(st, 4, depth > 0 ? depth - 1 : 0) + wgk_s32(st, 0, pos + 1)) :
       (c == 58 && depth == 1) ? (wgk_s32(st, 16, wgk_g32(st, 16) + 1) + wgk_s32(st, 0, pos + 1)) :
-      wgk_s32(st, 0, pos + 1)
-    } in
+      wgk_s32(st, 0, pos + 1)) in acc + (_wr & 0)
+  ) : acc;
+
+/// Mirrors exhaustive-convergence.py docker_pending: non-dict JSON (e.g. `[]`) coerces to `{}` (0).
+effect(mmap) fn sc_docker_dict_len(b:int, len:int, st:int) -> int =
+  let _p = wgk_s32(st, 0, 0) in
+  let _ws = iterate(wgk_ws_22, 131072, 0, b, len, st) in
+  let p = wgk_g32(st, 0) in
+  (len <= 0 || p >= len || wgk_ub(b, p) != 123) ? ((_p + _ws) & 0) : (
+    let _i0 = wgk_s32(st, 0, 0) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0) in
+    let _w = iterate(wgk_ws_23, 131072, 0, b, len, st) in
     wgk_g32(st, 16) + ((_p + _ws + _i0 + _w) & 0)
   );
 
-effect(mmap)
 /// Builds `<dir>/<fname>\0` into dst (max 1536 bytes); returns length or -1 on overflow.
+effect(mmap)
 fn sc_join_path(dir:int, dlen:int, fname:int, flen:int, dst:int, tmp:int) -> int =
   (dlen <= 0 || flen <= 0 || (dlen + 1 + flen) >= 1535) ? (0 - 1) : (
     let p0 = sc_copy_bytes(dst, dir, dlen, 1536, tmp) in
@@ -1343,8 +1465,8 @@ fn sc_join_path(dir:int, dlen:int, fname:int, flen:int, dst:int, tmp:int) -> int
     p2 + (u & 0)
   );
 
-effect(fs_rw, read)
 /// Reads up to max-1 bytes from path into dst and NUL-terminates; returns length or -1 on error.
+effect(fs_rw, read)
 fn sc_read_file(path:int, dst:int, max:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (let u = wgk_sb(dst, 0, 0) in (0 - 1) + (u & 0)) : (
@@ -1357,10 +1479,13 @@ fn sc_read_file(path:int, dst:int, max:int) -> int =
     tot + ((cl + z) & 0)
   );
 
-effect(mmap)
 /// Evaluates a single sweep JSON against previous track JSON (REQUIRED_ZERO_STREAK=3).
 /// Returns packed: known | (converged << 1) | (complete << 2) | (streak << 8) | (value << 24).
-fn sc_eval_sweep(buf:int, blen:int, track:int, tlen:int, name:int, nlen:int, sc:int) -> int =
+effect(mmap)
+fn sc_eval_sweep(buf:int, blen:int, track:int, tlen:int, _cx:int) -> int =
+  let name = buf_u64(_cx, 0) in
+  let nlen = buf_u64(_cx, 8) in
+  let sc = buf_u64(_cx, 16) in
   let scan_st = sc + 61600 in
   let m = sc + 62464 in
   let fp = sc + 62720 in
@@ -1374,26 +1499,26 @@ fn sc_eval_sweep(buf:int, blen:int, track:int, tlen:int, name:int, nlen:int, sc:
   let k1l = sc_w_k_freed_bytes(kb, 0) in
   let val = v0 >= 0 ? v0 : sc_json_int(buf, blen, kb, k1l, 0 - 1, scan_st) in
   let k2l = sc_w_k_gen_utc(kb, 0) in
-  let m0 = sc_json_str(buf, blen, kb, k2l, m, 255, scan_st) in
+  let m0 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, m) + buf_set_u64(_wc, 8, 255) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_str(buf, blen, kb, k2l, _wc + _wpz)) in
   let k3l = sc_w_k_upd_utc(kb, 0) in
-  let mlen = m0 > 0 ? m0 : sc_json_str(buf, blen, kb, k3l, m, 255, scan_st) in
+  let mlen = m0 > 0 ? m0 : (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, m) + buf_set_u64(_wc, 8, 255) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_str(buf, blen, kb, k3l, _wc + _wpz)) in
   let k4l = sc_w_k_inv_fp(kb, 0) in
-  let fplen = sc_json_str(buf, blen, kb, k4l, fp, 255, scan_st) in
+  let fplen = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, fp) + buf_set_u64(_wc, 8, 255) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_str(buf, blen, kb, k4l, _wc + _wpz)) in
   let k5l = sc_w_k_inv_ok(kb, 0) in
   let inv_ok = sc_json_bool(buf, blen, kb, k5l, scan_st) in
   let complete = (inv_ok == 1 && fplen > 0) ? 1 : 0 in
   let k6l = sc_w_k_scope(kb, 0) in
-  let sclen = sc_json_str(buf, blen, kb, k6l, scope_b, 64, scan_st) in
+  let sclen = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, scope_b) + buf_set_u64(_wc, 8, 64) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_str(buf, blen, kb, k6l, _wc + _wpz)) in
   let scope_bad = sc_is_targeted_scope(scope_b, sclen) in
   let k7l = sc_w_k_stat_err(kb, 0) in
   let stat_err = sc_json_int(buf, blen, kb, k7l, 0, scan_st) in
-  let wlen = sc_json_obj_slice(track, tlen, name, nlen, ws_sub, 1900, scan_st) in
+  let wlen = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ws_sub) + buf_set_u64(_wc, 8, 1900) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_obj_slice(track, tlen, name, nlen, _wc + _wpz)) in
   let k8l = sc_w_k_zstreak(kb, 0) in
   let old_streak = wlen > 0 ? sc_json_int(ws_sub, wlen, kb, k8l, 0, scan_st) : 0 in
   let k9l = sc_w_k_inv_fp(kb, 0) in
-  let old_fplen = wlen > 0 ? sc_json_str(ws_sub, wlen, kb, k9l, old_fp, 255, scan_st) : 0 in
+  let old_fplen = wlen > 0 ? (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, old_fp) + buf_set_u64(_wc, 8, 255) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_str(ws_sub, wlen, kb, k9l, _wc + _wpz)) : 0 in
   let k10l = sc_w_k_last_m(kb, 0) in
-  let old_mlen = wlen > 0 ? sc_json_str(ws_sub, wlen, kb, k10l, old_m, 255, scan_st) : 0 in
+  let old_mlen = wlen > 0 ? (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, old_m) + buf_set_u64(_wc, 8, 255) + buf_set_u64(_wc, 16, scan_st)) & 0 in sc_json_str(ws_sub, wlen, kb, k10l, _wc + _wpz)) : 0 in
   let fp_same = sc_eq_buf(fp, fplen, old_fp, old_fplen, scan_st + 32) in
   let m_same = sc_eq_buf(m, mlen, old_m, old_mlen, scan_st + 32) in
   let reset = (fplen == 0 || fp_same == 0 || val != 0 || scope_bad == 1 || stat_err > 0) ? 1 : 0 in
@@ -1404,24 +1529,24 @@ fn sc_eval_sweep(buf:int, blen:int, track:int, tlen:int, name:int, nlen:int, sc:
   let _sm = wgk_s32(sc + 61440, 40, mlen) | wgk_s32(sc + 61440, 44, fplen) in
   (known | (conv << 1) | (complete << 2) | (s1 << 8) | ((val >= 0 ? val : 0) << 24)) + (_sm & 0);
 
-effect(mmap)
 /// Records a hard backlog result into hard_nonzero / hard_unknown / all_hard_ok state.
+effect(mmap)
 fn sc_record_hard(st:int, hnz:int, huk:int, name:int, nlen:int, val:int) -> int =
   val < 0 ? (
     let p = wgk_g32(st, 8) in
     let c = wgk_g32(st, 24) in
-    let np = sc_arr_append(huk, p, 2048, c, name, nlen, st + 64) in
+    let np = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, name) + buf_set_u64(_wc, 8, nlen) + buf_set_u64(_wc, 16, st + 64)) & 0 in sc_arr_append(huk, p, 2048, c, _wc + _wpz)) in
     (wgk_s32(st, 8, np) + wgk_s32(st, 24, c + 1) + wgk_s32(st, 16, 0)) & 0
   ) :
   val > 0 ? (
     let p = wgk_g32(st, 4) in
     let c = wgk_g32(st, 28) in
-    let np = sc_kv_append(hnz, p, 2048, c, name, nlen, val, st + 64) in
+    let np = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, name) + buf_set_u64(_wc, 8, nlen) + buf_set_u64(_wc, 16, val) + buf_set_u64(_wc, 24, st + 64)) & 0 in sc_kv_append(hnz, p, 2048, c, _wc + _wpz)) in
     (wgk_s32(st, 4, np) + wgk_s32(st, 28, c + 1) + wgk_s32(st, 16, 0)) & 0
   ) : 0;
 
-effect(mmap)
 /// Records a sweep evaluation into sweeps_pending / all_swp_ok state.
+effect(mmap)
 fn sc_record_sweep(st:int, swp:int, name:int, nlen:int, packed:int) -> int =
   let known = packed & 1 in
   let conv = (packed >> 1) & 1 in
@@ -1429,17 +1554,17 @@ fn sc_record_sweep(st:int, swp:int, name:int, nlen:int, packed:int) -> int =
   (known == 1 && conv == 0) ? (
     let p = wgk_g32(st, 12) in
     let c = wgk_g32(st, 32) in
-    let np = sc_kv_append(swp, p, 2048, c, name, nlen, val, st + 64) in
+    let np = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, name) + buf_set_u64(_wc, 8, nlen) + buf_set_u64(_wc, 16, val) + buf_set_u64(_wc, 24, st + 64)) & 0 in sc_kv_append(swp, p, 2048, c, _wc + _wpz)) in
     (wgk_s32(st, 12, np) + wgk_s32(st, 32, c + 1) + wgk_s32(st, 20, 0)) & 0
   ) : (known == 0 ? wgk_s32(st, 20, 0) : 0);
 
-effect(mmap)
 /// Exact NUL-terminated match for --out-dir.
+effect(mmap)
 fn sc_is_out_dir_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 7594244849863175469 && wgk_ub(p, 8) == 114) ? 1 : 0;
 
-effect(mmap)
 /// Writes exhaustive-convergence.json filename.
+effect(mmap)
 fn sc_w_f_out(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7598825419263473765) in
   let u1 = buf_set_u64(b, off + 8, 7311152469766923638) in
@@ -1447,16 +1572,16 @@ fn sc_w_f_out(b:int, off:int) -> int =
   let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
   27 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Writes github-workspace-archive dirname.
+effect(mmap)
 fn sc_w_f_proof_dir(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8587628320868559207) in
   let u1 = buf_set_u64(b, off + 8, 7305790156125729391) in
   let u2 = buf_set_u64(b, off + 16, 7311146942148534573) in
   24 + ((u0 | u1 | u2) & 0);
 
-effect(mmap)
 /// Writes metric name github_workspace_existing_proofs.
+effect(mmap)
 fn sc_w_n_proofs(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 8601702069704092007) in
   let u1 = buf_set_u64(b, off + 8, 7305790156125729391) in
@@ -1464,8 +1589,8 @@ fn sc_w_n_proofs(b:int, off:int) -> int =
   let u3 = buf_set_u64(b, off + 24, 8315456286438219623) in
   32 + ((u0 | u1 | u2 | u3) & 0);
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_trk_hdr.
+effect(mmap)
 fn sc_app_trk_hdr(dst:int, pos:int) -> int =
   (pos + 49) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 8102938293810176635) in
@@ -1478,8 +1603,8 @@ fn sc_app_trk_hdr(dst:int, pos:int) -> int =
   pos + 49 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
   );
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_trk_mid1.
+effect(mmap)
 fn sc_app_trk_mid1(dst:int, pos:int) -> int =
   (pos + 17) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 6878249393164790818) in
@@ -1488,8 +1613,8 @@ fn sc_app_trk_mid1(dst:int, pos:int) -> int =
   pos + 17 + ((u0 | u1 | u2) & 0)
   );
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_trk_mid2.
+effect(mmap)
 fn sc_app_trk_mid2(dst:int, pos:int) -> int =
   (pos + 15) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 6878249393164790818) in
@@ -1497,8 +1622,8 @@ fn sc_app_trk_mid2(dst:int, pos:int) -> int =
   pos + 15 + ((u0 | u1) & 0)
   );
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_trk_mid3.
+effect(mmap)
 fn sc_app_trk_mid3(dst:int, pos:int) -> int =
   (pos + 15) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 8313485974268682796) in
@@ -1506,8 +1631,8 @@ fn sc_app_trk_mid3(dst:int, pos:int) -> int =
   pos + 15 + ((u0 | u1) & 0)
   );
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_trk_sep.
+effect(mmap)
 fn sc_app_trk_sep(dst:int, pos:int) -> int =
   (pos + 46) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 8316866959935417469) in
@@ -1519,11 +1644,9 @@ fn sc_app_trk_sep(dst:int, pos:int) -> int =
   pos + 46 + ((u0 | u1 | u2 | u3 | u4 | u5) & 0)
   );
 
-effect(mmap)
-/// Appends JSON fragment for sc_app_end.
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_out_hdr.
+effect(mmap)
 fn sc_app_out_hdr(dst:int, pos:int) -> int =
   (pos + 19) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 7021786293846090363) in
@@ -1532,8 +1655,8 @@ fn sc_app_out_hdr(dst:int, pos:int) -> int =
   pos + 19 + ((u0 | u1 | u2) & 0)
   );
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_out_hnz.
+effect(mmap)
 fn sc_app_out_hnz(dst:int, pos:int) -> int =
   (pos + 17) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 7953185909382849068) in
@@ -1542,11 +1665,9 @@ fn sc_app_out_hnz(dst:int, pos:int) -> int =
   pos + 17 + ((u0 | u1 | u2) & 0)
   );
 
-effect(mmap)
-/// Appends JSON fragment for sc_app_mid1.
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_out_mode.
+effect(mmap)
 fn sc_app_out_mode(dst:int, pos:int) -> int =
   (pos + 68) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 7381240851581774941) in
@@ -1561,8 +1682,8 @@ fn sc_app_out_mode(dst:int, pos:int) -> int =
   pos + 68 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8) & 0)
   );
 
-effect(mmap)
 /// Appends JSON fragment for sc_app_out_swp.
+effect(mmap)
 fn sc_app_out_swp(dst:int, pos:int) -> int =
   (pos + 30) >= 8192 ? pos : (
   let u0 = buf_set_u64(dst, pos + 0, 7020378893159965228) in
@@ -1572,23 +1693,21 @@ fn sc_app_out_swp(dst:int, pos:int) -> int =
   pos + 30 + ((u0 | u1 | u2 | u3) & 0)
   );
 
-effect(mmap)
-/// Appends JSON fragment for sc_app_end.
 
 
-effect(write)
 /// Emits fail-closed rc=3 error on atomic write failure.
+effect(write)
 fn sc_emit_write_fail() -> int =
   let u = sys_write(2, "STORAGE_CONVERGENCE=WRITE_FAILED\n", 33) in
   3 + (u & 0);
 
-effect(mmap)
 /// Reads a 64-bit little-endian integer from b+o.
+effect(mmap)
 fn sc_g64(b:int, o:int) -> int =
   (wgk_g32(b, o)) | (wgk_g32(b, o + 4) << 32);
 
-effect(fs_rw, read)
 /// Checks whether `<dir>/github-workspace-archive` exists and is readable as a directory (allow_zero_cache=false).
+effect(fs_rw, read)
 fn sc_proof_dir_ok(dir:int, dlen:int, sc:int) -> int =
   let pbuf = sc + 1024 in
   let fbuf = sc + 92672 in
@@ -1600,9 +1719,13 @@ fn sc_proof_dir_ok(dir:int, dlen:int, sc:int) -> int =
     fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0))
   );
 
-effect(fs_rw, read)
 /// Atomically writes data[0..dlen) to `<out_dir>/<fname>` via `.tmp.<tag>` + fchmod(0644) + fsync + rename.
-fn sc_atomic_write(out_dir:int, odlen:int, fname:int, flen:int, data:int, dlen:int, tag:int, sc:int) -> int =
+effect(fs_rw, read)
+fn sc_atomic_write(out_dir:int, odlen:int, fname:int, flen:int, _cx:int) -> int =
+  let data = buf_u64(_cx, 0) in
+  let dlen = buf_u64(_cx, 8) in
+  let tag = buf_u64(_cx, 16) in
+  let sc = buf_u64(_cx, 24) in
   let dst = sc + 93184 in
   let tmp_p = sc + 94720 in
   let tscratch = sc + 61800 in
@@ -1629,8 +1752,8 @@ fn sc_atomic_write(out_dir:int, odlen:int, fname:int, flen:int, data:int, dlen:i
     )
   );
 
-effect(mmap)
 /// Saves sweep metadata (m, fp, streak, val) into slot buffer base so track JSON can be written atomically.
+effect(mmap)
 fn sc_save_sweep_meta(sc:int, meta_off:int, packed:int) -> int =
   let m = sc + 62464 in
   let fp = sc + 62720 in
@@ -1646,8 +1769,8 @@ fn sc_save_sweep_meta(sc:int, meta_off:int, packed:int) -> int =
   let _s4 = wgk_s32(mb + 512, 12, packed >> 24) in
   (_cm + _cf + _s1 + _s2 + _s3 + _s4) & 0;
 
-effect(mmap)
 /// Formats exhaustive-convergence-track.json into dst (max 8192 bytes); returns length.
+effect(mmap)
 fn sc_build_track_json(sc:int, dst:int) -> int =
   let tmp = sc + 61800 in
   let g = sc + 96256 in
@@ -1670,8 +1793,8 @@ fn sc_build_track_json(sc:int, dst:int) -> int =
   let p15 = sc_put_u64(dst, p14, 8192, wgk_g32(w + 512, 8), tmp) in
   sc_app_end(dst, p15);
 
-effect(fs_rw, time)
 /// Atomically writes exhaustive-convergence-track.json and exhaustive-convergence.json to out_dir.
+effect(fs_rw, time)
 fn sc_write_outputs(sc:int, out_dir:int, odlen:int, q3:int, safe:int) -> int =
   let out = sc + 53248 in
   let st = sc + 61440 in
@@ -1710,13 +1833,13 @@ fn sc_write_outputs(sc:int, out_dir:int, odlen:int, q3:int, safe:int) -> int =
   let f9 = sc_put_buf(full_buf, f8, 8192, swp, wgk_g32(st, 12), tmp) in
   let f10 = sc_app_end(full_buf, f9) in
   let fnt = sc_w_f_track(fb, 0) in
-  let r1 = sc_atomic_write(out_dir, odlen, fb, fnt, trk_buf, trk_len, tag, sc) in
+  let r1 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, trk_buf) + buf_set_u64(_wc, 8, trk_len) + buf_set_u64(_wc, 16, tag) + buf_set_u64(_wc, 24, sc)) & 0 in sc_atomic_write(out_dir, odlen, fb, fnt, _wc + _wpz)) in
   let fno = sc_w_f_out(fb, 0) in
-  let r2 = r1 == 0 ? sc_atomic_write(out_dir, odlen, fb, fno, full_buf, f10, tag, sc) : r1 in
+  let r2 = r1 == 0 ? (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, full_buf) + buf_set_u64(_wc, 8, f10) + buf_set_u64(_wc, 16, tag) + buf_set_u64(_wc, 24, sc)) & 0 in sc_atomic_write(out_dir, odlen, fb, fno, _wc + _wpz)) : r1 in
   ((_gt + r2) != 0 && r2 != 0) ? 3 : 0;
 
-effect(fs_rw)
 /// Reads 9 JSON inputs + track JSON from dir (read-only) and prints compact convergence JSON to stdout.
+effect(fs_rw)
 fn sc_run_dir(sc:int, dir:int, dlen:int, out_dir:int, odlen:int) -> int =
   let path = sc + 1024 in
   let buf = sc + 4096 in
@@ -1805,7 +1928,7 @@ fn sc_run_dir(sc:int, dir:int, dlen:int, out_dir:int, odlen:int) -> int =
   let _p8 = sc_join_path(dir, dlen, fb, f8, path, tmp) in
   let n8 = _p8 > 0 ? sc_read_file(path, buf, 32768) : 0 in
   let nn8 = sc_w_n_ws(nb, 0) in
-  let s8 = sc_eval_sweep(buf, n8 > 0 ? n8 : 0, track, tlen_ok, nb, nn8, sc) in
+  let s8 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nn8) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(buf, n8 > 0 ? n8 : 0, track, tlen_ok, _wc + _wpz)) in
   let _m8 = sc_save_sweep_meta(sc, 96800, s8) in
   let u8 = sc_record_sweep(st, swp, nb, nn8, s8) + (_m8 & 0) in
   // 9. workspace_generated
@@ -1813,7 +1936,7 @@ fn sc_run_dir(sc:int, dir:int, dlen:int, out_dir:int, odlen:int) -> int =
   let _p9 = sc_join_path(dir, dlen, fb, f9, path, tmp) in
   let n9 = _p9 > 0 ? sc_read_file(path, buf, 32768) : 0 in
   let nn9 = sc_w_n_wg(nb, 0) in
-  let s9 = sc_eval_sweep(buf, n9 > 0 ? n9 : 0, track, tlen_ok, nb, nn9, sc) in
+  let s9 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nn9) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(buf, n9 > 0 ? n9 : 0, track, tlen_ok, _wc + _wpz)) in
   let _m9 = sc_save_sweep_meta(sc, 96256, s9) in
   let u9 = sc_record_sweep(st, swp, nb, nn9, s9) + (_m9 & 0) in
   // Fail-closed github_workspace_proof_index check (allow_zero_cache=false)
@@ -1834,8 +1957,8 @@ fn sc_run_dir(sc:int, dir:int, dlen:int, out_dir:int, odlen:int) -> int =
     sys_exit(((ui + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + up + uw) & 0))
   );
 
-effect(write, mmap)
 /// Runs 8 offline self-tests for JSON parsing, docker dict length, sweep streak machine, and strict CLI flags.
+effect(write, mmap)
 fn sc_selftest() -> int =
   let sc = sys_mmap_rw(131072) in
   let scan_st = sc + 61600 in
@@ -1858,26 +1981,26 @@ fn sc_selftest() -> int =
   let nnw = sc_w_n_wg(nb, 0) in
   let n3 = sc_st_j3(tb, 0) in
   let tn3 = sc_st_tr3(tr3, 0) in
-  let p3 = sc_eval_sweep(tb, n3, tr3, tn3, nb, nnw, sc) in
+  let p3 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nnw) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(tb, n3, tr3, tn3, _wc + _wpz)) in
   let c3_conv = (p3 >> 1) & 1 in
   let c3_streak = (p3 >> 8) & 255 in
   // Case 4: same marker does NOT increment streak (2->2, not converged)
   let tn4 = sc_st_tr4(tr3, 0) in
-  let p4 = sc_eval_sweep(tb, n3, tr3, tn4, nb, nnw, sc) in
+  let p4 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nnw) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(tb, n3, tr3, tn4, _wc + _wpz)) in
   let c4_conv = (p4 >> 1) & 1 in
   let c4_streak = (p4 >> 8) & 255 in
   // Case 5: incomplete inventory resets streak to 0
   let n5 = sc_st_j5(tb, 0) in
-  let p5 = sc_eval_sweep(tb, n5, tr3, tn3, nb, nnw, sc) in
+  let p5 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nnw) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(tb, n5, tr3, tn3, _wc + _wpz)) in
   let c5_conv = (p5 >> 1) & 1 in
   // Case 6: targeted-or-dry-run resets streak 2->0 (then +1 for complete+zero+new_marker = 1)
   let tn6 = sc_st_tr3(tr3, 0) in
   let n6 = sc_st_j6(tb, 0) in
-  let p6 = sc_eval_sweep(tb, n6, tr3, tn6, nb, nnw, sc) in
+  let p6 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nnw) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(tb, n6, tr3, tn6, _wc + _wpz)) in
   let c6_streak = (p6 >> 8) & 255 in
   // Case 7: inventory_stat_errors > 0 resets streak 2->0 (then +1 = 1)
   let n7 = sc_st_j7(tb, 0) in
-  let p7 = sc_eval_sweep(tb, n7, tr3, tn6, nb, nnw, sc) in
+  let p7 = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, nb) + buf_set_u64(_wc, 8, nnw) + buf_set_u64(_wc, 16, sc)) & 0 in sc_eval_sweep(tb, n7, tr3, tn6, _wc + _wpz)) in
   let c7_streak = (p7 >> 8) & 255 in
   // Case 8: strict flag match rejects suffix
   let nbf = sc_st_badflag(kb, 0) in
@@ -1888,19 +2011,15 @@ fn sc_selftest() -> int =
   ok == 1 ? (let uw = sys_write(1, "STORAGE_CONVERGENCE_SELFTEST=PASS cases=8/8\n", 44) in sys_exit(uw & 0)) :
             (let uw = sys_write(2, "STORAGE_CONVERGENCE_SELFTEST=FAIL\n", 34) in sys_exit(2 + (uw & 0)));
 
-effect(fs_rw, mmap)
-/// Dispatches `--storage-convergence (--dry-run | --out-dir <dir>) [--check-dir <dir>]` with fail-closed rc=64.
-fn sc_cli(argc:int) -> int =
-  let sc = sys_mmap_rw(131072) in
-  let abuf = sc + 65536 in
-  let cdir = sc + 114000 in
-  let odir = sc + 115536 in
-  let st = sc + 117072 in
-  // st: 0=idx, 4=dry, 8=got_cdir, 12=cdir_len, 16=got_odir, 20=odir_len, 24=bad
-  let _i0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) in
-  let _i1 = buf_set_u64(st, 16, 0) | wgk_s32(st, 24, 0) in
-  let _w = while (wgk_g32(st, 0) < argc && wgk_g32(st, 24) == 0) {
-    let idx = wgk_g32(st, 0) in
+/// [wg_keepalive] Lowered while-loop step 24 for sc_cli (packed ctx).
+effect(mmap) fn wgk_ws_24(_wc: int, _wi: int) -> int =
+  let abuf = buf_u64(_wc, 0) in
+  let argc = buf_u64(_wc, 8) in
+  let cdir = buf_u64(_wc, 16) in
+  let odir = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 0) < argc && wgk_g32(st, 24) == 0) ? (
+    let _wr = (let idx = wgk_g32(st, 0) in
     let al = sc_argv_copy(idx, abuf) in
     sc_is_dryrun_flag(abuf, al) == 1 ? (
       wgk_g32(st, 4) == 1 ? wgk_s32(st, 24, 1) : (wgk_s32(st, 4, 1) + wgk_s32(st, 0, idx + 1))
@@ -1919,8 +2038,20 @@ fn sc_cli(argc:int) -> int =
           (wgk_s32(st, 16, 1) + wgk_s32(st, 20, ol) + wgk_s32(st, 0, idx + 2))
       )
     ) :
-    wgk_s32(st, 24, 1)
-  } in
+    wgk_s32(st, 24, 1)) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Dispatches `--storage-convergence (--dry-run | --out-dir <dir>) [--check-dir <dir>]` with fail-closed rc=64.
+effect(fs_rw, mmap) fn sc_cli(argc:int) -> int =
+  let sc = sys_mmap_rw(131072) in
+  let abuf = sc + 65536 in
+  let cdir = sc + 114000 in
+  let odir = sc + 115536 in
+  let st = sc + 117072 in
+  // st: 0=idx, 4=dry, 8=got_cdir, 12=cdir_len, 16=got_odir, 20=odir_len, 24=bad
+  let _i0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) in
+  let _i1 = buf_set_u64(st, 16, 0) | wgk_s32(st, 24, 0) in
+  let _w = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, abuf) + buf_set_u64(_wc, 8, argc) + buf_set_u64(_wc, 16, cdir) + buf_set_u64(_wc, 24, odir) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_24, 131072, _wc + _wpz)) in
   let bad = wgk_g32(st, 24) in
   let dry = wgk_g32(st, 4) in
   let got_o = wgk_g32(st, 16) in
@@ -2095,6 +2226,20 @@ effect(fs_rw, mmap) fn wgk_run_cp_selftest() -> int =
     sys_exit(1 + (o & 0))
   );
 
+/// [wg_keepalive] Lowered while-loop step 25 for wgk_cp_check_slice_dir.
+effect(fs_rw, read) fn wgk_ws_25(acc: int, _wi: int, dents: int, fd: int, st: int) -> int =
+  (wgk_g32(st, 64) == 0 && wgk_g32(st, 68) == 0) ? (
+    let _wr = (let n = sys_getdents64(fd, dents, 4096) in
+        (n < 0) ? wgk_s32(st, 68, 1) : (
+          (n == 0) ? wgk_s32(st, 64, 1) : (
+            let r = wgk_sg_scan_dents(dents, st, n) in
+            (r == 1) ? wgk_s32(st, 64, 2) : (
+              (r < 0) ? wgk_s32(st, 68, 1) : 0
+            )
+          )
+        )) in acc + (_wr & 0)
+  ) : acc;
+
 /// Check runtime slice override dir after lease check passed.
 effect(fs_rw, read) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, dry: int) -> int =
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
@@ -2110,17 +2255,7 @@ effect(fs_rw, read) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, 
     ) : (
       let _st0 = wgk_s32(st, 64, 0) in
       let _st1 = wgk_s32(st, 68, 0) in
-      let _w = while (wgk_g32(st, 64) == 0 && wgk_g32(st, 68) == 0) {
-        let n = sys_getdents64(fd, dents, 4096) in
-        (n < 0) ? wgk_s32(st, 68, 1) : (
-          (n == 0) ? wgk_s32(st, 64, 1) : (
-            let r = wgk_sg_scan_dents(dents, st, n) in
-            (r == 1) ? wgk_s32(st, 64, 2) : (
-              (r < 0) ? wgk_s32(st, 68, 1) : 0
-            )
-          )
-        )
-      } in
+      let _w = iterate(wgk_ws_25, 131072, 0, dents, fd, st) in
       let _cl = sys_close(fd + ((_st0 + _st1 + _w) & 0)) in
       let err = wgk_g32(st, 68) in
       let done = wgk_g32(st, 64) in
@@ -2165,18 +2300,14 @@ effect(fs_rw, read) fn wgk_cp_exec(leasep: int, slicep: int, dents: int, st: int
     ) : wgk_cp_check_slice_dir(slicep, dents, st, dry)
   );
 
-/// Parse strict CLI flags for --control-plane-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_cp_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let leasep = b in
-  let slicep = b + 512 in
-  let dents = b + 1024 in
-  let st = b + 6144 in
-  let _d0 = wgk_write_default_lease(leasep) in
-  let _d1 = wgk_write_default_slice_dir(slicep) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 26 for wgk_run_cp_gate.
+effect(fs_rw, mmap) fn wgk_ws_26(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let leasep = buf_u64(acc, 8) in
+  let slicep = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -2193,8 +2324,20 @@ effect(fs_rw, mmap) fn wgk_run_cp_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --control-plane-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_cp_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let leasep = b in
+  let slicep = b + 512 in
+  let dents = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_lease(leasep) in
+  let _d1 = wgk_write_default_slice_dir(slicep) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, leasep) + buf_set_u64(_wc, 16, slicep) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_26, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   let dry = wgk_g32(st, 132) in
@@ -2327,17 +2470,21 @@ effect(mmap) fn wgk_write_default_cw_runtime_dir(dst: int) -> int =
   let _z2 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 0) in
   17 + ((_z0 + _z1 + _z2) & 0);
 
+/// [wg_keepalive] Lowered while-loop step 27 for wgk_cw_is_json_obj.
+effect(mmap) fn wgk_ws_27(acc: int, _wi: int, buf: int, n: int, st: int) -> int =
+  (wgk_g32(st, 0) < n &&
+                    (wgk_ub(buf, wgk_g32(st, 0)) == 32 ||
+                     wgk_ub(buf, wgk_g32(st, 0)) == 9 ||
+                     wgk_ub(buf, wgk_g32(st, 0)) == 10 ||
+                     wgk_ub(buf, wgk_g32(st, 0)) == 13)) ? (
+    let _wr = (wgk_s32(st, 0, wgk_g32(st, 0) + 1)) in acc + (_wr & 0)
+  ) : acc;
+
 /// Return 1 if buf[0..n) starts with a JSON object ('{' after optional ASCII whitespace) and n > 2.
 effect(mmap) fn wgk_cw_is_json_obj(buf: int, st: int, n: int) -> int =
   (n <= 2) ? 0 : (
     let _0 = wgk_s32(st, 0, 0) in
-    let _w = while (wgk_g32(st, 0) < n &&
-                    (wgk_ub(buf, wgk_g32(st, 0)) == 32 ||
-                     wgk_ub(buf, wgk_g32(st, 0)) == 9 ||
-                     wgk_ub(buf, wgk_g32(st, 0)) == 10 ||
-                     wgk_ub(buf, wgk_g32(st, 0)) == 13)) {
-      wgk_s32(st, 0, wgk_g32(st, 0) + 1)
-    } in
+    let _w = iterate(wgk_ws_27, 131072, 0, buf, n, st) in
     let _dep = (_0 + _w) & 0 in
     let i = wgk_g32(st, 0) in
     (i < n && wgk_ub(buf, i) == 123) ? (1 + _dep) : (0 + _dep)
@@ -2401,18 +2548,14 @@ effect(fs_rw, read) fn wgk_cw_exec(cfgp: int, rdirp: int, rbuf: int, st: int, dr
     )
   );
 
-/// Parse strict CLI flags for --critical-watchdog-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_cw_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let cfgp = b in
-  let rdirp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 6144 in
-  let _d0 = wgk_write_default_cw_config(cfgp) in
-  let _d1 = wgk_write_default_cw_runtime_dir(rdirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 28 for wgk_run_cw_gate.
+effect(fs_rw, mmap) fn wgk_ws_28(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let cfgp = buf_u64(acc, 8) in
+  let rdirp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -2429,8 +2572,20 @@ effect(fs_rw, mmap) fn wgk_run_cw_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --critical-watchdog-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_cw_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let cfgp = b in
+  let rdirp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_cw_config(cfgp) in
+  let _d1 = wgk_write_default_cw_runtime_dir(rdirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, cfgp) + buf_set_u64(_wc, 16, rdirp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_28, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   let dry = wgk_g32(st, 132) in
@@ -2616,18 +2771,14 @@ effect(fs_rw, read) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry:
     )
   );
 
-/// Parse strict CLI flags for --peer-guard-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_pg_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let invp = b in
-  let stp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 6144 in
-  let _d0 = wgk_write_default_pg_inv(invp) in
-  let _d1 = wgk_write_default_pg_state(stp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 29 for wgk_run_pg_gate.
+effect(fs_rw, mmap) fn wgk_ws_29(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let invp = buf_u64(acc, 8) in
+  let st = buf_u64(acc, 16) in
+  let stp = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -2644,8 +2795,20 @@ effect(fs_rw, mmap) fn wgk_run_pg_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --peer-guard-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_pg_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let invp = b in
+  let stp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_pg_inv(invp) in
+  let _d1 = wgk_write_default_pg_state(stp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, invp) + buf_set_u64(_wc, 16, st) + buf_set_u64(_wc, 24, stp)) & 0 in iterate(wgk_ws_29, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   let dry = wgk_g32(st, 132) in
@@ -2869,20 +3032,15 @@ effect(fs_rw, read) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, 
     )
   );
 
-/// Parse strict CLI flags for --fabric-audit-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_fa_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let topop = b in
-  let catp = b + 512 in
-  let outp = b + 1024 in
-  let rbuf = b + 1536 in
-  let st = b + 6144 in
-  let _d0 = wgk_write_default_fa_topo(topop) in
-  let _d1 = wgk_write_default_fa_cat(catp) in
-  let _d2 = wgk_write_default_fa_out(outp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 30 for wgk_run_fa_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_30(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let catp = buf_u64(_wc, 8) in
+  let outp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let topop = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -2906,8 +3064,22 @@ effect(fs_rw, mmap) fn wgk_run_fa_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --fabric-audit-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_fa_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let topop = b in
+  let catp = b + 512 in
+  let outp = b + 1024 in
+  let rbuf = b + 1536 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_fa_topo(topop) in
+  let _d1 = wgk_write_default_fa_cat(catp) in
+  let _d2 = wgk_write_default_fa_out(outp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, catp) + buf_set_u64(_wc, 16, outp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, topop)) & 0 in iterate(wgk_ws_30, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   let dry = wgk_g32(st, 132) in
@@ -3032,17 +3204,21 @@ effect(mmap) fn wgk_write_default_cf_ep(dst: int) -> int =
   let _z4 = wgk_sb(dst, 32, 111) + wgk_sb(dst, 33, 110) + wgk_sb(dst, 34, 0) in
   34 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
-/// Pure check: buffer holds a non-empty ASCII hostname containing at least one dot.
-effect(mmap) fn wgk_cf_is_valid_host(buf: int, st: int, n: int) -> int =
-  let _i = buf_set_u64(st, 64, 0) + wgk_s32(st, 72, 0) in
-  let _w = while (wgk_g32(st, 64) < n) {
-    let i = wgk_g32(st, 64) in
+/// [wg_keepalive] Lowered while-loop step 31 for wgk_cf_is_valid_host.
+effect(mmap) fn wgk_ws_31(acc: int, _wi: int, buf: int, n: int, st: int) -> int =
+  (wgk_g32(st, 64) < n) ? (
+    let _wr = (let i = wgk_g32(st, 64) in
     let ch = wgk_ub(buf, i) in
     let is_alnum = ((ch >= 97 && ch <= 122) || (ch >= 65 && ch <= 90) || (ch >= 48 && ch <= 57) || ch == 45) ? 1 : 0 in
     let _u = (ch == 46) ? (wgk_s32(st, 68, 1) + wgk_s32(st, 72, wgk_g32(st, 72) + 1)) :
              (is_alnum == 1 ? wgk_s32(st, 72, wgk_g32(st, 72) + 1) : 0) in
-    wgk_s32(st, 64, i + 1) + (_u & 0)
-  } in
+    wgk_s32(st, 64, i + 1) + (_u & 0)) in acc + (_wr & 0)
+  ) : acc;
+
+/// Pure check: buffer holds a non-empty ASCII hostname containing at least one dot.
+effect(mmap) fn wgk_cf_is_valid_host(buf: int, st: int, n: int) -> int =
+  let _i = buf_set_u64(st, 64, 0) + wgk_s32(st, 72, 0) in
+  let _w = iterate(wgk_ws_31, 131072, 0, buf, n, st) in
   let _dep = (_i + _w) & 0 in
   (wgk_g32(st, 68) == 1 && wgk_g32(st, 72) >= 3) ? (1 + _dep) : (0 + _dep);
 
@@ -3112,18 +3288,14 @@ effect(fs_rw, read) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry
     )
   );
 
-/// Parse strict CLI flags for --cfvpn-publish-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_cf_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let hostp = b in
-  let epp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 6144 in
-  let _d0 = wgk_write_default_cf_host(hostp) in
-  let _d1 = wgk_write_default_cf_ep(epp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 32 for wgk_run_cf_gate.
+effect(fs_rw, mmap) fn wgk_ws_32(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let epp = buf_u64(acc, 8) in
+  let hostp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -3140,8 +3312,20 @@ effect(fs_rw, mmap) fn wgk_run_cf_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --cfvpn-publish-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_cf_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let hostp = b in
+  let epp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_cf_host(hostp) in
+  let _d1 = wgk_write_default_cf_ep(epp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, epp) + buf_set_u64(_wc, 16, hostp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_32, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   let dry = wgk_g32(st, 132) in
@@ -3322,18 +3506,14 @@ effect(fs_rw, read) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dr
     )
   );
 
-/// Parse strict CLI flags for --mail-standby-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ms_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let dirp = b in
-  let statp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 6144 in
-  let _d0 = wgk_write_default_ms_dir(dirp) in
-  let _d1 = wgk_write_default_ms_status(statp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 33 for wgk_run_ms_gate.
+effect(fs_rw, mmap) fn wgk_ws_33(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let st = buf_u64(acc, 16) in
+  let statp = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -3350,8 +3530,20 @@ effect(fs_rw, mmap) fn wgk_run_ms_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --mail-standby-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ms_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let dirp = b in
+  let statp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_ms_dir(dirp) in
+  let _d1 = wgk_write_default_ms_status(statp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, st) + buf_set_u64(_wc, 24, statp)) & 0 in iterate(wgk_ws_33, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   let dry = wgk_g32(st, 132) in
@@ -3516,20 +3708,15 @@ effect(fs_rw) fn wgk_pa_exec(invp: int, stp: int, accp: int, rbuf: int, st: int)
     (ac == 3) ? 31 : 0 in
   wgk_pa_emit(code);
 
-/// Parse strict CLI flags for --peer-access-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_pa_gate(ac: int) -> int =
-  let b = sys_mmap_rw(32768) in
-  let invp = b in
-  let stp = b + 512 in
-  let accp = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 24576 in
-  let _d0 = wgk_write_default_pg_inv(invp) in
-  let _d1 = wgk_write_default_pg_state(stp) in
-  let _d2 = wgk_write_default_pa_access(accp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 34 for wgk_run_pa_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_34(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let accp = buf_u64(_wc, 8) in
+  let invp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let stp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -3553,8 +3740,22 @@ effect(fs_rw, mmap) fn wgk_run_pa_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --peer-access-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_pa_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let invp = b in
+  let stp = b + 512 in
+  let accp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 24576 in
+  let _d0 = wgk_write_default_pg_inv(invp) in
+  let _d1 = wgk_write_default_pg_state(stp) in
+  let _d2 = wgk_write_default_pa_access(accp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, accp) + buf_set_u64(_wc, 16, invp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, stp)) & 0 in iterate(wgk_ws_34, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_pa_exec(invp, stp, accp, rbuf, st + _dep);
@@ -3650,18 +3851,14 @@ effect(fs_rw) fn wgk_wf_exec(if1p: int, if2p: int, rbuf: int) -> int =
     )
   );
 
-/// Parse strict CLI flags for --wg-fw-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_wf_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let if1p = b in
-  let if2p = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_wf_if1(if1p) in
-  let _d1 = wgk_write_default_wf_if2(if2p) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 35 for wgk_run_wf_gate.
+effect(fs_rw, mmap) fn wgk_ws_35(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let if1p = buf_u64(acc, 8) in
+  let if2p = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -3678,8 +3875,20 @@ effect(fs_rw, mmap) fn wgk_run_wf_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --wg-fw-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_wf_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let if1p = b in
+  let if2p = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_wf_if1(if1p) in
+  let _d1 = wgk_write_default_wf_if2(if2p) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, if1p) + buf_set_u64(_wc, 16, if2p) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_35, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_wf_exec(if1p, if2p, rbuf + _dep);
@@ -3793,20 +4002,15 @@ effect(fs_rw) fn wgk_ir_exec(topp: int, srcp: int, curp: int, rbuf: int, st: int
     (cc == 3) ? 31 : 0 in
   wgk_ir_emit(code);
 
-/// Parse strict CLI flags for --ippool-rep-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ir_gate(ac: int) -> int =
-  let b = sys_mmap_rw(32768) in
-  let topp = b in
-  let srcp = b + 512 in
-  let curp = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 24576 in
-  let _d0 = wgk_write_default_ir_topology(topp) in
-  let _d1 = wgk_write_default_ir_source(srcp) in
-  let _d2 = wgk_write_default_ir_current(curp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 36 for wgk_run_ir_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_36(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let curp = buf_u64(_wc, 8) in
+  let srcp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let topp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -3830,8 +4034,22 @@ effect(fs_rw, mmap) fn wgk_run_ir_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --ippool-rep-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ir_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let topp = b in
+  let srcp = b + 512 in
+  let curp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 24576 in
+  let _d0 = wgk_write_default_ir_topology(topp) in
+  let _d1 = wgk_write_default_ir_source(srcp) in
+  let _d2 = wgk_write_default_ir_current(curp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, curp) + buf_set_u64(_wc, 16, srcp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, topp)) & 0 in iterate(wgk_ws_36, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_ir_exec(topp, srcp, curp, rbuf, st + _dep);
@@ -3909,18 +4127,14 @@ effect(fs_rw) fn wgk_ad_exec(rtp: int, hlp: int, rbuf: int, st: int) -> int =
     (hc == 3) ? 21 : 0 in
   wgk_ad_emit(code);
 
-/// Parse strict CLI flags for --anon-direct-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ad_gate(ac: int) -> int =
-  let b = sys_mmap_rw(32768) in
-  let rtp = b in
-  let hlp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 24576 in
-  let _d0 = wgk_write_default_ad_rt(rtp) in
-  let _d1 = wgk_write_default_ad_hl(hlp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 37 for wgk_run_ad_gate.
+effect(fs_rw, mmap) fn wgk_ws_37(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let hlp = buf_u64(acc, 8) in
+  let rtp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -3937,8 +4151,20 @@ effect(fs_rw, mmap) fn wgk_run_ad_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --anon-direct-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ad_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let rtp = b in
+  let hlp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 24576 in
+  let _d0 = wgk_write_default_ad_rt(rtp) in
+  let _d1 = wgk_write_default_ad_hl(hlp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, hlp) + buf_set_u64(_wc, 16, rtp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_37, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_ad_exec(rtp, hlp, rbuf, st + _dep);
@@ -4023,18 +4249,14 @@ effect(fs_rw) fn wgk_ap_exec(scrp: int, prmp: int, rbuf: int) -> int =
     )
   );
 
-/// Parse strict CLI flags for --prom-apt-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ap_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let prmp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_ap_scr(scrp) in
-  let _d1 = wgk_write_default_ap_prm(prmp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 38 for wgk_run_ap_gate.
+effect(fs_rw, mmap) fn wgk_ws_38(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let prmp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4051,8 +4273,20 @@ effect(fs_rw, mmap) fn wgk_run_ap_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --prom-apt-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ap_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let prmp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_ap_scr(scrp) in
+  let _d1 = wgk_write_default_ap_prm(prmp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, prmp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_38, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_ap_exec(scrp, prmp, rbuf + _dep);
@@ -4134,18 +4368,14 @@ effect(fs_rw) fn wgk_pn_exec(scrp: int, prmp: int, rbuf: int) -> int =
     )
   );
 
-/// Parse strict CLI flags for --prom-nvme-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_pn_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let prmp = b + 512 in
-  let rbuf = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_pn_scr(scrp) in
-  let _d1 = wgk_write_default_pn_prm(prmp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 39 for wgk_run_pn_gate.
+effect(fs_rw, mmap) fn wgk_ws_39(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let prmp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4162,8 +4392,20 @@ effect(fs_rw, mmap) fn wgk_run_pn_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --prom-nvme-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_pn_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let prmp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_pn_scr(scrp) in
+  let _d1 = wgk_write_default_pn_prm(prmp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, prmp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_39, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_pn_exec(scrp, prmp, rbuf + _dep);
@@ -4286,22 +4528,16 @@ effect(fs_rw) fn wgk_ei_exec(topop: int, cfgp: int, shlp: int, statep: int, rbuf
     )
   );
 
-/// Parse strict CLI flags for --emerg-ingress-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ei_gate(ac: int) -> int =
-  let b = sys_mmap_rw(32768) in
-  let topop = b in
-  let cfgp = b + 512 in
-  let shlp = b + 1024 in
-  let statep = b + 1536 in
-  let st = b + 2048 in
-  let rbuf = b + 4096 in
-  let _d0 = wgk_write_default_ir_topology(topop) in
-  let _d1 = wgk_write_default_ei_cfg(cfgp) in
-  let _d2 = wgk_write_default_ei_shl(shlp) in
-  let _d3 = wgk_write_default_ei_st(statep) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + wgk_s32(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 152) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 40 for wgk_run_ei_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_40(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let cfgp = buf_u64(_wc, 8) in
+  let shlp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let statep = buf_u64(_wc, 32) in
+  let topop = buf_u64(_wc, 40) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 152) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4332,8 +4568,24 @@ effect(fs_rw, mmap) fn wgk_run_ei_gate(ac: int) -> int =
           )
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --emerg-ingress-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ei_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let topop = b in
+  let cfgp = b + 512 in
+  let shlp = b + 1024 in
+  let statep = b + 1536 in
+  let st = b + 2048 in
+  let rbuf = b + 4096 in
+  let _d0 = wgk_write_default_ir_topology(topop) in
+  let _d1 = wgk_write_default_ei_cfg(cfgp) in
+  let _d2 = wgk_write_default_ei_shl(shlp) in
+  let _d3 = wgk_write_default_ei_st(statep) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + wgk_s32(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, cfgp) + buf_set_u64(_wc, 16, shlp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, statep) + buf_set_u64(_wc, 40, topop)) & 0 in iterate(wgk_ws_40, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _d3 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 152) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_ei_exec(topop, cfgp, shlp, statep, rbuf + _dep, st);
@@ -4420,18 +4672,14 @@ effect(fs_rw) fn wgk_scn_exec(scrp: int, repp: int, rbuf: int, st: int) -> int =
     )
   );
 
-/// Parse strict CLI flags for --sess-cont-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_scn_gate(ac: int) -> int =
-  let b = sys_mmap_rw(32768) in
-  let scrp = b in
-  let repp = b + 512 in
-  let st = b + 2048 in
-  let rbuf = b + 4096 in
-  let _d0 = wgk_write_default_scn_scr(scrp) in
-  let _d1 = wgk_write_default_scn_rep(repp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 41 for wgk_run_scn_gate.
+effect(fs_rw, mmap) fn wgk_ws_41(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let repp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4448,8 +4696,20 @@ effect(fs_rw, mmap) fn wgk_run_scn_gate(ac: int) -> int =
           ) : wgk_s32(st, 144, 1)
         ) : wgk_s32(st, 144, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --sess-cont-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_scn_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let scrp = b in
+  let repp = b + 512 in
+  let st = b + 2048 in
+  let rbuf = b + 4096 in
+  let _d0 = wgk_write_default_scn_scr(scrp) in
+  let _d1 = wgk_write_default_scn_rep(repp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, repp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_41, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_scn_exec(scrp, repp, rbuf + _dep, st);
@@ -4550,20 +4810,15 @@ effect(fs_rw) fn wgk_dg_exec(scrp: int, polp: int, wrpp: int, rbuf: int) -> int 
     )
   );
 
-/// Parse strict CLI flags for --docker-gc-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_dg_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let polp = b + 512 in
-  let wrpp = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_dg_scr(scrp) in
-  let _d1 = wgk_write_default_dg_pol(polp) in
-  let _d2 = wgk_write_default_dg_wrp(wrpp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 42 for wgk_run_dg_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_42(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let polp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let wrpp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4587,8 +4842,22 @@ effect(fs_rw, mmap) fn wgk_run_dg_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --docker-gc-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_dg_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let polp = b + 512 in
+  let wrpp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_dg_scr(scrp) in
+  let _d1 = wgk_write_default_dg_pol(polp) in
+  let _d2 = wgk_write_default_dg_wrp(wrpp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, polp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, wrpp)) & 0 in iterate(wgk_ws_42, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_dg_exec(scrp, polp, wrpp, rbuf + _dep);
@@ -4678,20 +4947,15 @@ effect(fs_rw) fn wgk_sgc_exec(scrp: int, polp: int, stap: int, rbuf: int) -> int
     )
   );
 
-/// Parse strict CLI flags for --gc-auto-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_sgc_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let polp = b + 512 in
-  let stap = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_sgc_scr(scrp) in
-  let _d1 = wgk_write_default_dg_pol(polp) in
-  let _d2 = wgk_write_default_sgc_sta(stap) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 43 for wgk_run_sgc_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_43(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let polp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let stap = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4715,8 +4979,22 @@ effect(fs_rw, mmap) fn wgk_run_sgc_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --gc-auto-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_sgc_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let polp = b + 512 in
+  let stap = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_sgc_scr(scrp) in
+  let _d1 = wgk_write_default_dg_pol(polp) in
+  let _d2 = wgk_write_default_sgc_sta(stap) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, polp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, stap)) & 0 in iterate(wgk_ws_43, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_sgc_exec(scrp, polp, stap, rbuf + _dep);
@@ -4832,20 +5110,15 @@ effect(fs_rw) fn wgk_lw_exec(scrp: int, jsonp: int, promp: int, rbuf: int) -> in
     )
   );
 
-/// Parse strict CLI flags for --lmkd-watchdog-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_lw_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let jsonp = b + 512 in
-  let promp = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_lw_scr(scrp) in
-  let _d1 = wgk_write_default_lw_json(jsonp) in
-  let _d2 = wgk_write_default_lw_prom(promp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 44 for wgk_run_lw_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_44(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let jsonp = buf_u64(_wc, 8) in
+  let promp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -4869,8 +5142,22 @@ effect(fs_rw, mmap) fn wgk_run_lw_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --lmkd-watchdog-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_lw_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let jsonp = b + 512 in
+  let promp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_lw_scr(scrp) in
+  let _d1 = wgk_write_default_lw_json(jsonp) in
+  let _d2 = wgk_write_default_lw_prom(promp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, jsonp) + buf_set_u64(_wc, 16, promp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_44, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_lw_exec(scrp, jsonp, promp, rbuf + _dep);
@@ -4979,20 +5266,15 @@ effect(fs_rw) fn wgk_mh_exec(cfgp: int, upp: int, tplp: int, rbuf: int) -> int =
     )
   );
 
-/// Parse strict CLI flags for --mcp-hc-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_mh_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let cfgp = b in
-  let upp = b + 512 in
-  let tplp = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_mh_cfg(cfgp) in
-  let _d1 = wgk_write_default_mh_up(upp) in
-  let _d2 = wgk_write_default_mh_tpl(tplp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 45 for wgk_run_mh_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_45(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let cfgp = buf_u64(_wc, 8) in
+  let st = buf_u64(_wc, 16) in
+  let tplp = buf_u64(_wc, 24) in
+  let upp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -5016,8 +5298,22 @@ effect(fs_rw, mmap) fn wgk_run_mh_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --mcp-hc-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_mh_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let cfgp = b in
+  let upp = b + 512 in
+  let tplp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_mh_cfg(cfgp) in
+  let _d1 = wgk_write_default_mh_up(upp) in
+  let _d2 = wgk_write_default_mh_tpl(tplp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, cfgp) + buf_set_u64(_wc, 16, st) + buf_set_u64(_wc, 24, tplp) + buf_set_u64(_wc, 32, upp)) & 0 in iterate(wgk_ws_45, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_mh_exec(cfgp, upp, tplp, rbuf + _dep);
@@ -5097,18 +5393,14 @@ effect(fs_rw) fn wgk_mp_exec(scrp: int, unitp: int, rbuf: int) -> int =
     )
   );
 
-/// Parse strict CLI flags for --mexc-park-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_mp_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let unitp = b + 512 in
-  let rbuf = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_mp_scr(scrp) in
-  let _d1 = wgk_write_default_mp_unit(unitp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 148, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 46 for wgk_run_mp_gate.
+effect(fs_rw, mmap) fn wgk_ws_46(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let scrp = buf_u64(acc, 8) in
+  let st = buf_u64(acc, 16) in
+  let unitp = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -5125,8 +5417,20 @@ effect(fs_rw, mmap) fn wgk_run_mp_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         ) : wgk_s32(st, 148, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --mexc-park-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_mp_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let unitp = b + 512 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_mp_scr(scrp) in
+  let _d1 = wgk_write_default_mp_unit(unitp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 148, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, scrp) + buf_set_u64(_wc, 16, st) + buf_set_u64(_wc, 24, unitp)) & 0 in iterate(wgk_ws_46, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_mp_exec(scrp, unitp, rbuf + _dep);
@@ -5244,20 +5548,15 @@ effect(fs_rw) fn wgk_sw_exec(scrp: int, ru1p: int, ru2p: int, rbuf: int) -> int 
     )
   );
 
-/// Parse strict CLI flags for --spaceweb-rec-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_sw_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let ru1p = b + 512 in
-  let ru2p = b + 1024 in
-  let rbuf = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_sw_scr(scrp) in
-  let _d1 = wgk_write_default_sw_ru1(ru1p) in
-  let _d2 = wgk_write_default_sw_ru2(ru2p) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 47 for wgk_run_sw_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_47(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let ru1p = buf_u64(_wc, 8) in
+  let ru2p = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -5281,8 +5580,22 @@ effect(fs_rw, mmap) fn wgk_run_sw_gate(ac: int) -> int =
           ) : wgk_s32(st, 148, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --spaceweb-rec-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_sw_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let ru1p = b + 512 in
+  let ru2p = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_sw_scr(scrp) in
+  let _d1 = wgk_write_default_sw_ru1(ru1p) in
+  let _d2 = wgk_write_default_sw_ru2(ru2p) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, ru1p) + buf_set_u64(_wc, 16, ru2p) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_47, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 148) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_sw_exec(scrp, ru1p, ru2p, rbuf + _dep);
@@ -5436,23 +5749,17 @@ effect(fs_rw) fn wgk_mm_exec(rtp: int, aup: int, hsp: int, sqp: int, wmp: int) -
     )
   );
 
-/// Parse strict CLI flags for --mcp-maint-gate and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_mm_gate(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let rtp = b in
-  let aup = b + 512 in
-  let hsp = b + 1024 in
-  let sqp = b + 1536 in
-  let wmp = b + 2048 in
-  let st = b + 4096 in
-  let _d0 = wgk_write_default_mm_rt(rtp) in
-  let _d1 = wgk_write_default_mm_au(aup) in
-  let _d2 = wgk_write_default_mm_hs(hsp) in
-  let _d3 = wgk_write_default_mm_sq(sqp) in
-  let _d4 = wgk_write_default_mm_wm(wmp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 48 for wgk_run_mm_gate (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_48(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let aup = buf_u64(_wc, 8) in
+  let hsp = buf_u64(_wc, 16) in
+  let rtp = buf_u64(_wc, 24) in
+  let sqp = buf_u64(_wc, 32) in
+  let st = buf_u64(_wc, 40) in
+  let wmp = buf_u64(_wc, 48) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -5490,8 +5797,25 @@ effect(fs_rw, mmap) fn wgk_run_mm_gate(ac: int) -> int =
           )
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --mcp-maint-gate and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_mm_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let rtp = b in
+  let aup = b + 512 in
+  let hsp = b + 1024 in
+  let sqp = b + 1536 in
+  let wmp = b + 2048 in
+  let st = b + 4096 in
+  let _d0 = wgk_write_default_mm_rt(rtp) in
+  let _d1 = wgk_write_default_mm_au(aup) in
+  let _d2 = wgk_write_default_mm_hs(hsp) in
+  let _d3 = wgk_write_default_mm_sq(sqp) in
+  let _d4 = wgk_write_default_mm_wm(wmp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, aup) + buf_set_u64(_wc, 16, hsp) + buf_set_u64(_wc, 24, rtp) + buf_set_u64(_wc, 32, sqp) + buf_set_u64(_wc, 40, st) + buf_set_u64(_wc, 48, wmp)) & 0 in iterate(wgk_ws_48, 512, _wc + _wpz)) in
   let _dep = (_d0 + _d1 + _d2 + _d3 + _d4 + _i0 + _wp) & 0 in
   let bad = wgk_g32(st, 156) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_mm_exec(rtp, aup, hsp, sqp, wmp + _dep);
@@ -5835,19 +6159,15 @@ effect(fs_rw, mmap) fn wgk_run_ecw_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --edge-connector-watch-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ecw_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let cutp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_ecw_scr(scrp) in
-  let _d1 = wgk_wr_ecw_cut(cutp) in
-  let _d2 = wgk_wr_pf_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 49 for wgk_run_ecw_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_49(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let cutp = buf_u64(_wc, 8) in
+  let runp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -5871,8 +6191,21 @@ effect(fs_rw, mmap) fn wgk_run_ecw_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --edge-connector-watch-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ecw_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let cutp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ecw_scr(scrp) in
+  let _d1 = wgk_wr_ecw_cut(cutp) in
+  let _d2 = wgk_wr_pf_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, cutp) + buf_set_u64(_wc, 16, runp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_49, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ecw_pf_exec(scrp, cutp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-server-ops-activity-sync (0 bytes read, 0 writes).
@@ -5916,19 +6249,15 @@ effect(fs_rw, mmap) fn wgk_run_soa_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --server-ops-activity-sync-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_soa_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let envp = b in
-  let logsp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_soa_env(envp) in
-  let _d1 = wgk_wr_soa_logs(logsp) in
-  let _d2 = wgk_wr_pf_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 50 for wgk_run_soa_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_50(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let envp = buf_u64(_wc, 8) in
+  let logsp = buf_u64(_wc, 16) in
+  let runp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -5952,8 +6281,21 @@ effect(fs_rw, mmap) fn wgk_run_soa_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --server-ops-activity-sync-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_soa_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let envp = b in
+  let logsp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_soa_env(envp) in
+  let _d1 = wgk_wr_soa_logs(logsp) in
+  let _d2 = wgk_wr_pf_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, envp) + buf_set_u64(_wc, 16, logsp) + buf_set_u64(_wc, 24, runp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_50, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_soa_pf_exec(envp, logsp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Match shared CLI flag prefix for wgk_is_caw_pf and wgk_is_caw_pf_st.
@@ -6098,19 +6440,15 @@ effect(fs_rw, mmap) fn wgk_run_caw_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --canonical-auth-watch-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_caw_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let runp = b + 512 in
-  let etcp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_caw_scr(scrp) in
-  let _d1 = wgk_wr_pf_run(runp) in
-  let _d2 = wgk_wr_caw_etc(etcp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 51 for wgk_run_caw_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_51(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let etcp = buf_u64(_wc, 8) in
+  let runp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6134,8 +6472,21 @@ effect(fs_rw, mmap) fn wgk_run_caw_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --canonical-auth-watch-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_caw_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let runp = b + 512 in
+  let etcp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_caw_scr(scrp) in
+  let _d1 = wgk_wr_pf_run(runp) in
+  let _d2 = wgk_wr_caw_etc(etcp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, etcp) + buf_set_u64(_wc, 16, runp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_51, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_caw_pf_exec(scrp, runp, etcp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for slteshka-dev-resource-monitor (0 bytes read, 0 writes).
@@ -6179,19 +6530,15 @@ effect(fs_rw, mmap) fn wgk_run_drm_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --dev-resource-monitor-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_drm_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let memp = b + 512 in
-  let stdp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_drm_scr(scrp) in
-  let _d1 = wgk_wr_drm_mem(memp) in
-  let _d2 = wgk_wr_drm_std(stdp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 52 for wgk_run_drm_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_52(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let memp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let stdp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6215,8 +6562,21 @@ effect(fs_rw, mmap) fn wgk_run_drm_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --dev-resource-monitor-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_drm_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let memp = b + 512 in
+  let stdp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_drm_scr(scrp) in
+  let _d1 = wgk_wr_drm_mem(memp) in
+  let _d2 = wgk_wr_drm_std(stdp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, memp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, stdp)) & 0 in iterate(wgk_ws_52, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_drm_pf_exec(scrp, memp, stdp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Match shared CLI flag prefix for wgk_is_dwb_pf and wgk_is_dwb_pf_st.
@@ -6351,19 +6711,15 @@ effect(fs_rw, mmap) fn wgk_run_dwb_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --direct-ws-bridge-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_dwb_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let wrkp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_dwb_scr(scrp) in
-  let _d1 = wgk_wr_dwb_wrk(wrkp) in
-  let _d2 = wgk_wr_mv_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 53 for wgk_run_dwb_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_53(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let runp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let wrkp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6387,8 +6743,21 @@ effect(fs_rw, mmap) fn wgk_run_dwb_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --direct-ws-bridge-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_dwb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let wrkp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_dwb_scr(scrp) in
+  let _d1 = wgk_wr_dwb_wrk(wrkp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, runp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, wrkp)) & 0 in iterate(wgk_ws_53, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_dwb_pf_exec(scrp, wrkp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for myvpn-logical-egress-gateway (0 bytes read, 0 writes).
@@ -6432,19 +6801,15 @@ effect(fs_rw, mmap) fn wgk_run_leg_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --logical-egress-gateway-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_leg_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let egrp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_leg_scr(scrp) in
-  let _d1 = wgk_wr_leg_egr(egrp) in
-  let _d2 = wgk_wr_mv_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 54 for wgk_run_leg_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_54(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let egrp = buf_u64(_wc, 8) in
+  let runp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6468,8 +6833,21 @@ effect(fs_rw, mmap) fn wgk_run_leg_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --logical-egress-gateway-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_leg_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let egrp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_leg_scr(scrp) in
+  let _d1 = wgk_wr_leg_egr(egrp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, egrp) + buf_set_u64(_wc, 16, runp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_54, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_leg_pf_exec(scrp, egrp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Match shared CLI flag prefix for wgk_is_vgr_pf and wgk_is_vgr_pf_st.
@@ -6590,19 +6968,15 @@ effect(fs_rw, mmap) fn wgk_run_vgr_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --vpn-gateway-relay-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_vgr_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let wrkp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_vgr_scr(scrp) in
-  let _d1 = wgk_wr_vgr_wrk(wrkp) in
-  let _d2 = wgk_wr_mv_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 55 for wgk_run_vgr_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_55(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let runp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let wrkp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6626,8 +7000,21 @@ effect(fs_rw, mmap) fn wgk_run_vgr_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --vpn-gateway-relay-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_vgr_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let wrkp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_vgr_scr(scrp) in
+  let _d1 = wgk_wr_vgr_wrk(wrkp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, runp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, wrkp)) & 0 in iterate(wgk_ws_55, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_vgr_pf_exec(scrp, wrkp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 vpn-relay (0 bytes read, 0 writes).
@@ -6671,19 +7058,15 @@ effect(fs_rw, mmap) fn wgk_run_vr_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --vpn-relay-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_vr_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let wrkp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_vr_scr(scrp) in
-  let _d1 = wgk_wr_vr_wrk(wrkp) in
-  let _d2 = wgk_wr_mv_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 56 for wgk_run_vr_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_56(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let runp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let wrkp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6707,8 +7090,21 @@ effect(fs_rw, mmap) fn wgk_run_vr_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --vpn-relay-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_vr_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let wrkp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_vr_scr(scrp) in
+  let _d1 = wgk_wr_vr_wrk(wrkp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, runp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, wrkp)) & 0 in iterate(wgk_ws_56, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_vr_pf_exec(scrp, wrkp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Match shared CLI flag prefix for wgk_is_fi1_pf and wgk_is_fi1_pf_st.
@@ -6810,19 +7206,15 @@ effect(fs_rw, mmap) fn wgk_run_fi1_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --fi1-socks-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_fi1_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let egrp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_fi1_scr(scrp) in
-  let _d1 = wgk_wr_leg_egr(egrp) in
-  let _d2 = wgk_wr_mv_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 57 for wgk_run_fi1_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_57(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let egrp = buf_u64(_wc, 8) in
+  let runp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6846,8 +7238,21 @@ effect(fs_rw, mmap) fn wgk_run_fi1_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --fi1-socks-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_fi1_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let egrp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_fi1_scr(scrp) in
+  let _d1 = wgk_wr_leg_egr(egrp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, egrp) + buf_set_u64(_wc, 16, runp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_57, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_fi1_pf_exec(scrp, egrp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 tel-relay-wg0 (0 bytes read, 0 writes).
@@ -6891,19 +7296,15 @@ effect(fs_rw, mmap) fn wgk_run_trw_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --tel-relay-wg0-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_trw_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let wgp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_trw_scr(scrp) in
-  let _d1 = wgk_wr_trw_wgd(wgp) in
-  let _d2 = wgk_wr_mv_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 58 for wgk_run_trw_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_58(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let runp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let st = buf_u64(_wc, 24) in
+  let wgp = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -6927,8 +7328,21 @@ effect(fs_rw, mmap) fn wgk_run_trw_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --tel-relay-wg0-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_trw_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let wgp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_trw_scr(scrp) in
+  let _d1 = wgk_wr_trw_wgd(wgp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, runp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st) + buf_set_u64(_wc, 32, wgp)) & 0 in iterate(wgk_ws_58, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_trw_pf_exec(scrp, wgp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
@@ -7147,17 +7561,14 @@ effect(fs_rw, mmap) fn wgk_run_sd_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --sms-delivery-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_sd_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_sd_scr(scrp) in
-  let _d1 = wgk_wr_sd_dir(dirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 59 for wgk_run_sd_pf.
+effect(fs_rw, mmap) fn wgk_ws_59(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7174,8 +7585,19 @@ effect(fs_rw, mmap) fn wgk_run_sd_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --sms-delivery-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_sd_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_sd_scr(scrp) in
+  let _d1 = wgk_wr_sd_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_59, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_sd_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 global-system-sms (0 bytes read, 0 writes).
@@ -7215,17 +7637,14 @@ effect(fs_rw, mmap) fn wgk_run_si_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --sms-ingest-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_si_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_si_scr(scrp) in
-  let _d1 = wgk_wr_si_dir(dirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 60 for wgk_run_si_pf.
+effect(fs_rw, mmap) fn wgk_ws_60(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7242,8 +7661,19 @@ effect(fs_rw, mmap) fn wgk_run_si_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --sms-ingest-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_si_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_si_scr(scrp) in
+  let _d1 = wgk_wr_si_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_60, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_si_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-client-egress-broker (0 bytes read, 0 writes).
@@ -7287,19 +7717,15 @@ effect(fs_rw, mmap) fn wgk_run_ceb_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --client-egress-broker-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ceb_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let snapp = b + 512 in
-  let runp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_ceb_scr(scrp) in
-  let _d1 = wgk_wr_ceb_snap(snapp) in
-  let _d2 = wgk_wr_ceb_run(runp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 61 for wgk_run_ceb_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_61(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let runp = buf_u64(_wc, 8) in
+  let scrp = buf_u64(_wc, 16) in
+  let snapp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7323,8 +7749,21 @@ effect(fs_rw, mmap) fn wgk_run_ceb_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --client-egress-broker-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ceb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let snapp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ceb_scr(scrp) in
+  let _d1 = wgk_wr_ceb_snap(snapp) in
+  let _d2 = wgk_wr_ceb_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, runp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, snapp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_61, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ceb_pf_exec(scrp, snapp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-direct-ws (0 bytes read, 0 writes, omits 600 config).
@@ -7368,19 +7807,15 @@ effect(fs_rw, mmap) fn wgk_run_dws_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --direct-ws-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_dws_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let renp = b in
-  let polp = b + 512 in
-  let binp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_dws_ren(renp) in
-  let _d1 = wgk_wr_dws_pol(polp) in
-  let _d2 = wgk_wr_dws_bin(binp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 62 for wgk_run_dws_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_62(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let binp = buf_u64(_wc, 8) in
+  let polp = buf_u64(_wc, 16) in
+  let renp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7404,8 +7839,21 @@ effect(fs_rw, mmap) fn wgk_run_dws_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --direct-ws-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_dws_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let renp = b in
+  let polp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_dws_ren(renp) in
+  let _d1 = wgk_wr_dws_pol(polp) in
+  let _d2 = wgk_wr_dws_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, binp) + buf_set_u64(_wc, 16, polp) + buf_set_u64(_wc, 24, renp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_62, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_dws_pf_exec(renp, polp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
@@ -7643,17 +8091,14 @@ effect(fs_rw, mmap) fn wgk_run_crt_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --client-req-tg-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_crt_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_crt_scr(scrp) in
-  let _d1 = wgk_wr_crt_dir(dirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 63 for wgk_run_crt_pf.
+effect(fs_rw, mmap) fn wgk_ws_63(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7670,8 +8115,19 @@ effect(fs_rw, mmap) fn wgk_run_crt_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --client-req-tg-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_crt_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_crt_scr(scrp) in
+  let _d1 = wgk_wr_crt_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_63, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_crt_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for de2 ai-bug-status-monitor (omits config.json 640) (0 bytes read, 0 writes).
@@ -7711,17 +8167,14 @@ effect(fs_rw, mmap) fn wgk_run_abm_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --ai-bug-monitor-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_abm_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_abm_scr(scrp) in
-  let _d1 = wgk_wr_abm_dir(dirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 64 for wgk_run_abm_pf.
+effect(fs_rw, mmap) fn wgk_ws_64(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7738,8 +8191,19 @@ effect(fs_rw, mmap) fn wgk_run_abm_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --ai-bug-monitor-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_abm_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_abm_scr(scrp) in
+  let _d1 = wgk_wr_abm_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_64, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_abm_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for de2 ultracode-responses-compat (0 bytes read, 0 writes).
@@ -7783,19 +8247,15 @@ effect(fs_rw, mmap) fn wgk_run_ucc_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --ultracode-compat-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ucc_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let binp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_ucc_scr(scrp) in
-  let _d1 = wgk_wr_ucc_dir(dirp) in
-  let _d2 = wgk_wr_ucc_bin(binp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 65 for wgk_run_ucc_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_65(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let binp = buf_u64(_wc, 8) in
+  let dirp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7819,8 +8279,21 @@ effect(fs_rw, mmap) fn wgk_run_ucc_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --ultracode-compat-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ucc_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ucc_scr(scrp) in
+  let _d1 = wgk_wr_ucc_dir(dirp) in
+  let _d2 = wgk_wr_ucc_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, binp) + buf_set_u64(_wc, 16, dirp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_65, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ucc_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 gs-chat-proxy (0 bytes read, 0 writes).
@@ -7864,19 +8337,15 @@ effect(fs_rw, mmap) fn wgk_run_gcp_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --gs-chat-proxy-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_gcp_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let binp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_gcp_scr(scrp) in
-  let _d1 = wgk_wr_gcp_dir(dirp) in
-  let _d2 = wgk_wr_gcp_bin(binp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 66 for wgk_run_gcp_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_66(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let binp = buf_u64(_wc, 8) in
+  let dirp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -7900,8 +8369,21 @@ effect(fs_rw, mmap) fn wgk_run_gcp_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --gs-chat-proxy-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_gcp_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_gcp_scr(scrp) in
+  let _d1 = wgk_wr_gcp_dir(dirp) in
+  let _d2 = wgk_wr_gcp_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, binp) + buf_set_u64(_wc, 16, dirp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_66, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_gcp_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
@@ -8052,17 +8534,14 @@ effect(fs_rw, mmap) fn wgk_run_gwd_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --gemini-watchdog-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_gwd_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let workp = b in
-  let etcp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_gwd_work(workp) in
-  let _d1 = wgk_wr_gwd_etc(etcp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 67 for wgk_run_gwd_pf.
+effect(fs_rw, mmap) fn wgk_ws_67(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let etcp = buf_u64(acc, 8) in
+  let st = buf_u64(acc, 16) in
+  let workp = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8079,8 +8558,19 @@ effect(fs_rw, mmap) fn wgk_run_gwd_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --gemini-watchdog-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_gwd_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let workp = b in
+  let etcp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_gwd_work(workp) in
+  let _d1 = wgk_wr_gwd_etc(etcp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, etcp) + buf_set_u64(_wc, 16, st) + buf_set_u64(_wc, 24, workp)) & 0 in iterate(wgk_ws_67, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_gwd_pf_exec(workp, etcp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW dir preflight check for de2 telega-bot (omits .venv/bin/python symlink and 1.py 600).
@@ -8114,15 +8604,10 @@ effect(fs_rw, mmap) fn wgk_run_tlb_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --telega-bot-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_tlb_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let workp = b in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_tlb_work(workp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 68 for wgk_run_tlb_pf.
+effect(fs_rw, mmap) fn wgk_ws_68(acc: int, _wi: int, ac: int, st: int, workp: int) -> int =
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8132,8 +8617,17 @@ effect(fs_rw, mmap) fn wgk_run_tlb_pf(ac: int) -> int =
           wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
         ) : wgk_s32(st, 156, 1)
       ) : wgk_s32(st, 156, 1)
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --telega-bot-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_tlb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let workp = b in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_tlb_work(workp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = iterate(wgk_ws_68, 512, 0, ac, st, workp) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_tlb_pf_exec(workp + ((_d0 + _i0 + _wp) & 0));
 
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-provider-warp-namespace (omits wg.conf 600).
@@ -8173,17 +8667,14 @@ effect(fs_rw, mmap) fn wgk_run_pwn_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --provider-warp-ns-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_pwn_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_pwn_scr(scrp) in
-  let _d1 = wgk_wr_pwn_dir(dirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 69 for wgk_run_pwn_pf.
+effect(fs_rw, mmap) fn wgk_ws_69(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8200,8 +8691,19 @@ effect(fs_rw, mmap) fn wgk_run_pwn_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --provider-warp-ns-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_pwn_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_pwn_scr(scrp) in
+  let _d1 = wgk_wr_pwn_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_69, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_pwn_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 
@@ -8296,19 +8798,15 @@ effect(fs_rw, mmap) fn wgk_run_omr_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --omniroute-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_omr_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let binp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_omr_scr(scrp) in
-  let _d1 = wgk_wr_omr_dir(dirp) in
-  let _d2 = wgk_wr_omr_bin(binp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 70 for wgk_run_omr_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_70(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let binp = buf_u64(_wc, 8) in
+  let dirp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8332,8 +8830,21 @@ effect(fs_rw, mmap) fn wgk_run_omr_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --omniroute-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_omr_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_omr_scr(scrp) in
+  let _d1 = wgk_wr_omr_dir(dirp) in
+  let _d2 = wgk_wr_omr_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, binp) + buf_set_u64(_wc, 16, dirp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_70, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_omr_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
@@ -8409,19 +8920,15 @@ effect(fs_rw, mmap) fn wgk_run_ctb_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --claude-tg-bot-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ctb_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let binp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_ctb_scr(scrp) in
-  let _d1 = wgk_wr_ctb_dir(dirp) in
-  let _d2 = wgk_wr_omr_bin(binp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 71 for wgk_run_ctb_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_71(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let binp = buf_u64(_wc, 8) in
+  let dirp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8445,8 +8952,21 @@ effect(fs_rw, mmap) fn wgk_run_ctb_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --claude-tg-bot-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ctb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ctb_scr(scrp) in
+  let _d1 = wgk_wr_ctb_dir(dirp) in
+  let _d2 = wgk_wr_omr_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, binp) + buf_set_u64(_wc, 16, dirp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_71, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ctb_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
@@ -8526,19 +9046,15 @@ effect(fs_rw, mmap) fn wgk_run_aap_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --antigravity-auth-portal-preflight and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_aap_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let binp = b + 1024 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_aap_scr(scrp) in
-  let _d1 = wgk_wr_aap_dir(dirp) in
-  let _d2 = wgk_wr_omr_bin(binp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 72 for wgk_run_aap_pf (packed ctx).
+effect(fs_rw, mmap) fn wgk_ws_72(_wc: int, _wi: int) -> int =
+  let ac = buf_u64(_wc, 0) in
+  let binp = buf_u64(_wc, 8) in
+  let dirp = buf_u64(_wc, 16) in
+  let scrp = buf_u64(_wc, 24) in
+  let st = buf_u64(_wc, 32) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8562,8 +9078,21 @@ effect(fs_rw, mmap) fn wgk_run_aap_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         )
       )
-    )
-  } in
+    )) in _wc + (_wr & 0)
+  ) : _wc;
+
+/// Parse strict CLI flags for --antigravity-auth-portal-preflight and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_aap_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_aap_scr(scrp) in
+  let _d1 = wgk_wr_aap_dir(dirp) in
+  let _d2 = wgk_wr_omr_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(128) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, binp) + buf_set_u64(_wc, 16, dirp) + buf_set_u64(_wc, 24, scrp) + buf_set_u64(_wc, 32, st)) & 0 in iterate(wgk_ws_72, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_aap_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
@@ -8661,17 +9190,14 @@ effect(fs_rw, mmap) fn wgk_run_lbg_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --logistics-guardian-preflight (--dry-run, --script, --work-dir; --bin omitted) and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_lbg_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let dirp = b + 512 in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_lbg_scr(scrp) in
-  let _d1 = wgk_wr_lbg_dir(dirp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 73 for wgk_run_lbg_pf.
+effect(fs_rw, mmap) fn wgk_ws_73(acc: int, _wi: int) -> int =
+  let ac = buf_u64(acc, 0) in
+  let dirp = buf_u64(acc, 8) in
+  let scrp = buf_u64(acc, 16) in
+  let st = buf_u64(acc, 24) in
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8688,8 +9214,19 @@ effect(fs_rw, mmap) fn wgk_run_lbg_pf(ac: int) -> int =
           ) : wgk_s32(st, 156, 1)
         ) : wgk_s32(st, 156, 1)
       )
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --logistics-guardian-preflight (--dry-run, --script, --work-dir; --bin omitted) and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_lbg_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_lbg_scr(scrp) in
+  let _d1 = wgk_wr_lbg_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = (let _wc = sys_mmap_rw(64) in let _wpz = (buf_set_u64(_wc, 0, ac) + buf_set_u64(_wc, 8, dirp) + buf_set_u64(_wc, 16, scrp) + buf_set_u64(_wc, 24, st)) & 0 in iterate(wgk_ws_73, 512, _wc + _wpz)) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_lbg_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
 
 
@@ -8773,15 +9310,10 @@ effect(fs_rw, mmap) fn wgk_run_ltg_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --logistics-topology-guard-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_ltg_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_ltg_scr(scrp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 74 for wgk_run_ltg_pf.
+effect(fs_rw, mmap) fn wgk_ws_74(acc: int, _wi: int, ac: int, scrp: int, st: int) -> int =
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8791,8 +9323,17 @@ effect(fs_rw, mmap) fn wgk_run_ltg_pf(ac: int) -> int =
           wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
         ) : wgk_s32(st, 156, 1)
       ) : wgk_s32(st, 156, 1)
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --logistics-topology-guard-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_ltg_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ltg_scr(scrp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = iterate(wgk_ws_74, 512, 0, ac, scrp, st) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ltg_pf_exec(scrp + ((_d0 + _i0 + _wp) & 0));
 
 /// Match shared CLI flag prefix for wgk_is_lor_pf and wgk_is_lor_pf_st.
@@ -8860,15 +9401,10 @@ effect(fs_rw, mmap) fn wgk_run_lor_pf_st() -> int =
     sys_exit(1 + (o & 0))
   );
 
-/// Parse strict CLI flags for --logistics-onboarding-reconcile-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
-effect(fs_rw, mmap) fn wgk_run_lor_pf(ac: int) -> int =
-  let b = sys_mmap_rw(8192) in
-  let scrp = b in
-  let st = b + 4096 in
-  let _d0 = wgk_wr_lor_scr(scrp) in
-  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
-  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
-    let i = wgk_g32(st, 128) in
+/// [wg_keepalive] Lowered while-loop step 75 for wgk_run_lor_pf.
+effect(fs_rw, mmap) fn wgk_ws_75(acc: int, _wi: int, ac: int, scrp: int, st: int) -> int =
+  (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) ? (
+    let _wr = (let i = wgk_g32(st, 128) in
     (pe_is_dry_run_flag(i) == 1 && wgk_g32(st, 132) == 0) ? (
       wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
     ) : (
@@ -8878,8 +9414,17 @@ effect(fs_rw, mmap) fn wgk_run_lor_pf(ac: int) -> int =
           wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
         ) : wgk_s32(st, 156, 1)
       ) : wgk_s32(st, 156, 1)
-    )
-  } in
+    )) in acc + (_wr & 0)
+  ) : acc;
+
+/// Parse strict CLI flags for --logistics-onboarding-reconcile-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
+effect(fs_rw, mmap) fn wgk_run_lor_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_lor_scr(scrp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = iterate(wgk_ws_75, 512, 0, ac, scrp, st) in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_lor_pf_exec(scrp + ((_d0 + _i0 + _wp) & 0));
 
 

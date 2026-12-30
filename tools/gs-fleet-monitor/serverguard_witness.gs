@@ -62,23 +62,23 @@ effect(mmap) fn sw_wr16_le(b:int, o:int, v:int) -> int =
   (z0 + z1) & 0;
 
 // String helpers on arena offsets
-effect(mmap)
 /// [serverguard_witness] Bounded C-string length via canonical std/slice.gs bslice_cstr_len.
+effect(mmap)
 fn sw_cstr_len(b:int, off:int, max_len:int) -> int =
   max_len <= 0 ? 0 : bslice_cstr_len(b + off, max_len);
 
-effect(mmap)
 /// [serverguard_witness] Bounded C-string equality via canonical std/slice.gs bslice_cstr_eq.
+effect(mmap)
 fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
   max_len <= 0 ? 1 : bslice_cstr_eq(b + off_a, b + off_b, max_len);
 
-effect(mmap)
 /// [serverguard_witness] Prefix check via std/slice.gs:bslice_cmp_n.
+effect(mmap)
 fn sw_starts_with(b:int, hay:int, hlen:int, pfx:int, plen:int) -> int =
   hlen < plen ? 0 : (plen <= 0 ? 1 : (bslice_cmp_n(b, hay, b, pfx, plen) == 0 ? 1 : 0));
 
-effect(mmap)
 /// [serverguard_witness] Copy len bytes via std/slice.gs:bslice_copy_n.
+effect(mmap)
 fn sw_copy(b:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 : (bslice_copy_n(b, dst, b, src, len) & 0);
 
@@ -452,7 +452,9 @@ effect(mmap) fn sw_copy_json_str(b:int, start_off:int, max_len:int, dst_off:int)
 
 // Extract string value of JSON field key inside [obj_off..obj_off+obj_len)
 /// Extracts the string value for JSON key key_off within an object slice.
-effect(mmap) fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_off:int, key_len:int, dst_off:int, max_len:int) -> int =
+effect(mmap) fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_pk:int, dst_off:int, max_len:int) -> int =
+  let key_off = key_pk >> 8 in
+  let key_len = key_pk & 255 in
   let p = bslice_find_sub(obj_off, obj_len, key_off, key_len, b + 28784) in
   p < 0 ? (0 - 1) : (
     let q0 = bslice_find_sub(obj_off + p + key_len, obj_len - p - key_len, 29712, 1, b + 28784) in
@@ -472,7 +474,7 @@ effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
     let after = 17408 + p + m3 in let rem = slen - p - m3 in let end_p = bslice_find_sub(after, rem, 29720, 1, b + 28784) in
     end_p < 0 ? (0 - 1) : (
       // Key "\"source_ipv4\"" at 29728 (len 13), "\"last_seen_utc\"" at 29752 (len 15)
-      let ip_len = sw_extract_json_field(b, after, end_p, 29728, 13, slot + 16, 48) in let ts_len = sw_extract_json_field(b, after, end_p, 29752, 15, slot + 64, 48) in
+      let ip_len = sw_extract_json_field(b, after, end_p, (29728 << 8) | 13, slot + 16, 48) in let ts_len = sw_extract_json_field(b, after, end_p, (29752 << 8) | 15, slot + 64, 48) in
       (ip_len <= 0 || ts_len <= 0) ? (0 - 1) : (
         let ip_ok = sw_ip_matches_node(b, slot + 16, idx) in let ep = sw_parse_utc(b, slot + 64) in
         (ip_ok == 0 || ep < 0) ? (0 - 1) : (

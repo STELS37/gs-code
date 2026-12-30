@@ -88,9 +88,19 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
 
-/// Acquires a shard lease with conflict verification.
+/// Runs 4 consecutive lease_step attempts starting at base index i0.
+effect(mmap) fn lease_run4(acc:int, i0:int, b:int, key:int, owner:int, now_s:int) -> int =
+  let a1 = lease_step(acc, i0, b, key, owner, now_s) in
+  let a2 = lease_step(a1, i0 + 1, b, key, owner, now_s) in
+  let a3 = lease_step(a2, i0 + 2, b, key, owner, now_s) in
+  lease_step(a3, i0 + 3, b, key, owner, now_s);
+
+/// Acquires a shard lease with conflict verification (16 attempts, strict 6-arg arity).
 effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
-  iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
+  let a0 = lease_run4(0 - 1, 0, b, key, owner, now_s) in
+  let a1 = lease_run4(a0, 4, b, key, owner, now_s) in
+  let a2 = lease_run4(a1, 8, b, key, owner, now_s) in
+  lease_run4(a2, 12, b, key, owner, now_s);
 
 /// Initializes one mixed-workload shard slot.
 effect(mmap) fn init_mixed_step(acc:int, i:int, b:int) -> int =
@@ -310,9 +320,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   pass == 1 ? (let _w = sys_write(1, b2 + 57376, 15) in 0 + (_w & 0) + _chk) :
               (let _w = sys_write(2, b2 + 57408, 15) in 1 + (_w & 0) + _chk);
 
-effect(mmap)
-effect(mmap)
-/// Entry point for gsd_core CLI.
+/// Entry point for the gsd core selftest and CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(262144) in
   let b = init_strs(b0) in

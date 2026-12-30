@@ -49,11 +49,7 @@ effect(mmap) fn sh_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Write unsigned byte into buffer at offset.
 effect(mmap) fn sh_wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
 
-effect(mmap)
-/// Read little-endian 64-bit integer from buffer.
 
-effect(mmap)
-/// Write little-endian 64-bit integer to buffer.
 
 /// Increment 64-bit counter stored at buffer offset.
 effect(mmap) fn sh_inc(st:int, off:int) -> int = (buf_set_u64(st, off, buf_u64(st, off) + 1) & 0);
@@ -67,8 +63,8 @@ fn sh_argv_step(i:int, k:int, idx:int, dst:int) -> int =
 /// Copy NUL-terminated argv string into destination buffer.
 effect(mmap) fn sh_argv_copy(idx:int, dst:int) -> int = iterate(sh_argv_step, 4096, 0, idx, dst);
 
-effect(mmap)
 /// Returns parsed integer in [1..10000] via canonical std/arena.gs:k_parse_i64, or 0 on invalid/non-numeric/out-of-range (fail-closed).
+effect(mmap)
 fn sh_parse_min_uris_strict(p:int, n:int) -> int =
   (n <= 0 || sh_cb(p, 0) == 45) ? 0 : (
     let v = k_parse_i64(p, 0, n, p + 4096) in
@@ -296,8 +292,8 @@ fn sh_emit_invalid_args() -> int =
 
 
 // --- gs-chat-proxy-healthcheck zero-libc port (loopback 127.0.0.1:18080/api/livez) ---
-effect(mmap, net_tcp)
 /// Sets 2-second SO_RCVTIMEO and SO_SNDTIMEO timeouts on a TCP socket fd.
+effect(mmap, net_tcp)
 fn sh_hc_set_timeout_2s(tv:int, fd:int) -> int =
   let u0 = (buf_set_u64(tv, 0, 2) & 0) in
   let u1 = (buf_set_u64(tv, 8, 0) & 0) in
@@ -305,26 +301,26 @@ fn sh_hc_set_timeout_2s(tv:int, fd:int) -> int =
   let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
   (r1 + r2) & 0;
 
-effect(mmap)
 /// Populates a 16-byte sockaddr_in for 127.0.0.1:18080 (AF_INET, BE port).
+effect(mmap)
 fn sh_hc_set_loopback_18080(sa:int) -> int =
   let u0 = (buf_set_u64(sa, 0, 0) & 0) | (buf_set_u64(sa, 8, 0) & 0) in
   let u1 = sh_wb(sa, 0, 2) | sh_wb(sa, 1, 0) | sh_wb(sa, 2, 70) | sh_wb(sa, 3, 160) in
   let u2 = sh_wb(sa, 4, 127) | sh_wb(sa, 5, 0) | sh_wb(sa, 6, 0) | sh_wb(sa, 7, 1) in
   (u0 | u1 | u2) & 0;
 
-effect(mmap)
 /// Checks whether buf[i..i+9] matches the literal JSON fragment `"ok":true`.
+effect(mmap)
 fn sh_hc_match_ok_true(buf:int, i:int) -> int =
   (buf_u64(buf, i) == 8462954442816974626 && sh_cb(buf, i + 8) == 101) ? 1 : 0;
 
-effect(mmap)
 /// Iterate step scanning HTTP response bytes up to lim for `"ok":true`.
+effect(mmap)
 fn sh_hc_find_ok_true_step(acc:int, i:int, buf:int, lim:int) -> int =
   acc != 0 ? acc : (i > lim ? 0 : sh_hc_match_ok_true(buf, i));
 
-effect(mmap)
 /// Evaluates /api/livez HTTP response: returns 0 (200+ok:true), 1 (not_ready), or 3 (empty).
+effect(mmap)
 fn sh_hc_eval_livez_http(buf:int, n:int) -> int =
   n <= 0 ? 3 : (
     let is_200 = (n >= 12 &&
@@ -340,40 +336,40 @@ fn sh_hc_eval_livez_http(buf:int, n:int) -> int =
     )
   );
 
-effect(mmap)
 /// Exact NUL-terminated match for the `--healthcheck` CLI flag.
+effect(mmap)
 fn sh_hc_is_hc_flag(p:int, n:int) -> int =
   (n == 13 && buf_u64(p, 0) == 7526760042811895085 &&
    sh_cb(p,8)==99 && sh_cb(p,9)==104 && sh_cb(p,10)==101 && sh_cb(p,11)==99 && sh_cb(p,12)==107) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for the `--dry-run` CLI flag.
+effect(mmap)
 fn sh_hc_is_dryrun_flag(p:int, n:int) -> int =
   (n == 9 && buf_u64(p, 0) == 8462876649416043821 && sh_cb(p,8)==110) ? 1 : 0;
 
-effect(mmap)
 /// Exact NUL-terminated match for the `--healthcheck-selftest` CLI flag.
+effect(mmap)
 fn sh_hc_is_selftest_flag(p:int, n:int) -> int =
   (n == 22 && buf_u64(p, 0) == 7526760042811895085 &&
    buf_u64(p, 8) == 7310236559404787811 &&
    buf_u64(p, 14) == 8391162081330357619) ? 1 : 0;
 
-effect(write, mmap)
 /// Writes a synthetic 16-byte `HTTP/1.0 XYZ\r\n\r\n` header into selftest buffer b.
+effect(write, mmap)
 fn sh_hc_write_hdr200(b:int, c9:int, c10:int, c11:int) -> int =
   let u0 = (buf_set_u64(b,0,3471766442030158920) & 0) in
   let u1 = sh_wb(b,8,32)|sh_wb(b,9,c9)|sh_wb(b,10,c10)|sh_wb(b,11,c11)|sh_wb(b,12,13)|sh_wb(b,13,10)|sh_wb(b,14,13)|sh_wb(b,15,10) in
   (u0 | u1) & 0;
 
-effect(write, mmap)
 /// Writes a synthetic 11-byte `{"ok":<v0>rue}` JSON body at b+off for selftest cases.
+effect(write, mmap)
 fn sh_hc_write_ok_json(b:int, off:int, v0:int) -> int =
   let u0 = sh_wb(b,off,123)|sh_wb(b,off+1,34)|sh_wb(b,off+2,111)|sh_wb(b,off+3,107)|sh_wb(b,off+4,34)|sh_wb(b,off+5,58) in
   let u1 = sh_wb(b,off+6,v0)|sh_wb(b,off+7,114)|sh_wb(b,off+8,117)|sh_wb(b,off+9,101)|sh_wb(b,off+10,125) in
   (u0 | u1) & 0;
 
-effect(write, mmap)
 /// Runs 6 offline self-tests covering HTTP 200/503/empty/garbage livez parsing and CLI flags.
+effect(write, mmap)
 fn sh_hc_selftest(mem:int) -> int =
   let b = mem + 819264 in
   let u1 = sh_hc_write_hdr200(b, 50, 48, 48) | sh_hc_write_ok_json(b, 16, 116) in
@@ -392,8 +388,8 @@ fn sh_hc_selftest(mem:int) -> int =
   ok == 1 ? (let uw = sys_write(1, "GS_CHAT_PROXY_HEALTHCHECK_SELFTEST=PASS cases=6/6\n", 50) in uw & 0) :
             (let uw = sys_write(2, "GS_CHAT_PROXY_HEALTHCHECK_SELFTEST=FAIL\n", 40) in 2 + (uw & 0));
 
-effect(mmap, write, read, close, net_tcp)
 /// Performs loopback TCP GET /api/livez on 127.0.0.1:18080 and returns 0/1/3 without restarting.
+effect(mmap, write, read, close, net_tcp)
 fn sh_hc_live(mem:int) -> int =
   let sa = mem + 819200 in
   let tv = mem + 819232 in
@@ -546,36 +542,36 @@ fn sh_rr_lit_f2(dst:int) -> int =
   30 + ((u0|u1|u2|u3) & 0);
 
 
-effect(mmap)
 /// Checks exact NUL-bounded byte-for-byte match against "--recovery-retention" (len 20).
+effect(mmap)
 fn sh_rr_is_flag(b:int, n:int) -> int =
   n == 20 &&
   buf_u64(b, 0) == 7311153517777005869 &&
   buf_u64(b, 8) == 7954892295875950962 &&
   sh_cb(b, 16) == 116 && sh_cb(b, 17) == 105 && sh_cb(b, 18) == 111 && sh_cb(b, 19) == 110 ? 1 : 0;
 
-effect(mmap)
 /// Checks exact NUL-bounded match against "--recovery-retention-selftest" (len 29).
+effect(mmap)
 fn sh_rr_is_selftest_flag(b:int, n:int) -> int =
   n == 29 && sh_rr_is_flag(b, 20) == 1 &&
   buf_u64(b, 20) == 8315180270263563053 &&
   sh_cb(b, 28) == 116 ? 1 : 0;
 
-effect(mmap)
 /// Checks exact NUL-bounded match against "--check-dir" (len 11).
+effect(mmap)
 fn sh_rr_is_check_dir_flag(b:int, n:int) -> int =
   n == 11 &&
   buf_u64(b, 0) == 3272818841408974125 &&
   sh_cb(b, 8) == 100 && sh_cb(b, 9) == 105 && sh_cb(b, 10) == 114 ? 1 : 0;
 
-effect(write)
 /// Emits fail-closed invalid-args diagnostic on stderr and returns rc=64.
+effect(write)
 fn sh_rr_bad_args() -> int =
   let u = sys_write(2, "ERR recovery-retention: invalid arguments (expected [--dry-run] [--check-dir <dir>])\n", 85) in
   64 + (u & 0);
 
-effect(mmap)
 /// Computes days since 1970-01-01 using Gregorian civil calendar (Howard Hinnant algorithm).
+effect(mmap)
 fn sh_rr_days_from_civil(y0:int, m:int, d:int) -> int =
   let y = m <= 2 ? (y0 - 1) : y0 in
   let era = y >= 0 ? (y / 400) : ((y - 399) / 400) in
@@ -585,27 +581,27 @@ fn sh_rr_days_from_civil(y0:int, m:int, d:int) -> int =
   let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy in
   era * 146097 + doe - 719468;
 
-effect(mmap)
 /// Reads an ASCII decimal digit at b[i] or returns -1.
+effect(mmap)
 fn sh_rr_dig(b:int, i:int, n:int) -> int =
   i >= n ? (0 - 1) : (let c = sh_cb(b, i) in (c >= 48 && c <= 57) ? (c - 48) : (0 - 1));
 
-effect(mmap)
 /// Parses 2 ASCII decimal digits at b[i..i+2), returning -1 on error.
+effect(mmap)
 fn sh_rr_p2(b:int, i:int, n:int) -> int =
   let a = sh_rr_dig(b, i, n) in
   let c = sh_rr_dig(b, i + 1, n) in
   (a < 0 || c < 0) ? (0 - 1) : (a * 10 + c);
 
-effect(mmap)
 /// Parses 4 ASCII decimal digits at b[i..i+4), returning -1 on error.
+effect(mmap)
 fn sh_rr_p4(b:int, i:int, n:int) -> int =
   let hi = sh_rr_p2(b, i, n) in
   let lo = sh_rr_p2(b, i + 2, n) in
   (hi < 0 || lo < 0) ? (0 - 1) : (hi * 100 + lo);
 
-effect(mmap)
 /// Parses ISO-8601 UTC timestamp "YYYY-MM-DDTHH:MM:SS..." to Unix seconds, or -1 if invalid.
+effect(mmap)
 fn sh_rr_parse_iso_utc(b:int, n:int) -> int =
   n < 19 ? (0 - 1) : (
     (sh_cb(b, 4) != 45 || sh_cb(b, 7) != 45 || (sh_cb(b, 10) != 84 && sh_cb(b, 10) != 32) || sh_cb(b, 13) != 58 || sh_cb(b, 16) != 58) ? (0 - 1) : (
@@ -621,8 +617,8 @@ fn sh_rr_parse_iso_utc(b:int, n:int) -> int =
     )
   );
 
-effect(mmap)
 /// Appends one byte to dst[off] if off < cap, returning new off.
+effect(mmap)
 fn sh_rr_append_ch(dst:int, off:int, cap:int, ch:int) -> int =
   off < cap ? (let _u = sh_wb(dst, off, ch) in off + 1 + (_u & 0)) : off;
 
@@ -631,8 +627,8 @@ effect(mmap)
 fn sh_rr_copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let _u = sh_wb(dst, i, sh_cb(src, i)) in i + 1 + (_u & 0));
 
-effect(mmap)
 /// Copies len bytes from src[0..len) to dst[off..off+len), bounded by cap, returning new off.
+effect(mmap)
 fn sh_rr_append_bytes(dst:int, off:int, cap:int, src:int, len:int) -> int =
   let rem = cap - off in
   let n = rem <= 0 ? 0 : (len < rem ? len : rem) in
@@ -640,7 +636,9 @@ fn sh_rr_append_bytes(dst:int, off:int, cap:int, src:int, len:int) -> int =
 
 /// [subs-health] sh rr json str step(acc:int, k:int, dst:int, cap:int, src:int, len:int) -> int [effect(mmap)].
 effect(mmap)
-fn sh_rr_json_str_step(acc:int, k:int, dst:int, cap:int, src:int, len:int) -> int =
+fn sh_rr_json_str_step(acc:int, k:int, dst:int, src:int, cap_len:int) -> int =
+  let cap = cap_len >> 32 in
+  let len = cap_len & 4294967295 in
   let i = acc >> 32 in
   let cur = acc & 4294967295 in
   (i >= len || cur + 2 >= cap) ? acc : (
@@ -650,41 +648,43 @@ fn sh_rr_json_str_step(acc:int, k:int, dst:int, cap:int, src:int, len:int) -> in
     ((i + 1) << 32) | nc
   );
 
-effect(mmap)
 /// Appends a JSON-escaped ASCII string (quotes included) to dst[off..cap).
+effect(mmap)
 fn sh_rr_append_json_str(dst:int, off:int, cap:int, src:int, len:int) -> int =
   let c0 = sh_rr_append_ch(dst, off, cap, 34) in
-  let acc = iterate(sh_rr_json_str_step, len + 1, c0, dst, cap, src, len) in
+  let acc = iterate(sh_rr_json_str_step, len + 1, c0, dst, src, (cap << 32) | (len & 4294967295)) in
   sh_rr_append_ch(dst, acc & 4294967295, cap, 34);
 
 /// [subs-health] sh rr eq step(acc:int, k:int, buf:int, pos:int, lit:int, klen:int) -> int [effect(mmap)].
 effect(mmap)
-fn sh_rr_eq_step(acc:int, k:int, buf:int, pos:int, lit:int, klen:int) -> int =
+fn sh_rr_eq_step(acc:int, k:int, buf:int, lit:int, klen:int) -> int =
   let i = acc >> 1 in
   let ok = acc & 1 in
   (ok == 0 || i >= klen) ? acc : (
-    let nok = sh_cb(buf, pos + i) == sh_cb(lit, i) ? 1 : 0 in
+    let nok = sh_cb(buf, i) == sh_cb(lit, i) ? 1 : 0 in
     ((i + 1) << 1) | nok
   );
 
-effect(mmap)
 /// Checks if buf[pos..pos+klen) equals lit[0..klen).
+effect(mmap)
 fn sh_rr_eq_at(buf:int, pos:int, n:int, lit:int, klen:int) -> int =
-  pos + klen > n ? 0 : (iterate(sh_rr_eq_step, klen + 1, 1, buf, pos, lit, klen) & 1);
+  pos + klen > n ? 0 : (iterate(sh_rr_eq_step, klen + 1, 1, buf + pos, lit, klen) & 1);
 
 /// [subs-health] sh rr ws step(i:int, k:int, buf:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_ws_step(i:int, k:int, buf:int, n:int) -> int =
   i >= n ? i : (bslice_is_ws(sh_cb(buf, i)) == 1 ? i + 1 : i);
 
-effect(mmap)
 /// Skips ASCII JSON whitespace starting at pos in buf[0..n).
+effect(mmap)
 fn sh_rr_skip_ws(buf:int, pos:int, n:int) -> int =
   iterate(sh_rr_ws_step, n - pos + 1, pos, buf, n);
 
 /// [subs-health] sh rr find key step(acc:int, k:int, buf:int, n:int, lit:int, klen:int) -> int [effect(mmap)].
 effect(mmap)
-fn sh_rr_find_key_step(acc:int, k:int, buf:int, n:int, lit:int, klen:int) -> int =
+fn sh_rr_find_key_step(acc:int, k:int, buf:int, lit:int, nk:int) -> int =
+  let n = nk >> 32 in
+  let klen = nk & 4294967295 in
   let found = acc >> 32 in
   let i = acc & 4294967295 in
   (found != 0 || i >= n) ? acc : (
@@ -695,15 +695,17 @@ fn sh_rr_find_key_step(acc:int, k:int, buf:int, n:int, lit:int, klen:int) -> int
     hc == 1 ? (((vp + 1) << 32) | i) : (i + 1)
   );
 
-effect(mmap)
 /// Finds JSON object key matching lit[0..klen), returns index after ':' and whitespace, or -1.
+effect(mmap)
 fn sh_rr_find_json_key(buf:int, n:int, lit:int, klen:int) -> int =
-  let res = iterate(sh_rr_find_key_step, n + 1, 0, buf, n, lit, klen) >> 32 in
+  let res = iterate(sh_rr_find_key_step, n + 1, 0, buf, lit, (n << 32) | (klen & 4294967295)) >> 32 in
   res == 0 ? (0 - 1) : (res - 1);
 
 /// [subs-health] sh rr get str step(acc:int, k:int, buf:int, n:int, out:int, out_cap:int) -> int [effect(mmap)].
 effect(mmap)
-fn sh_rr_get_str_step(acc:int, k:int, buf:int, n:int, out:int, out_cap:int) -> int =
+fn sh_rr_get_str_step(acc:int, k:int, buf:int, out:int, nc:int) -> int =
+  let n = nc >> 32 in
+  let out_cap = nc & 4294967295 in
   let done = (acc >> 48) & 1 in
   let i = (acc >> 24) & 16777215 in
   let o = acc & 16777215 in
@@ -717,12 +719,12 @@ fn sh_rr_get_str_step(acc:int, k:int, buf:int, n:int, out:int, out_cap:int) -> i
     )
   );
 
-effect(mmap)
 /// Extracts JSON string value for key lit[0..klen) into out[0..out_cap), returns length or -1.
+effect(mmap)
 fn sh_rr_json_get_str(buf:int, n:int, lit:int, klen:int, out:int, out_cap:int) -> int =
   let vp = sh_rr_find_json_key(buf, n, lit, klen) in
   (vp < 0 || vp >= n || sh_cb(buf, vp) != 34) ? (0 - 1) : (
-    let acc = iterate(sh_rr_get_str_step, n - vp + 1, (vp + 1) << 24, buf, n, out, out_cap) in
+    let acc = iterate(sh_rr_get_str_step, n - vp + 1, (vp + 1) << 24, buf, out, (n << 32) | (out_cap & 4294967295)) in
     ((acc >> 48) & 1) == 1 ? (acc & 16777215) : (0 - 1)
   );
 
@@ -737,8 +739,8 @@ fn sh_rr_get_int_step(acc:int, k:int, buf:int, n:int) -> int =
     (c >= 48 && c <= 57) ? (((i + 1) << 48) | ((dig + 1) << 40) | (val * 10 + (c - 48))) : acc
   );
 
-effect(mmap)
 /// Extracts non-negative JSON integer value for key lit[0..klen), or -1 if missing/invalid.
+effect(mmap)
 fn sh_rr_json_get_int(buf:int, n:int, lit:int, klen:int) -> int =
   let vp = sh_rr_find_json_key(buf, n, lit, klen) in
   (vp < 0 || vp >= n) ? (0 - 1) : (
@@ -751,8 +753,8 @@ effect(mmap)
 fn sh_rr_trim_step(n:int, k:int, buf:int) -> int =
   n <= 0 ? 0 : (bslice_is_ws(sh_cb(buf, n - 1)) == 1 ? n - 1 : n);
 
-effect(mmap)
 /// Checks trimmed status string against verified | canary-verified | recovery-only-verified.
+effect(mmap)
 fn sh_rr_status_ok(buf:int, n0:int) -> int =
   let n = iterate(sh_rr_trim_step, n0 + 1, n0, buf) in
   let v1 = n == 8 && buf_u64(buf, 0) == 7234304265017255286 ? 1 : 0 in
@@ -760,41 +762,41 @@ fn sh_rr_status_ok(buf:int, n0:int) -> int =
   let v3 = n == 22 && buf_u64(buf, 0) == 8751168585283626354 && buf_u64(buf, 8) == 7311081044616048429 && sh_cb(buf,16)==114 && sh_cb(buf,17)==105 && sh_cb(buf,18)==102 && sh_cb(buf,19)==105 && sh_cb(buf,20)==101 && sh_cb(buf,21)==100 ? 1 : 0 in
   (v1 == 1 || v2 == 1 || v3 == 1) ? 1 : 0;
 
-effect(mmap)
 /// Checks whether extracted backend string equals "github".
+effect(mmap)
 fn sh_rr_is_github(buf:int, n:int) -> int =
   n == 6 && sh_cb(buf,0)==103 && sh_cb(buf,1)==105 && sh_cb(buf,2)==116 && sh_cb(buf,3)==104 && sh_cb(buf,4)==117 && sh_cb(buf,5)==98 ? 1 : 0;
 
-effect(mmap)
 /// Writes ASCII literal "backend" (7 B) at dst.
+effect(mmap)
 fn sh_rr_put_k_backend(dst:int) -> int =
   let u = sh_wb(dst,0,98)|sh_wb(dst,1,97)|sh_wb(dst,2,99)|sh_wb(dst,3,107)|sh_wb(dst,4,101)|sh_wb(dst,5,110)|sh_wb(dst,6,100) in 7 + (u & 0);
 
-effect(mmap)
 /// Writes ASCII literal "created_utc" (11 B) at dst.
+effect(mmap)
 fn sh_rr_put_k_created(dst:int) -> int =
   let u = (buf_set_u64(dst,0,6873730481798869603) & 0)|sh_wb(dst,8,117)|sh_wb(dst,9,116)|sh_wb(dst,10,99) in 11 + (u & 0);
 
-effect(mmap)
 /// Writes ASCII literal "retention_days" (14 B) at dst.
+effect(mmap)
 fn sh_rr_put_k_retdays(dst:int) -> int =
   let u = (buf_set_u64(dst,0,8028075828261971314) & 0)|sh_wb(dst,8,110)|sh_wb(dst,9,95)|sh_wb(dst,10,100)|sh_wb(dst,11,97)|sh_wb(dst,12,121)|sh_wb(dst,13,115) in 14 + (u & 0);
 
-effect(mmap)
 /// Writes ASCII literal "source" (6 B) at dst.
+effect(mmap)
 fn sh_rr_put_k_source(dst:int) -> int =
   let u = sh_wb(dst,0,115)|sh_wb(dst,1,111)|sh_wb(dst,2,117)|sh_wb(dst,3,114)|sh_wb(dst,4,99)|sh_wb(dst,5,101) in 6 + (u & 0);
 
-effect(mmap)
 /// Writes default capsules path "/var/lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
+effect(mmap)
 fn sh_rr_write_default_dir(dst:int) -> int =
   let u1 = (buf_set_u64(dst,0,7091318039309809199) & 0)|sh_wb(dst,8,47) in
   let u2 = (buf_set_u64(dst,9,8299415468418164083) & 0)|(buf_set_u64(dst,17,7434710054549483380) & 0)|sh_wb(dst,25,99)|sh_wb(dst,26,47) in
   let u3 = (buf_set_u64(dst,27,8751168585283626354) & 0)|(buf_set_u64(dst,35,7308345433982591791) & 0)|sh_wb(dst,43,115)|sh_wb(dst,44,0) in
   44 + ((u1 | u2 | u3) & 0);
 
-effect(openat, read, close, mmap)
 /// Reads up to cap bytes of file path (NUL-terminated) into buf, returns bytes read or -1.
+effect(openat, read, close, mmap)
 fn sh_rr_read_file(path:int, buf:int, cap:int) -> int =
   let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) : (
@@ -803,9 +805,11 @@ fn sh_rr_read_file(path:int, buf:int, cap:int) -> int =
     n < 0 ? (0 - 1) : n + (_cl & 0)
   );
 
-effect(mmap)
 /// Builds "<dir>/<name>/<suffix>\0" in dst (bounded to 1535 B), returns len or -1.
-fn sh_rr_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sfx:int, slen:int) -> int =
+effect(mmap)
+fn sh_rr_join_path(dst:int, dir:int, name:int, dnlen:int, sfx:int, slen:int) -> int =
+  let dlen = dnlen >> 32 in
+  let nlen = dnlen & 4294967295 in
   dlen + 1 + nlen + 1 + slen >= 1535 ? (0 - 1) : (
     let c1 = sh_rr_append_bytes(dst, 0, 1535, dir, dlen) in
     let c2 = sh_rr_append_ch(dst, c1, 1535, 47) in
@@ -816,8 +820,8 @@ fn sh_rr_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sfx:int, slen
     c5 + (_z & 0)
   );
 
-effect(mmap)
 /// Records an eligible capsule id into elig_buf (state+0 len, state+8 count).
+effect(mmap)
 fn sh_rr_add_elig(mem:int, id:int, idlen:int) -> int =
   let st = mem + 946464 in
   let eb = mem + 880928 in
@@ -829,8 +833,8 @@ fn sh_rr_add_elig(mem:int, id:int, idlen:int) -> int =
   let _b = buf_set_u64(st, 8, ecnt + 1) in
   (_a | _b) & 0;
 
-effect(mmap)
 /// Records a blocked capsule id with reason "source-absent-without-deletion-audit".
+effect(mmap)
 fn sh_rr_add_blocked(mem:int, id:int, idlen:int) -> int =
   let st = mem + 946464 in
   let bb = mem + 913696 in
@@ -847,8 +851,8 @@ fn sh_rr_add_blocked(mem:int, id:int, idlen:int) -> int =
   let _b = buf_set_u64(st, 24, bcnt + 1) in
   (_a | _b | _u1 | _u2) & 0;
 
-effect(openat, read, close, mmap)
 /// Evaluates a single capsule directory entry against retention rules (read-only).
+effect(openat, read, close, mmap)
 fn sh_rr_eval_entry(mem:int, dlen:int, name:int, nlen:int) -> int =
   let dir = mem + 868352 in
   let p2 = mem + 869376 in
@@ -861,12 +865,12 @@ fn sh_rr_eval_entry(mem:int, dlen:int, name:int, nlen:int) -> int =
   let st = mem + 946464 in
   let now_sec = buf_u64(st, 32) in
   let _slk = sh_rr_lit_status(kbuf) in
-  let sl = sh_rr_join_path(p2, dir, dlen, name, nlen, kbuf, _slk) in
+  let sl = sh_rr_join_path(p2, dir, name, (dlen << 32) | (nlen & 4294967295), kbuf, _slk) in
   sl < 0 ? 0 : (
     let sn = sh_rr_read_file(p2, sbuf, 127) in
     (sn <= 0 || sh_rr_status_ok(sbuf, sn) == 0) ? 0 : (
       let _mlk = sh_rr_lit_manifest(kbuf) in
-      let ml = sh_rr_join_path(p2, dir, dlen, name, nlen, kbuf, _mlk) in
+      let ml = sh_rr_join_path(p2, dir, name, (dlen << 32) | (nlen & 4294967295), kbuf, _mlk) in
       ml < 0 ? 0 : (
         let mn = sh_rr_read_file(p2, mbuf, 8191) in
         mn <= 0 ? 0 : (
@@ -900,14 +904,15 @@ effect(mmap)
 fn sh_rr_cstr_step(i:int, k:int, p:int, cap:int) -> int =
   (i >= cap || sh_cb(p, i) == 0) ? i : i + 1;
 
-effect(mmap)
 /// Returns NUL-terminated length of C string at p, capped at cap.
+effect(mmap)
 fn sh_rr_cstr_len(p:int, cap:int) -> int =
   iterate(sh_rr_cstr_step, cap + 1, 0, p, cap);
 
 /// [subs-health] sh rr dent step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int [effect(openat, read, close, mmap)].
 effect(openat, read, close, mmap)
-fn sh_rr_dent_step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int =
+fn sh_rr_dent_step(pos:int, k:int, mem:int, dlen:int, nr:int) -> int =
+  let dents = mem + 851968 in
   pos + 19 > nr ? nr : (
     let reclen = sh_cb(dents, pos + 16) | (sh_cb(dents, pos + 17) << 8) in
     (reclen < 19 || pos + reclen > nr) ? nr : (
@@ -926,13 +931,13 @@ fn sh_rr_batch_step(done:int, k:int, mem:int, fd:int, dlen:int) -> int =
     let dents = mem + 851968 in
     let nr = sys_getdents64(fd, dents, 16384) in
     nr <= 0 ? 1 : (
-      let _p = iterate(sh_rr_dent_step, 512, 0, mem, dlen, dents, nr) in
+      let _p = iterate(sh_rr_dent_step, 512, 0, mem, dlen, nr) in
       (_p & 0)
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only recovery retention dry-run scan over <dir> (default /var/lib/server-storage-gc/recovery/capsules).
+effect(openat, read, write, close, mmap)
 fn sh_rr_scan_dir(mem:int, dlen:int) -> int =
   let dir = mem + 868352 in
   let tv = mem + 880896 in
@@ -986,16 +991,16 @@ fn sh_rr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --recovery-retention [--dry-run] [--check-dir <dir>] strictly (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_rr_cli(mem:int, argc:int) -> int =
   let dir = mem + 868352 in
   let dlen0 = sh_rr_write_default_dir(dir) in
   let acc = iterate(sh_rr_cli_step, 16, (2 << 24) | dlen0, mem, argc) in
   (((acc >> 48) & 1) == 1 || ((acc >> 24) & 65535) < argc) ? sh_rr_bad_args() : sh_rr_scan_dir(mem, acc & 65535);
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for ISO-8601 UTC parsing, JSON extraction, status allowlist, expiry math, and CLI flags.
+effect(mmap, write)
 fn sh_rr_selftest(mem:int) -> int =
   let b = mem + 871168 in
   let k = mem + 880512 in
@@ -1195,50 +1200,50 @@ fn sh_rc_lit_j_fail(dst:int) -> int =
   let u0 = sh_wb(dst,0,102)|sh_wb(dst,1,97)|sh_wb(dst,2,105)|sh_wb(dst,3,108)|sh_wb(dst,4,34)|sh_wb(dst,5,125)|sh_wb(dst,6,10) in
   7 + ((u0) & 0);
 
-effect(mmap)
 /// Checks exact NUL-bounded match against "--recovery-canary" (len 17).
+effect(mmap)
 fn sh_rc_is_flag(b:int, n:int) -> int =
   (n == 17 && buf_u64(b, 0) == 7311153517777005869 && buf_u64(b, 8) == 8241990157619526002 && sh_cb(b,16)==121) ? 1 : 0;
 
-effect(mmap)
 /// Checks exact NUL-bounded match against "--recovery-canary-selftest" (len 26).
+effect(mmap)
 fn sh_rc_is_selftest_flag(b:int, n:int) -> int =
   (n == 26 && buf_u64(b, 0) == 7311153517777005869 && buf_u64(b, 8) == 8241990157619526002 && buf_u64(b, 16) == 7310580710873705849 && sh_cb(b,24)==115 && sh_cb(b,25)==116) ? 1 : 0;
 
-effect(mmap)
 /// Checks exact NUL-bounded match against "--key" (len 5).
+effect(mmap)
 fn sh_rc_is_key_flag(b:int, n:int) -> int =
   (n == 5 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==107 && sh_cb(b,3)==101 && sh_cb(b,4)==121) ? 1 : 0;
 
-effect(mmap)
 /// Checks exact NUL-bounded match against "--lock" (len 6).
+effect(mmap)
 fn sh_rc_is_lock_flag(b:int, n:int) -> int =
   (n == 6 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==108 && sh_cb(b,3)==111 && sh_cb(b,4)==99 && sh_cb(b,5)==107) ? 1 : 0;
 
-effect(write)
 /// Emits fail-closed invalid-args diagnostic for --recovery-canary and returns rc=64.
+effect(write)
 fn sh_rc_bad_args() -> int =
   let u = sys_write(2, "ERR recovery-canary: invalid arguments (expected [--dry-run] [--key <p>] [--lock <p>])\n", 87) in
   64 + (u & 0);
 
-effect(mmap)
 /// Checks stat mode (regular file + 0600) and size > 0 from x86_64 struct stat.
+effect(mmap)
 fn sh_rc_key_mode_ok(mode:int) -> int =
   ((mode & 61440) == 32768 && (mode & 4095) == 384) ? 1 : 0;
 
-effect(mmap)
 /// Reads u32 little-endian from buf at off.
+effect(mmap)
 fn sh_rc_u32(buf:int, off:int) -> int = buf_u64(buf, off) & 4294967295;
 
-effect(openat, read, close, mmap)
 /// Checks if "<prefix><tool>\0" exists via sys_stat (follows symlinks cleanly).
+effect(openat, read, close, mmap)
 fn sh_rc_stat_tool_at(pbuf:int, kbuf:int, statbuf:int, plen:int, tlen:int) -> int =
   let c1 = sh_rr_append_bytes(pbuf, plen, 255, kbuf, tlen) in
   let _z = sh_wb(pbuf, c1, 0) in
   sys_stat(pbuf + (_z & 0), statbuf) == 0 ? 1 : 0;
 
-effect(openat, read, close, mmap)
 /// Checks whether tool of length tlen (in kbuf) exists in /usr/bin/, /bin/, or /usr/local/bin/.
+effect(openat, read, close, mmap)
 fn sh_rc_has_tool(pbuf:int, kbuf:int, statbuf:int, tlen:int) -> int =
   let l1 = sh_rc_lit_p1(pbuf) in
   sh_rc_stat_tool_at(pbuf, kbuf, statbuf, l1, tlen) == 1 ? 1 : (
@@ -1249,8 +1254,8 @@ fn sh_rc_has_tool(pbuf:int, kbuf:int, statbuf:int, tlen:int) -> int =
     )
   );
 
-effect(openat, read, close, mmap)
 /// Counts how many of the 6 required canary tools (tar, zstd, gpg, git, gh, diff) are installed.
+effect(openat, read, close, mmap)
 fn sh_rc_count_tools(mem:int) -> int =
   let pbuf = mem + 870912 in
   let kbuf = mem + 880512 in
@@ -1263,8 +1268,8 @@ fn sh_rc_count_tools(mem:int) -> int =
   let t6 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_diff(kbuf)) in
   t1 + t2 + t3 + t4 + t5 + t6;
 
-effect(openat, read, write, close, mmap)
 /// Probes lock file non-blockingly via sys_flock(LOCK_EX|LOCK_NB=6): 0=free, 1=absent, 2=busy.
+effect(openat, read, write, close, mmap)
 fn sh_rc_probe_lock(lockp:int) -> int =
   let fd = bslice_open_ro_nf(lockp) in
   fd < 0 ? 1 : (
@@ -1274,8 +1279,8 @@ fn sh_rc_probe_lock(lockp:int) -> int =
     (fl == 0 ? 0 : 2) + ((_u + _cl) & 0)
   );
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only canary preflight (key stat 0600, non-blocking flock, 6 tools) with zero secret reads.
+effect(openat, read, write, close, mmap)
 fn sh_rc_run_preflight(mem:int) -> int =
   let keyp = mem + 868352 in
   let lockp = mem + 869376 in
@@ -1328,16 +1333,16 @@ fn sh_rc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --recovery-canary [--dry-run] [--key <p>] [--lock <p>] strictly (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_rc_cli(mem:int, argc:int) -> int =
   let _uk = sh_rc_lit_def_key(mem + 868352) in
   let _ul = sh_rc_lit_def_lock(mem + 869376) in
   let acc = iterate(sh_rc_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_rc_run_preflight(mem) + ((_uk + _ul) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --recovery-canary flags, 0600 mode validation, and key/tool invariants.
+effect(mmap, write)
 fn sh_rc_selftest(mem:int) -> int =
   let b = mem + 871168 in
   let _u1 = sh_rc_lit_f1(b) in
@@ -1597,16 +1602,16 @@ fn sh_oph_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --offsite-proof-health [--dry-run] [--local-marker <p>] [--offsite-proof <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_oph_cli(mem:int, argc:int) -> int =
   let _ul = sh_oph_lit_def_local(mem + 960000) in
   let _uo = sh_oph_lit_def_offsite(mem + 961024) in
   let acc = iterate(sh_oph_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_oph_run(mem) + ((_ul + _uo) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --offsite-proof-health flags, path safety, and freshness bounds.
+effect(mmap, write)
 fn sh_oph_selftest(mem:int) -> int =
   let b = mem + 962368 in
   let _u1 = sh_oph_lit_f1(b) in
@@ -1832,15 +1837,15 @@ fn sh_tp_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --trading-provenance [--dry-run] [--root <dir>] strictly (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_tp_cli(mem:int, argc:int) -> int =
   let _ur = sh_tp_lit_def_root(mem + 960000) in
   let acc = iterate(sh_tp_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_tp_run(mem) + (_ur & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --trading-provenance flags, mode checks, and JSON head validation.
+effect(mmap, write)
 fn sh_tp_selftest(mem:int) -> int =
   let b = mem + 965120 in
   let _u1 = sh_tp_lit_f1(b) in
@@ -1985,8 +1990,8 @@ fn sh_rpc_join_name(dst:int, dirp:int, dlen:int, np:int, nlen:int) -> int =
   let _z = sh_wb(dst, o2, 0) in
   o2 + ((_sl + _z) & 0);
 
-effect(openat, close, mmap)
 /// Mode in mem+964376: 0=capsules (count dirs), 1=staging (count reg files & sum bytes).
+effect(openat, close, mmap)
 fn sh_rpc_eval_entry(mem:int, np:int, nlen:int) -> int =
   let cnt = mem + 964352 in
   let mode = buf_u64(cnt, 24) in
@@ -2036,8 +2041,8 @@ fn sh_rpc_batch_step(done:int, k:int, mem:int, fd:int) -> int =
     )
   );
 
-effect(openat, read, close, mmap)
 /// Opens directory with O_RDONLY|O_DIRECTORY|O_NOFOLLOW and counts entries non-recursively.
+effect(openat, read, close, mmap)
 fn sh_rpc_scan_dir(mem:int, mode:int) -> int =
   let cnt = mem + 964352 in
   let dirp = mode == 0 ? (mem + 960000) : (mem + 961024) in
@@ -2055,8 +2060,8 @@ fn sh_rpc_scan_dir(mem:int, mode:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only recovery-pending-converge audit (zero writes, zero deletes, non-blocking lock probe).
+effect(openat, read, write, close, mmap)
 fn sh_rpc_run(mem:int) -> int =
   let lockp = mem + 962048 in
   let cnt = mem + 964352 in
@@ -2113,8 +2118,8 @@ fn sh_rpc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --recovery-pending-converge [--dry-run] [--caps-dir <d>] [--staging-dir <d>] [--lock <p>] strictly (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_rpc_cli(mem:int, argc:int) -> int =
   let _u1 = sh_rpc_lit_def_caps(mem + 960000) in
   let _u2 = sh_rpc_lit_def_staging(mem + 961024) in
@@ -2122,8 +2127,8 @@ fn sh_rpc_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_rpc_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_rpc_run(mem) + ((_u1 + _u2 + _u3) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --recovery-pending-converge flags, path safety, and u64 formatting.
+effect(mmap, write)
 fn sh_rpc_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let o = mem + 965120 in
@@ -2301,8 +2306,8 @@ fn sh_te_batch_step(done:int, k:int, mem:int, fd:int) -> int =
     )
   );
 
-effect(openat, read, close, mmap)
 /// Scans tmp_dir non-recursively with O_RDONLY|O_DIRECTORY|O_NOFOLLOW counting dirs and regular files.
+effect(openat, read, close, mmap)
 fn sh_te_scan_tmp(mem:int) -> int =
   let dirp = mem + 960000 in
   let cnt = mem + 964352 in
@@ -2319,8 +2324,8 @@ fn sh_te_scan_tmp(mem:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only tmpfs-emergency-gc preflight (policy lstat, /tmp counts, /proc/loadavg, non-blocking lock).
+effect(openat, read, write, close, mmap)
 fn sh_te_run(mem:int) -> int =
   let lockp = mem + 961024 in
   let polp = mem + 962048 in
@@ -2391,8 +2396,8 @@ fn sh_te_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --tmpfs-emergency-preflight [--dry-run] [--tmp-dir <d>] [--lock <p>] [--policy <p>] [--loadavg <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_te_cli(mem:int, argc:int) -> int =
   let _u1 = sh_te_lit_def_tmp(mem + 960000) in
   let _u2 = sh_te_lit_def_lock(mem + 961024) in
@@ -2401,8 +2406,8 @@ fn sh_te_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_te_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_te_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --tmpfs-emergency-preflight flags, path safety, and load1 fixed-point parsing.
+effect(mmap, write)
 fn sh_te_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_te_lit_f1(b) in
@@ -2448,7 +2453,6 @@ effect(mmap)
 fn sh_sr_is_sys_flag(p:int, n:int) -> int =
   (n == 13 && buf_u64(p, 0) == 7882834762089573677 && sh_cb(p, 8) == 100 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
 /// [subs-health] sh sr is lock flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh sr lit def rec(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sr_lit_def_rec(d:int) -> int =
@@ -2552,8 +2556,8 @@ fn sh_sr_lit_f2(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7305808869231635757) in let _p1 = (buf_set_u64(d, 8, 7594034821364806189) & 0) in let _p2 = (buf_set_u64(d, 16, 7811042145903404396) & 0) in let _p3 = (buf_set_u64(d, 24, 7810775767807715177) & 0) in let _p4 = (buf_set_u64(d, 29, 8391162081330357619) & 0) in
   37 + ((_p0 | _p1 | _p2 | _p3 | _p4 | 0 | 0 | 0 | 0) & 0);
 
-effect(openat, read, close, mmap)
 /// Probes a regular JSON file with lstat+O_NOFOLLOW; writes [ok, size] into out_cnt.
+effect(openat, read, close, mmap)
 fn sh_sr_probe_json(mem:int, pathp:int, out_cnt:int) -> int =
   let sb = mem + 964096 in
   let rbuf = mem + 964608 in
@@ -2598,8 +2602,8 @@ fn sh_sr_batch_step(done:int, k:int, dents:int, fd:int, cnt:int) -> int =
     )
   );
 
-effect(openat, read, close, mmap)
 /// Probes systemd dir non-recursively with lstat+openat(O_DIRECTORY|O_NOFOLLOW)+getdents64; writes [ok, count].
+effect(openat, read, close, mmap)
 fn sh_sr_probe_dir(mem:int, dirp:int, out_cnt:int) -> int =
   let sb = mem + 964096 in
   let dents = mem + 851968 in
@@ -2645,8 +2649,8 @@ fn sh_sr_fmt_line(out:int, tmp:int, rec_info:int, dep_info:int, dir_info:int) ->
   let o16 = sh_rr_append_ch(out, o15, 1900, 48 + ok) in
   sh_rr_append_ch(out, o16, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only source-reconcile preflight (JSON heads, systemd dir count, non-blocking lock).
+effect(openat, read, write, close, mmap)
 fn sh_sr_run(mem:int) -> int =
   let recp = mem + 960000 in
   let depp = mem + 961024 in
@@ -2710,8 +2714,8 @@ fn sh_sr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --source-reconcile-preflight [--dry-run] [--reconcile <p>] [--deployment <p>] [--systemd-dir <d>] [--lock <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_sr_cli(mem:int, argc:int) -> int =
   let _u1 = sh_sr_lit_def_rec(mem + 960000) in
   let _u2 = sh_sr_lit_def_dep(mem + 961024) in
@@ -2720,8 +2724,8 @@ fn sh_sr_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_sr_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_sr_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --source-reconcile-preflight flags, path safety, JSON head check, and formatter.
+effect(mmap, write)
 fn sh_sr_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_sr_lit_f1(b) in
@@ -2775,7 +2779,6 @@ effect(mmap)
 fn sh_pr_is_aud_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 97 && sh_cb(p, 3) == 117 && sh_cb(p, 4) == 100 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 116) ? 1 : 0;
 /// [subs-health] sh pr is lock flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh pr lit def mon(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_def_mon(d:int) -> int =
@@ -2837,9 +2840,7 @@ fn sh_pr_lit_ab(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7088512334510252320) in let _p1 = (buf_set_u64(d, 5, 4427994409562431348) & 0) in
   13 + ((_p0 | _p1 | 0 | 0 | 0 | 0) & 0);
 /// [subs-health] sh pr lit ls(d:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh pr lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh pr lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_pr_lit_f1(d:int) -> int =
@@ -2851,8 +2852,8 @@ fn sh_pr_lit_f2(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7235444497380814125) in let _p1 = (buf_set_u64(d, 8, 8534149106248807013) & 0) in let _p2 = (buf_set_u64(d, 16, 7378429390641263205) & 0) in let _p3 = (buf_set_u64(d, 24, 7310236598143510892) & 0) in let _p4 = (buf_set_u64(d, 30, 8391162081330357619) & 0) in
   38 + ((_p0 | _p1 | _p2 | _p3 | _p4 | 0 | 0 | 0 | 0 | 0) & 0);
 
-effect(openat, mmap)
 /// Probes a regular file via lstat (no full read); writes [ok, size] into out_cnt.
+effect(openat, mmap)
 fn sh_pr_probe_file(mem:int, pathp:int, out_cnt:int) -> int =
   let sb = mem + 964096 in
   let _z0 = buf_set_u64(out_cnt, 0, 0) in
@@ -2895,8 +2896,8 @@ fn sh_pr_fmt_line(out:int, tmp:int, mon_info:int, rec_info:int, aud_info:int) ->
   let o16 = sh_rr_append_ch(out, o15, 1900, 48 + ok) in
   sh_rr_append_ch(out, o16, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only provider-recovery preflight (JSON heads, audit lstat, non-blocking lock).
+effect(openat, read, write, close, mmap)
 fn sh_pr_run(mem:int) -> int =
   let monp = mem + 960000 in
   let recp = mem + 961024 in
@@ -2960,8 +2961,8 @@ fn sh_pr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --provider-recovery-preflight [--dry-run] [--monitor-state <p>] [--recovery-state <p>] [--audit <p>] [--lock <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_pr_cli(mem:int, argc:int) -> int =
   let _u1 = sh_pr_lit_def_mon(mem + 960000) in
   let _u2 = sh_pr_lit_def_rec(mem + 961024) in
@@ -2970,8 +2971,8 @@ fn sh_pr_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_pr_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_pr_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --provider-recovery-preflight flags, path safety, JSON head check, and formatter.
+effect(mmap, write)
 fn sh_pr_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_pr_lit_f1(b) in
@@ -3012,19 +3013,16 @@ effect(mmap)
 fn sh_sv_is_selftest_flag(p:int, n:int) -> int =
   (n == 34 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 3276762806965597741 && buf_u64(p, 16) == 7523097616841011824 && buf_u64(p, 24) == 7310580710873705844 && sh_cb(p, 32) == 115 && sh_cb(p, 33) == 116) ? 1 : 0;
 /// [subs-health] sh sv is dep flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh sv is prf flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_prf_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 102) ? 1 : 0;
 /// [subs-health] sh sv is pol flag(p:int, n:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh sv is log flag(p:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_is_log_flag(p:int, n:int) -> int =
   (n == 5 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 103) ? 1 : 0;
 /// [subs-health] sh sv lit def dep(d:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh sv lit def prf(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_def_prf(d:int) -> int =
@@ -3046,7 +3044,6 @@ fn sh_sv_lit_p1(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 4851033547820979015) in let _p1 = (buf_set_u64(d, 8, 6432909735444766533) & 0) in let _p2 = (buf_set_u64(d, 16, 5136720714687205471) & 0) in let _p3 = (buf_set_u64(d, 24, 4424052638696363080) & 0) in let _p4 = (buf_set_u64(d, 32, 2336934389901521508) & 0) in let _p5 = (buf_set_u64(d, 40, 7308631289759819108) & 0) in let _p6 = (buf_set_u64(d, 46, 4425753514587612525) & 0) in
   54 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | 0 | 0 | 0 | 0 | 0) & 0);
 /// [subs-health] sh sv lit db(d:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh sv lit po(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_po(d:int) -> int =
@@ -3078,7 +3075,6 @@ fn sh_sv_lit_gb(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 8392847542478400544) in let _p1 = (buf_set_u64(d, 3, 4427994409562431335) & 0) in
   11 + ((_p0 | _p1 | 0 | 0) & 0);
 /// [subs-health] sh sv lit ok(d:int) -> int [effect(mmap)].
-effect(mmap)
 /// [subs-health] sh sv lit f1(d:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_sv_lit_f1(d:int) -> int =
@@ -3125,8 +3121,8 @@ fn sh_sv_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
   sh_rr_append_ch(out, o18, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only source-verify preflight (JSON heads for deployment/proof, lstat for policy/log).
+effect(openat, read, write, close, mmap)
 fn sh_sv_run(mem:int) -> int =
   let depp = mem + 960000 in
   let prfp = mem + 961024 in
@@ -3189,8 +3185,8 @@ fn sh_sv_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --source-verify-preflight [--dry-run] [--deployment <p>] [--proof <p>] [--policy <p>] [--log <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_sv_cli(mem:int, argc:int) -> int =
   let _u1 = sh_sr_lit_def_dep(mem + 960000) in
   let _u2 = sh_sv_lit_def_prf(mem + 961024) in
@@ -3199,8 +3195,8 @@ fn sh_sv_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_sv_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_sv_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --source-verify-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_sv_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_sv_lit_f1(b) in
@@ -3365,8 +3361,8 @@ fn sh_vh_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
   sh_rr_append_ch(out, o18, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only vpn-health preflight (JSON heads for live/state/exits, O_NOFOLLOW lstat for script).
+effect(openat, read, write, close, mmap)
 fn sh_vh_run(mem:int) -> int =
   let livep = mem + 960000 in
   let statep = mem + 961024 in
@@ -3429,8 +3425,8 @@ fn sh_vh_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --vpn-health-preflight [--dry-run] [--live <p>] [--state <p>] [--exits <p>] [--script <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_vh_cli(mem:int, argc:int) -> int =
   let _u1 = sh_vh_lit_def_live(mem + 960000) in
   let _u2 = sh_vh_lit_def_state(mem + 961024) in
@@ -3439,8 +3435,8 @@ fn sh_vh_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_vh_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_vh_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --vpn-health-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_vh_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_vh_lit_f1(b) in
@@ -3602,8 +3598,8 @@ fn sh_gwc_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
   sh_rr_append_ch(out, o18, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only github-workspace-converge preflight (O_NOFOLLOW JSON head probes).
+effect(openat, read, write, close, mmap)
 fn sh_gwc_run(mem:int) -> int =
   let convp = mem + 960000 in
   let trackp = mem + 961024 in
@@ -3666,8 +3662,8 @@ fn sh_gwc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --gh-ws-converge-preflight [--dry-run] [--converge <p>] [--track <p>] [--consume <p>] [--cache <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_gwc_cli(mem:int, argc:int) -> int =
   let _u1 = sh_gwc_lit_def_conv(mem + 960000) in
   let _u2 = sh_gwc_lit_def_track(mem + 961024) in
@@ -3676,8 +3672,8 @@ fn sh_gwc_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_gwc_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_gwc_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --gh-ws-converge-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_gwc_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_gwc_lit_f1(b) in
@@ -3830,8 +3826,8 @@ fn sh_so_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
   sh_rr_append_ch(out, o18, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only salvage-offload preflight (O_NOFOLLOW JSON head for summary, lstat for non-secret scripts).
+effect(openat, read, write, close, mmap)
 fn sh_so_run(mem:int) -> int =
   let sump = mem + 960000 in
   let scrp = mem + 961024 in
@@ -3894,8 +3890,8 @@ fn sh_so_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --salvage-offload-preflight [--dry-run] [--summary <p>] [--script <p>] [--locker <p>] [--admission <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_so_cli(mem:int, argc:int) -> int =
   let _u1 = sh_so_lit_def_sum(mem + 960000) in
   let _u2 = sh_so_lit_def_scr(mem + 961024) in
@@ -3904,8 +3900,8 @@ fn sh_so_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_so_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_so_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --salvage-offload-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_so_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_so_lit_f1(b) in
@@ -4046,8 +4042,8 @@ fn sh_hc2_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
   sh_rr_append_ch(out, o18, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only host-cache preflight (O_NOFOLLOW regular-file probes on non-secret script, policy, log, and locker).
+effect(openat, read, write, close, mmap)
 fn sh_hc2_run(mem:int) -> int =
   let scrp = mem + 960000 in
   let polp = mem + 961024 in
@@ -4110,8 +4106,8 @@ fn sh_hc2_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --host-cache-preflight [--dry-run] [--script <p>] [--policy <p>] [--log <p>] [--locker <p>] (rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_hc2_cli(mem:int, argc:int) -> int =
   let _u1 = sh_hc2_lit_def_scr(mem + 960000) in
   let _u2 = sh_hc2_lit_def_pol(mem + 961024) in
@@ -4120,8 +4116,8 @@ fn sh_hc2_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_hc2_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_hc2_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --host-cache-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_hc2_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_hc2_lit_f1(b) in
@@ -4149,36 +4145,34 @@ fn sh_hc2_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_HOST_CACHE_PREFLIGHT_SELFTEST=FAIL\n", 38) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --mail-cert-health-preflight flag.
+effect(mmap)
 fn sh_mch_is_flag(p:int, n:int) -> int =
   (n == 28 && buf_u64(p, 0) == 7146487383568756013 && buf_u64(p, 8) == 7809634726950761061 && buf_u64(p, 16) == 7811042145903405172 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --mail-cert-health-preflight-selftest flag.
+effect(mmap)
 fn sh_mch_is_selftest_flag(p:int, n:int) -> int =
   (n == 37 && buf_u64(p, 0) == 7146487383568756013 && buf_u64(p, 8) == 7809634726950761061 && buf_u64(p, 16) == 7811042145903405172 && buf_u64(p, 24) == 7810775767807715177 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --report flag.
+effect(mmap)
 fn sh_mch_is_rep_flag(p:int, n:int) -> int =
   (n == 8 && buf_u64(p, 0) == 8390891584273657133) ? 1 : 0;
 
-effect(mmap)
-/// Matches exact --script flag.
 
-effect(mmap)
 /// Writes default mail-cert-health report JSON path (NUL-terminated).
+effect(mmap)
 fn sh_mch_lit_def_rep(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7091318039309809199) in let _w8 = (buf_set_u64(d, 8, 8317129687250528047) & 0) in let _w16 = (buf_set_u64(d, 16, 7020317342017287033) & 0) in let _w24 = (buf_set_u64(d, 24, 7382632807533472873) & 0) in let _w32 = (buf_set_u64(d, 32, 8390880532416524911) & 0) in let _w40 = (buf_set_u64(d, 40, 3416108326199846957) & 0) in let _w48 = (buf_set_u64(d, 48, 7651180855921238380) & 0) in let _w56 = (buf_set_u64(d, 52, 31084788931523699) & 0) in 59 + (0 & 0);
 
-effect(mmap)
 /// Writes default mail-cert-health.py script path (NUL-terminated).
+effect(mmap)
 fn sh_mch_lit_def_scr(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8028905689209401135) in let _w8 = (buf_set_u64(d, 8, 7310595060593877346) & 0) in let _w16 = (buf_set_u64(d, 16, 8083236106061819245) & 0) in let _w24 = (buf_set_u64(d, 24, 3417513515029913964) & 0) in let _w32 = (buf_set_u64(d, 32, 8243103739715084653) & 0) in let _w40 = (buf_set_u64(d, 40, 3414980180360768884) & 0) in let _w48 = (buf_set_u64(d, 48, 3419479399071905123) & 0) in let _w56 = (buf_set_u64(d, 56, 7811882150226260079) & 0) in let _w64 = (buf_set_u64(d, 64, 7307140373567333165) & 0) in let _w72 = (buf_set_u64(d, 72, 34181816805256289) & 0) in 79 + (_w72 & 0);
 
-effect(mmap)
 /// Writes output prefix for mail-cert-health preflight.
+effect(mmap)
 fn sh_mch_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 6866944076652958535) in let _w8 = (buf_set_u64(d, 8, 4703244960132121923) & 0) in let _w16 = (buf_set_u64(d, 16, 5063543861197427788) & 0) in let _w24 = (buf_set_u64(d, 24, 8029109257033435468) & 0) in let _w32 = (buf_set_u64(d, 32, 8227365626490742116) & 0) in let _w40 = (buf_set_u64(d, 40, 8245933023747403381) & 0) in let _w48 = (buf_set_u64(d, 45, 4425753514587877232) & 0) in 53 + (0 & 0);
 
@@ -4203,8 +4197,8 @@ effect(mmap)
 fn sh_mch_lit_f2(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7146487383568756013) in let _w8 = (buf_set_u64(d, 8, 7809634726950761061) & 0) in let _w16 = (buf_set_u64(d, 16, 7811042145903405172) & 0) in let _w24 = (buf_set_u64(d, 24, 7810775767807715177) & 0) in let _w32 = (buf_set_u64(d, 29, 8391162081330357619) & 0) in 37 + (0 & 0);
 
-effect(mmap)
 /// Formats single-line GS_MAIL_CERT_HEALTH_PREFLIGHT summary.
+effect(mmap)
 fn sh_mch_fmt_line(out:int, tmp:int, r_i:int, s_i:int) -> int =
   let r_ok = buf_u64(r_i, 0) in
   let r_sz = buf_u64(r_i, 8) in
@@ -4223,8 +4217,8 @@ fn sh_mch_fmt_line(out:int, tmp:int, r_i:int, s_i:int) -> int =
   let o10 = sh_rr_append_ch(out, o9, 1900, 48 + ok) in
   sh_rr_append_ch(out, o10, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only mail-cert-health preflight (O_NOFOLLOW JSON probe on report + regular-file probe on script).
+effect(openat, read, write, close, mmap)
 fn sh_mch_run(mem:int) -> int =
   let repp = mem + 960000 in
   let scrp = mem + 961024 in
@@ -4240,8 +4234,8 @@ fn sh_mch_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + uw) & 0);
 
-effect(mmap)
 /// Steps strict CLI parser for --mail-cert-health-preflight (rejects unknown, duplicate, missing, or unsafe args).
+effect(mmap)
 fn sh_mch_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
   let seen = (acc >> 16) & 7 in
@@ -4268,16 +4262,16 @@ fn sh_mch_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --mail-cert-health-preflight [--dry-run] [--report <p>] [--script <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_mch_cli(mem:int, argc:int) -> int =
   let _u1 = sh_mch_lit_def_rep(mem + 960000) in
   let _u2 = sh_mch_lit_def_scr(mem + 961024) in
   let acc = iterate(sh_mch_cli_step, 12, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_mch_run(mem) + ((_u1 + _u2) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --mail-cert-health-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_mch_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_mch_lit_f1(b) in
@@ -4302,42 +4296,36 @@ fn sh_mch_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_MAIL_CERT_HEALTH_PREFLIGHT_SELFTEST=FAIL\n", 44) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --provider-readiness-preflight flag.
+effect(mmap)
 fn sh_prd_is_flag(p:int, n:int) -> int =
   (n == 30 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 7594301959988671077 && buf_u64(p, 16) == 7310028485688517998 && sh_cb(p, 24) == 102 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 105 && sh_cb(p, 27) == 103 && sh_cb(p, 28) == 104 && sh_cb(p, 29) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --provider-readiness-preflight-selftest flag.
+effect(mmap)
 fn sh_prd_is_selftest_flag(p:int, n:int) -> int =
   (n == 39 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 7594301959988671077 && buf_u64(p, 16) == 7310028485688517998 && buf_u64(p, 24) == 8299417680074075238 && sh_cb(p, 32) == 101 && sh_cb(p, 33) == 108 && sh_cb(p, 34) == 102 && sh_cb(p, 35) == 116 && sh_cb(p, 36) == 101 && sh_cb(p, 37) == 115 && sh_cb(p, 38) == 116) ? 1 : 0;
 
-effect(mmap)
-/// Matches exact --state flag.
 
-effect(mmap)
-/// Matches exact --audit flag.
 
-effect(mmap)
-/// Matches exact --script flag.
 
-effect(mmap)
 /// Writes default provider-readiness state JSON path (NUL-terminated).
+effect(mmap)
 fn sh_prd_lit_def_sta(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7091318039309809199) in let _w8 = (buf_set_u64(d, 8, 3274791438451569455) & 0) in let _w16 = (buf_set_u64(d, 16, 8246143026177602919) & 0) in let _w24 = (buf_set_u64(d, 24, 8227357874077660783) & 0) in let _w32 = (buf_set_u64(d, 32, 8319104461572432229) & 0) in let _w40 = (buf_set_u64(d, 40, 7651164367474684717) & 0) in let _w48 = (buf_set_u64(d, 44, 31084788931519860) & 0) in 51 + (0 & 0);
 
-effect(mmap)
 /// Writes default provider-readiness audit JSONL path (NUL-terminated).
+effect(mmap)
 fn sh_prd_lit_def_aud(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7091318039309809199) in let _w8 = (buf_set_u64(d, 8, 3274791438451569455) & 0) in let _w16 = (buf_set_u64(d, 16, 8246143026177602919) & 0) in let _w24 = (buf_set_u64(d, 24, 8227357874077660783) & 0) in let _w32 = (buf_set_u64(d, 32, 8319104461572432229) & 0) in let _w40 = (buf_set_u64(d, 40, 7651180812954853677) & 0) in let _w48 = (buf_set_u64(d, 45, 30520722441514612) & 0) in 52 + (0 & 0);
 
-effect(mmap)
 /// Writes default provider_readiness.py script path (NUL-terminated).
+effect(mmap)
 fn sh_prd_lit_def_scr(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8243121340625743663) in let _w8 = (buf_set_u64(d, 8, 8241997879069271414) & 0) in let _w16 = (buf_set_u64(d, 16, 3420613034063441764) & 0) in let _w24 = (buf_set_u64(d, 24, 8243105097092919920) & 0) in let _w32 = (buf_set_u64(d, 32, 7308895125120578143) & 0) in let _w40 = (buf_set_u64(d, 38, 34181816989738350) & 0) in 45 + (0 & 0);
 
-effect(mmap)
 /// Writes output prefix for provider-readiness preflight.
+effect(mmap)
 fn sh_prd_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 5284498427720192839) in let _w8 = (buf_set_u64(d, 8, 4918288488154154308) & 0) in let _w16 = (buf_set_u64(d, 16, 5931345520730918473) & 0) in let _w24 = (buf_set_u64(d, 24, 2329566378267002437) & 0) in let _w32 = (buf_set_u64(d, 32, 8751167240791158637) & 0) in let _w40 = (buf_set_u64(d, 40, 7022364302106784301) & 0) in let _w48 = (buf_set_u64(d, 46, 4425753514336346484) & 0) in 54 + (0 & 0);
 
@@ -4369,8 +4357,8 @@ effect(mmap)
 fn sh_prd_lit_f2(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7235444497380814125) in let _w8 = (buf_set_u64(d, 8, 7594301959988671077) & 0) in let _w16 = (buf_set_u64(d, 16, 7310028485688517998) & 0) in let _w24 = (buf_set_u64(d, 24, 8299417680074075238) & 0) in let _w32 = (buf_set_u64(d, 31, 8391162081330357619) & 0) in 39 + (0 & 0);
 
-effect(mmap)
 /// Formats single-line GS_PROVIDER_READINESS_PREFLIGHT summary.
+effect(mmap)
 fn sh_prd_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let d_ok = buf_u64(d_i, 0) in
   let d_sz = buf_u64(d_i, 8) in
@@ -4395,8 +4383,8 @@ fn sh_prd_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o14 = sh_rr_append_ch(out, o13, 1900, 48 + ok) in
   sh_rr_append_ch(out, o14, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only provider-readiness preflight (O_NOFOLLOW JSON head probe on state + regular-file probes on audit and script).
+effect(openat, read, write, close, mmap)
 fn sh_prd_run(mem:int) -> int =
   let stap = mem + 960000 in
   let audp = mem + 961024 in
@@ -4415,8 +4403,8 @@ fn sh_prd_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + uw) & 0);
 
-effect(mmap)
 /// Steps strict CLI parser for --provider-readiness-preflight (rejects unknown, duplicate, missing, or unsafe args).
+effect(mmap)
 fn sh_prd_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
   let seen = (acc >> 16) & 15 in
@@ -4450,8 +4438,8 @@ fn sh_prd_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --provider-readiness-preflight [--dry-run] [--state <p>] [--audit <p>] [--script <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_prd_cli(mem:int, argc:int) -> int =
   let _u1 = sh_prd_lit_def_sta(mem + 960000) in
   let _u2 = sh_prd_lit_def_aud(mem + 961024) in
@@ -4459,8 +4447,8 @@ fn sh_prd_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_prd_cli_step, 14, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_prd_run(mem) + ((_u1 + _u2 + _u3) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --provider-readiness-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_prd_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_prd_lit_f1(b) in
@@ -4487,46 +4475,34 @@ fn sh_prd_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_PROVIDER_READINESS_PREFLIGHT_SELFTEST=FAIL\n", 46) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --docker-gc-preflight flag.
+effect(mmap)
 fn sh_dgc_is_flag(p:int, n:int) -> int =
   (n == 21 && buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7378429390639818541 && sh_cb(p, 16) == 108 && sh_cb(p, 17) == 105 && sh_cb(p, 18) == 103 && sh_cb(p, 19) == 104 && sh_cb(p, 20) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --docker-gc-preflight-selftest flag.
+effect(mmap)
 fn sh_dgc_is_selftest_flag(p:int, n:int) -> int =
   (n == 30 && buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7378429390639818541 && buf_u64(p, 16) == 7310236598143510892 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 101 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 116) ? 1 : 0;
 
-effect(mmap)
-/// Matches exact --script flag.
 
-effect(mmap)
-/// Matches exact --policy flag.
 
-effect(mmap)
-/// Matches exact --log flag.
 
-effect(mmap)
-/// Matches exact --locker flag.
 
-effect(mmap)
 /// Writes default docker-gc.py script path (NUL-terminated).
+effect(mmap)
 fn sh_dgc_lit_def_scr(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8243121340625743663) in let _w8 = (buf_set_u64(d, 8, 8245937480771200374) & 0) in let _w16 = (buf_set_u64(d, 16, 7074982834416740193) & 0) in let _w24 = (buf_set_u64(d, 24, 7308044150412111465) & 0) in let _w32 = (buf_set_u64(d, 32, 34181816720502130) & 0) in 39 + (_w32 & 0);
 
-effect(mmap)
-/// Writes default server-storage-gc policy.yaml path (NUL-terminated).
 
-effect(mmap)
 /// Writes default docker-gc.log path (NUL-terminated).
+effect(mmap)
 fn sh_dgc_lit_def_log(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7453294859359712815) in let _w8 = (buf_set_u64(d, 8, 8243121340608966447) & 0) in let _w16 = (buf_set_u64(d, 16, 8245937480771200374) & 0) in let _w24 = (buf_set_u64(d, 24, 7219098022492596065) & 0) in let _w32 = (buf_set_u64(d, 32, 7162743701707121519) & 0) in let _w40 = (buf_set_u64(d, 37, 29114433026615085) & 0) in 44 + (0 & 0);
 
-effect(mmap)
-/// Writes default heavy-lock-run.py path (NUL-terminated).
 
-effect(mmap)
 /// Writes output prefix for docker-gc preflight.
+effect(mmap)
 fn sh_dgc_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 4993158619598902087) in let _w8 = (buf_set_u64(d, 8, 4995143306788167506) & 0) in let _w16 = (buf_set_u64(d, 16, 7863377618799250502) & 0) in let _w24 = (buf_set_u64(d, 24, 3276775978741097583) & 0) in let _w32 = (buf_set_u64(d, 32, 7598244867443946866) & 0) in let _w40 = (buf_set_u64(d, 38, 4425753514587744626) & 0) in 46 + (0 & 0);
 
@@ -4556,8 +4532,8 @@ effect(mmap)
 fn sh_dgc_lit_f2(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8243112767786331437) in let _w8 = (buf_set_u64(d, 8, 7378429390639818541) & 0) in let _w16 = (buf_set_u64(d, 16, 7310236598143510892) & 0) in let _w24 = (buf_set_u64(d, 22, 8391162081330357619) & 0) in 30 + (0 & 0);
 
-effect(mmap)
 /// Formats single-line GS_DOCKER_GC_PREFLIGHT summary.
+effect(mmap)
 fn sh_dgc_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let s_ok = buf_u64(d_i, 0) in
   let s_sz = buf_u64(d_i, 8) in
@@ -4588,8 +4564,8 @@ fn sh_dgc_fmt_line(out:int, tmp:int, d_i:int, p_i:int, l_i:int) -> int =
   let o18 = sh_rr_append_ch(out, o17, 1900, 48 + ok) in
   sh_rr_append_ch(out, o18, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only docker-gc preflight (O_NOFOLLOW regular-file probes on non-secret script, policy, log, and locker).
+effect(openat, read, write, close, mmap)
 fn sh_dgc_run(mem:int) -> int =
   let scrp = mem + 960000 in
   let polp = mem + 961024 in
@@ -4610,8 +4586,8 @@ fn sh_dgc_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + _r3 + _r4 + uw) & 0);
 
-effect(mmap)
 /// Steps strict CLI parser for --docker-gc-preflight (rejects unknown, duplicate, missing, or unsafe args).
+effect(mmap)
 fn sh_dgc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
   let seen = (acc >> 16) & 31 in
@@ -4652,8 +4628,8 @@ fn sh_dgc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --docker-gc-preflight [--dry-run] [--script <p>] [--policy <p>] [--log <p>] [--locker <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_dgc_cli(mem:int, argc:int) -> int =
   let _u1 = sh_dgc_lit_def_scr(mem + 960000) in
   let _u2 = sh_hc2_lit_def_pol(mem + 961024) in
@@ -4662,8 +4638,8 @@ fn sh_dgc_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_dgc_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_dgc_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --docker-gc-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_dgc_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_dgc_lit_f1(b) in
@@ -4691,32 +4667,26 @@ fn sh_dgc_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_DOCKER_GC_PREFLIGHT_SELFTEST=FAIL\n", 37) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --storage-gc-preflight flag.
+effect(mmap)
 fn sh_sgc_is_flag(p:int, n:int) -> int =
   (n == 22 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 7310028485419281765 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --storage-gc-preflight-selftest flag.
+effect(mmap)
 fn sh_sgc_is_selftest_flag(p:int, n:int) -> int =
   (n == 31 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 7310028485419281765 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
-effect(mmap)
-/// Matches exact --script flag.
 
-effect(mmap)
-/// Matches exact --policy flag.
 
-effect(mmap)
 /// Writes default gc.py script path (NUL-terminated).
+effect(mmap)
 fn sh_sgc_lit_def_scr(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 8243121340625743663) in let _w8 = (buf_set_u64(d, 8, 8245937480771200374) & 0) in let _w16 = (buf_set_u64(d, 16, 7074982834416740193) & 0) in let _w24 = (buf_set_u64(d, 24, 8750545080448675433) & 0) in let _w32 = sh_wb(d, 32, 0) in 32 + (_w32 & 0);
 
-effect(mmap)
-/// Writes default server-storage-gc policy.yaml path (NUL-terminated).
 
-effect(mmap)
 /// Writes output prefix for storage-gc preflight.
+effect(mmap)
 fn sh_sgc_lit_p1(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 4706911784150192967) in let _w8 = (buf_set_u64(d, 8, 5931345451811816775) & 0) in let _w16 = (buf_set_u64(d, 16, 2329566378267002437) & 0) in let _w24 = (buf_set_u64(d, 24, 8751167240791158637) & 0) in let _w32 = (buf_set_u64(d, 32, 8242558326147478061) & 0) in let _w40 = (buf_set_u64(d, 39, 4425753514587744626) & 0) in 47 + (0 & 0);
 
@@ -4738,8 +4708,8 @@ effect(mmap)
 fn sh_sgc_lit_f2(d:int) -> int =
   let _w0 = buf_set_u64(d, 0, 7449361081668152621) in let _w8 = (buf_set_u64(d, 8, 7310028485419281765) & 0) in let _w16 = (buf_set_u64(d, 16, 8299417680074075238) & 0) in let _w24 = (buf_set_u64(d, 23, 8391162081330357619) & 0) in 31 + (0 & 0);
 
-effect(mmap)
 /// Formats single-line GS_STORAGE_GC_PREFLIGHT summary.
+effect(mmap)
 fn sh_sgc_fmt_line(out:int, tmp:int, s_i:int, p_i:int) -> int =
   let s_ok = buf_u64(s_i, 0) in
   let s_sz = buf_u64(s_i, 8) in
@@ -4758,8 +4728,8 @@ fn sh_sgc_fmt_line(out:int, tmp:int, s_i:int, p_i:int) -> int =
   let o10 = sh_rr_append_ch(out, o9, 1900, 48 + ok) in
   sh_rr_append_ch(out, o10, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only storage-gc preflight (O_NOFOLLOW regular-file probes on non-secret gc.py and policy.yaml).
+effect(openat, read, write, close, mmap)
 fn sh_sgc_run(mem:int) -> int =
   let scrp = mem + 960000 in
   let polp = mem + 961024 in
@@ -4775,8 +4745,8 @@ fn sh_sgc_run(mem:int) -> int =
   let rc = ok == 1 ? 0 : 2 in
   rc + ((_r1 + _r2 + uw) & 0);
 
-effect(mmap)
 /// Steps strict CLI parser for --storage-gc-preflight (rejects unknown, duplicate, missing, or unsafe args).
+effect(mmap)
 fn sh_sgc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
   let seen = (acc >> 16) & 7 in
@@ -4803,16 +4773,16 @@ fn sh_sgc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --storage-gc-preflight [--dry-run] [--script <p>] [--policy <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_sgc_cli(mem:int, argc:int) -> int =
   let _u1 = sh_sgc_lit_def_scr(mem + 960000) in
   let _u2 = sh_hc2_lit_def_pol(mem + 961024) in
   let acc = iterate(sh_sgc_cli_step, 12, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_sgc_run(mem) + ((_u1 + _u2) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --storage-gc-preflight flags, path safety, and formatter.
+effect(mmap, write)
 fn sh_sgc_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_sgc_lit_f1(b) in
@@ -4837,30 +4807,30 @@ fn sh_sgc_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_STORAGE_GC_PREFLIGHT_SELFTEST=FAIL\n", 38) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --workspace-generated-preflight flag.
+effect(mmap)
 fn sh_wgc_is_flag(p:int, n:int) -> int =
   (n == 31 && buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7308890739086549857 && buf_u64(p, 16) == 8246140826937483634 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 108 && sh_cb(p, 27) == 105 && sh_cb(p, 28) == 103 && sh_cb(p, 29) == 104 && sh_cb(p, 30) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --workspace-generated-preflight-selftest flag.
+effect(mmap)
 fn sh_wgc_is_selftest_flag(p:int, n:int) -> int =
   (n == 40 && buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7308890739086549857 && buf_u64(p, 16) == 8246140826937483634 && buf_u64(p, 24) == 3275357622364825189 && buf_u64(p, 32) == 8391162081330357619) ? 1 : 0;
 
-effect(mmap)
 /// Writes default workspace-generated-gc.py path.
+effect(mmap)
 fn sh_wgc_lit_def_scr(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 8243121340625743663) in let _p1 = (buf_set_u64(d, 8, 8245937480771200374) & 0) in let _p2 = (buf_set_u64(d, 16, 7074982834416740193) & 0) in let _p3 = (buf_set_u64(d, 24, 8316866959936286313) & 0) in let _p4 = (buf_set_u64(d, 32, 7954877761492050288) & 0) in let _p5 = (buf_set_u64(d, 40, 7434708946765574757) & 0) in let _p6 = (buf_set_u64(d, 45, 34181816720502116) & 0) in
   52 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | 0 | 0 | 0 | 0) & 0);
 
-effect(mmap)
 /// Writes default workspace-generated-gc.log path.
+effect(mmap)
 fn sh_wgc_lit_def_log(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7453294859359712815) in let _p1 = (buf_set_u64(d, 8, 8243121340608966447) & 0) in let _p2 = (buf_set_u64(d, 16, 8245937480771200374) & 0) in let _p3 = (buf_set_u64(d, 24, 8588192309213226849) & 0) in let _p4 = (buf_set_u64(d, 32, 7305790156125729391) & 0) in let _p5 = (buf_set_u64(d, 40, 8386109761109976877) & 0) in let _p6 = (buf_set_u64(d, 48, 8028843240162419813) & 0) in let _p7 = (buf_set_u64(d, 50, 29114433026615085) & 0) in
   57 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7 | 0) & 0);
 
-effect(openat, read, write, close, mmap)
 /// Parses --workspace-generated-preflight reusing sh_dgc_cli_step and sh_dgc_run (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_wgc_cli(mem:int, argc:int) -> int =
   let _u1 = sh_wgc_lit_def_scr(mem + 960000) in
   let _u2 = sh_hc2_lit_def_pol(mem + 961024) in
@@ -4869,8 +4839,8 @@ fn sh_wgc_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_dgc_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_dgc_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --workspace-generated-preflight reusing sh_dgc_fmt_line.
+effect(mmap, write)
 fn sh_wgc_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_wgc_lit_def_scr(b) in
@@ -4896,18 +4866,18 @@ fn sh_wgc_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_WORKSPACE_GENERATED_PREFLIGHT_SELFTEST=FAIL\n", 47) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --critical-github-preflight flag.
+effect(mmap)
 fn sh_cgb_is_flag(p:int, n:int) -> int =
   (n == 27 && buf_u64(p, 0) == 7163384678548974893 && buf_u64(p, 8) == 8460139896066894945 && buf_u64(p, 16) == 7596559257364868450 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --critical-github-preflight-selftest flag.
+effect(mmap)
 fn sh_cgb_is_selftest_flag(p:int, n:int) -> int =
   (n == 36 && buf_u64(p, 0) == 7163384678548974893 && buf_u64(p, 8) == 8460139896066894945 && buf_u64(p, 16) == 7596559257364868450 && buf_u64(p, 24) == 7380385434711648359 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Writes default de2-github-critical-backup.py path.
+effect(mmap)
 fn sh_cgb_lit_def_scr(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 8243121340625743663) in
   let _p1 = buf_set_u64(d, 8, 8245937480771200374) in
@@ -4919,14 +4889,14 @@ fn sh_cgb_lit_def_scr(d:int) -> int =
   let _p7 = sh_wb(d, 56, 0) in
   56 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | _p7) & 0);
 
-effect(mmap)
 /// Writes default critical-github.log path.
+effect(mmap)
 fn sh_cgb_lit_def_log(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7453294859359712815) in let _p1 = (buf_set_u64(d, 8, 8243121340608966447) & 0) in let _p2 = (buf_set_u64(d, 16, 8245937480771200374) & 0) in let _p3 = (buf_set_u64(d, 24, 7147040428454668129) & 0) in let _p4 = (buf_set_u64(d, 32, 3273098108790401394) & 0) in let _p5 = (buf_set_u64(d, 40, 7795276261428062567) & 0) in let _p6 = (buf_set_u64(d, 43, 29114433026553192) & 0) in
   50 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | 0 | 0) & 0);
 
-effect(openat, read, write, close, mmap)
 /// Parses --critical-github-preflight reusing sh_dgc_cli_step and sh_dgc_run (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_cgb_cli(mem:int, argc:int) -> int =
   let _u1 = sh_cgb_lit_def_scr(mem + 960000) in
   let _u2 = sh_hc2_lit_def_pol(mem + 961024) in
@@ -4935,8 +4905,8 @@ fn sh_cgb_cli(mem:int, argc:int) -> int =
   let acc = iterate(sh_dgc_cli_step, 16, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_dgc_run(mem) + ((_u1 + _u2 + _u3 + _u4) & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --critical-github-preflight reusing sh_dgc_fmt_line.
+effect(mmap, write)
 fn sh_cgb_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_cgb_lit_def_scr(b) in
@@ -4962,36 +4932,36 @@ fn sh_cgb_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_CRITICAL_GITHUB_PREFLIGHT_SELFTEST=FAIL\n", 43) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --omniroute-backup-preflight flag.
+effect(mmap)
 fn sh_orb_is_flag(p:int, n:int) -> int =
   (n == 28 && buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7738135659048957045 && buf_u64(p, 16) == 7811042145903407221 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --omniroute-backup-preflight-selftest flag.
+effect(mmap)
 fn sh_orb_is_selftest_flag(p:int, n:int) -> int =
   (n == 37 && buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7738135659048957045 && buf_u64(p, 16) == 7811042145903407221 && buf_u64(p, 24) == 7810775767807715177 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Writes default omniroute-backup.sh path (u64-packed).
+effect(mmap)
 fn sh_orb_lit_def_scr(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7091318039309809199) in let _p1 = (buf_set_u64(d, 8, 8462108022002249519) & 0) in let _p2 = (buf_set_u64(d, 16, 8100131176262362484) & 0) in let _p3 = (buf_set_u64(d, 24, 8244242009174274932) & 0) in let _p4 = (buf_set_u64(d, 32, 7161112829610980719) & 0) in let _p5 = (buf_set_u64(d, 39, 29400040870341475) & 0) in
   46 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | 0 | 0 | 0 | 0 | 0 | 0) & 0);
 
-effect(mmap)
 /// Writes GS_OMNIROUTE_BACKUP_PREFLIGHT prefix (u64-packed).
+effect(mmap)
 fn sh_orb_lit_p1(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 5929356478361064263) in let _p1 = (buf_set_u64(d, 8, 4846227650979845455) & 0) in let _p2 = (buf_set_u64(d, 16, 5063543861197952331) & 0) in let _p3 = (buf_set_u64(d, 24, 8029109257033435468) & 0) in let _p4 = (buf_set_u64(d, 32, 8227365626490742116) & 0) in let _p5 = (buf_set_u64(d, 40, 8100131176261381749) & 0) in let _p6 = (buf_set_u64(d, 45, 4425753514587744626) & 0) in
   53 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6 | 0 | 0 | 0 | 0) & 0);
 
-effect(mmap)
 /// Writes script_bytes label (u64-packed).
+effect(mmap)
 fn sh_orb_lit_sb(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 6878246129094587168) in let _p1 = (buf_set_u64(d, 6, 4427994409562431348) & 0) in
   14 + ((_p0 | _p1 | 0 | 0 | 0 | 0 | 0) & 0);
 
-effect(mmap)
 /// Writes ok label (u64-packed).
+effect(mmap)
 fn sh_orb_lit_ok(d:int) -> int =
   let _p0 = sh_wb(d, 0, 32) in
   let _p1 = sh_wb(d, 1, 111) in
@@ -4999,8 +4969,8 @@ fn sh_orb_lit_ok(d:int) -> int =
   let _p3 = sh_wb(d, 3, 61) in
   4 + ((_p0 | _p1 | _p2 | _p3) & 0);
 
-effect(mmap)
 /// Formats single-line output for --omniroute-backup-preflight.
+effect(mmap)
 fn sh_orb_fmt_line(out:int, tmp:int, s_i:int) -> int =
   let s_ok = buf_u64(s_i, 0) in
   let s_sz = buf_u64(s_i, 8) in
@@ -5012,8 +4982,8 @@ fn sh_orb_fmt_line(out:int, tmp:int, s_i:int) -> int =
   let o6 = sh_rr_append_ch(out, o5, 1900, 48 + s_ok) in
   sh_rr_append_ch(out, o6, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only O_NOFOLLOW probe on omniroute-backup.sh.
+effect(openat, read, write, close, mmap)
 fn sh_orb_run(mem:int) -> int =
   let scrp = mem + 960000 in
   let s_i = mem + 964352 in
@@ -5025,8 +4995,8 @@ fn sh_orb_run(mem:int) -> int =
   let rc = buf_u64(s_i, 0) == 1 ? 0 : 2 in
   rc + ((_r1 + uw) & 0);
 
-effect(mmap)
 /// Steps strict CLI parser for --omniroute-backup-preflight (fail-closed rc=64).
+effect(mmap)
 fn sh_orb_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
   let bad = (acc >> 32) & 1 in
   let seen = (acc >> 16) & 3 in
@@ -5046,15 +5016,15 @@ fn sh_orb_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap)
 /// Parses --omniroute-backup-preflight [--dry-run] [--script <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_orb_cli(mem:int, argc:int) -> int =
   let _u1 = sh_orb_lit_def_scr(mem + 960000) in
   let acc = iterate(sh_orb_cli_step, 8, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_orb_run(mem) + (_u1 & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --omniroute-backup-preflight.
+effect(mmap, write)
 fn sh_orb_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_orb_lit_def_scr(b) in
@@ -5076,18 +5046,18 @@ fn sh_orb_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_OMNIROUTE_BACKUP_PREFLIGHT_SELFTEST=FAIL\n", 44) in 2 + (uw & 0));
 
 
-effect(mmap)
 /// Matches exact --tmp-sanitize-preflight flag.
+effect(mmap)
 fn sh_tsn_is_flag(p:int, n:int) -> int =
   (n == 24 && buf_u64(p, 0) == 7022006204896652589 && buf_u64(p, 8) == 8083228482629560686 && buf_u64(p, 16) == 8388068008465425778) ? 1 : 0;
 
-effect(mmap)
 /// Matches exact --tmp-sanitize-preflight-selftest flag.
+effect(mmap)
 fn sh_tsn_is_selftest_flag(p:int, n:int) -> int =
   (n == 33 && buf_u64(p, 0) == 7022006204896652589 && buf_u64(p, 8) == 8083228482629560686 && buf_u64(p, 16) == 8388068008465425778 && buf_u64(p, 24) == 8315180270263563053 && sh_cb(p, 32) == 116) ? 1 : 0;
 
-effect(mmap)
 /// Writes default gs-tmp-sanitize path (u64-packed).
+effect(mmap)
 fn sh_tsn_lit_def_scr(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 7165064483209180463) in
   let _p1 = buf_set_u64(d, 8, 3417785038780984417) in
@@ -5095,8 +5065,8 @@ fn sh_tsn_lit_def_scr(d:int) -> int =
   let _p3 = buf_set_u64(d, 24, 28563565990997601) in
   31 + ((_p0 | _p1 | _p2 | _p3) & 0);
 
-effect(mmap)
 /// Writes GS_TMP_SANITIZE_PREFLIGHT prefix (u64-packed).
+effect(mmap)
 fn sh_tsn_lit_p1(d:int) -> int =
   let _p0 = buf_set_u64(d, 0, 6007608720993768263) in
   let _p1 = buf_set_u64(d, 8, 6864992477989391937) in
@@ -5107,10 +5077,8 @@ fn sh_tsn_lit_p1(d:int) -> int =
   let _p6 = sh_wb(d, 48, 61) in
   49 + ((_p0 | _p1 | _p2 | _p3 | _p4 | _p5 | _p6) & 0);
 
-effect(mmap)
-effect(mmap)
-effect(mmap)
 /// Formats single-line output for --tmp-sanitize-preflight.
+effect(mmap)
 fn sh_tsn_fmt_line(out:int, tmp:int, s_i:int) -> int =
   let s_ok = buf_u64(s_i, 0) in
   let s_sz = buf_u64(s_i, 8) in
@@ -5122,8 +5090,8 @@ fn sh_tsn_fmt_line(out:int, tmp:int, s_i:int) -> int =
   let o6 = sh_rr_append_ch(out, o5, 1900, 48 + s_ok) in
   sh_rr_append_ch(out, o6, 1900, 10);
 
-effect(openat, read, write, close, mmap)
 /// Runs read-only O_NOFOLLOW probe on gs-tmp-sanitize.
+effect(openat, read, write, close, mmap)
 fn sh_tsn_run(mem:int) -> int =
   let scrp = mem + 960000 in
   let s_i = mem + 964352 in
@@ -5135,16 +5103,15 @@ fn sh_tsn_run(mem:int) -> int =
   let rc = buf_u64(s_i, 0) == 1 ? 0 : 2 in
   rc + ((_r1 + uw) & 0);
 
-effect(mmap)
-effect(openat, read, write, close, mmap)
 /// Parses --tmp-sanitize-preflight [--dry-run] [--script <p>] (fail-closed rc=64).
+effect(openat, read, write, close, mmap)
 fn sh_tsn_cli(mem:int, argc:int) -> int =
   let _u1 = sh_tsn_lit_def_scr(mem + 960000) in
   let acc = iterate(sh_orb_cli_step, 8, 2, mem, argc) in
   (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_tsn_run(mem) + (_u1 & 0));
 
-effect(mmap, write)
 /// Runs 6 offline self-tests for --tmp-sanitize-preflight.
+effect(mmap, write)
 fn sh_tsn_selftest(mem:int) -> int =
   let b = mem + 967168 in
   let _u1 = sh_tsn_lit_def_scr(b) in

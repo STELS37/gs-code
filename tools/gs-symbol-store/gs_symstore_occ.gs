@@ -53,8 +53,8 @@ fn sso_scmp_step(b:int, i:int) -> int =
      (ca == 0 ? buf_set_u64(b, 1920, 1) : 0)) in
   b + (z & 0);
 
-effect(mmap)
 /// Compare two NUL-terminated strings lexicographically.
+effect(mmap)
 fn sso_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = buf_set_u64(b, 1928, a) + buf_set_u64(b, 1936, bb) + buf_set_u64(b, 1912, 0) + buf_set_u64(b, 1920, 0) in
   let b1 = iterate(sso_scmp_step, cap, b + (z & 0)) in
@@ -65,8 +65,8 @@ fn w23_gs_symstore_occ_1b6c06_zero_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 1928) + i, 0) in
   b + (z & 0);
 
-effect(mmap)
 /// Zero n bytes starting at destination buffer pointer.
+effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
   n <= 0 ? b :
   (let z = buf_set_u64(b, 1928, dst) in
@@ -93,8 +93,8 @@ fn sso_buf_i64_emit(b:int, i:int) -> int =
   let z = buf_set_byte(b, dst + pos + i, ch) in
   b + (z & 0);
 
-effect(mmap)
 /// Append signed 64-bit decimal integer to OCC buffer.
+effect(mmap)
 fn ssoc_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
   val == 0 ? buf_app_u8(b, dst, pos, 48, 1048500) :
   (let z = buf_set_u64(b, 1944, val) + buf_set_u64(b, 1952, 0) + buf_set_u64(b, 1928, dst) + buf_set_u64(b, 1936, pos) in
@@ -114,43 +114,42 @@ fn sso_cp_argv_step(b:int, j:int) -> int =
               buf_set_byte(b, buf_u64(b, 1928) + j, c)) in
   b + (z & 0);
 
-effect(mmap)
 /// Copy CLI argument at index into buffer and return length.
+effect(mmap)
 fn sso_copy_argv(b:int, idx:int, dst:int) -> int =
   let z = buf_set_u64(b, 1904, idx) + buf_set_u64(b, 1928, dst) + buf_set_u64(b, 1920, 0) in
   iterate(sso_cp_argv_step, 510, b + (z & 0));
 
 // ---- Low-level I/O helpers ----
-effect(mmap, write)
 /// Write all n bytes from buffer to fd handling short writes.
+effect(mmap, write)
 fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z = buf_set_u64(b, 1904, fd) + buf_set_u64(b, 1912, src) + buf_set_u64(b, 1920, len) + buf_set_u64(b, 1928, 0) in
   let b1 = iterate(wr_step, 256, b + (z & 0)) in
   buf_u64(b1, 1928) == len ? 0 : -1;
 
-effect(mmap, read)
 /// Read up to capacity bytes from fd into buffer until EOF.
+effect(mmap, read)
 fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = buf_set_u64(b, 1904, fd) + buf_set_u64(b, 1912, dst) + buf_set_u64(b, 1920, cap) + buf_set_u64(b, 1928, 0) + buf_set_u64(b, 1936, 0) in
   let b1 = iterate(rd_step, 256, b + (z & 0)) in
   buf_u64(b1, 1928);
 
 // ---- stdout builder (G_OUT at 65536, pos slot 2048) ----
+/// Append C-string s to the stdout buffer at offset 65536.
 effect(mmap)
-effect(mmap)
-/// Write NUL-terminated C string to stdout.
 fn occ_out_cstr(b:int, s:int) -> int =
   let p = buf_app_cstr(b, 65536, buf_u64(b, 2048), s, 130000) in
   let z = buf_set_u64(b, 2048, p) in
   b + (z & 0);
-effect(mmap)
 /// Write exact byte slice to stdout.
+effect(mmap)
 fn sso_out_bytes(b:int, s:int, n:int) -> int =
   let p = buf_app_bytes(b, 65536, buf_u64(b, 2048), s, n, 130000) in
   let z = buf_set_u64(b, 2048, p) in
   b + (z & 0);
-effect(mmap)
 /// Write signed 64-bit integer in decimal to stdout.
+effect(mmap)
 fn sso_out_i64(b:int, v:int) -> int =
   let p = ssoc_buf_app_i64(b, 65536, buf_u64(b, 2048), v) in
   let z = buf_set_u64(b, 2048, p) in
@@ -195,8 +194,8 @@ fn ssoc_sha_rnd(b:int, i:int) -> int =
           bslice_put_u32_le(b, 300, c) + bslice_put_u32_le(b, 296, bb) + bslice_put_u32_le(b, 292, a) + bslice_put_u32_le(b, 288, (t1 + t2) & 4294967295) in
   b + (z & 0);
 
-effect(mmap)
 /// Compress one 64-byte block into SHA-256 state.
+effect(mmap)
 fn sso_sha_compress(b:int, blk_off:int) -> int =
   let z0 = buf_set_u64(b, 672, blk_off) in
   let b1 = iterate(ssoc_sha_w_load, 16, b + (z0 & 0)) in
@@ -216,8 +215,8 @@ fn sso_sha_compress(b:int, blk_off:int) -> int =
            bslice_put_u32_le(b3, 284, (bslice_get_u32_le(b3, 284) + bslice_get_u32_le(b3, 316)) & 4294967295) in
   b3 + (z2 & 0);
 
-effect(mmap)
 /// Process one full 64-byte SHA-256 block step.
+effect(mmap)
 fn sso_sha_blk_step(b:int, i:int) -> int =
   sso_sha_compress(b, buf_u64(b, 680) + (i << 6));
 
@@ -230,8 +229,8 @@ fn sso_sha_hex_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 688) + i, bslice_hex_dig_lc(nib)) in
   b + (z & 0);
 
-effect(mmap)
 /// Compute lowercase 64-char SHA-256 hex digest of byte slice.
+effect(mmap)
 fn sso_sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
   let z0 = bslice_put_u32_le(b, 256, 1779033703) + bslice_put_u32_le(b, 260, 3144134277) +
            bslice_put_u32_le(b, 264, 1013904242) + bslice_put_u32_le(b, 268, 2773480762) +
@@ -347,8 +346,8 @@ fn ssoc_ver_step8(b:int, ci:int) -> int =
     let b6 = (p + 6) < slen ? ssoc_ver_step(b5, p + 6) : b5 in
     (p + 7) < slen ? ssoc_ver_step(b6, p + 7) : b6));
 
-effect(mmap)
 /// Validate GS source file syntax/effect invariants before commit.
+effect(mmap)
 fn ssoc_verify_gs_source(b:int, src_off:int, len:int) -> int =
   len <= 0 ? -1 :
   (let z = buf_set_u64(b, 2056, 0) + buf_set_u64(b, 2064, 0) + buf_set_u64(b, 2072, 0) +
@@ -362,14 +361,14 @@ fn ssoc_verify_gs_source(b:int, src_off:int, len:int) -> int =
     buf_u64(b1, 2136) >= buf_u64(b1, 2128)) ? 0 : -1);
 
 // ---- Atomic filesystem primitives ----
-effect(mmap, openat, write, close)
 /// Create and write content-addressed object exclusively (O_CREAT|O_EXCL).
+effect(mmap, openat, write, close)
 fn write_obj_excl(b:int, path_off:int, src_off:int, len:int) -> int =
   let fd = sys_openat(-100, b + path_off, 656065, 384) in
   fd == -17 ? 0 : (fd < 0 ? -1 : (let w = w34_sio_write_all(b, fd, src_off, len) in let cl = sys_close(fd) in (w == 0 && cl == 0) ? 0 : -1));
 
-effect(mmap, openat, write, close, rename, unlink, getpid)
 /// Write file atomically via temp file and rename.
+effect(mmap, openat, write, close, rename, unlink, getpid)
 fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let plen = slen_at(b, path_off, 480) in
   let p0 = buf_app_bytes(b, 12160, 0, path_off, plen, 500) in
@@ -386,8 +385,8 @@ fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
      (let r = sys_rename(b + 12160, b + path_off) in
       r == 0 ? 0 : (let u = sys_unlink(b + 12160) in -1)));
 
-effect(mmap, openat, write, close)
 /// Append byte slice to file with O_NOFOLLOW|O_APPEND.
+effect(mmap, openat, write, close)
 fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
   // O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC = 1 | 64 | 1024 | 524288 = 525377
   let fd = sys_openat(-100, b + path_off, 656449, 384) in
@@ -397,8 +396,8 @@ fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
    (w == 0 && c >= 0) ? 0 : -1);
 
 // ---- Kernel flock helpers (LOCK_EX=2, LOCK_UN=8) on <store>/land.lock ----
-effect(mmap, openat, flock, close)
 /// Acquire exclusive OCC store lockfile.
+effect(mmap, openat, flock, close)
 fn lock_store(b:int, store_off:int) -> int =
   let b1 = join2(b, 11900, store_off, 17296) in
   let fd = sys_openat(-100, b1 + 11900, 655425, 384) in
@@ -406,8 +405,8 @@ fn lock_store(b:int, store_off:int) -> int =
   (let rc = sys_flock(fd, 2) in
    rc == 0 ? fd : (let c = sys_close(fd) in -1));
 
-effect(flock, close)
 /// Release exclusive OCC store lockfile.
+effect(flock, close)
 fn unlock_store(fd:int) -> int =
   fd < 0 ? 0 :
   (let u = sys_flock(fd, 8) in
@@ -416,8 +415,8 @@ fn unlock_store(fd:int) -> int =
 
 // ---- Path builders ----
 
-effect(mmap)
 /// Join three path segments with '/' into destination buffer.
+effect(mmap)
 fn join3(b:int, dst:int, a:int, bb:int, c:int) -> int =
   let p0 = buf_app_cstr(b, dst, 0, a, 508) in
   let p1 = buf_app_u8(b, dst, p0, 47, 508) in
@@ -426,8 +425,8 @@ fn join3(b:int, dst:int, a:int, bb:int, c:int) -> int =
   let p4 = buf_app_cstr(b, dst, p3, c, 508) in
   p4 >= 0 ? b : b;
 
-effect(mmap, mkdir)
 /// Ensure OCC store subdirectories exist.
+effect(mmap, mkdir)
 fn occ_ensure_store_dirs(b:int, store:int) -> int =
   mkdir_ok(b, store) != 0 ? -1 :
   (let b1 = join2(b, 9600, store, 16512) in
@@ -436,14 +435,14 @@ fn occ_ensure_store_dirs(b:int, store:int) -> int =
    (mkdir_ok(b3, 9600) == 0 && mkdir_ok(b3, 10112) == 0 && mkdir_ok(b3, 10624) == 0) ? 0 : -1);
 
 // ---- Monotonic clock + ASCII u64 parser for crash-safe TTL leases ----
-effect(mmap, clock_gettime)
 /// Return current CLOCK_MONOTONIC timestamp in seconds, sampling tv_sec/tv_nsec into b+12544.
+effect(mmap, clock_gettime)
 fn now_mono_sec(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 12544) in
   rc < 0 ? (let z = buf_set_u64(b, 12544, 0) + buf_set_u64(b, 12552, 0) in 0 + (z & 0)) : buf_u64(b, 12544);
 
-effect(mmap)
 /// Return CLOCK_MONOTONIC timestamp in nanoseconds from the last now_mono_sec sample.
+effect(mmap)
 fn last_mono_ns(b:int) -> int =
   let s = buf_u64(b, 12544) in
   let ns = buf_u64(b, 12552) in
@@ -456,8 +455,8 @@ fn sso_lease_expired(lts:int, lttl:int, lns:int, now_s:int, now_ns:int) -> int =
     ((now_ns >= lns && (now_ns - lns) >= (eff_ttl * 1000000000)) ? 1 : 0) :
     ((lts > 0 && now_s >= lts && (now_s - lts) >= eff_ttl) ? 1 : 0);
 
-effect(mmap)
 /// Parses an unsigned decimal integer at b+off using canonical std/arena.gs:k_parse_i64 (fail-closed on cap<=0 or leading '-').
+effect(mmap)
 fn sso_parse_u64_at(b:int, off:int, cap:int) -> int =
   (cap <= 0 || buf_byte(b, off) == 45) ? 0 : k_parse_i64(b, off, cap, b + 2412);
 
@@ -470,8 +469,8 @@ fn sso_find_tab_step(b:int, i:int) -> int =
      ((c == 0 || c == 10) ?
        (let z = buf_set_u64(b, 2436, 999999) in b + (z & 0)) : b));
 
-effect(mmap)
 /// Advance 8-byte SWAR scan locating ASCII tab delimiter.
+effect(mmap)
 fn find_tab_wstep(b:int, _i:int) -> int =
   let res = buf_u64(b, 2436) in
   res >= 0 ? b :
@@ -485,8 +484,8 @@ fn find_tab_wstep(b:int, _i:int) -> int =
    let ma = (xa - 72340172838076673) & (xa ^ -1) & -9187201950435737472 in
    (m0 | m9 | ma) != 0 ? b : (b + (buf_set_u64(b, 2420, off + 8) & 0)));
 
-effect(mmap)
 /// Return offset of next ASCII tab byte or -1.
+effect(mmap)
 fn find_tab_at(b:int, off:int, cap:int) -> int =
   let z = buf_set_u64(b, 2420, off) + buf_set_u64(b, 2436, -1) in
   let wsteps = cap >> 3 in
@@ -516,8 +515,8 @@ fn sso_cp_holder_step(b:int, j:int) -> int =
 // Format: "<pid>\t<mono_sec>\t<ttl_sec>[\t<epoch>\t<holder>[\t<mono_ns>]]\n"
 // Populates: 2456=cur_ts, 2464=cur_ttl, 2472=cur_epoch, 2520=cur_ns, 12128=cur_holder (cstr)
 // Returns 1 if readable lease file parsed, 0 if absent/unreadable.
-effect(mmap, openat, read, close)
 /// Parse existing OCC lease metadata including fencing epoch, holder, and optional mono_ns.
+effect(mmap, openat, read, close)
 fn sso_parse_lease_info(b:int, lease_path:int) -> int =
   let zc = buf_set_u64(b, 2456, 0) + buf_set_u64(b, 2464, 90) + buf_set_u64(b, 2472, 0) + buf_set_u64(b, 2520, 0) + buf_set_byte(b, 12128, 0) in
   let n = read_file_into(b + (zc & 0), lease_path, 12736, 190) in
@@ -552,8 +551,8 @@ fn sso_parse_lease_info(b:int, lease_path:int) -> int =
     let zend = buf_set_byte(b2, 12128 + 96, 0) in
     1 + (zend & 0)));
 
-effect(mmap, openat, read, close)
 /// Return 1 if existing OCC lease elapsed monotonic time meets or exceeds TTL.
+effect(mmap, openat, read, close)
 fn lease_is_stale(b:int, lease_path:int, now_s:int, now_ns:int) -> int =
   sso_parse_lease_info(b, lease_path) == 0 ? 0 :
   (let lease_ts = buf_u64(b, 2456) in
@@ -561,30 +560,31 @@ fn lease_is_stale(b:int, lease_path:int, now_s:int, now_ns:int) -> int =
    let lease_ns = buf_u64(b, 2520) in
    sso_lease_expired(lease_ts, lease_ttl, lease_ns, now_s, now_ns));
 
-effect(mmap, openat, read, close)
 /// Read current monotonic fencing epoch for symbol (0 if none).
+effect(mmap, openat, read, close)
 fn sso_read_sym_epoch(b:int, epoch_path:int) -> int =
   let n = read_file_into(b, epoch_path, 12384, 32) in
   n <= 0 ? 0 : sso_parse_u64_at(b, 12384, n);
 
-effect(mmap, openat, write, close, rename, unlink)
 /// Atomically persist next monotonic fencing epoch for symbol.
+effect(mmap, openat, write, close, rename, unlink)
 fn sso_write_sym_epoch(b:int, epoch_path:int, ep:int) -> int =
   let p0 = ssoc_buf_app_i64(b, 12384, 0, ep) in
   let p1 = buf_app_u8(b, 12384, p0, 10, 48) in
   sso_write_file_atomic(b, epoch_path, 12384, p1);
 
-effect(mmap, openat, write, close, getpid)
 /// Build default pid:<pid> holder string at b+dst.
+effect(mmap, openat, write, close, getpid)
 fn sso_default_holder(b:int, dst:int) -> int =
   let p0 = buf_app_cstr(b, dst, 0, 17576, 32) in
   let p1 = ssoc_buf_app_i64(b, dst, p0, sys_getpid()) in
   let z = buf_set_byte(b, dst + p1, 0) in
   p1 + (z & 0);
 
-effect(mmap, openat, write, close, getpid)
 /// Attempt exclusive creation of fenced OCC lease file with sub-second mono_ns.
-fn try_create_lease(b:int, lease_path:int, now_s:int, now_ns:int, ttl_s:int, ep:int, holder_off:int) -> int =
+effect(mmap, openat, write, close, getpid)
+fn try_create_lease(b:int, lh_spec:int, now_s:int, now_ns:int, ttl_s:int, ep:int) -> int =
+  let lease_path = lh_spec >> 32 in let holder_off = lh_spec & 4294967295 in
   let fd = sys_openat(-100, b + lease_path, 655553, 384) in
   fd < 0 ? -1 :
   (let p0 = ssoc_buf_app_i64(b, 12672, 0, sys_getpid()) in
@@ -604,8 +604,8 @@ fn try_create_lease(b:int, lease_path:int, now_s:int, now_ns:int, ttl_s:int, ep:
    0);
 
 // ---- Lease acquire with crash-safe TTL stale-lease auto-reclaim & monotonic fencing epoch ----
-effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 /// Acquire fenced OCC lease with clamped TTL, reclaiming expired lease and advancing epoch.
+effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn acquire_lease_fenced(b:int, lease_path:int, epoch_path:int, raw_ttl_s:int, holder_off:int) -> int =
   let ttl_s = sso_clamp_ttl(raw_ttl_s) in
   let now_s = now_mono_sec(b) in
@@ -613,27 +613,27 @@ fn acquire_lease_fenced(b:int, lease_path:int, epoch_path:int, raw_ttl_s:int, ho
   let prev_ep = sso_read_sym_epoch(b, epoch_path) in
   let next_ep = prev_ep + 1 in
   let ze = buf_set_u64(b, 2448, next_ep) + buf_set_u64(b, 2464, ttl_s) in
-  let r1 = try_create_lease(b + (ze & 0), lease_path, now_s, now_ns, ttl_s, next_ep, holder_off) in
+  let r1 = try_create_lease(b + (ze & 0), (lease_path << 32) | holder_off, now_s, now_ns, ttl_s, next_ep) in
   r1 == 0 ?
     (let ew = sso_write_sym_epoch(b, epoch_path, next_ep) in 0 + (ew & 0)) :
   (lease_is_stale(b, lease_path, now_s, now_ns) == 1 ?
     (let u = sys_unlink(b + lease_path) in
-     let r2 = try_create_lease(b + (u & 0), lease_path, now_s, now_ns, ttl_s, next_ep, holder_off) in
+     let r2 = try_create_lease(b + (u & 0), (lease_path << 32) | holder_off, now_s, now_ns, ttl_s, next_ep) in
      r2 == 0 ?
        (let zt = buf_set_u64(b, 2464, ttl_s) in
         let ew2 = sso_write_sym_epoch(b + (zt & 0), epoch_path, next_ep) in 0 + (ew2 & 0)) :
        -1) :
     -1);
 
-effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 /// Perform single attempt to acquire default 90s fenced OCC lease.
+effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn acquire_lease_once(b:int, lease_path:int) -> int =
   let dh = sso_default_holder(b, 15472) in
   acquire_lease_fenced(b + (dh & 0), lease_path, 12000, 90, 15472);
 
 // ---- Read current ref hash (first 64 bytes) or write "NONE\0" ----
-effect(mmap, openat, read, close)
 /// Read current 64-byte SHA-256 ref hash for symbol.
+effect(mmap, openat, read, close)
 fn read_ref_hash(b:int, ref_path:int, hash_out:int) -> int =
   let n = read_file_into(b, ref_path, 12800, 500) in
   n < 64 ?
@@ -657,8 +657,8 @@ effect(mmap) fn sso_strs_c4(b:int) -> int = let z = buf_set_u64(b,17584,51280284
 effect(mmap) fn sso_init_strs(b:int) -> int = sso_strs_c4(sso_strs_c3(sso_strs_c2(sso_strs_c1(sso_strs_c0(b)))));
 
 // ---- Error emitter ----
-effect(mmap, write)
 /// Emit structured JSON error response to stdout/stderr.
+effect(mmap, write)
 fn ssoc_emit_err_json(b:int, err_off:int, code:int) -> int =
   let bo = out_reset(b) in
   let bo1 = occ_out_cstr(bo, 16824) in
@@ -670,8 +670,8 @@ fn ssoc_emit_err_json(b:int, err_off:int, code:int) -> int =
 
 // ---- Helper: build ref_path (10112), lease_path (10624), obj_path (11136) for sym_off ----
 // Also writes sym_sha64 at 13056, content_sha64 at 13184
-effect(mmap)
 /// Construct object and ref file paths for symbol key.
+effect(mmap)
 fn make_sym_paths(b:int, store:int, sym_off:int) -> int =
   let sl = slen_at(b, sym_off, 256) in
   let b1 = sso_sha256_hex_at(b, sym_off, sl, 13056) in
@@ -686,8 +686,8 @@ fn make_sym_paths(b:int, store:int, sym_off:int) -> int =
   join3(b3, 12000, store, 16532, 12448);
 
 // ---- cmd_init <store> ----
-effect(mmap, mkdir, write)
 /// Initialize OCC symbol store directory structure.
+effect(mmap, mkdir, write)
 fn ssoc_cmd_init(b:int) -> int =
   cli_argc() < 3 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -701,8 +701,8 @@ fn ssoc_cmd_init(b:int) -> int =
     0));
 
 // ---- cmd_lease <store> <sym> [ttl_s] [holder] ----
-effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 /// Handle fenced OCC lease acquisition subcommand (TTL clamped to 1..3600s).
+effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn ssoc_cmd_lease(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -747,8 +747,8 @@ fn ssoc_cmd_lease(b:int) -> int =
      0)));
 
 // ---- cmd_renew <store> <sym> <epoch> [ttl_s] [holder] ----
-effect(mmap, write)
 /// Emit structured stale_lease_token JSON for renew rejections.
+effect(mmap, write)
 fn sso_emit_renew_stale(b:int, cur_ep:int, req_ep:int, reason_off:int) -> int =
   let bo = out_reset(b) in
   let bo1 = occ_out_cstr(bo, 16824) in
@@ -771,8 +771,8 @@ fn sso_emit_renew_stale(b:int, cur_ep:int, req_ep:int, reason_off:int) -> int =
   let fl = out_flush(bo17, 1) in
   3;
 
-effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 /// Extend active OCC lease expiration window via sliding-window heartbeat (no total cap).
+effect(mmap, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn ssoc_cmd_renew(b:int) -> int =
   cli_argc() < 5 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -838,8 +838,8 @@ fn ssoc_cmd_renew(b:int) -> int =
        0))))));
 
 // ---- cmd_release <store> <sym> [epoch] ----
-effect(mmap, openat, read, close, unlink, write)
 /// Handle OCC lease release subcommand with optional fencing epoch check.
+effect(mmap, openat, read, close, unlink, write)
 fn cmd_release(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -880,8 +880,8 @@ fn cmd_release(b:int) -> int =
     0));
 
 // ---- commit_one(b, store_off, sym_off, base_off, src_path_off) -> 0 ok, 3 occ_conflict/lease, 4 parse_error, 1 io ----
-effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 /// Validate and atomically commit one symbol object and ref.
+effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int) -> int =
   let src_len = read_file_into(b, src_path_off, 262144, 1048500) in
   src_len < 0 ? 1 :
@@ -941,8 +941,8 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
        (rw == 0 && ta == 0) ? 0 : 1)))));
 
 // ---- cmd_commit <store> <sym> --base <hash> <src_file> [--epoch <N>] ----
-effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 /// Handle single-symbol OCC commit subcommand with optional fencing epoch.
+effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn cmd_commit(b:int) -> int =
   cli_argc() < 7 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -1047,8 +1047,8 @@ fn batch_char_step(b:int, _j:int) -> int =
   (stop != 0) ? b : (b + (z & 0));
 
 // Pass 1: validate parse + lease + OCC base for ALL entries before committing ANY
-effect(fs_ro,fs_rw,mmap)
 /// Validate one parsed batch-commit record.
+effect(fs_ro,fs_rw,mmap)
 fn ssoc_batch_val_step(b:int, i:int) -> int =
   let err = buf_u64(b, 2224) in
   let z = err != 0 ? 0 :
@@ -1062,8 +1062,8 @@ fn ssoc_batch_val_step(b:int, i:int) -> int =
        seq_at(b1p, rec + 384, 13568, 80) == 0 ? buf_set_u64(b1p, 2224, 3) : 0))) in
   b + (z & 0);
 
-effect(time,fs_ro,fs_rw,mmap,proc)
 /// Commit one validated record in batch-commit loop.
+effect(time,fs_ro,fs_rw,mmap,proc)
 fn batch_com_step(b:int, i:int) -> int =
   let err = buf_u64(b, 2224) in
   let z = err != 0 ? 0 :
@@ -1074,8 +1074,8 @@ fn batch_com_step(b:int, i:int) -> int =
   b + (z & 0);
 
 // ---- cmd_batch_commit <store> <batch_file> ----
-effect(mmap, mkdir, openat, read, write, close, rename, unlink, flock, getpid, clock_gettime)
 /// Handle multi-symbol OCC batch-commit subcommand.
+effect(mmap, mkdir, openat, read, write, close, rename, unlink, flock, getpid, clock_gettime)
 fn ssoc_cmd_batch_commit(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -1122,8 +1122,8 @@ fn ssoc_cmd_batch_commit(b:int) -> int =
 // ---- getdents64 helpers for materialize & gc ----
 // Ref collection: G_REFS (5242880), stride 512: +0 sym(384), +384 sha(65)
 // Scalar slots: 2300=ref_cnt, 2308=d_off, 2316=d_len, 2324=fd
-effect(mmap)
 /// Parse symbol ref entry into structured record.
+effect(mmap)
 fn parse_ref_into(b:int, dst_rec:int, buf_off:int, len:int) -> int =
   len < 66 ? -1 :
   (let b1 = (b + (bslice_copy_n(b, dst_rec + 384, b, buf_off, 64) & 0)) in
@@ -1141,8 +1141,8 @@ fn ref_sym_step(b:int, j:int) -> int =
      (buf_set_byte(b, buf_u64(b, 2356) + j, c) + buf_set_u64(b, 2340, j + 1))) in
   b + (z & 0);
 
-effect(mmap,fs_ro,fs_rw)
 /// Collect one symbol ref entry from directory entry.
+effect(mmap,fs_ro,fs_rw)
 fn d_collect_ref_step(b:int, _i:int) -> int =
   let off = buf_u64(b, 2308) in
   let dlen = buf_u64(b, 2316) in
@@ -1163,8 +1163,8 @@ fn d_collect_ref_step(b:int, _i:int) -> int =
      buf_set_u64(b, 2308, off + (reclen > 0 ? reclen : dlen)) + (z1 & 0)) in
   b + (z & 0);
 
-effect(fs_ro, mmap)
 /// Iterate getdents64 entries collecting all symbol refs.
+effect(fs_ro, mmap)
 fn d_collect_loop(b:int, _k:int) -> int =
   let fd = buf_u64(b, 2324) in
   let n = sys_getdents64(fd, b + 24576, 16384) in
@@ -1172,8 +1172,8 @@ fn d_collect_loop(b:int, _k:int) -> int =
   (let z = buf_set_u64(b, 2308, 0) + buf_set_u64(b, 2316, n) in
    iterate(d_collect_ref_step, 512, b + (z & 0)));
 
-effect(mmap, openat, getdents64, read, close)
 /// Scan refs directory and load all active symbol references.
+effect(mmap, openat, getdents64, read, close)
 fn collect_all_refs(b:int, store:int) -> int =
   let b1 = join2(b, 9600, store, 16524) in
   let fd = sys_openat(-100, b1 + 9600, 720896, 0) in
@@ -1184,8 +1184,8 @@ fn collect_all_refs(b:int, store:int) -> int =
    buf_u64(b2, 2300));
 
 // Simple insertion sort of G_REFS by sym name
-effect(mmap)
 /// Swap two entries in collected ref sort table.
+effect(mmap)
 fn sort_swap(b:int, i:int, j:int) -> int =
   let ai = 5242880 + (i << 9) in
   let aj = 5242880 + (j << 9) in
@@ -1193,8 +1193,8 @@ fn sort_swap(b:int, i:int, j:int) -> int =
   let b2 = (b1 + (bslice_copy_n(b1, ai, b1, aj, 512) & 0)) in
   (b2 + (bslice_copy_n(b2, aj, b2, 15900, 512) & 0));
 
-effect(mmap)
 /// Inner pass comparing adjacent collected symbol refs.
+effect(mmap)
 fn sort_inner(b:int, j:int) -> int =
   let i = buf_u64(b, 2364) in
   let cnt = buf_u64(b, 2300) in
@@ -1207,8 +1207,8 @@ fn sort_outer(b:int, i:int) -> int =
   iterate(sort_inner, buf_u64(b, 2300), b + (z & 0));
 
 // Emit one projected symbol into G_PROJ (1310720, pos slot 2372)
-effect(mmap,fs_ro,fs_rw)
 /// Emit one materialized symbol record to projection output.
+effect(mmap,fs_ro,fs_rw)
 fn proj_emit_step(b:int, i:int) -> int =
   let rec = 5242880 + (i << 9) in
   let b1 = join3(b, 11136, 8192, 16512, rec + 384) in
@@ -1225,8 +1225,8 @@ fn proj_emit_step(b:int, i:int) -> int =
   b1 + (z & 0);
 
 // ---- cmd_materialize <store> <out_dir> ----
-effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
 /// Write sorted materialized symbol projection file.
+effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
 fn do_materialize(b:int, store_off:int, out_off:int) -> int =
   mkdir_ok(b, out_off) != 0 ? -1 :
   (let cnt = collect_all_refs(b, store_off) in
@@ -1244,8 +1244,8 @@ fn do_materialize(b:int, store_off:int, out_off:int) -> int =
     let w2 = sso_write_file_atomic(b5, 10624, 14848, m1) in
     (w1 == 0 && w2 == 0) ? cnt : -1));
 
-effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
 /// Handle OCC materialize projection subcommand.
+effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
 fn ssoc_cmd_materialize(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -1267,16 +1267,16 @@ fn ssoc_cmd_materialize(b:int) -> int =
 
 // ---- cmd_gc <store> ----
 // Check if 64-byte hash at name_off exists in G_REFS[0..cnt)
-effect(mmap)
 /// Check whether object hash is referenced by any active ref.
+effect(mmap)
 fn gc_find_step(b:int, i:int) -> int =
   let found = buf_u64(b, 2380) in
   let z = found != 0 ? 0 :
     (ssc_memeq_at(b, 5242880 + (i << 9) + 384, buf_u64(b, 2388), 64) != 0 ? buf_set_u64(b, 2380, 1) : 0) in
   b + (z & 0);
 
-effect(mmap,fs_rw)
 /// Inspect one object file during GC mark/sweep pass.
+effect(mmap,fs_rw)
 fn gc_entry_step(b:int, _i:int) -> int =
   let off = buf_u64(b, 2308) in
   let dlen = buf_u64(b, 2316) in
@@ -1295,8 +1295,8 @@ fn gc_entry_step(b:int, _i:int) -> int =
      buf_set_u64(b, 2308, off + (reclen > 0 ? reclen : dlen)) + (z1 & 0)) in
   b + (z & 0);
 
-effect(fs_ro, mmap)
 /// Iterate objects directory removing unreferenced CAS objects.
+effect(fs_ro, mmap)
 fn gc_loop(b:int, _k:int) -> int =
   let fd = buf_u64(b, 2324) in
   let n = sys_getdents64(fd, b + 40960, 16384) in
@@ -1304,8 +1304,8 @@ fn gc_loop(b:int, _k:int) -> int =
   (let z = buf_set_u64(b, 2308, 0) + buf_set_u64(b, 2316, n) in
    iterate(gc_entry_step, 512, b + (z & 0)));
 
-effect(mmap, openat, getdents64, read, write, close, unlink)
 /// Handle OCC garbage-collection subcommand.
+effect(mmap, openat, getdents64, read, write, close, unlink)
 fn sso_cmd_gc(b:int) -> int =
   cli_argc() < 3 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -1344,8 +1344,8 @@ fn tx_count_tail(b:int, i:int) -> int =
   let z = buf_byte(b, 2359296 + buf_u64(b, 2412) + i) == 10 ? buf_set_u64(b, 2404, buf_u64(b, 2404) + 1) : 0 in
   b + (z & 0);
 
-effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, flock, getpid)
 /// Handle OCC txlog land subcommand.
+effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, flock, getpid)
 fn cmd_land(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = sso_copy_argv(b, 2, 8192) in
@@ -1384,8 +1384,8 @@ fn cmd_land(b:int) -> int =
       0))));
 
 // ---- cmd_selftest ----
-effect(mmap, write)
 /// Verify sub-second lease expiry boundaries, legacy fallback, clamp, and rollback guards.
+effect(mmap, write)
 fn sso_lease_boundary_selftest() -> int =
   let b_floor = sso_lease_expired(100, 2, 100950000000, 102, 102050000000) == 0 ? 1 : 0 in
   let b_minus1 = sso_lease_expired(100, 2, 100950000000, 102, 102949999999) == 0 ? 1 : 0 in
@@ -1415,8 +1415,8 @@ fn w23_gs_symstore_occ_1b6c06_cmd_selftest(b:int) -> int =
      0) :
     ssoc_emit_err_json(b1, 17036, 1);
 
-effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 /// Dispatch parsed CLI subcommand to OCC store handler.
+effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn sso_dispatch_main(b:int) -> int =
   let b0 = sso_init_strs(init_sha(b)) in
   cli_argc() < 2 ? ssoc_emit_err_json(b0, 17052, 2) :
@@ -1433,8 +1433,8 @@ fn sso_dispatch_main(b:int) -> int =
    seq_at(b1, 12672, 16688, 32) != 0 ? w23_gs_symstore_occ_1b6c06_cmd_selftest(b1) :
    ssoc_emit_err_json(b1, 17052, 2));
 
-effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 /// Process entrypoint allocating arena and invoking sso_dispatch_main.
+effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(8388608) in
   sso_dispatch_main(b);

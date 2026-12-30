@@ -119,9 +119,19 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
 
-/// Acquires a shard lease with conflict checking.
+/// Runs 4 consecutive lease_step attempts starting at base index i0.
+effect(mmap) fn lease_run4(acc:int, i0:int, b:int, key:int, owner:int, now_s:int) -> int =
+  let a1 = lease_step(acc, i0, b, key, owner, now_s) in
+  let a2 = lease_step(a1, i0 + 1, b, key, owner, now_s) in
+  let a3 = lease_step(a2, i0 + 2, b, key, owner, now_s) in
+  lease_step(a3, i0 + 3, b, key, owner, now_s);
+
+/// Acquires a shard lease with conflict checking (16 attempts, strict 6-arg arity).
 effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
-  iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
+  let a0 = lease_run4(0 - 1, 0, b, key, owner, now_s) in
+  let a1 = lease_run4(a0, 4, b, key, owner, now_s) in
+  let a2 = lease_run4(a1, 8, b, key, owner, now_s) in
+  lease_run4(a2, 12, b, key, owner, now_s);
 
 // Initialize one 100-tx chaos epoch (ep = 0..9)
 // Defects: 6 per epoch at (ep*3 + {5, 19, 34, 62, 77, 91}) % 100 -> 60 total (all distinct from 50..54!)
@@ -427,9 +437,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let _w = sys_write(pass == 1 ? 1 : 2, b + 57376, plen) in
   (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
 
-effect(mmap)
-effect(mmap)
-/// Entry point for gsd_chaos_1000 CLI.
+/// Entry point for the gsd 1000-cycle chaos test.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(524288) in
   let b = wr_path(b0, 57344) in

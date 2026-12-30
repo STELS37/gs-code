@@ -9,64 +9,52 @@ import "std/test.gs"
 // score=12, collisions=1), 16.7ms frame budget, and clean EOF rc=0.
 // Uses std/kit (arena, fs_io, exec, test); compiled to /tmp/*.elf (preserves ELF=7).
 
-effect(mmap)
-/// [verify_game_exam_and_session1200] k_p2(b, o, c0, c1) -> int.
-
-effect(mmap)
-/// [verify_game_exam_and_session1200] k_p4(b, o, c0, c1, ...) -> int.
-
-effect(mmap)
-/// [verify_game_exam_and_session1200] k_p8(b, o, c0, c1, ...) -> int.
-
-effect(mmap)
-/// [verify_game_exam_and_session1200] k_pz(b, o) -> int.
-
-effect(mmap)
 /// [verify_game_exam_and_session1200] put sess path (b) -> int.
+effect(mmap)
 fn put_sess_path(b:int) -> int =
   // /tmp/gs_game_session.elf (24B + \0)
-  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = k_p8(b, o, 103, 97, 109, 101, 95, 115, 101, 115) in
-  let o = k_p8(b, o, 115, 105, 111, 110, 46, 101, 108, 102) in
+  let o = k_p8(b, 0, 1886221359, 1601398575) in
+  let o = k_p8(b, o, 1701667175, 1936028511) in
+  let o = k_p8(b, o, 1852795251, 1718379822) in
   k_pz(b, o);
 
-effect(mmap)
 /// [verify_game_exam_and_session1200] nm6 (b, c0, c1, c2, ...) -> int.
-fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  k_pz(b, k_p4(b, k_p2(b, 0, c0, c1), c2, c3, c4, c5));
-
 effect(mmap)
+fn nm6(b:int, c012:int, c345:int) -> int =
+  k_pz(b, k_p4(b, k_p2(b, 0, c012 & 255, (c012 >> 8) & 255), (c012 >> 16) & 255, c345 & 255, (c345 >> 8) & 255, (c345 >> 16) & 255));
+
 /// [verify_game_exam_and_session1200] wr i32 (b, idx, v) -> int.
+effect(mmap)
 fn wr_i32(b:int, idx:int, v:int) -> int =
   k_put_u32_le(b, idx * 4, v & 4294967295);
 
-effect(mmap)
 /// [verify_game_exam_and_session1200] rd i32 (b, idx) -> int.
+effect(mmap)
 fn rd_i32(b:int, idx:int) -> int =
   let u = k_get_u32_le(b, idx * 4) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
-effect(mmap)
 /// [verify_game_exam_and_session1200] vgeasw16 zero s (acc, i, b) -> int.
+effect(mmap)
 fn vgeasw16_zero_s(acc:int, i:int, b:int) -> int =
   let _0 = k_put_u64_le(b, i * 8, 0) in
   acc + (_0 & 0);
 
-effect(mmap)
 /// [verify_game_exam_and_session1200] zero buf256 (b) -> int.
+effect(mmap)
 fn zero_buf256(b:int) -> int =
   iterate(vgeasw16_zero_s, 32, 0, b);
 
-effect(mmap)
 /// [verify_game_exam_and_session1200] pack frame (hdr_buf, slots) -> int.
+effect(mmap)
 fn pack_frame(hdr_buf:int, slots:int) -> int =
   let _0 = k_put_u32_le(hdr_buf, 0, 64) in
   let _1 = k_put_u32_le(hdr_buf, 4, 0) in
   let _2 = k_memcpy(hdr_buf, 8, slots, 0, 256) in
   (_0 + _1 + _2) & 0;
 
-effect(write,mmap)
 /// [verify_game_exam_and_session1200] wr all s (acc, i, ctx) -> int.
+effect(write,mmap)
 fn wr_all_s(acc:int, i:int, ctx:int) -> int =
   let off = k_get_u64_le(ctx, 16) in
   let tot = k_get_u64_le(ctx, 24) in
@@ -78,8 +66,8 @@ fn wr_all_s(acc:int, i:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 16, off + n) in
   acc + n + (_0 & 0);
 
-effect(write,mmap)
 /// [verify_game_exam_and_session1200] wr all (fd, buf, tot, ctx) -> int.
+effect(write,mmap)
 fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -89,8 +77,8 @@ fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let off = k_get_u64_le(ctx, 16 + (_w & 0)) in
   off == tot ? 0 : (0 - 1);
 
-effect(read,mmap)
 /// [verify_game_exam_and_session1200] rd all s (acc, i, ctx) -> int.
+effect(read,mmap)
 fn rd_all_s(acc:int, i:int, ctx:int) -> int =
   let off = k_get_u64_le(ctx, 16) in
   let tot = k_get_u64_le(ctx, 24) in
@@ -102,8 +90,8 @@ fn rd_all_s(acc:int, i:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 16, off + n) in
   acc + n + (_0 & 0);
 
-effect(read,mmap)
 /// [verify_game_exam_and_session1200] rd all (fd, buf, tot, ctx) -> int.
+effect(read,mmap)
 fn rd_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -113,16 +101,16 @@ fn rd_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let off = k_get_u64_le(ctx, 16 + (_r & 0)) in
   off == tot ? 0 : (0 - 1);
 
-effect(read,write,mmap)
 /// [verify_game_exam_and_session1200] xact (wfd, rfd, frame, slots, ...) -> int.
+effect(read,write,mmap)
 fn xact(wfd:int, rfd:int, frame:int, slots:int, ctx:int) -> int =
   let _p = pack_frame(frame, slots) in
   let _w = wr_all(wfd, frame + _p, 264, ctx) in
   _w != 0 ? (0 - 1) :
   rd_all(rfd, slots, 256, ctx);
 
-effect(mmap)
 /// [verify_game_exam_and_session1200] fill mig base (s) -> int.
+effect(mmap)
 fn fill_mig_base(s:int) -> int =
   let _z = zero_buf256(s) in
   let _0 = wr_i32(s + (_z & 0), 0, 1) in
@@ -135,17 +123,17 @@ fn fill_mig_base(s:int) -> int =
   let _7 = wr_i32(s, 54, 90) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(read,write,mmap)
 /// [verify_game_exam_and_session1200] check bad v1 (wfd, rfd, frame, s, ...) -> int.
-fn check_bad_v1(wfd:int, rfd:int, frame:int, s:int, ctx:int, idx:int, val:int) -> int =
+effect(read,write,mmap)
+fn check_bad_v1(wfd:int, rfd:int, frame:int, s:int, ctx:int, iv:int) -> int =
   let _b = fill_mig_base(s) in
-  let _v = wr_i32(s + _b, idx, val) in
+  let _v = wr_i32(s + _b, (iv >> 32) & 4294967295, iv & 4294967295) in
   let _x = xact(wfd, rfd, frame, s + (_v & 0), ctx) in
   _x != 0 ? 0 :
   (rd_i32(s, 1) == 5 ? (rd_i32(s, 2) == 0 ? 1 : 0) : 0);
 
-effect(read,write,clock_gettime,mmap)
 /// [verify_game_exam_and_session1200] tick step (acc, i, tctx) -> int.
+effect(read,write,clock_gettime,mmap)
 fn tick_step(acc:int, i:int, tctx:int) -> int =
   let wfd = k_get_u64_le(tctx, 0) in
   let rfd = k_get_u64_le(tctx, 8) in
@@ -171,9 +159,18 @@ fn tick_step(acc:int, i:int, tctx:int) -> int =
   let _m = k_put_u64_le(tctx, 56, k_get_u64_le(tctx, 56) + missed) in
   acc + ((_e + _m) & 0);
 
-effect(openat,write,read,close,proc,clock_gettime,mmap)
 /// [verify_game_exam_and_session1200] run suite (st, out, a, wfd, ...) -> int.
-fn run_suite(st:int, out:int, a:int, wfd:int, rfd:int, pid:int, nm1:int, nm2:int, nm3:int, nm4:int, nm5:int, nm6p:int) -> int =
+effect(openat,write,read,close,proc,clock_gettime,mmap)
+fn run_suite(st:int, out:int, a:int, scfg:int) -> int =
+  let wfd = k_get_u64_le(scfg, 0) in
+  let rfd = k_get_u64_le(scfg, 8) in
+  let pid = k_get_u64_le(scfg, 16) in
+  let nm1 = k_get_u64_le(scfg, 24) in
+  let nm2 = k_get_u64_le(scfg, 32) in
+  let nm3 = k_get_u64_le(scfg, 40) in
+  let nm4 = k_get_u64_le(scfg, 48) in
+  let nm5 = k_get_u64_le(scfg, 56) in
+  let nm6p = k_get_u64_le(scfg, 64) in
   let frame = arena_alloc(a, 320) in
   let s = arena_alloc(a, 320) in
   let ctx = arena_alloc(a, 64) in
@@ -192,18 +189,18 @@ fn run_suite(st:int, out:int, a:int, wfd:int, rfd:int, pid:int, nm1:int, nm2:int
   let ok2 = (_x2 == 0 ? (rd_i32(s, 1) == 0 ? (rd_i32(s, 54) == 2 ? (rd_i32(s, 55) == 1 ? 1 : 0) : 0) : 0) : 0) in
   let c2 = assert_eq(st, out, ok2, 1, nm2) in
   // 3. 12/12 negative V1 boundary rejections
-  let n1 = check_bad_v1(wfd, rfd, frame, s + (c2 & 0), ctx, 48, 999) in
-  let n2 = check_bad_v1(wfd, rfd, frame, s, ctx, 48, 0) in
-  let n3 = check_bad_v1(wfd, rfd, frame, s, ctx, 48, 0 - 1) in
-  let n4 = check_bad_v1(wfd, rfd, frame, s, ctx, 49, 2) in
-  let n5 = check_bad_v1(wfd, rfd, frame, s, ctx, 50, 0 - 1) in
-  let n6 = check_bad_v1(wfd, rfd, frame, s, ctx, 50, 100000001) in
-  let n7 = check_bad_v1(wfd, rfd, frame, s, ctx, 51, 0 - 1) in
-  let n8 = check_bad_v1(wfd, rfd, frame, s, ctx, 51, 1001) in
-  let n9 = check_bad_v1(wfd, rfd, frame, s, ctx, 52, 0 - 1) in
-  let n10 = check_bad_v1(wfd, rfd, frame, s, ctx, 52, 1001) in
-  let n11 = check_bad_v1(wfd, rfd, frame, s, ctx, 53, 0 - 1) in
-  let n12 = check_bad_v1(wfd, rfd, frame, s, ctx, 53, 100000001) in
+  let n1 = check_bad_v1(wfd, rfd, frame, s + (c2 & 0), ctx, ((48) << 32) | ((999) & 4294967295)) in
+  let n2 = check_bad_v1(wfd, rfd, frame, s, ctx, ((48) << 32) | ((0) & 4294967295)) in
+  let n3 = check_bad_v1(wfd, rfd, frame, s, ctx, ((48) << 32) | ((0 - 1) & 4294967295)) in
+  let n4 = check_bad_v1(wfd, rfd, frame, s, ctx, ((49) << 32) | ((2) & 4294967295)) in
+  let n5 = check_bad_v1(wfd, rfd, frame, s, ctx, ((50) << 32) | ((0 - 1) & 4294967295)) in
+  let n6 = check_bad_v1(wfd, rfd, frame, s, ctx, ((50) << 32) | ((100000001) & 4294967295)) in
+  let n7 = check_bad_v1(wfd, rfd, frame, s, ctx, ((51) << 32) | ((0 - 1) & 4294967295)) in
+  let n8 = check_bad_v1(wfd, rfd, frame, s, ctx, ((51) << 32) | ((1001) & 4294967295)) in
+  let n9 = check_bad_v1(wfd, rfd, frame, s, ctx, ((52) << 32) | ((0 - 1) & 4294967295)) in
+  let n10 = check_bad_v1(wfd, rfd, frame, s, ctx, ((52) << 32) | ((1001) & 4294967295)) in
+  let n11 = check_bad_v1(wfd, rfd, frame, s, ctx, ((53) << 32) | ((0 - 1) & 4294967295)) in
+  let n12 = check_bad_v1(wfd, rfd, frame, s, ctx, ((53) << 32) | ((100000001) & 4294967295)) in
   let nsum = n1 + n2 + n3 + n4 + n5 + n6 + n7 + n8 + n9 + n10 + n11 + n12 in
   let c3 = assert_eq(st, out, nsum, 12, nm3) in
   // 4. 1,200-tick replay
@@ -241,8 +238,8 @@ fn run_suite(st:int, out:int, a:int, wfd:int, rfd:int, pid:int, nm1:int, nm2:int
   let rc = exec_decode_status(k_get_u32_le(wst, 0 + (_wp & 0))) in
   assert_rc(st, out, rc, 0, nm6p);
 
-effect(openat,write,read,close,proc,clock_gettime,mmap,exit_group)
 /// [verify_game_exam_and_session1200] main -> int.
+effect(openat,write,read,close,proc,clock_gettime,mmap,exit_group)
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in
@@ -265,12 +262,12 @@ fn main() -> int =
   let _a0 = k_put_u64_le(argv, 0, target) in
   let _a1 = k_put_u64_le(argv, 8, 0) in
   let _e0 = k_put_u64_le(envp, 0, 0) in
-  let _n1 = nm6(nm1, 115, 116, 56, 95, 111, 107) in // st8_ok
-  let _n2 = nm6(nm2, 109, 105, 103, 95, 111, 107) in // mig_ok
-  let _n3 = nm6(nm3, 118, 49, 110, 101, 49, 50) in // v1ne12
-  let _n4 = nm6(nm4, 116, 49, 50, 48, 48, 104) in // t1200h
-  let _n5 = nm6(nm5, 98, 117, 100, 103, 101, 116) in // budget
-  let _n6 = nm6(nm6p, 101, 111, 102, 114, 99, 48) in // eofrc0
+  let _n1 = nm6(nm1, 3699827, 7040863) in // st8_ok
+  let _n2 = nm6(nm2, 6777197, 7040863) in // mig_ok
+  let _n3 = nm6(nm3, 7221622, 3289445) in // v1ne12
+  let _n4 = nm6(nm4, 3289460, 6828080) in // t1200h
+  let _n5 = nm6(nm5, 6583650, 7628135) in // budget
+  let _n6 = nm6(nm6p, 6713189, 3171186) in // eofrc0
   let _p1 = k_fx_pipe2(pin, 0) in
   let _p2 = k_fx_pipe2(pout, 0) in
   let _d = (_sp+_a0+_a1+_e0+_n1+_n2+_n3+_n4+_n5+_n6+_p1+_p2) & 0 in
@@ -291,5 +288,9 @@ fn main() -> int =
   :
     let _c1 = k_fx_close(in_r) in
     let _c2 = k_fx_close(out_w) in
-    let _rs = run_suite(st + ((_c1 + _c2) & 0), out, a, in_w, out_r, pid, nm1, nm2, nm3, nm4, nm5, nm6p) in
+    let scfg = arena_alloc(a, 72) in
+    let _sc0 = k_put_u64_le(scfg, 0, in_w) + k_put_u64_le(scfg, 8, out_r) + k_put_u64_le(scfg, 16, pid) in
+    let _sc1 = k_put_u64_le(scfg, 24, nm1) + k_put_u64_le(scfg, 32, nm2) + k_put_u64_le(scfg, 40, nm3) in
+    let _sc2 = k_put_u64_le(scfg, 48, nm4) + k_put_u64_le(scfg, 56, nm5) + k_put_u64_le(scfg, 64, nm6p) in
+    let _rs = run_suite(st + ((_c1 + _c2 + _sc0 + _sc1 + _sc2) & 0), out, a, scfg) in
     test_finish(st + (_rs & 0), out);

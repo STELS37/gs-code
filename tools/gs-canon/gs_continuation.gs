@@ -93,8 +93,8 @@ fn gcnt_ob_put_cstr(st:int, ptr:int) -> int =
   s0 + (r & 0);
 
 // Read file into st + 65536 (max 1048576 B). Slots: 2=fd, 3=eof
-effect(read, mmap)
 /// gs_continuation: read fd step (acc, i, st) -> int =.
+effect(read, mmap)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 1048576 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -103,8 +103,8 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
-effect(openat, read, close, mmap)
 /// gs_continuation: read file (st, path) -> int =.
+effect(openat, read, close, mmap)
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -175,8 +175,8 @@ fn gcnt_build_lock_path(st:int, path:int) -> int =
   let s3 = dst_put_b(s2, 0) in
   st + 2278400 + (s3 & 0);
 
-effect(getpid, mmap)
 /// gs_continuation: build tmp path (st, path) -> int =.
+effect(getpid, mmap)
 fn build_tmp_path(st:int, path:int) -> int =
   let pid = sys_getpid() in
   let s0 = aset(aset(st, 9, st + 2282496), 7, 0) in
@@ -190,8 +190,8 @@ fn build_tmp_path(st:int, path:int) -> int =
 fn lock_backoff_step(i:int, acc:int, st:int) -> int =
   acc + i + (st & 0);
 
-effect(openat, mmap)
 /// gs_continuation: lock try step (i, acc, st) -> int =.
+effect(openat, mmap)
 fn lock_try_step(i:int, acc:int, st:int) -> int =
   aget(st, 0) >= 0 ? acc :
     let fd = sys_openat(0 - 100, st + 2278400, 131265, 420) in
@@ -199,24 +199,24 @@ fn lock_try_step(i:int, acc:int, st:int) -> int =
       let sp = iterate(lock_backoff_step, 4096, 0, st) in
       0 + (sp & 0);
 
-effect(openat, close, mmap)
 /// gs_continuation: gcnt acquire lock (st, path) -> int =.
+effect(openat, close, mmap)
 fn gcnt_acquire_lock(st:int, path:int) -> int =
   let s0 = aset(st, 0, 0 - 1) in
   let lp = gcnt_build_lock_path(s0, path) in
   let got = iterate(lock_try_step, 2000, 0, s0 + (lp & 0)) in
   aget(s0 + (got & 0), 0);
 
-effect(close, unlink, write)
 /// gs_continuation: gcnt release lock (st, fd) -> int =.
+effect(close, unlink, write)
 fn gcnt_release_lock(st:int, fd:int) -> int =
   fd < 0 ? 0 :
     let c = sys_close(fd) in
     let u = sys_unlink(st + 2278400) in
     0 + (c & 0) + (u & 0);
 
-effect(openat, write, close, rename, unlink, getpid, mmap)
 /// gs_continuation: gcnt atomic write file (st, path) -> int =.
+effect(openat, write, close, rename, unlink, getpid, mmap)
 fn gcnt_atomic_write_file(st:int, path:int) -> int =
   let tp = build_tmp_path(st, path) in
   // O_WRONLY | O_CREAT | O_TRUNC = 577, mode = 0644 (420)
@@ -268,8 +268,8 @@ effect(pure, mmap) fn eq_buf_slice(st:int, o1:int, l1:int, o2:int, l2:int) -> in
   iterate(eq_slice_step, l1, 1, s0);
 
 /// gs_continuation: match4 (buf, pos, end, a, ...) -> int =.
-fn match4(buf:int, pos:int, end:int, a:int, b:int, c:int, d:int) -> int =
-  (pos + 4 <= end && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c && ub(buf, pos + 3) == d) ? 1 : 0;
+fn match4(buf:int, pos:int, end:int, abcd:int) -> int =
+  (pos + 4 <= end && ub(buf, pos) == (abcd & 255) && ub(buf, pos + 1) == ((abcd >> 8) & 255) && ub(buf, pos + 2) == ((abcd >> 16) & 255) && ub(buf, pos + 3) == ((abcd >> 24) & 255)) ? 1 : 0;
 
 /// gs_continuation: match key step (acc, i, st) -> int =.
 fn match_key_step(acc:int, i:int, st:int) -> int =
@@ -320,7 +320,7 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
   pos >= end ? acc :
   let fl = sget(st, 12) in
   // `"id":"`
-  let is_id = (match4(buf, pos, end, 34, 105, 100, 34) == 1 && pos + 6 <= end && ub(buf, pos + 4) == 58 && ub(buf, pos + 5) == 34) ? 1 : 0 in
+  let is_id = (match4(buf, pos, end, 577005858) == 1 && pos + 6 <= end && ub(buf, pos + 4) == 58 && ub(buf, pos + 5) == 34) ? 1 : 0 in
   let s1 = is_id == 1 ? (
     let vp = pos + 6 in
     let vl = extract_str_len(st, vp) in
@@ -329,35 +329,35 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
   let fl1 = sget(s1, 12) in
   let is_proj = sget(s1, 20) == 9 ? 1 : 0 in
   let s_proj = is_proj == 1 ? (
-    let p_tgt = (match4(buf, pos, end, 34, 116, 97, 114) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 103 && ub(buf, pos + 5) == 101 && ub(buf, pos + 6) == 116 && ub(buf, pos + 7) == 115 && ub(buf, pos + 8) == 34 && ub(buf, pos + 9) == 58) ? 2 : 0 in
-    let p_cap = (match4(buf, pos, end, 34, 99, 97, 112) == 1 && pos + 15 <= end && ub(buf, pos + 4) == 97 && ub(buf, pos + 5) == 98 && ub(buf, pos + 12) == 115 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 58) ? 4 : 0 in
-    let p_sch = (match4(buf, pos, end, 34, 115, 116, 97) == 1 && pos + 15 <= end && ub(buf, pos + 4) == 116 && ub(buf, pos + 5) == 101 && ub(buf, pos + 6) == 95 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 58) ? 8 : 0 in
-    let p_exm = (match4(buf, pos, end, 34, 101, 120, 97) == 1 && pos + 7 <= end && ub(buf, pos + 4) == 109 && ub(buf, pos + 5) == 34 && ub(buf, pos + 6) == 58) ? 16 : 0 in
+    let p_tgt = (match4(buf, pos, end, 1918989346) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 103 && ub(buf, pos + 5) == 101 && ub(buf, pos + 6) == 116 && ub(buf, pos + 7) == 115 && ub(buf, pos + 8) == 34 && ub(buf, pos + 9) == 58) ? 2 : 0 in
+    let p_cap = (match4(buf, pos, end, 1885430562) == 1 && pos + 15 <= end && ub(buf, pos + 4) == 97 && ub(buf, pos + 5) == 98 && ub(buf, pos + 12) == 115 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 58) ? 4 : 0 in
+    let p_sch = (match4(buf, pos, end, 1635021602) == 1 && pos + 15 <= end && ub(buf, pos + 4) == 116 && ub(buf, pos + 5) == 101 && ub(buf, pos + 6) == 95 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 58) ? 8 : 0 in
+    let p_exm = (match4(buf, pos, end, 1635280162) == 1 && pos + 7 <= end && ub(buf, pos + 4) == 109 && ub(buf, pos + 5) == 34 && ub(buf, pos + 6) == 58) ? 16 : 0 in
     let pm = p_tgt | p_cap | p_sch | p_exm in
     pm != 0 ? sset(s1, 12, fl1 | pm) : s1
   ) : s1 in
   is_proj == 1 ? (acc + (s_proj & 0)) :
   // `"kind":"`
-  let is_kind = (match4(buf, pos, end, 34, 107, 105, 110) == 1 && pos + 8 <= end && ub(buf, pos + 4) == 100 && ub(buf, pos + 5) == 34 && ub(buf, pos + 6) == 58 && ub(buf, pos + 7) == 34) ? 1 : 0 in
+  let is_kind = (match4(buf, pos, end, 1852402466) == 1 && pos + 8 <= end && ub(buf, pos + 4) == 100 && ub(buf, pos + 5) == 34 && ub(buf, pos + 6) == 58 && ub(buf, pos + 7) == 34) ? 1 : 0 in
   let s2 = is_kind == 1 ? (
     let vp = pos + 8 in
-    let is_idea = match4(buf, vp, end, 105, 100, 101, 97) in
+    let is_idea = match4(buf, vp, end, 1634034793) in
     sset(s1, 12, fl1 | 2 | (is_idea == 1 ? 128 : 0))
   ) : s1 in
   let fl2 = sget(s2, 12) in
   // `"status":"`
-  let is_st = (match4(buf, pos, end, 34, 115, 116, 97) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 116 && ub(buf, pos + 5) == 117 && ub(buf, pos + 6) == 115 && ub(buf, pos + 7) == 34 && ub(buf, pos + 8) == 58 && ub(buf, pos + 9) == 34) ? 1 : 0 in
+  let is_st = (match4(buf, pos, end, 1635021602) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 116 && ub(buf, pos + 5) == 117 && ub(buf, pos + 6) == 115 && ub(buf, pos + 7) == 34 && ub(buf, pos + 8) == 58 && ub(buf, pos + 9) == 34) ? 1 : 0 in
   let s3 = is_st == 1 ? (
     let vp = pos + 10 in
     let vl = extract_str_len(s2, vp) in
-    let is_act = match4(buf, vp, end, 97, 99, 116, 105) in
-    let is_que = match4(buf, vp, end, 113, 117, 101, 117) in
-    let is_done = (match4(buf, vp, end, 100, 111, 110, 101) == 1 || match4(buf, vp, end, 99, 111, 109, 112) == 1) ? 1 : 0 in
+    let is_act = match4(buf, vp, end, 1769235297) in
+    let is_que = match4(buf, vp, end, 1969583473) in
+    let is_done = (match4(buf, vp, end, 1701736292) == 1 || match4(buf, vp, end, 1886220131) == 1) ? 1 : 0 in
     sset(sset(sset(s2, 12, fl2 | 4 | (is_act == 1 ? 32 : 0) | (is_que == 1 ? 64 : 0) | (is_done == 1 ? 2048 : 0)), 15, vp), 16, vl)
   ) : s2 in
   let fl3 = sget(s3, 12) in
   // `"next_step":"`
-  let is_ns = (match4(buf, pos, end, 34, 110, 101, 120) == 1 && pos + 13 <= end && buf_u64(buf, pos + 4) == 4189034184455708532 && buf_u64(buf, pos + 5) == 2466321612072579935) ? 1 : 0 in
+  let is_ns = (match4(buf, pos, end, 2019913250) == 1 && pos + 13 <= end && buf_u64(buf, pos + 4) == 4189034184455708532 && buf_u64(buf, pos + 5) == 2466321612072579935) ? 1 : 0 in
   let s4 = is_ns == 1 ? (
     let vp = pos + 13 in
     let vl = extract_str_len(s3, vp) in
@@ -365,29 +365,29 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
   ) : s3 in
   let fl4 = sget(s4, 12) in
   // `"verify":"`
-  let is_vf = (match4(buf, pos, end, 34, 118, 101, 114) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 105 && ub(buf, pos + 5) == 102 && ub(buf, pos + 6) == 121 && ub(buf, pos + 7) == 34 && ub(buf, pos + 8) == 58 && ub(buf, pos + 9) == 34) ? 1 : 0 in
+  let is_vf = (match4(buf, pos, end, 1919252002) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 105 && ub(buf, pos + 5) == 102 && ub(buf, pos + 6) == 121 && ub(buf, pos + 7) == 34 && ub(buf, pos + 8) == 58 && ub(buf, pos + 9) == 34) ? 1 : 0 in
   let s5 = is_vf == 1 ? sset(s4, 12, fl4 | 16) : s4 in
   let fl5 = sget(s5, 12) in
   // `"owner_lock":`
-  let is_ol = (match4(buf, pos, end, 34, 111, 119, 110) == 1 && pos + 13 <= end && match4(buf, pos + 4, end, 101, 114, 95, 108) == 1 && match4(buf, pos + 8, end, 111, 99, 107, 34) == 1 && ub(buf, pos + 12) == 58) ? 1 : 0 in
+  let is_ol = (match4(buf, pos, end, 1853320994) == 1 && pos + 13 <= end && match4(buf, pos + 4, end, 1818194533) == 1 && match4(buf, pos + 8, end, 577463151) == 1 && ub(buf, pos + 12) == 58) ? 1 : 0 in
   let s6 = is_ol == 1 ? sset(sset(s5, 12, fl5 | 256), 40, pos) : s5 in
   let fl6 = sget(s6, 12) in
   // `"agent":"` (only record inside owner_lock when lock key seen)
-  let is_ag = (sget(s6, 40) >= 0 && match4(buf, pos, end, 34, 97, 103, 101) == 1 && pos + 9 <= end && match4(buf, pos + 4, end, 110, 116, 34, 58) == 1 && ub(buf, pos + 8) == 34) ? 1 : 0 in
+  let is_ag = (sget(s6, 40) >= 0 && match4(buf, pos, end, 1701273890) == 1 && pos + 9 <= end && match4(buf, pos + 4, end, 975336558) == 1 && ub(buf, pos + 8) == 34) ? 1 : 0 in
   let s7 = is_ag == 1 ? (
     let vp = pos + 9 in
     let vl = extract_str_len(s6, vp) in
     sset(sset(sset(s6, 42, vp), 43, vl), 47, 1)
   ) : s6 in
   // `"expires_at":`
-  let is_ex = (sget(s7, 40) >= 0 && match4(buf, pos, end, 34, 101, 120, 112) == 1 && pos + 13 <= end && match4(buf, pos + 4, end, 105, 114, 101, 115) == 1 && match4(buf, pos + 8, end, 95, 97, 116, 34) == 1 && ub(buf, pos + 12) == 58) ? 1 : 0 in
+  let is_ex = (sget(s7, 40) >= 0 && match4(buf, pos, end, 1886938402) == 1 && pos + 13 <= end && match4(buf, pos + 4, end, 1936028265) == 1 && match4(buf, pos + 8, end, 578052447) == 1 && ub(buf, pos + 12) == 58) ? 1 : 0 in
   let s8 = is_ex == 1 ? sset(s7, 44, parse_uint_buf(s7, pos + 13)) : s7 in
   // `"depends_on":[`
-  let is_dp = (match4(buf, pos, end, 34, 100, 101, 112) == 1 && pos + 14 <= end && match4(buf, pos + 4, end, 101, 110, 100, 115) == 1 && match4(buf, pos + 8, end, 95, 111, 110, 34) == 1 && ub(buf, pos + 12) == 58 && ub(buf, pos + 13) == 91) ? 1 : 0 in
+  let is_dp = (match4(buf, pos, end, 1885692962) == 1 && pos + 14 <= end && match4(buf, pos + 4, end, 1935961701) == 1 && match4(buf, pos + 8, end, 577662815) == 1 && ub(buf, pos + 12) == 58 && ub(buf, pos + 13) == 91) ? 1 : 0 in
   let s9 = is_dp == 1 ? sset(sset(s8, 12, fl6 | 512), 45, pos + 14) : s8 in
   let fl9 = sget(s9, 12) in
   // `"acceptance":"`
-  let is_ac = (match4(buf, pos, end, 34, 97, 99, 99) == 1 && pos + 14 <= end && match4(buf, pos + 4, end, 101, 112, 116, 97) == 1 && match4(buf, pos + 8, end, 110, 99, 101, 34) == 1 && ub(buf, pos + 12) == 58 && ub(buf, pos + 13) == 34) ? 1 : 0 in
+  let is_ac = (match4(buf, pos, end, 1667457314) == 1 && pos + 14 <= end && match4(buf, pos + 4, end, 1635020901) == 1 && match4(buf, pos + 8, end, 577069934) == 1 && ub(buf, pos + 12) == 58 && ub(buf, pos + 13) == 34) ? 1 : 0 in
   let s10 = is_ac == 1 ? sset(s9, 12, fl9 | 1024) : s9 in
   acc + (s10 & 0);
 
@@ -593,7 +593,11 @@ fn wb_put_lock_val(st:int, is_set:int, agent_ptr:int, exp_ts:int) -> int =
 
 // Rewrite file replacing target line [t_ls..t_le) owner_lock field
 /// gs_continuation: rewrite with lock (st, n, t_ls, t_le, ...) -> int =.
-fn rewrite_with_lock(st:int, n:int, t_ls:int, t_le:int, lock_key_off:int, is_set:int, agent_ptr:int, exp_ts:int) -> int =
+fn rewrite_with_lock(st:int, n:int, t_ls:int, t_le:int) -> int =
+  let lock_key_off = sget(st, 4) in
+  let is_set = sget(st, 5) in
+  let agent_ptr = sget(st, 6) in
+  let exp_ts = sget(st, 7) in
   let w0 = wb_put_buf(sset(st, 30, 0), 0, t_ls) in
   let t_end = (t_le > t_ls && ub(w0 + 65536, t_le - 1) == 13) ? (t_le - 1) : t_le in
   let w1 = lock_key_off >= 0 ? (
@@ -819,7 +823,10 @@ fn done_copy_step(acc:int, i:int, st:int) -> int =
   );
 
 /// gs_continuation: rewrite for done (st, n, t_ls, t_le, ...) -> int =.
-fn rewrite_for_done(st:int, n:int, t_ls:int, t_le:int, st_off:int, st_len:int, lk_off:int, sha_ptr:int) -> int =
+fn rewrite_for_done(st:int, n:int, t_ls:int, t_le:int, sha_ptr:int) -> int =
+  let st_off = sget(st, 15) in
+  let st_len = sget(st, 16) in
+  let lk_off = sget(st, 40) in
   let t_end = (t_le > t_ls && ub(st + 65536, t_le - 1) == 13) ? (t_le - 1) : t_le in
   let close_pos = t_end - 1 in
   let lk_vs = lk_off >= 0 ? (lk_off + 13) : (0 - 1) in
@@ -889,8 +896,8 @@ fn run_topo_next(st:int, n:int) -> int =
   let ls = aget(s1, 30) in
   ls < n ? topo_next_line(s1, ls, n) : s1;
 
-effect(openat, read, write, close, rename, unlink, getpid, mmap)
 /// gs_continuation: cmd done (st, path, tid, owner, ...) -> int =.
+effect(openat, read, write, close, rename, unlink, getpid, mmap)
 fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   let lfd = gcnt_acquire_lock(st, path) in
   lfd < 0 ? emit_err(st, 7, 76, 75, 69, 82) :
@@ -905,7 +912,7 @@ fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   let has_obj = sget(sf, 47) in
   let same_owner = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), owner) == 1) ? 1 : 0 in
   (has_obj == 1 && same_owner == 0) ? (let rl = gcnt_release_lock(st, lfd) in emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0)) :
-  let sw = rewrite_for_done(sf, n, t_ls, t_le, sget(sf, 15), sget(sf, 16), sget(sf, 40), sha_ptr) in
+  let sw = rewrite_for_done(sf, n, t_ls, t_le, sha_ptr) in
   let wr = gcnt_atomic_write_file(sw, path) in
   let rl = gcnt_release_lock(st, lfd) in
   wr != 0 ? (emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
@@ -926,8 +933,8 @@ effect(pure, mmap) fn put_st_b(st:int, off:int, b:int) -> int =
 effect(pure, mmap) fn put_st_4(st:int, off:int, a:int, b:int, c:int, d:int) -> int =
   put_st_b(st, put_st_b(st, put_st_b(st, put_st_b(st, off, a), b), c), d);
 
-effect(write, mmap)
 /// gs_continuation: run selftest (st) -> int =.
+effect(write, mmap)
 fn run_selftest(st:int) -> int =
   // Positive v1 test
   let o = put_st_4(st, 0, 123, 34, 105, 100) in
@@ -1016,8 +1023,8 @@ fn is_projects(p:int) -> int = (buf_u64(p, 0) == 8319383698888684144 && buf_u64(
 /// gs_continuation: is done (p) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;.
 fn is_done(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;
 
-effect(write, mmap)
 /// gs_continuation: emit err (st, code, a, b, ...) -> int =.
+effect(write, mmap)
 fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   let ob = ob_put4(sset(st, 0, 0), 71, 83, 95, 67) in
   let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -1026,8 +1033,8 @@ fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   let fl = ob_flush(ob) in
   code + (fl & 0);
 
-effect(openat, read, close, write, mmap)
 /// gs_continuation: cmd check run (st, path) -> int =.
+effect(openat, read, close, write, mmap)
 fn cmd_check_run(st:int, path:int) -> int =
   let n = read_file(st, path) in
   n <= 0 ? 2 :
@@ -1050,8 +1057,8 @@ fn cmd_check_run(st:int, path:int) -> int =
   let fl = ob_flush(ob) in
   (ok == 1 ? 0 : (cyc == 1 ? 8 : 1)) + (fl & 0);
 
-effect(openat, read, close, write, mmap)
 /// gs_continuation: cmd projects run (st, path) -> int =.
+effect(openat, read, close, write, mmap)
 fn cmd_projects_run(st:int, path:int) -> int =
   let n = read_file(st, path) in
   n <= 0 ? 2 :
@@ -1068,8 +1075,8 @@ fn cmd_projects_run(st:int, path:int) -> int =
   let fl = ob_flush(ob) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 /// gs_continuation: gcnt main after mmap (st, argc) -> int =.
+effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 fn gcnt_main_after_mmap(st:int, argc:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
@@ -1110,7 +1117,7 @@ fn gcnt_main_after_mmap(st:int, argc:int) -> int =
     let deps_ok = check_target_deps(sf, n, sget(sf, 45), t_le) in
     deps_ok == 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 5, 68, 69, 80, 83) + (rl & 0))) :
     let sr = scan_line(sf, t_ls, t_le) in
-    let sw = rewrite_with_lock(sr, n, t_ls, t_le, sget(sr, 40), 1, agent, exp_ts) in
+    let sw = rewrite_with_lock(sset(sset(sset(sset(sr, 4, sget(sr, 40)), 5, 1), 6, agent), 7, exp_ts), n, t_ls, t_le) in
     let wr = gcnt_atomic_write_file(sw, path) in
     let rl = gcnt_release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
@@ -1140,7 +1147,7 @@ fn gcnt_main_after_mmap(st:int, argc:int) -> int =
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
     (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
-    let sw = rewrite_with_lock(sf, n, t_ls, t_le, lock_key_off, 0, agent, 0) in
+    let sw = rewrite_with_lock(sset(sset(sset(sset(sf, 4, lock_key_off), 5, 0), 6, agent), 7, 0), n, t_ls, t_le) in
     let wr = gcnt_atomic_write_file(sw, path) in
     let rl = gcnt_release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
@@ -1215,8 +1222,8 @@ fn gcnt_main_after_mmap(st:int, argc:int) -> int =
   ) :
   is_projects(a1) == 1 ? sys_exit(cmd_projects_run(st, path)) : sys_exit(201);
 
-effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 /// gs_continuation: main (argc_dummy) -> int =.
+effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

@@ -28,8 +28,8 @@ fn ob_put_cstr(st:int, p:int) -> int =
   s0 + (r & 0);
 
 // Read file into st + 65536 (up to 524288 B)
-effect(read, mmap)
 /// gs_impact: read fd step (acc, i, st) -> int =.
+effect(read, mmap)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -38,8 +38,8 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
-effect(openat, read, close, mmap)
 /// gs_impact: read file (st, path) -> int =.
+effect(openat, read, close, mmap)
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -80,8 +80,8 @@ fn scan_loaded_buf(st:int, n:int) -> int =
   let r = iterate(scan_buf_step, n, 0, s0) in
   s0 + (r & 0);
 
-effect(openat, read, close, mmap)
 /// gs_impact: scan argv step (acc, i, st) -> int =.
+effect(openat, read, close, mmap)
 fn scan_argv_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 23) in
   (i + 3 >= argc) ? acc :
@@ -424,8 +424,8 @@ effect(read) fn atlas_read_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), sget(st, 38) + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
-effect(openat, read, close, mmap)
 /// gs_impact: read atlas file (st, path) -> int.
+effect(openat, read, close, mmap)
 fn read_atlas_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -481,8 +481,8 @@ fn source_verdict(hd:int, dm:int, um:int, ha:int, af:int, am:int) -> int =
   (dm == um && (ha == 0 || am == dm)) ? verdict_proven() :
   verdict_bounded_pass();
 
-effect(openat, read, close, write, mmap)
 /// gs_impact: run check source (st, src_path, has_atlas, atlas_path) -> int.
+effect(openat, read, close, write, mmap)
 fn run_check_source(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int =
   let p = (ub(src_path, 0) == 46 && ub(src_path, 1) == 47) ? (src_path + 2) : src_path in
   let pl = cstrlen(p) in
@@ -490,10 +490,10 @@ fn run_check_source(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int 
   let s0 = sset(sset(sset(sset(s0, 36, has_atlas), 37, 0), 40, p), 41, pl) in
   let n = read_file(s0, src_path) in
   n <= 0 ? (
-    let o = ob_put8(sset(s0, 0, 0), 86, 69, 82, 68, 73, 67, 84, 61) in
-    let o = ob_put8(o, 85, 78, 75, 78, 79, 87, 78, 32) in
-    let o = ob_put8(o, 114, 101, 97, 115, 111, 110, 61, 117) in
-    let o = ob_put8(o, 110, 114, 101, 97, 100, 97, 98, 108) in
+    let o = ob_put8(sset(s0, 0, 0), 1146242390, 1028932425) in
+    let o = ob_put8(o, 1313558101, 542005071) in
+    let o = ob_put8(o, 1935762802, 1966960239) in
+    let o = ob_put8(o, 1634038382, 1818386788) in
     let o = ob_put(ob_put(o, 101), 10) in
     let fl = ob_flush(o) in
     verdict_unknown() + (fl & 0)
@@ -517,17 +517,17 @@ fn run_check_source(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int 
   let af = sget(s3, 37) in
   let am = sget(s3, 35) in
   let v = source_verdict(hd, dm, um, has_atlas, af, am) in
-  let o = ob_put8(sset(s3, 0, 0), 86, 69, 82, 68, 73, 67, 84, 61) in
-  let o = v == verdict_proven() ? sset(ob_put8(o, 80, 82, 79, 86, 69, 78, 32, 0), 0, 15) :
-          v == verdict_bounded_pass() ? sset(ob_put8(ob_put8(o, 66, 79, 85, 78, 68, 69, 68, 95), 80, 65, 83, 83, 32, 0, 0, 0), 0, 21) :
-          v == verdict_unknown() ? ob_put8(o, 85, 78, 75, 78, 79, 87, 78, 32) :
-          ob_put8(o, 82, 69, 70, 85, 84, 69, 68, 32) in
+  let o = ob_put8(sset(s3, 0, 0), 1146242390, 1028932425) in
+  let o = v == verdict_proven() ? sset(ob_put8(o, 1448038992, 2117189), 0, 15) :
+          v == verdict_bounded_pass() ? sset(ob_put8(ob_put8(o, 1314213698, 1598309700), 1397965136, 32), 0, 21) :
+          v == verdict_unknown() ? ob_put8(o, 1313558101, 542005071) :
+          ob_put8(o, 1430668626, 541345108) in
   let o = ob_put4(o, 100, 101, 99, 108) in
   let o = ob_put_int(ob_put(o, 61), dm) in
   let o = ob_put(o, 32) in
   let o = ob_put4(o, 117, 115, 101, 100) in
   let o = ob_put_int(ob_put(o, 61), um) in
-  let o = ob_put8(o, 32, 97, 116, 108, 97, 115, 61, 0) in
+  let o = ob_put8(o, 1819566368, 4027233) in
   let o = ob_put_int(sset(o, 0, sget(o, 0) - 1), am) in
   let o = ob_put4(o, 32, 104, 100, 61) in
   let o = ob_put_int(o, hd) in
@@ -535,9 +535,9 @@ fn run_check_source(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int 
   let o = ob_put_int(o, has_atlas) in
   let o = ob_put4(o, 32, 97, 102, 61) in
   let o = ob_put_int(o, af) in
-  let o = ob_put8(o, 32, 115, 97, 108, 116, 61, 49, 52) in
-  let o = ob_put8(o, 48, 51, 52, 48, 46, 46, 49, 52) in
-  let o = ob_put8(o, 48, 51, 53, 57, 32, 102, 105, 108) in
+  let o = ob_put8(o, 1818325792, 875642228) in
+  let o = ob_put8(o, 808727344, 875638318) in
+  let o = ob_put8(o, 959787824, 1818846752) in
   let o = ob_put(ob_put(o, 101), 61) in
   let o = ob_put_cstr(o, src_path) in
   let o = ob_put(o, 10) in
@@ -552,8 +552,8 @@ fn is_verify_oracle(p:int) -> int =
 fn is_verify_neg(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 102 && ub(p, 7) == 121 && ub(p, 8) == 45 && ub(p, 9) == 110 && ub(p, 10) == 101 && ub(p, 11) == 103 && ub(p, 12) == 97 && ub(p, 13) == 116 && ub(p, 14) == 105 && ub(p, 15) == 118 && ub(p, 16) == 101 && ub(p, 17) == 0 ? 1 : 0;
 
-effect(write, fs_ro, mmap)
 /// gs_impact: run verify oracle (st) -> int.
+effect(write, fs_ro, mmap)
 fn run_verify_oracle(st:int) -> int =
   let s = oracle_salt_base() in
   let pos = oracle_pos_ok(s) in
@@ -565,21 +565,21 @@ fn run_verify_oracle(st:int) -> int =
   let tot_neg = n_seq + n_eff + n_mig + n_inv + n_reu in
   let ok = (pos == 6 && tot_neg == 22) ? 1 : 0 in
   let o = sset(st, 0, 0) in
-  let o = ob_put8(o, 71, 83, 95, 73, 77, 80, 95, 79) in
-  let o = ob_put8(o, 82, 65, 67, 76, 69, 95, ok == 1 ? 79 : 70, ok == 1 ? 75 : 65) in
-  let o = ob_put8(o, 32, 115, 97, 108, 116, 61, 49, 51) in
-  let o = ob_put8(o, 57, 51, 50, 48, 46, 46, 49, 51) in
-  let o = ob_put8(o, 57, 51, 51, 57, 32, 112, 111, 115) in
+  let o = ob_put8(o, 1230984007, 1331646541) in
+  let o = ob_put8(o, 1279476050, ((69) & 255) | (((95) & 255) << 8) | (((ok == 1 ? 79 : 70) & 255) << 16) | (((ok == 1 ? 75 : 65) & 255) << 24)) in
+  let o = ob_put8(o, 1818325792, 858865012) in
+  let o = ob_put8(o, 808596281, 858861102) in
+  let o = ob_put8(o, 959656761, 1936683040) in
   let o = ob_put_int(ob_put(o, 61), pos) in
-  let o = ob_put8(o, 32, 114, 101, 102, 117, 116, 101, 100) in
+  let o = ob_put8(o, 1717924384, 1684370549) in
   let o = ob_put_int(ob_put(o, 61), tot_neg) in
   let o = ob_put(ob_put(ob_put(o, 47), 50), 50) in
   let o = ob_put(o, 10) in
   let fl = ob_flush(o) in
   (ok == 1 ? 0 : 3) + (fl & 0);
 
-effect(write, fs_ro, mmap)
 /// gs_impact: run verify neg (st, mode_ptr) -> int.
+effect(write, fs_ro, mmap)
 fn run_verify_neg(st:int, mode_ptr:int) -> int =
   let s = oracle_salt_base() in
   let c0 = ub(mode_ptr, 0) in
@@ -591,17 +591,17 @@ fn run_verify_neg(st:int, mode_ptr:int) -> int =
     c0 == 114 ? proof_reuse_verdict(0, 1, 1, 1, 1) :
     verdict_unknown() in
   let o = sset(st, 0, 0) in
-  let o = ob_put8(o, 86, 69, 82, 68, 73, 67, 84, 61) in
-  let o = v == verdict_proven() ? ob_put8(o, 80, 82, 79, 86, 69, 78, 10, 0) :
-          v == verdict_bounded_pass() ? ob_put8(o, 66, 79, 85, 78, 68, 69, 68, 10) :
-          v == verdict_unknown() ? ob_put8(o, 85, 78, 75, 78, 79, 87, 78, 10) :
-          ob_put8(o, 82, 69, 70, 85, 84, 69, 68, 10) in
+  let o = ob_put8(o, 1146242390, 1028932425) in
+  let o = v == verdict_proven() ? ob_put8(o, 1448038992, 675397) :
+          v == verdict_bounded_pass() ? ob_put8(o, 1314213698, 172246340) :
+          v == verdict_unknown() ? ob_put8(o, 1313558101, 172906319) :
+          ob_put8(o, 1430668626, 172246356) in
   let o = (v == verdict_proven()) ? sset(o, 0, sget(o, 0) - 1) : o in
   let fl = ob_flush(o) in
   v + (fl & 0);
 
-effect(write, fs_ro, mmap)
 /// gs_impact: run selftest (st) -> int =.
+effect(write, fs_ro, mmap)
 fn run_selftest(st:int) -> int =
   // Symbol "foo" at st+256
   let u0 = put_b(st + 256, 0, 102) in
@@ -658,90 +658,90 @@ fn is_help(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ||
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 112 && ub(p, 6) == 0) ? 1 : 0;
 
-/// gs_impact: ob put8 (st, a, b, c, ...) -> int =.
-fn ob_put8(st:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int =
-  ob_put4(ob_put4(st, a, b, c, d), e, f, g, h);
+/// gs_impact: ob put8 (st, w0, w1) -> int =.
+fn ob_put8(st:int, w0:int, w1:int) -> int =
+  ob_put4(ob_put4(st, w0 & 255, (w0 >> 8) & 255, (w0 >> 16) & 255, (w0 >> 24) & 255), w1 & 255, (w1 >> 8) & 255, (w1 >> 16) & 255, (w1 >> 24) & 255);
 
-effect(write, fs_ro, mmap)
 /// gs_impact: run list domains (st) -> int =.
+effect(write, fs_ro, mmap)
 fn run_list_domains(st:int) -> int =
   let o = sset(st, 0, 0) in
-  let o = ob_put8(o, 111,102,102,105, 99,101, 95,101) in // office_e
-  let o = ob_put8(o, 120, 97, 99,116, 32, 49, 53, 10) in // xact 15\n
-  let o = ob_put8(o, 111,102,102,105, 99,101, 95, 50) in // office_2
-  let o = ob_put8(o,  48, 52, 56, 32, 57, 10, 99, 97) in // 048 9\nca
-  let o = ob_put8(o, 116, 97,108,111,103, 32, 54, 10) in // talog 6\n
-  let o = ob_put8(o, 103,114,101,101,110, 99,104, 97) in // greencha
-  let o = ob_put8(o, 116, 95,101, 50,101, 32, 50, 48) in // t_e2e 20
+  let o = ob_put8(o, 1768318575, 1700750691) in // office_e
+  let o = ob_put8(o, 1952670072, 171258144) in // xact 15\n
+  let o = ob_put8(o, 1768318575, 845112675) in // office_2
+  let o = ob_put8(o, 540554288, 1633880633) in // 048 9\nca
+  let o = ob_put8(o, 1869373812, 171319399) in // talog 6\n
+  let o = ob_put8(o, 1701147239, 1634231150) in // greencha
+  let o = ob_put8(o, 845504372, 808591461) in // t_e2e 20
   let o = ob_put(o, 10) in
-  let o = ob_put8(o, 115,108,116,101,115,104,107, 97) in // slteshka
-  let o = ob_put8(o,  95,101, 50,101, 32, 50, 48, 10) in // _e2e 20\n
-  let o = ob_put8(o, 112,114,111,111,102, 95,114,101) in // proof_re
-  let o = ob_put8(o,  99,101,105,112,116, 32, 49, 53) in // ceipt 15
+  let o = ob_put8(o, 1702128755, 1634429043) in // slteshka
+  let o = ob_put8(o, 1697801567, 170930720) in // _e2e 20\n
+  let o = ob_put8(o, 1869574768, 1701994342) in // proof_re
+  let o = ob_put8(o, 1885955427, 892412020) in // ceipt 15
   let o = ob_put(o, 10) in
-  let o = ob_put8(o, 108,111, 99, 97,108, 95, 97, 99) in // local_ac
-  let o = ob_put8(o, 116,105,118, 97,116,101, 32, 49) in // tivate 1
+  let o = ob_put8(o, 1633906540, 1667325804) in // local_ac
+  let o = ob_put8(o, 1635150196, 824206708) in // tivate 1
   let o = ob_put(ob_put(o, 53), 10) in
-  let o = ob_put8(o, 116,114,105, 97,100, 95,118,101) in // triad_ve
-  let o = ob_put8(o, 114,105,102,105,101,114, 32, 50) in // rifier 2
+  let o = ob_put8(o, 1634300532, 1702256484) in // triad_ve
+  let o = ob_put8(o, 1768319346, 840987237) in // rifier 2
   let o = ob_put(ob_put(o, 48), 10) in
-  let o = ob_put8(o, 115,121,109,115,116,111,114,101) in // symstore
+  let o = ob_put8(o, 1936554355, 1701998452) in // symstore
   let o = ob_put4(o,  32, 50, 48, 10) in
-  let o = ob_put8(o, 112,107,103, 95, 99,108,105, 32) in // pkg_cli
+  let o = ob_put8(o, 1600613232, 543779939) in // pkg_cli
   let o = ob_put4(o,  50, 48, 10,103) in
-  let o = ob_put8(o, 115, 95,114,117,110, 95,116, 99) in // s_run_tc
+  let o = ob_put8(o, 1970429811, 1668570990) in // s_run_tc
   let o = ob_put4(o, 102,112, 32, 49) in
   let o = ob_put(ob_put(o, 52), 10) in
-  let o = ob_put8(o, 115,108,116,101,115,104,107, 97) in // slteshka
-  let o = ob_put8(o,  95,115,101, 99, 95,103,117, 97) in // _sec_gua
+  let o = ob_put8(o, 1702128755, 1634429043) in // slteshka
+  let o = ob_put8(o, 1667593055, 1635084127) in // _sec_gua
   let o = ob_put4(o, 114,100, 32, 54) in
   let o = ob_put(o, 10) in
-  let o = ob_put8(o, 115,101,115,115,105,111,110, 95) in // session_
-  let o = ob_put8(o, 108,111,111,112, 32, 55, 10,114) in // loop 7\nr
-  let o = ob_put8(o, 101, 99,111,114,100, 95,101,109) in // ecord_em
-  let o = ob_put8(o, 105,116,116,101,114, 32, 55, 10) in // itter 7\n
-  let o = ob_put8(o, 115,121,109,115,116,111,114,101) in // symstore
-  let o = ob_put8(o,  95,105,110, 99,114, 32, 54, 10) in // _incr 6\n
-  let o = ob_put8(o, 103,115, 95,109,105,110,105, 95) in // gs_mini_
-  let o = ob_put8(o, 108,111,119,101,114, 32, 54, 10) in // lower 6\n
-  let o = ob_put8(o, 102,114, 97,109,101, 95,115,101) in // frame_se
-  let o = ob_put8(o, 115,115,105,111,110, 95,112,111) in // ssion_po
-  let o = ob_put8(o, 111,108, 32, 54, 10, 84, 79, 84) in // ol 6\nTOT
-  let o = ob_put8(o,  65, 76, 32, 50, 49, 50, 10,  0) in // AL 212\n\0
+  let o = ob_put8(o, 1936942451, 1601073001) in // session_
+  let o = ob_put8(o, 1886351212, 1913272096) in // loop 7\nr
+  let o = ob_put8(o, 1919902565, 1835360100) in // ecord_em
+  let o = ob_put8(o, 1702130793, 171384946) in // itter 7\n
+  let o = ob_put8(o, 1936554355, 1701998452) in // symstore
+  let o = ob_put8(o, 1668180319, 171319410) in // _incr 6\n
+  let o = ob_put8(o, 1834972007, 1600745065) in // gs_mini_
+  let o = ob_put8(o, 1702326124, 171319410) in // lower 6\n
+  let o = ob_put8(o, 1835102822, 1702059877) in // frame_se
+  let o = ob_put8(o, 1869181811, 1869635438) in // ssion_po
+  let o = ob_put8(o, 908094575, 1414485002) in // ol 6\nTOT
+  let o = ob_put8(o, 840977473, 668209) in // AL 212\n\0
   let o = sset(o, 0, sget(o, 0) - 1) in
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(write, fs_ro, mmap)
 /// gs_impact: run help (st) -> int =.
+effect(write, fs_ro, mmap)
 fn run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
-  let o = ob_put8(o, 103,115, 95,105,109,112, 97, 99) in // gs_impac
-  let o = ob_put8(o, 116, 58, 32, 45, 45,115,101,108) in // t: --sel
-  let o = ob_put8(o, 102,116,101,115,116,124, 45, 45) in // ftest|--
-  let o = ob_put8(o, 108,105,115,116, 45,100,111,109) in // list-dom
-  let o = ob_put8(o,  97,105,110,115,124, 45, 45,100) in // ains|--d
-  let o = ob_put8(o, 114,121, 45,114,117,110,124,115) in // ry-run|s
-  let o = ob_put8(o,  99, 97,110,124,112,108, 97,110) in // can|plan
+  let o = ob_put8(o, 1767863143, 1667330157) in // gs_impac
+  let o = ob_put8(o, 757086836, 1818587949) in // t: --sel
+  let o = ob_put8(o, 1936028774, 757955700) in // ftest|--
+  let o = ob_put8(o, 1953720684, 1836016685) in // list-dom
+  let o = ob_put8(o, 1936615777, 1680682364) in // ains|--d
+  let o = ob_put8(o, 1915582834, 1937534581) in // ry-run|s
+  let o = ob_put8(o, 2087608675, 1851878512) in // can|plan
   let o = ob_put(o, 10) in
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(write, fs_ro, mmap)
 /// gs_impact: run dry run (st) -> int =.
+effect(write, fs_ro, mmap)
 fn run_dry_run(st:int) -> int =
   let o = sset(st, 0, 0) in
-  let o = ob_put8(o,  71, 83, 95, 73, 77, 80, 95, 68) in // GS_IMP_D
-  let o = ob_put8(o,  82, 89, 95, 82, 85, 78, 32,111) in // RY_RUN o
-  let o = ob_put8(o, 107, 61, 49, 32,100,111,109, 97) in // k=1 doma
-  let o = ob_put8(o, 105,110,115, 61, 49, 55, 32,116) in // ins=17 t
-  let o = ob_put8(o, 111,116, 97,108, 61, 50, 49, 50) in // otal=212
+  let o = ob_put8(o, 1230984007, 1147097165) in // GS_IMP_D
+  let o = ob_put8(o, 1381980498, 1864388181) in // RY_RUN o
+  let o = ob_put8(o, 540097899, 1634561892) in // k=1 doma
+  let o = ob_put8(o, 1030975081, 1948268337) in // ins=17 t
+  let o = ob_put8(o, 1818326127, 842084925) in // otal=212
   let o = ob_put(o, 10) in
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(openat, read, close, write, mmap, exit_group)
 /// gs_impact: main (argc_dummy) -> int =.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

@@ -61,22 +61,24 @@ fn rfind_slash_step(i:int, k:int, p:int) -> int =
 fn gcap_rfind_slash(p:int, start:int) -> int =
   start < 0 ? (0 - 1) : iterate(rfind_slash_step, start + 1, start, p);
 
-/// Executes gcap match at step (6 args) -> int.
-fn gcap_match_at_step(i:int, k:int, hay:int, pos:int, ndl:int, nl:int) -> int =
-  (i < 0 || i >= nl) ? i : (c_b(hay, pos + i) == c_b(ndl, i) ? i + 1 : (0 - 1));
+/// Executes gcap match at step (5 args) -> int.
+fn gcap_match_at_step(i:int, k:int, hay:int, ndl:int, nl:int) -> int =
+  (i < 0 || i >= nl) ? i : (c_b(hay, i) == c_b(ndl, i) ? i + 1 : (0 - 1));
 /// Implements w23 gs cap 7d383d match at (5 args) -> int.
 fn w23_gs_cap_7d383d_match_at(hay:int, pos:int, hl:int, ndl:int, nl:int) -> int =
-  (pos + nl > hl) ? 0 : (iterate(gcap_match_at_step, nl + 1, 0, hay, pos, ndl, nl) == nl ? 1 : 0);
+  (pos + nl > hl) ? 0 : (iterate(gcap_match_at_step, nl + 1, 0, hay + pos, ndl, nl) == nl ? 1 : 0);
 
-/// Reads/parses gcap find sub step (6 args) -> int.
-fn gcap_find_sub_step(i:int, k:int, hay:int, hl:int, ndl:int, nl:int) -> int =
+/// Reads/parses gcap find sub step (5 args) -> int.
+fn gcap_find_sub_step(i:int, k:int, hay:int, ndl:int, hlnl:int) -> int =
+  let hl = hlnl >> 32 in
+  let nl = hlnl & 4294967295 in
   (i < 0 || i + nl > hl) ? (0 - 1) :
   w23_gs_cap_7d383d_match_at(hay, i, hl, ndl, nl) == 1 ? i : (i + 1);
 /// Reads/parses w23 gs cap 7d383d find sub (4 args) -> int.
 fn w23_gs_cap_7d383d_find_sub(hay:int, start:int, hl:int, ndl:int) -> int =
   let nl = w34_fio_cstrlen(ndl) in
   (nl == 0 || start + nl > hl) ? (0 - 1) :
-  iterate(gcap_find_sub_step, (hl - start) + 1, start, hay, hl, ndl, nl);
+  iterate(gcap_find_sub_step, (hl - start) + 1, start, hay, ndl, (hl << 32) | (nl & 4294967295));
 
 // ---- Integer formatting & parsing ----
 /// Executes gcap is uint step (3 args) -> int.
@@ -88,8 +90,8 @@ fn gcap_is_uint_step(st:int, k:int, p:int) -> int =
 fn gcap_is_uint_s(p:int) -> int =
   c_b(p, 0) == 0 ? 0 : (iterate(gcap_is_uint_step, 32, 0, p) > 0 ? 1 : 0);
 
-effect(mmap)
 /// Parses an unsigned decimal integer in p[start..lim) using std/arena.gs:k_parse_i64 (fail-closed on lim<=start or leading '-').
+effect(mmap)
 fn parse_u64_slice(p:int, start:int, lim:int, tmp:int) -> int =
   (lim <= start || c_b(p, start) == 45) ? 0 : k_parse_i64(p, start, lim - start, tmp);
 /// Reads/parses parse u64 c (2 args) -> int.
@@ -123,8 +125,8 @@ effect(fs_rw) fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
 
 
 // ---- In-process SHA-256 via canonical std/hash_io.gs (0 fork/execve, 0 temp file) ----
-effect(openat, read, close, mmap)
 /// [gs_cap] Compute SHA-256 hex digest of a file via std/hash_io.gs. Returns 64 or -1 on error.
+effect(openat, read, close, mmap)
 fn gcap_sha256_file(ctx:int, path:int, out_hex:int) -> int =
   let sctx = buf_u64(ctx, 128) in
   let h = sha256_file(sctx, path, sctx + 1536, 4096, sctx + 1024) in
@@ -133,8 +135,8 @@ fn gcap_sha256_file(ctx:int, path:int, out_hex:int) -> int =
   let z = w24_fio_wb(out_hex, 64, 0) in
   64 + ((cp + z) & 0);
 
-effect(mmap)
 /// [gs_cap] Compute SHA-256 hex digest of a memory buffer via std/hash_io.gs. Returns 64 or -1 on error.
+effect(mmap)
 fn gcap_sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
   len < 0 ? (0 - 1) :
   let sctx = buf_u64(ctx, 128) in
@@ -334,10 +336,10 @@ fn gcap_init_strs(s:int) -> int =
   let d = gcap_init_s4(s + (c & 0)) in
   (a + b + c + d) & 0;
 
-/// Implements w8 (10 args) -> int.
-fn w8(s:int, o:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
-  w24_fio_wb(s, o, b0) + w24_fio_wb(s, o+1, b1) + w24_fio_wb(s, o+2, b2) + w24_fio_wb(s, o+3, b3) +
-  w24_fio_wb(s, o+4, b4) + w24_fio_wb(s, o+5, b5) + w24_fio_wb(s, o+6, b6) + w24_fio_wb(s, o+7, b7);
+/// Implements w8 (4 args, packed lo4/hi4 bytes) -> int.
+fn w8(s:int, o:int, lo4:int, hi4:int) -> int =
+  w24_fio_wb(s, o, lo4 & 255) + w24_fio_wb(s, o+1, (lo4 >> 8) & 255) + w24_fio_wb(s, o+2, (lo4 >> 16) & 255) + w24_fio_wb(s, o+3, (lo4 >> 24) & 255) +
+  w24_fio_wb(s, o+4, hi4 & 255) + w24_fio_wb(s, o+5, (hi4 >> 8) & 255) + w24_fio_wb(s, o+6, (hi4 >> 16) & 255) + w24_fio_wb(s, o+7, (hi4 >> 24) & 255);
 
 /// Implements gcap w4 (6 args) -> int.
 fn gcap_w4(s:int, o:int, b0:int, b1:int, b2:int, b3:int) -> int =
@@ -355,14 +357,14 @@ fn gcap_init_s1(s:int) -> int =
   w24_fio_wb(s, O_comma(), 44) + w24_fio_wb(s, O_comma()+1, 0) +
   w24_fio_wb(s, O_pipe(), 124) + w24_fio_wb(s, O_pipe()+1, 0) +
   // /selfhost-pure-gs/bin/gs_sha256.elf
-  w8(s, gcap_O_sha_rel(), 47,115,101,108,102,104,111,115) +
-  w8(s, gcap_O_sha_rel()+8, 116,45,112,117,114,101,45,103) +
-  w8(s, gcap_O_sha_rel()+16, 115,47,98,105,110,47,103,115) +
-  w8(s, gcap_O_sha_rel()+24, 95,115,104,97,50,53,54,46) +
+  w8(s, gcap_O_sha_rel(), 1818587951, 1936681062) +
+  w8(s, gcap_O_sha_rel()+8, 1970285940, 1731028338) +
+  w8(s, gcap_O_sha_rel()+16, 1768042355, 1936142190) +
+  w8(s, gcap_O_sha_rel()+24, 1634235231, 775304498) +
   gcap_w4(s, gcap_O_sha_rel()+32, 101,108,102,0) +
   // /tmp/.gs_cap_
-  w8(s, gcap_O_tmp_pfx(), 47,116,109,112,47,46,103,115) +
-  w8(s, gcap_O_tmp_pfx()+8, 95,99,97,112,95,0,0,0) +
+  w8(s, gcap_O_tmp_pfx(), 1886221359, 1936141871) +
+  w8(s, gcap_O_tmp_pfx()+8, 1885430623, 95) +
   // Usage:
   //   gs-cap.sh verify <manifest.json>
   //   gs-cap.sh check-effect <file.gs> --manifest <manifest.json>
@@ -373,260 +375,260 @@ fn gcap_init_s1(s:int) -> int =
 /// Initializes init usage (1 arg) -> int.
 fn init_usage(s:int) -> int =
   let o = gcap_O_usage() in
-  w8(s, o, 85,115,97,103,101,58,10,32) +
-  w8(s, o+8, 32,103,115,45,99,97,112,46) +
-  w8(s, o+16, 115,104,32,118,101,114,105,102) +
-  w8(s, o+24, 121,32,60,109,97,110,105,102) +
-  w8(s, o+32, 101,115,116,46,106,115,111,110) +
-  w8(s, o+40, 62,10,32,32,103,115,45,99) +
-  w8(s, o+48, 97,112,46,115,104,32,99,104) +
-  w8(s, o+56, 101,99,107,45,101,102,102,101) +
-  w8(s, o+64, 99,116,32,60,102,105,108,101) +
-  w8(s, o+72, 46,103,115,62,32,45,45,109) +
-  w8(s, o+80, 97,110,105,102,101,115,116,32) +
-  w8(s, o+88, 60,109,97,110,105,102,101,115) +
-  w8(s, o+96, 116,46,106,115,111,110,62,10) +
-  w8(s, o+104, 32,32,103,115,45,99,97,112) +
-  w8(s, o+112, 46,115,104,32,109,105,110,116) +
-  w8(s, o+120, 45,116,111,107,101,110,32,60) +
-  w8(s, o+128, 109,97,110,105,102,101,115,116) +
-  w8(s, o+136, 46,106,115,111,110,62,32,91) +
-  w8(s, o+144, 45,45,99,97,112,115,32,60) +
-  w8(s, o+152, 109,97,115,107,62,93,32,91) +
-  w8(s, o+160, 45,45,116,116,108,32,60,115) +
-  w8(s, o+168, 101,99,111,110,100,115,62,93) +
-  w8(s, o+176, 32,91,45,45,111,117,116,32) +
-  w8(s, o+184, 60,116,111,107,101,110,46,116) +
-  w8(s, o+192, 115,118,62,93,10,32,32,103) +
-  w8(s, o+200, 115,45,99,97,112,46,115,104) +
-  w8(s, o+208, 32,118,101,114,105,102,121,45) +
-  w8(s, o+216, 116,111,107,101,110,32,60,116) +
-  w8(s, o+224, 111,107,101,110,46,116,115,118) +
-  w8(s, o+232, 62,32,60,115,121,115,99,97) +
-  w8(s, o+240, 108,108,95,110,114,62,32,91) +
-  w8(s, o+248, 97,114,103,95,102,108,97,103) +
+  w8(s, o, 1734439765, 537541221) +
+  w8(s, o+8, 762537760, 779116899) +
+  w8(s, o+16, 1981835379, 1718186597) +
+  w8(s, o+24, 1832657017, 1718185569) +
+  w8(s, o+32, 779383653, 1852797802) +
+  w8(s, o+40, 538970686, 1663923047) +
+  w8(s, o+48, 1932423265, 1751326824) +
+  w8(s, o+56, 762012517, 1701209701) +
+  w8(s, o+64, 1008759907, 1701603686) +
+  w8(s, o+72, 1047750446, 1831677216) +
+  w8(s, o+80, 1718185569, 544502629) +
+  w8(s, o+88, 1851878716, 1936025193) +
+  w8(s, o+96, 1936338548, 171863663) +
+  w8(s, o+104, 1936138272, 1885430573) +
+  w8(s, o+112, 543716142, 1953393005) +
+  w8(s, o+120, 1802466349, 1008758373) +
+  w8(s, o+128, 1768841581, 1953719654) +
+  w8(s, o+136, 1869834798, 1528839790) +
+  w8(s, o+144, 1633889581, 1008759664) +
+  w8(s, o+152, 1802723693, 1528847678) +
+  w8(s, o+160, 1953770797, 1933320300) +
+  w8(s, o+168, 1852793701, 1564373860) +
+  w8(s, o+176, 757947168, 544503151) +
+  w8(s, o+184, 1802466364, 1949199973) +
+  w8(s, o+192, 1564374643, 1730158602) +
+  w8(s, o+200, 1633889651, 1752378992) +
+  w8(s, o+208, 1919252000, 762930793) +
+  w8(s, o+216, 1701539700, 1950097518) +
+  w8(s, o+224, 1852140399, 1987277870) +
+  w8(s, o+232, 1933320254, 1633907577) +
+  w8(s, o+240, 1851747436, 1528839794) +
+  w8(s, o+248, 1600615009, 1734437990) +
   gcap_w4(s, o+256, 115,93,10,0);
 
 /// Initializes gcap init s2 (1 arg) -> int.
 fn gcap_init_s2(s:int) -> int =
   // --help, -h, help
-  w8(s, gcap_O_f_help(), 45,45,104,101,108,112,0,0) +
+  w8(s, gcap_O_f_help(), 1701326125, 28780) +
   gcap_w4(s, gcap_O_f_h(), 45,104,0,0) +
-  w8(s, O_f_help_w(), 104,101,108,112,0,0,0,0) +
+  w8(s, O_f_help_w(), 1886152040, 0) +
   // verify, check-effect, mint-token, verify-token
-  w8(s, O_sub_ver(), 118,101,114,105,102,121,0,0) +
-  w8(s, O_sub_chk(), 99,104,101,99,107,45,101,102) +
-  w8(s, O_sub_chk()+8, 102,101,99,116,0,0,0,0) +
-  w8(s, O_sub_mint(), 109,105,110,116,45,116,111,107) +
+  w8(s, O_sub_ver(), 1769104758, 31078) +
+  w8(s, O_sub_chk(), 1667590243, 1717906795) +
+  w8(s, O_sub_chk()+8, 1952671078, 0) +
+  w8(s, O_sub_mint(), 1953393005, 1802466349) +
   gcap_w4(s, O_sub_mint()+8, 101,110,0,0) +
-  w8(s, O_sub_vtok(), 118,101,114,105,102,121,45,116) +
-  w8(s, O_sub_vtok()+8, 111,107,101,110,0,0,0,0) +
+  w8(s, O_sub_vtok(), 1769104758, 1949137254) +
+  w8(s, O_sub_vtok()+8, 1852140399, 0) +
   // --manifest, --caps, --ttl, --out
-  w8(s, O_f_man(), 45,45,109,97,110,105,102,101) +
+  w8(s, O_f_man(), 1634544941, 1701210478) +
   gcap_w4(s, O_f_man()+8, 115,116,0,0) +
-  w8(s, O_f_caps(), 45,45,99,97,112,115,0,0) +
-  w8(s, O_f_ttl(), 45,45,116,116,108,0,0,0) +
-  w8(s, gcap_O_f_out(), 45,45,111,117,116,0,0,0) +
+  w8(s, O_f_caps(), 1633889581, 29552) +
+  w8(s, O_f_ttl(), 1953770797, 108) +
+  w8(s, gcap_O_f_out(), 1970220333, 116) +
   // "name", "version", "entry", "caps"
-  w8(s, O_k_name(), 34,110,97,109,101,34,0,0) +
-  w8(s, O_k_ver(), 34,118,101,114,115,105,111,110) +
+  w8(s, O_k_name(), 1835101730, 8805) +
+  w8(s, O_k_ver(), 1919252002, 1852795251) +
   gcap_w4(s, O_k_ver()+8, 34,0,0,0) +
-  w8(s, O_k_entry(), 34,101,110,116,114,121,34,0) +
-  w8(s, O_k_caps(), 34,99,97,112,115,34,0,0) +
+  w8(s, O_k_entry(), 1953391906, 2259314) +
+  w8(s, O_k_caps(), 1885430562, 8819) +
   // cap: strings
-  w8(s, O_cap_pfx(), 99,97,112,58,0,0,0,0) +
-  w8(s, O_cap_pure(), 99,97,112,58,112,117,114,101) + w1(s, O_cap_pure()+8, 0) +
-  w8(s, O_cap_ev(), 99,97,112,58,101,118,101,110) +
-  w8(s, O_cap_ev()+8, 116,45,108,111,111,112,0,0) +
-  w8(s, O_cap_tcp(), 99,97,112,58,110,101,116,45) +
+  w8(s, O_cap_pfx(), 980443491, 0) +
+  w8(s, O_cap_pure(), 980443491, 1701999984) + w1(s, O_cap_pure()+8, 0) +
+  w8(s, O_cap_ev(), 980443491, 1852143205) +
+  w8(s, O_cap_ev()+8, 1869360500, 28783) +
+  w8(s, O_cap_tcp(), 980443491, 762602862) +
   gcap_w4(s, O_cap_tcp()+8, 116,99,112,0) +
-  w8(s, O_cap_unix(), 99,97,112,58,110,101,116,45) +
-  w8(s, O_cap_unix()+8, 117,110,105,120,0,0,0,0) +
-  w8(s, O_cap_mmap(), 99,97,112,58,109,109,97,112) +
+  w8(s, O_cap_unix(), 980443491, 762602862) +
+  w8(s, O_cap_unix()+8, 2020175477, 0) +
+  w8(s, O_cap_mmap(), 980443491, 1885433197) +
   gcap_w4(s, O_cap_mmap()+8, 45,107,118,0) +
-  w8(s, O_cap_http(), 99,97,112,58,104,116,116,112) +
+  w8(s, O_cap_http(), 980443491, 1886680168) +
   gcap_w4(s, O_cap_http()+8, 49,0,0,0) +
   // gs-cap-tok-v1|
-  w8(s, O_tok_hdr(), 103,115,45,99,97,112,45,116) +
-  w8(s, O_tok_hdr()+8, 111,107,45,118,49,124,0,0) +
+  w8(s, O_tok_hdr(), 1663923047, 1949134945) +
+  w8(s, O_tok_hdr()+8, 1982688111, 31793) +
   // version\tv1\n
-  w8(s, O_t_ver(), 118,101,114,115,105,111,110,9) +
+  w8(s, O_t_ver(), 1936876918, 158232425) +
   gcap_w4(s, O_t_ver()+8, 118,49,10,0) +
   // cap_mask\t
-  w8(s, O_t_cm(), 99,97,112,95,109,97,115,107) + gcap_w4(s, O_t_cm()+8, 9,0,0,0) +
+  w8(s, O_t_cm(), 1601200483, 1802723693) + gcap_w4(s, O_t_cm()+8, 9,0,0,0) +
   // scope_mask\t
-  w8(s, O_t_sm(), 115,99,111,112,101,95,109,97) + gcap_w4(s, O_t_sm()+8, 115,107,9,0) +
+  w8(s, O_t_sm(), 1886348147, 1634557797) + gcap_w4(s, O_t_sm()+8, 115,107,9,0) +
   // ttl_s\t
-  w8(s, O_t_ttl(), 116,116,108,95,115,9,0,0) +
+  w8(s, O_t_ttl(), 1600943220, 2419) +
   // manifest_sha256\t
-  w8(s, O_t_msha(), 109,97,110,105,102,101,115,116) +
-  w8(s, O_t_msha()+8, 95,115,104,97,50,53,54,9) + w1(s, O_t_msha()+16, 0) +
+  w8(s, O_t_msha(), 1768841581, 1953719654) +
+  w8(s, O_t_msha()+8, 1634235231, 154547506) + w1(s, O_t_msha()+16, 0) +
   // token_sha256\t
-  w8(s, O_t_tsha(), 116,111,107,101,110,95,115,104) +
-  w8(s, O_t_tsha()+8, 97,50,53,54,9,0,0,0);
+  w8(s, O_t_tsha(), 1701539700, 1752391534) +
+  w8(s, O_t_tsha()+8, 909455969, 9);
 
 /// Initializes gcap init s3 (1 arg) -> int.
 fn gcap_init_s3(s:int) -> int =
   // GS_CAP=FAIL unknown_subcommand=
-  w8(s, O_m_unk_sub(), 71,83,95,67,65,80,61,70) +
-  w8(s, O_m_unk_sub()+8, 65,73,76,32,117,110,107,110) +
-  w8(s, O_m_unk_sub()+16, 111,119,110,95,115,117,98,99) +
-  w8(s, O_m_unk_sub()+24, 111,109,109,97,110,100,61,0) +
+  w8(s, O_m_unk_sub(), 1130320711, 1178423361) +
+  w8(s, O_m_unk_sub()+8, 541870401, 1852534389) +
+  w8(s, O_m_unk_sub()+16, 1601075055, 1667396979) +
+  w8(s, O_m_unk_sub()+24, 1634561391, 4023406) +
   // GS_CAP=FAIL reason=missing_manifest path=
-  w8(s, O_m_miss_man(), 71,83,95,67,65,80,61,70) +
-  w8(s, O_m_miss_man()+8, 65,73,76,32,114,101,97,115) +
-  w8(s, O_m_miss_man()+16, 111,110,61,109,105,115,115,105) +
-  w8(s, O_m_miss_man()+24, 110,103,95,109,97,110,105,102) +
-  w8(s, O_m_miss_man()+32, 101,115,116,32,112,97,116,104) +
+  w8(s, O_m_miss_man(), 1130320711, 1178423361) +
+  w8(s, O_m_miss_man()+8, 541870401, 1935762802) +
+  w8(s, O_m_miss_man()+16, 1832742511, 1769173865) +
+  w8(s, O_m_miss_man()+24, 1834968942, 1718185569) +
+  w8(s, O_m_miss_man()+32, 544502629, 1752457584) +
   gcap_w4(s, O_m_miss_man()+40, 61,0,0,0) +
   // GS_CAP=FAIL reason=schema_missing_field field=
-  w8(s, O_m_miss_fld(), 71,83,95,67,65,80,61,70) +
-  w8(s, O_m_miss_fld()+8, 65,73,76,32,114,101,97,115) +
-  w8(s, O_m_miss_fld()+16, 111,110,61,115,99,104,101,109) +
-  w8(s, O_m_miss_fld()+24, 97,95,109,105,115,115,105,110) +
-  w8(s, O_m_miss_fld()+32, 103,95,102,105,101,108,100,32) +
-  w8(s, O_m_miss_fld()+40, 102,105,101,108,100,61,0,0) +
+  w8(s, O_m_miss_fld(), 1130320711, 1178423361) +
+  w8(s, O_m_miss_fld()+8, 541870401, 1935762802) +
+  w8(s, O_m_miss_fld()+16, 1933405807, 1835362403) +
+  w8(s, O_m_miss_fld()+24, 1768775521, 1852404595) +
+  w8(s, O_m_miss_fld()+32, 1768316775, 543452261) +
+  w8(s, O_m_miss_fld()+40, 1818585446, 15716) +
   // " manifest="
-  w8(s, O_m_man_eq(), 32,109,97,110,105,102,101,115) +
+  w8(s, O_m_man_eq(), 1851878688, 1936025193) +
   gcap_w4(s, O_m_man_eq()+8, 116,61,0,0) +
   // GS_CAP=FAIL reason=empty_or_missing_caps manifest=
-  w8(s, O_m_empty_caps(), 71,83,95,67,65,80,61,70) +
-  w8(s, O_m_empty_caps()+8, 65,73,76,32,114,101,97,115) +
-  w8(s, O_m_empty_caps()+16, 111,110,61,101,109,112,116,121) +
-  w8(s, O_m_empty_caps()+24, 95,111,114,95,109,105,115,115) +
-  w8(s, O_m_empty_caps()+32, 105,110,103,95,99,97,112,115) +
-  w8(s, O_m_empty_caps()+40, 32,109,97,110,105,102,101,115) +
+  w8(s, O_m_empty_caps(), 1130320711, 1178423361) +
+  w8(s, O_m_empty_caps()+8, 541870401, 1935762802) +
+  w8(s, O_m_empty_caps()+16, 1698524783, 2037674093) +
+  w8(s, O_m_empty_caps()+24, 1601335135, 1936943469) +
+  w8(s, O_m_empty_caps()+32, 1600613993, 1936744803) +
+  w8(s, O_m_empty_caps()+40, 1851878688, 1936025193) +
   gcap_w4(s, O_m_empty_caps()+48, 116,61,0,0) +
   // GS_CAP=FAIL reason=forbidden_or_unknown_cap cap=
-  w8(s, O_m_bad_cap(), 71,83,95,67,65,80,61,70) +
-  w8(s, O_m_bad_cap()+8, 65,73,76,32,114,101,97,115) +
-  w8(s, O_m_bad_cap()+16, 111,110,61,102,111,114,98,105) +
-  w8(s, O_m_bad_cap()+24, 100,100,101,110,95,111,114,95) +
-  w8(s, O_m_bad_cap()+32, 117,110,107,110,111,119,110,95) +
-  w8(s, O_m_bad_cap()+40, 99,97,112,32,99,97,112,61) + w1(s, O_m_bad_cap()+48, 0) +
+  w8(s, O_m_bad_cap(), 1130320711, 1178423361) +
+  w8(s, O_m_bad_cap()+8, 541870401, 1935762802) +
+  w8(s, O_m_bad_cap()+16, 1715301999, 1768059503) +
+  w8(s, O_m_bad_cap()+24, 1852138596, 1601335135) +
+  w8(s, O_m_bad_cap()+32, 1852534389, 1601075055) +
+  w8(s, O_m_bad_cap()+40, 544235875, 1030775139) + w1(s, O_m_bad_cap()+48, 0) +
   // GS_CAP_VERIFY=FAIL reason=hard_deny_violation mask=
-  w8(s, O_m_hd_fail(), 71,83,95,67,65,80,95,86) +
-  w8(s, O_m_hd_fail()+8, 69,82,73,70,89,61,70,65) +
-  w8(s, O_m_hd_fail()+16, 73,76,32,114,101,97,115,111) +
-  w8(s, O_m_hd_fail()+24, 110,61,104,97,114,100,95,100) +
-  w8(s, O_m_hd_fail()+32, 101,110,121,95,118,105,111,108) +
-  w8(s, O_m_hd_fail()+40, 97,116,105,111,110,32,109,97) +
+  w8(s, O_m_hd_fail(), 1130320711, 1449087041) +
+  w8(s, O_m_hd_fail()+8, 1179210309, 1095122265) +
+  w8(s, O_m_hd_fail()+16, 1914719305, 1869832549) +
+  w8(s, O_m_hd_fail()+24, 1634221422, 1683973234) +
+  w8(s, O_m_hd_fail()+32, 1601793637, 1819240822) +
+  w8(s, O_m_hd_fail()+40, 1869182049, 1634541678) +
   gcap_w4(s, O_m_hd_fail()+48, 115,107,61,0) +
   // " nr=", " flags="
-  w8(s, O_m_nr_eq(), 32,110,114,61,0,0,0,0) +
-  w8(s, O_m_fl_eq(), 32,102,108,97,103,115,61,0) +
+  w8(s, O_m_nr_eq(), 1030909472, 0) +
+  w8(s, O_m_fl_eq(), 1634493984, 4027239) +
   // GS_CAP_VERIFY=PASS mask=
-  w8(s, O_m_ver_ok(), 71,83,95,67,65,80,95,86) +
-  w8(s, O_m_ver_ok()+8, 69,82,73,70,89,61,80,65) +
-  w8(s, O_m_ver_ok()+16, 83,83,32,109,97,115,107,61) + w1(s, O_m_ver_ok()+24, 0) +
+  w8(s, O_m_ver_ok(), 1130320711, 1449087041) +
+  w8(s, O_m_ver_ok()+8, 1179210309, 1095777625) +
+  w8(s, O_m_ver_ok()+16, 1830835027, 1030452065) + w1(s, O_m_ver_ok()+24, 0) +
   // " caps=", " manifest_sha=", " hard_deny=8/8 zero_libc=1\n"
-  w8(s, O_m_caps_eq(), 32,99,97,112,115,61,0,0) +
-  w8(s, O_m_msha_eq(), 32,109,97,110,105,102,101,115) +
-  w8(s, O_m_msha_eq()+8, 116,95,115,104,97,61,0,0) +
-  w8(s, O_m_ver_tail(), 32,104,97,114,100,95,100,101) +
-  w8(s, O_m_ver_tail()+8, 110,121,61,56,47,56,32,122) +
-  w8(s, O_m_ver_tail()+16, 101,114,111,95,108,105,98,99) +
+  w8(s, O_m_caps_eq(), 1885430560, 15731) +
+  w8(s, O_m_msha_eq(), 1851878688, 1936025193) +
+  w8(s, O_m_msha_eq()+8, 1752391540, 15713) +
+  w8(s, O_m_ver_tail(), 1918986272, 1701076836) +
+  w8(s, O_m_ver_tail()+8, 943552878, 2048931887) +
+  w8(s, O_m_ver_tail()+16, 1601139301, 1667393900) +
   gcap_w4(s, O_m_ver_tail()+24, 61,49,10,0);
 
 /// Initializes gcap init s4 (1 arg) -> int.
 fn gcap_init_s4(s:int) -> int =
   // GS_CAP_EFFECT=FAIL unknown_arg=
-  w8(s, O_m_eff_unk(), 71,83,95,67,65,80,95,69) +
-  w8(s, O_m_eff_unk()+8, 70,70,69,67,84,61,70,65) +
-  w8(s, O_m_eff_unk()+16, 73,76,32,117,110,107,110,111) +
-  w8(s, O_m_eff_unk()+24, 119,110,95,97,114,103,61,0) +
+  w8(s, O_m_eff_unk(), 1130320711, 1163874369) +
+  w8(s, O_m_eff_unk()+8, 1128613446, 1095122260) +
+  w8(s, O_m_eff_unk()+16, 1965050953, 1869507438) +
+  w8(s, O_m_eff_unk()+24, 1633644151, 4024178) +
   // GS_CAP_EFFECT=FAIL missing_source=
-  w8(s, O_m_eff_msrc(), 71,83,95,67,65,80,95,69) +
-  w8(s, O_m_eff_msrc()+8, 70,70,69,67,84,61,70,65) +
-  w8(s, O_m_eff_msrc()+16, 73,76,32,109,105,115,115,105) +
-  w8(s, O_m_eff_msrc()+24, 110,103,95,115,111,117,114,99) +
+  w8(s, O_m_eff_msrc(), 1130320711, 1163874369) +
+  w8(s, O_m_eff_msrc()+8, 1128613446, 1095122260) +
+  w8(s, O_m_eff_msrc()+16, 1830833225, 1769173865) +
+  w8(s, O_m_eff_msrc()+24, 1935632238, 1668445551) +
   gcap_w4(s, O_m_eff_msrc()+32, 101,61,0,0) +
   // GS_CAP_EFFECT=DENY file=
-  w8(s, O_m_eff_deny(), 71,83,95,67,65,80,95,69) +
-  w8(s, O_m_eff_deny()+8, 70,70,69,67,84,61,68,69) +
-  w8(s, O_m_eff_deny()+16, 78,89,32,102,105,108,101,61) + w1(s, O_m_eff_deny()+24, 0) +
+  w8(s, O_m_eff_deny(), 1130320711, 1163874369) +
+  w8(s, O_m_eff_deny()+8, 1128613446, 1162100052) +
+  w8(s, O_m_eff_deny()+16, 1713396046, 1030057065) + w1(s, O_m_eff_deny()+24, 0) +
   // GS_CAP_EFFECT=PASS file=
-  w8(s, O_m_eff_pass(), 71,83,95,67,65,80,95,69) +
-  w8(s, O_m_eff_pass()+8, 70,70,69,67,84,61,80,65) +
-  w8(s, O_m_eff_pass()+16, 83,83,32,102,105,108,101,61) + w1(s, O_m_eff_pass()+24, 0) +
+  w8(s, O_m_eff_pass(), 1130320711, 1163874369) +
+  w8(s, O_m_eff_pass()+8, 1128613446, 1095777620) +
+  w8(s, O_m_eff_pass()+16, 1713394515, 1030057065) + w1(s, O_m_eff_pass()+24, 0) +
   // " required_mask=", " granted_mask=", " missing="
-  w8(s, O_m_req_eq(), 32,114,101,113,117,105,114,101) +
-  w8(s, O_m_req_eq()+8, 100,95,109,97,115,107,61,0) +
-  w8(s, O_m_gr_eq(), 32,103,114,97,110,116,101,100) +
-  w8(s, O_m_gr_eq()+8, 95,109,97,115,107,61,0,0) +
-  w8(s, O_m_miss_eq(), 32,109,105,115,115,105,110,103) + gcap_w4(s, O_m_miss_eq()+8, 61,0,0,0) +
+  w8(s, O_m_req_eq(), 1902473760, 1701996917) +
+  w8(s, O_m_req_eq()+8, 1634557796, 4025203) +
+  w8(s, O_m_gr_eq(), 1634887456, 1684370542) +
+  w8(s, O_m_gr_eq()+8, 1935764831, 15723) +
+  w8(s, O_m_miss_eq(), 1936289056, 1735289203) + gcap_w4(s, O_m_miss_eq()+8, 61,0,0,0) +
   // GS_CAP_TOKEN=FAIL unknown_arg=
-  w8(s, O_m_tok_unk(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tok_unk()+8, 79,75,69,78,61,70,65,73) +
-  w8(s, O_m_tok_unk()+16, 76,32,117,110,107,110,111,119) +
-  w8(s, O_m_tok_unk()+24, 110,95,97,114,103,61,0,0) +
+  w8(s, O_m_tok_unk(), 1130320711, 1415532609) +
+  w8(s, O_m_tok_unk()+8, 1313164111, 1229014589) +
+  w8(s, O_m_tok_unk()+16, 1853169740, 2003791467) +
+  w8(s, O_m_tok_unk()+24, 1918984046, 15719) +
   // GS_CAP_TOKEN=FAIL invalid_numeric_param\n
-  w8(s, O_m_tok_inv(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tok_inv()+8, 79,75,69,78,61,70,65,73) +
-  w8(s, O_m_tok_inv()+16, 76,32,105,110,118,97,108,105) +
-  w8(s, O_m_tok_inv()+24, 100,95,110,117,109,101,114,105) +
-  w8(s, O_m_tok_inv()+32, 99,95,112,97,114,97,109,10) + w1(s, O_m_tok_inv()+40, 0) +
+  w8(s, O_m_tok_inv(), 1130320711, 1415532609) +
+  w8(s, O_m_tok_inv()+8, 1313164111, 1229014589) +
+  w8(s, O_m_tok_inv()+16, 1852383308, 1768710518) +
+  w8(s, O_m_tok_inv()+24, 1970167652, 1769104749) +
+  w8(s, O_m_tok_inv()+32, 1634754403, 174940530) + w1(s, O_m_tok_inv()+40, 0) +
   // GS_CAP_TOKEN=DENY reason=scope_escalation_or_expired cap_mask=
-  w8(s, O_m_tok_deny(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tok_deny()+8, 79,75,69,78,61,68,69,78) +
-  w8(s, O_m_tok_deny()+16, 89,32,114,101,97,115,111,110) +
-  w8(s, O_m_tok_deny()+24, 61,115,99,111,112,101,95,101) +
-  w8(s, O_m_tok_deny()+32, 115,99,97,108,97,116,105,111) +
-  w8(s, O_m_tok_deny()+40, 110,95,111,114,95,101,120,112) +
-  w8(s, O_m_tok_deny()+48, 105,114,101,100,32,99,97,112) +
-  w8(s, O_m_tok_deny()+56, 95,109,97,115,107,61,0,0) +
+  w8(s, O_m_tok_deny(), 1130320711, 1415532609) +
+  w8(s, O_m_tok_deny()+8, 1313164111, 1313162301) +
+  w8(s, O_m_tok_deny()+16, 1701978201, 1852797793) +
+  w8(s, O_m_tok_deny()+24, 1868788541, 1700750704) +
+  w8(s, O_m_tok_deny()+32, 1818321779, 1869182049) +
+  w8(s, O_m_tok_deny()+40, 1919901550, 1886938463) +
+  w8(s, O_m_tok_deny()+48, 1684370025, 1885430560) +
+  w8(s, O_m_tok_deny()+56, 1935764831, 15723) +
   // " scope_mask=", " ttl_s=", " cap_mask=", " token_sha="
-  w8(s, O_m_sm_eq(), 32,115,99,111,112,101,95,109) +
-  w8(s, O_m_sm_eq()+8, 97,115,107,61,0,0,0,0) +
-  w8(s, O_m_ttl_eq(), 32,116,116,108,95,115,61,0) +
-  w8(s, O_m_cm_eq(), 32,99,97,112,95,109,97,115) + gcap_w4(s, O_m_cm_eq()+8, 107,61,0,0) +
-  w8(s, O_m_tsha_eq(), 32,116,111,107,101,110,95,115) + gcap_w4(s, O_m_tsha_eq()+8, 104,97,61,0) +
+  w8(s, O_m_sm_eq(), 1868788512, 1834968432) +
+  w8(s, O_m_sm_eq()+8, 1030452065, 0) +
+  w8(s, O_m_ttl_eq(), 1819571232, 4027231) +
+  w8(s, O_m_cm_eq(), 1885430560, 1935764831) + gcap_w4(s, O_m_cm_eq()+8, 107,61,0,0) +
+  w8(s, O_m_tsha_eq(), 1802466336, 1935634021) + gcap_w4(s, O_m_tsha_eq()+8, 104,97,61,0) +
   // GS_CAP_TOKEN=MINTED out=
-  w8(s, O_m_tok_mint(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tok_mint()+8, 79,75,69,78,61,77,73,78) +
-  w8(s, O_m_tok_mint()+16, 84,69,68,32,111,117,116,61) + w1(s, O_m_tok_mint()+24, 0) +
+  w8(s, O_m_tok_mint(), 1130320711, 1415532609) +
+  w8(s, O_m_tok_mint()+8, 1313164111, 1313426749) +
+  w8(s, O_m_tok_mint()+16, 541345108, 1031042415) + w1(s, O_m_tok_mint()+24, 0) +
   // GS_CAP_TOKEN_CHECK=FAIL missing_token=
-  w8(s, O_m_tc_miss(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tc_miss()+8, 79,75,69,78,95,67,72,69) +
-  w8(s, O_m_tc_miss()+16, 67,75,61,70,65,73,76,32) +
-  w8(s, O_m_tc_miss()+24, 109,105,115,115,105,110,103,95) +
-  w8(s, O_m_tc_miss()+32, 116,111,107,101,110,61,0,0) +
+  w8(s, O_m_tc_miss(), 1130320711, 1415532609) +
+  w8(s, O_m_tc_miss()+8, 1313164111, 1162363743) +
+  w8(s, O_m_tc_miss()+16, 1178422083, 541870401) +
+  w8(s, O_m_tc_miss()+24, 1936943469, 1600613993) +
+  w8(s, O_m_tc_miss()+32, 1701539700, 15726) +
   // GS_CAP_TOKEN_CHECK=DENY reason=tampered_token_sha256\n
-  w8(s, O_m_tc_tamp(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tc_tamp()+8, 79,75,69,78,95,67,72,69) +
-  w8(s, O_m_tc_tamp()+16, 67,75,61,68,69,78,89,32) +
-  w8(s, O_m_tc_tamp()+24, 114,101,97,115,111,110,61,116) +
-  w8(s, O_m_tc_tamp()+32, 97,109,112,101,114,101,100,95) +
-  w8(s, O_m_tc_tamp()+40, 116,111,107,101,110,95,115,104) +
-  w8(s, O_m_tc_tamp()+48, 97,50,53,54,10,0,0,0) +
+  w8(s, O_m_tc_tamp(), 1130320711, 1415532609) +
+  w8(s, O_m_tc_tamp()+8, 1313164111, 1162363743) +
+  w8(s, O_m_tc_tamp()+16, 1144867651, 542723653) +
+  w8(s, O_m_tc_tamp()+24, 1935762802, 1950183023) +
+  w8(s, O_m_tc_tamp()+32, 1701866849, 1600415090) +
+  w8(s, O_m_tc_tamp()+40, 1701539700, 1752391534) +
+  w8(s, O_m_tc_tamp()+48, 909455969, 10) +
   // GS_CAP_TOKEN_CHECK=ALLOW cap_mask=
-  w8(s, O_m_tc_ok(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tc_ok()+8, 79,75,69,78,95,67,72,69) +
-  w8(s, O_m_tc_ok()+16, 67,75,61,65,76,76,79,87) +
-  gcap_w4(s, O_m_tc_ok()+24, 32,99,97,112) + w8(s, O_m_tc_ok()+28, 95,109,97,115,107,61,0,0) +
+  w8(s, O_m_tc_ok(), 1130320711, 1415532609) +
+  w8(s, O_m_tc_ok()+8, 1313164111, 1162363743) +
+  w8(s, O_m_tc_ok()+16, 1094536003, 1464814668) +
+  gcap_w4(s, O_m_tc_ok()+24, 32,99,97,112) + w8(s, O_m_tc_ok()+28, 1935764831, 15723) +
   // GS_CAP_TOKEN_CHECK=DENY cap_mask=
-  w8(s, O_m_tc_no(), 71,83,95,67,65,80,95,84) +
-  w8(s, O_m_tc_no()+8, 79,75,69,78,95,67,72,69) +
-  w8(s, O_m_tc_no()+16, 67,75,61,68,69,78,89,32) +
-  w8(s, O_m_tc_no()+24, 99,97,112,95,109,97,115,107) + gcap_w4(s, O_m_tc_no()+32, 61,0,0,0) +
+  w8(s, O_m_tc_no(), 1130320711, 1415532609) +
+  w8(s, O_m_tc_no()+8, 1313164111, 1162363743) +
+  w8(s, O_m_tc_no()+16, 1144867651, 542723653) +
+  w8(s, O_m_tc_no()+24, 1601200483, 1802723693) + gcap_w4(s, O_m_tc_no()+32, 61,0,0,0) +
   init_pats(s);
 
 /// Initializes init pats (1 arg) -> int.
 fn init_pats(s:int) -> int =
   // std/http1, std/storage, mmap_kv, epoll_create, epoll_wait, epoll_ctl
-  w8(s, O_p_http1(), 115,116,100,47,104,116,116,112) + gcap_w4(s, O_p_http1()+8, 49,0,0,0) +
-  w8(s, O_p_stor(), 115,116,100,47,115,116,111,114) + gcap_w4(s, O_p_stor()+8, 97,103,101,0) +
-  w8(s, O_p_mkv(), 109,109,97,112,95,107,118,0) +
-  w8(s, O_p_epc(), 101,112,111,108,108,95,99,114) + w8(s, O_p_epc()+8, 101,97,116,101,0,0,0,0) +
-  w8(s, O_p_epw(), 101,112,111,108,108,95,119,97) + gcap_w4(s, O_p_epw()+8, 105,116,0,0) +
-  w8(s, O_p_epctl(), 101,112,111,108,108,95,99,116) + gcap_w4(s, O_p_epctl()+8, 108,0,0,0) +
+  w8(s, O_p_http1(), 795112563, 1886680168) + gcap_w4(s, O_p_http1()+8, 49,0,0,0) +
+  w8(s, O_p_stor(), 795112563, 1919906931) + gcap_w4(s, O_p_stor()+8, 97,103,101,0) +
+  w8(s, O_p_mkv(), 1885433197, 7760735) +
+  w8(s, O_p_epc(), 1819242597, 1919115116) + w8(s, O_p_epc()+8, 1702125925, 0) +
+  w8(s, O_p_epw(), 1819242597, 1635213164) + gcap_w4(s, O_p_epw()+8, 105,116,0,0) +
+  w8(s, O_p_epctl(), 1819242597, 1952669548) + gcap_w4(s, O_p_epctl()+8, 108,0,0,0) +
   // AF_INET, tcp_listen, tcp_connect, AF_UNIX, unix_listen, unix_connect
-  w8(s, O_p_afi(), 65,70,95,73,78,69,84,0) +
-  w8(s, O_p_tcpl(), 116,99,112,95,108,105,115,116) + gcap_w4(s, O_p_tcpl()+8, 101,110,0,0) +
-  w8(s, O_p_tcpc(), 116,99,112,95,99,111,110,110) + gcap_w4(s, O_p_tcpc()+8, 101,99,116,0) +
-  w8(s, O_p_afu(), 65,70,95,85,78,73,88,0) +
-  w8(s, O_p_uxl(), 117,110,105,120,95,108,105,115) + gcap_w4(s, O_p_uxl()+8, 116,101,110,0) +
-  w8(s, O_p_uxc(), 117,110,105,120,95,99,111,110) + w8(s, O_p_uxc()+8, 110,101,99,116,0,0,0,0);
+  w8(s, O_p_afi(), 1230980673, 5522766) +
+  w8(s, O_p_tcpl(), 1601201012, 1953720684) + gcap_w4(s, O_p_tcpl()+8, 101,110,0,0) +
+  w8(s, O_p_tcpc(), 1601201012, 1852731235) + gcap_w4(s, O_p_tcpc()+8, 101,99,116,0) +
+  w8(s, O_p_afu(), 1432307265, 5785934) +
+  w8(s, O_p_uxl(), 2020175477, 1936288863) + gcap_w4(s, O_p_uxl()+8, 116,101,110,0) +
+  w8(s, O_p_uxc(), 2020175477, 1852793695) + w8(s, O_p_uxc()+8, 1952671086, 0);
 
 // ---- Manifest parsing ----
 // ctx layout:
@@ -665,7 +667,8 @@ fn cap_bit_for(s:int, tok:int) -> int =
   gcap_cstreq(tok, s + O_cap_http()) == 1 ? 16 : (0 - 1);
 
 /// Reads/parses parse caps step (6 args) -> int.
-fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
+fn parse_caps_step(st:int, k:int, ctx:int, lim:int, mf:int) -> int =
+  let b = buf_u64(ctx, 8) in
   let pos = st & 1048575 in
   let cnt = st >> 20 in
   pos >= lim ? st :
@@ -715,7 +718,7 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
   let p_caps = w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_k_caps()) in
   let p_arr = p_caps >= 0 ? find_ch(b, p_caps, blen, 91) : blen in
   let p_end = find_ch(b, p_arr, blen, 93) in
-  let st = iterate(parse_caps_step, 128, p_arr + (z & 0), ctx, b, p_end, mf) in
+  let st = iterate(parse_caps_step, 128, p_arr + (z & 0), ctx, p_end, mf) in
   let cnt = st >> 20 in
   cnt == 0 ? (
     let w = emit_c(2, s + O_m_empty_caps()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
@@ -819,8 +822,10 @@ fn cmd_check_effect(ctx:int, ac:int) -> int =
   w & 0;
 
 // ---- mint-token ----
-/// Implements build tok payload (7 args) -> int.
-fn build_tok_payload(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, sc:int) -> int =
+/// Implements build tok payload (6 args) -> int.
+fn build_tok_payload(ctx:int, dst:int, cm:int, sm:int, ttl:int, msha:int) -> int =
+  let s = buf_u64(ctx, 0) in
+  let sc = buf_u64(ctx, 96) in
   let l1 = gcap_cat_c(dst, 0, s + O_tok_hdr()) in
   let l2 = fmt_u64(dst, l1, cm, sc) in
   let l3 = cat_ch(dst, l2, 124) in
@@ -831,8 +836,12 @@ fn build_tok_payload(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, sc:int) 
   let l8 = gcap_cat_c(dst, l7, msha) in
   cat_ch(dst, l8, 10);
 
-/// Implements build tok tsv (8 args) -> int.
-fn build_tok_tsv(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, tsha:int, sc:int) -> int =
+/// Implements build tok tsv (5 args, reads s/sc/msha/tsha from ctx) -> int.
+fn build_tok_tsv(ctx:int, dst:int, cm:int, sm:int, ttl:int) -> int =
+  let s = buf_u64(ctx, 0) in
+  let sc = buf_u64(ctx, 96) in
+  let msha = buf_u64(ctx, 104) in
+  let tsha = buf_u64(ctx, 112) in
   let l1 = gcap_cat_c(dst, 0, s + O_t_ver()) in
   let l2 = gcap_cat_c(dst, l1, s + O_t_cm()) in
   let l3 = fmt_u64(dst, l2, cm, sc) in
@@ -890,10 +899,10 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
   let h2 = buf_u64(ctx, 112) in
   let r1 = gcap_sha256_file(ctx, mf, h1) in
   let pay = sc + 1024 in
-  let pl = build_tok_payload(s, pay, req_m, scope, ttl_v, h1 + (r1 & 0), sc) in
+  let pl = build_tok_payload(ctx, pay, req_m, scope, ttl_v, h1 + (r1 & 0)) in
   let r2 = gcap_sha256_str(ctx, pay, pl, h2) in
   let tsv = sc + 2048 in
-  let tl = build_tok_tsv(s, tsv, req_m, scope, ttl_v, h1, h2 + (r2 & 0), sc) in
+  let tl = build_tok_tsv(ctx + (r2 & 0), tsv, req_m, scope, ttl_v) in
   out_p != 0 ? (
     let wf = w24_fio_write_file(out_p, tsv, tl) in
     let z2 = w24_fio_wb(h2 + (wf & 0), 12, 0) in
@@ -945,7 +954,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
   let nr = parse_u64_c(nr_s, sc + 704) in
   let fl = fl_s != 0 ? parse_u64_c(fl_s, sc + 704) : 0 in
   let pay = sc + 1024 in
-  let pl = build_tok_payload(s, pay, cm, sm, ttl, ms_s, sc) in
+  let pl = build_tok_payload(ctx, pay, cm, sm, ttl, ms_s) in
   let h1 = buf_u64(ctx, 104) in
   let sr = gcap_sha256_str(ctx, pay, pl, h1) in
   gcap_cstreq(ts_s, h1 + (sr & 0)) == 0 ? (
@@ -990,8 +999,8 @@ fn gcap_dispatch(ctx:int, ac:int) -> int =
   let w = emit_c(2, s + O_m_unk_sub()) + emit_c(2, sub) + emit_c(2, s + gcap_O_nl()) + emit_c(2, s + gcap_O_usage()) in
   sys_exit(2 + (w & 0));
 
-effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 /// Executes main (1 arg) -> int.
+effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 fn main(argc_in:int) -> int =
   let mem = sys_mmap_rw(1048576) in
   let ctx = mem in

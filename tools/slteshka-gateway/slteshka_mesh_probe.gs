@@ -169,7 +169,12 @@ effect(mmap) fn mp_put_p11(p:int) -> int =
 effect(mmap) fn mp_put_tail(p:int) -> int =
   buf_set_u64(p, 0, 7162252202994764301) + buf_set_u64(p, 8, 7810121614123559284) + buf_set_u64(p, 15, 724246167729434476);
 /// Sends an authenticated HTTP probe request with a Bearer JWT token.
-effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
+effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, rctx:int) -> int =
+  let jwt = buf_u64(rctx, 0) in
+  let jlen = buf_u64(rctx, 8) in
+  let rbuf = buf_u64(rctx, 16) in
+  let wctx = buf_u64(rctx, 24) in
+  let cfg = buf_u64(rctx, 32) in
   let plen = cid == 5 ? 101 : (cid == 7 ? 109 : (cid == 9 ? 98 : 93)) in
   let _p = cid == 5 ? mp_put_p5(rbuf) : (cid == 7 ? mp_put_p7(rbuf) : (cid == 9 ? mp_put_p9(rbuf) : mp_put_p11(rbuf))) in
   let _j = mp_copy(rbuf + plen, jwt, jlen, cfg) in
@@ -178,7 +183,7 @@ effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, jwt:int, jlen:i
   mp_write_all(fd, rbuf + ((_p + _j + _t) & 0), tot, wctx) == tot ? 1 : 0;
 
 /// Builds and transmits the HTTP probe request for the given case_id.
-effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
+effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, rctx:int) -> int =
   case_id == 0 ? (
     sys_write(fd, "GET /actuator/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-hget\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
   ) :
@@ -195,25 +200,25 @@ effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, jwt:int, jlen:i
     sys_write(fd, "GET /api/notification/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-n401\r\nConnection: close\r\n\r\n", 100) == 100 ? 1 : 0
   ) :
   case_id == 5 ? (
-    mp_send_jwt_req(fd, 5, jwt, jlen, rbuf, wctx, cfg)
+    mp_send_jwt_req(fd, 5, rctx)
   ) :
   case_id == 6 ? (
     sys_write(fd, "GET /api/transport-accounting/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-t401\r\nConnection: close\r\n\r\n", 108) == 108 ? 1 : 0
   ) :
   case_id == 7 ? (
-    mp_send_jwt_req(fd, 7, jwt, jlen, rbuf, wctx, cfg)
+    mp_send_jwt_req(fd, 7, rctx)
   ) :
   case_id == 8 ? (
     sys_write(fd, "GET /api/logistics/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-l401\r\nConnection: close\r\n\r\n", 97) == 97 ? 1 : 0
   ) :
   case_id == 9 ? (
-    mp_send_jwt_req(fd, 9, jwt, jlen, rbuf, wctx, cfg)
+    mp_send_jwt_req(fd, 9, rctx)
   ) :
   case_id == 10 ? (
     sys_write(fd, "GET /api/onec/status HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-o401\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
   ) :
   case_id == 11 ? (
-    mp_send_jwt_req(fd, 11, jwt, jlen, rbuf, wctx, cfg)
+    mp_send_jwt_req(fd, 11, rctx)
   ) :
   (case_id >= 12 && (case_id & 1) == 0) ? (
     sys_write(fd, "GET /actuator/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-dact\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
@@ -280,7 +285,8 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
   let t0 = mp_now_us(ts) in
   let fd = mp_sock_connect(tport, addr, tv) in
   fd < 0 ? passed : (
-    let wr = mp_send_req(fd, cid, jwt, jlen, rbuf, wctx, cfg) in
+    let _rc = buf_set_u64(mem + 18432, 0, jwt) + buf_set_u64(mem + 18432, 8, jlen) + buf_set_u64(mem + 18432, 16, rbuf) + buf_set_u64(mem + 18432, 24, wctx) + buf_set_u64(mem + 18432, 32, cfg) in
+    let wr = mp_send_req(fd, cid, (mem + 18432) + (_rc & 0)) in
     let nr = wr > 0 ? sys_read(fd, resp, 4096) : 0 in
     let _cl = sys_close(fd) in
     let t1 = mp_now_us(ts) in
@@ -795,8 +801,8 @@ effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
   sum == 6 ? 0 : (20 + sum);
 
 /// Executes rounds of mesh HTTP probe cases against port and prints summary metrics.
-effect(net_tcp, read, write, close, clock_gettime, mmap, exit_group)
 /// Compute mp exec probe from the given arguments.
+effect(net_tcp, read, write, close, clock_gettime, mmap, exit_group)
 fn mp_exec_probe(mem:int, port:int, jwt:int, jlen:int, rounds:int) -> int =
   let nr = rounds < 1 ? 1 : (rounds > 32 ? 32 : rounds) in
   let total = nr * 34 in
@@ -826,8 +832,8 @@ fn mp_exec_probe(mem:int, port:int, jwt:int, jlen:int, rounds:int) -> int =
   sys_exit((ok == 1 ? 0 : 1) + ((_so + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10) & 0));
 
 /// Allocates arena memory, ignores SIGPIPE, and dispatches probe or selftest CLI modes.
-effect(net_tcp, openat, read, write, close, clock_gettime, mmap, exit_group, proc)
 /// Entry point dispatching CLI flags and executing the module workflow.
+effect(net_tcp, openat, read, write, close, clock_gettime, mmap, exit_group, proc)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let act = mem + 17152 in

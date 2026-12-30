@@ -8,191 +8,183 @@ import "std/test.gs"
 // slices, executes them under /usr/bin/node and /usr/bin/qemu-aarch64,
 // and verifies std/target_layout.gs has zero div/mod ops outside comments.
 
+/// verify_target_emit_selftest: nm6 (b, lo3, hi3) -> int =.
 effect(mmap)
-/// verify_target_emit_selftest: k_p2(b, o, c0, c1) -> int =.
-effect(mmap)
-/// verify_target_emit_selftest: k_p4(b, o, c0, c1, ...) -> int =.
-effect(mmap)
-/// verify_target_emit_selftest: k_p8(b, o, c0, c1, ...) -> int =.
-effect(mmap)
-/// verify_target_emit_selftest: k_pz(b, o) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);.
-effect(mmap)
-/// verify_target_emit_selftest: nm6 (b, c0, c1, c2, ...) -> int =.
-fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  k_pz(b, k_p4(b, k_p2(b, 0, c0, c1), c2, c3, c4, c5));
+fn nm6(b:int, lo3:int, hi3:int) -> int =
+  k_pz(b, k_p4(b, k_p2(b, 0, lo3 & 255, (lo3 >> 8) & 255), (lo3 >> 16) & 255, hi3 & 255, (hi3 >> 8) & 255, (hi3 >> 16) & 255));
 
-effect(mmap)
 /// verify_target_emit_selftest: put wasm add (b) -> int =.
+effect(mmap)
 fn put_wasm_add(b:int) -> int =
-  let o = k_p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
-  let o = k_p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
-  let o = k_p8(b, o, 126, 3, 2, 1, 0, 7, 12, 1) in
-  let o = k_p8(b, o, 8, 101, 118, 97, 108, 95, 105, 54) in
-  let o = k_p8(b, o, 52, 0, 0, 10, 9, 1, 7, 0) in
+  let o = k_p8(b, 0, 1836278016, 1) in
+  let o = k_p8(b, o, 1610680065, 25067010) in
+  let o = k_p8(b, o, 16909182, 17565440) in
+  let o = k_p8(b, o, 1635149064, 912875372) in
+  let o = k_p8(b, o, 167772212, 459017) in
   let o = k_p4(b, o, 32, 0, 32, 1) in
   let o = k_p2(b, o, 124, 11) in
   o;
-effect(mmap)
 /// verify_target_emit_selftest: put wasm sub (b) -> int =.
+effect(mmap)
 fn put_wasm_sub(b:int) -> int =
-  let o = k_p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
-  let o = k_p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
-  let o = k_p8(b, o, 126, 3, 2, 1, 0, 7, 12, 1) in
-  let o = k_p8(b, o, 8, 101, 118, 97, 108, 95, 105, 54) in
-  let o = k_p8(b, o, 52, 0, 0, 10, 9, 1, 7, 0) in
+  let o = k_p8(b, 0, 1836278016, 1) in
+  let o = k_p8(b, o, 1610680065, 25067010) in
+  let o = k_p8(b, o, 16909182, 17565440) in
+  let o = k_p8(b, o, 1635149064, 912875372) in
+  let o = k_p8(b, o, 167772212, 459017) in
   let o = k_p4(b, o, 32, 0, 32, 1) in
   let o = k_p2(b, o, 125, 11) in
   o;
-effect(mmap)
 /// verify_target_emit_selftest: put p node (b) -> int =.
+effect(mmap)
 fn put_p_node(b:int) -> int =
-  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p8(b, 0, 1920169263, 1852400175) in
   let o = k_p4(b, o, 47, 110, 111, 100) in
   let _z = ksb(b, o, 101) in
   let o = o + 1 + (_z & 0) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put p qemu (b) -> int =.
+effect(mmap)
 fn put_p_qemu(b:int) -> int =
-  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = k_p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
+  let o = k_p8(b, 0, 1920169263, 1852400175) in
+  let o = k_p8(b, o, 1835364655, 1633758581) in
   let o = k_p4(b, o, 114, 99, 104, 54) in
   let _z = ksb(b, o, 52) in
   let o = o + 1 + (_z & 0) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: vtes put arg e (b) -> int =.
+effect(mmap)
 fn vtes_put_arg_e(b:int) -> int =
   let o = k_p2(b, 0, 45, 101) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: vtes put js (b) -> int =.
+effect(mmap)
 fn vtes_put_js(b:int) -> int =
-  let o = k_p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
-  let o = k_p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
-  let o = k_p8(b, o, 40, 39, 102, 115, 39, 41, 59, 99) in
-  let o = k_p8(b, o, 111, 110, 115, 116, 32, 98, 61, 102) in
-  let o = k_p8(b, o, 115, 46, 114, 101, 97, 100, 70, 105) in
-  let o = k_p8(b, o, 108, 101, 83, 121, 110, 99, 40, 112) in
-  let o = k_p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
-  let o = k_p8(b, o, 114, 103, 118, 91, 49, 93, 41, 59) in
-  let o = k_p8(b, o, 99, 111, 110, 115, 116, 32, 97, 61) in
-  let o = k_p8(b, o, 66, 105, 103, 73, 110, 116, 40, 112) in
-  let o = k_p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
-  let o = k_p8(b, o, 114, 103, 118, 91, 50, 93, 41, 44) in
-  let o = k_p8(b, o, 99, 61, 66, 105, 103, 73, 110, 116) in
-  let o = k_p8(b, o, 40, 112, 114, 111, 99, 101, 115, 115) in
-  let o = k_p8(b, o, 46, 97, 114, 103, 118, 91, 51, 93) in
-  let o = k_p8(b, o, 41, 59, 87, 101, 98, 65, 115, 115) in
-  let o = k_p8(b, o, 101, 109, 98, 108, 121, 46, 105, 110) in
-  let o = k_p8(b, o, 115, 116, 97, 110, 116, 105, 97, 116) in
-  let o = k_p8(b, o, 101, 40, 98, 41, 46, 116, 104, 101) in
-  let o = k_p8(b, o, 110, 40, 40, 123, 105, 110, 115, 116) in
-  let o = k_p8(b, o, 97, 110, 99, 101, 125, 41, 61, 62) in
-  let o = k_p8(b, o, 123, 112, 114, 111, 99, 101, 115, 115) in
-  let o = k_p8(b, o, 46, 101, 120, 105, 116, 40, 78, 117) in
-  let o = k_p8(b, o, 109, 98, 101, 114, 40, 105, 110, 115) in
-  let o = k_p8(b, o, 116, 97, 110, 99, 101, 46, 101, 120) in
-  let o = k_p8(b, o, 112, 111, 114, 116, 115, 46, 101, 118) in
-  let o = k_p8(b, o, 97, 108, 95, 105, 54, 52, 40, 97) in
-  let o = k_p8(b, o, 44, 99, 41, 41, 41, 59, 125, 41) in
-  let o = k_p8(b, o, 46, 99, 97, 116, 99, 104, 40, 40) in
-  let o = k_p8(b, o, 41, 61, 62, 112, 114, 111, 99, 101) in
-  let o = k_p8(b, o, 115, 115, 46, 101, 120, 105, 116, 40) in
+  let o = k_p8(b, 0, 1936617315, 1936072820) in
+  let o = k_p8(b, o, 1902473789, 1701996917) in
+  let o = k_p8(b, o, 1936074536, 1664821543) in
+  let o = k_p8(b, o, 1953721967, 1715298848) in
+  let o = k_p8(b, o, 1701981811, 1766220897) in
+  let o = k_p8(b, o, 2035508588, 1881695086) in
+  let o = k_p8(b, o, 1701015410, 1630434163) in
+  let o = k_p8(b, o, 1534486386, 992566577) in
+  let o = k_p8(b, o, 1936617315, 1029775476) in
+  let o = k_p8(b, o, 1231513922, 1881699438) in
+  let o = k_p8(b, o, 1701015410, 1630434163) in
+  let o = k_p8(b, o, 1534486386, 740908338) in
+  let o = k_p8(b, o, 1765948771, 1953384807) in
+  let o = k_p8(b, o, 1869770792, 1936942435) in
+  let o = k_p8(b, o, 1735549230, 1563646838) in
+  let o = k_p8(b, o, 1700215593, 1936933218) in
+  let o = k_p8(b, o, 1818389861, 1852386937) in
+  let o = k_p8(b, o, 1851880563, 1952541044) in
+  let o = k_p8(b, o, 694298725, 1701344302) in
+  let o = k_p8(b, o, 2066229358, 1953721961) in
+  let o = k_p8(b, o, 1701015137, 1044195709) in
+  let o = k_p8(b, o, 1869770875, 1936942435) in
+  let o = k_p8(b, o, 1769497902, 1968056436) in
+  let o = k_p8(b, o, 1919246957, 1936615720) in
+  let o = k_p8(b, o, 1668178292, 2019896933) in
+  let o = k_p8(b, o, 1953656688, 1986342515) in
+  let o = k_p8(b, o, 1767861345, 1630024758) in
+  let o = k_p8(b, o, 690578220, 696073001) in
+  let o = k_p8(b, o, 1952539438, 673736803) in
+  let o = k_p8(b, o, 1883127081, 1701015410) in
+  let o = k_p8(b, o, 1697543027, 678717816) in
   let o = k_p4(b, o, 57, 57, 41, 41) in
   let _z = ksb(b, o, 59) in
   let o = o + 1 + (_z & 0) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: vtes put p dir (b) -> int =.
+effect(mmap)
 fn vtes_put_p_dir(b:int) -> int =
   let o = k_p4(b, 0, 47, 116, 109, 112) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: vtes put p wt (b) -> int =.
+effect(mmap)
 fn vtes_put_p_wt(b:int) -> int =
-  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = k_p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
-  let o = k_p8(b, o, 99, 101, 46, 119, 97, 115, 109, 46) in
+  let o = k_p8(b, 0, 1886221359, 1601398575) in
+  let o = k_p8(b, o, 1667594341, 1768715103) in
+  let o = k_p8(b, o, 1999529315, 778924897) in
   let o = k_p2(b, o, 116, 109) in
   let _z = ksb(b, o, 112) in
   let o = o + 1 + (_z & 0) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: vtes put p w (b) -> int =.
+effect(mmap)
 fn vtes_put_p_w(b:int) -> int =
-  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = k_p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
+  let o = k_p8(b, 0, 1886221359, 1601398575) in
+  let o = k_p8(b, o, 1667594341, 1768715103) in
   let o = k_p4(b, o, 99, 101, 46, 119) in
   let o = k_p2(b, o, 97, 115) in
   let _z = ksb(b, o, 109) in
   let o = o + 1 + (_z & 0) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: vtes put p at (b) -> int =.
-fn vtes_put_p_at(b:int) -> int =
-  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = k_p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
-  let o = k_p8(b, o, 46, 101, 108, 102, 46, 116, 109, 112) in
-  k_pz(b, o);
 effect(mmap)
+fn vtes_put_p_at(b:int) -> int =
+  let o = k_p8(b, 0, 1886221359, 1601398575) in
+  let o = k_p8(b, o, 1667594341, 875979103) in
+  let o = k_p8(b, o, 1718379822, 1886221358) in
+  k_pz(b, o);
 /// verify_target_emit_selftest: vtes put p a (b) -> int =.
+effect(mmap)
 fn vtes_put_p_a(b:int) -> int =
-  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = k_p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
+  let o = k_p8(b, 0, 1886221359, 1601398575) in
+  let o = k_p8(b, o, 1667594341, 875979103) in
   let o = k_p4(b, o, 46, 101, 108, 102) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put p lay (b) -> int =.
+effect(mmap)
 fn put_p_lay(b:int) -> int =
-  let o = k_p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
-  let o = k_p8(b, o, 101, 116, 95, 108, 97, 121, 111, 117) in
+  let o = k_p8(b, 0, 795112563, 1735549300) in
+  let o = k_p8(b, o, 1818195045, 1970239841) in
   let o = k_p4(b, o, 116, 46, 103, 115) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put p abi (b) -> int =.
+effect(mmap)
 fn put_p_abi(b:int) -> int =
-  let o = k_p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
-  let o = k_p8(b, o, 101, 116, 95, 97, 98, 105, 46, 103) in
+  let o = k_p8(b, 0, 795112563, 1735549300) in
+  let o = k_p8(b, o, 1633645669, 1731094882) in
   let _z = ksb(b, o, 115) in
   let o = o + 1 + (_z & 0) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put p hdr (b) -> int =.
+effect(mmap)
 fn put_p_hdr(b:int) -> int =
-  let o = k_p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
-  let o = k_p8(b, o, 101, 116, 95, 104, 101, 97, 100, 101) in
+  let o = k_p8(b, 0, 795112563, 1735549300) in
+  let o = k_p8(b, o, 1751086181, 1701077349) in
   let o = k_p4(b, o, 114, 46, 103, 115) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put n19 (b) -> int =.
+effect(mmap)
 fn put_n19(b:int) -> int =
   let o = k_p2(b, 0, 49, 57) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put n23 (b) -> int =.
+effect(mmap)
 fn put_n23(b:int) -> int =
   let o = k_p2(b, 0, 50, 51) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put n50 (b) -> int =.
+effect(mmap)
 fn put_n50(b:int) -> int =
   let o = k_p2(b, 0, 53, 48) in
   k_pz(b, o);
-effect(mmap)
 /// verify_target_emit_selftest: put n8 (b) -> int =.
+effect(mmap)
 fn put_n8(b:int) -> int =
   let _z = ksb(b, 0, 56) in
   let o = 0 + 1 + (_z & 0) in
   k_pz(b, o);
 
-effect(mmap)
 /// verify_target_emit_selftest: z s (acc, i, b) -> int =.
+effect(mmap)
 fn z_s(acc:int, i:int, b:int) -> int =
   let _0 = k_put_u64_le(b, i * 8, 0) in acc + (_0 & 0);
 
-effect(mmap)
 /// verify_target_emit_selftest: build a64 elf (b, op_is_add, x, y) -> int =.
+effect(mmap)
 fn build_a64_elf(b:int, op_is_add:int, x:int, y:int) -> int =
   // 4116-byte minimal zero-libc aarch64-linux-elf64 (ET_EXEC, EM_AARCH64=183)
   let _z = iterate(z_s, 515, 0, b) in
@@ -232,8 +224,8 @@ fn build_a64_elf(b:int, op_is_add:int, x:int, y:int) -> int =
   let _c4 = k_put_u32_le(b, 4112, i4) in
   4116 + ((_c0+_c1+_c2+_c3+_c4) & 0);
 
-effect(mmap)
 /// verify_target_emit_selftest: divmod s (acc, i, ctx) -> int =.
+effect(mmap)
 fn divmod_s(acc:int, i:int, ctx:int) -> int =
   let buf = k_get_u64_le(ctx, 0) in
   let in_c = k_get_u64_le(ctx, 8) in
@@ -245,17 +237,21 @@ fn divmod_s(acc:int, i:int, ctx:int) -> int =
     ((c == 47 && c1 == 47) ? (let _1 = k_put_u64_le(ctx, 8, 1) in acc + (_1 & 0)) :
     ((c == 47 || c == 37) ? acc + 1 : acc));
 
-effect(mmap)
 /// verify_target_emit_selftest: count divmod (buf, len, ctx) -> int =.
+effect(mmap)
 fn count_divmod(buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, buf) in
   let _1 = k_put_u64_le(ctx, 8, 0) in
   let _2 = k_put_u64_le(ctx, 16, len) in
   iterate(divmod_s, len, 0, ctx + ((_0+_1+_2) & 0));
 
+/// verify_target_emit_selftest: vtes run node wasm (ctx, sa, sb, a) -> int =.
 effect(openat,write,read,close,proc,clock_gettime,mmap)
-/// verify_target_emit_selftest: vtes run node wasm (prog, ae, js, wp, ...) -> int =.
-fn vtes_run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -> int =
+fn vtes_run_node_wasm(ctx:int, sa:int, sb:int, a:int) -> int =
+  let prog = k_get_u64_le(ctx, 0) in
+  let ae = k_get_u64_le(ctx, 8) in
+  let js = k_get_u64_le(ctx, 16) in
+  let wp = k_get_u64_le(ctx, 24) in
   let av = arena_alloc(a, 64) in
   let wrk = arena_alloc(a, 256) in
   let res = arena_alloc(a, 32) in
@@ -268,11 +264,11 @@ fn vtes_run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -
   let _4 = k_put_u64_le(av, 32, sa) in
   let _5 = k_put_u64_le(av, 40, sb) in
   let _6 = k_put_u64_le(av, 48, 0) in
-  let _ex = exec_capture(prog, av + ((_0+_1+_2+_3+_4+_5+_6) & 0), wrk, res, ob, 256, eb, 256, 5000) in
+  let _ex = exec_capture(prog, av + ((_0+_1+_2+_3+_4+_5+_6) & 0), exec_capture_cfg(wrk, 256, 256, 5000), res, ob, eb) in
   k_get_u32_le(res, 0 + (_ex & 0));
 
-effect(openat,write,read,close,proc,clock_gettime,mmap)
 /// verify_target_emit_selftest: vtes run qemu (prog, ep, a) -> int =.
+effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn vtes_run_qemu(prog:int, ep:int, a:int) -> int =
   let av = arena_alloc(a, 32) in
   let wrk = arena_alloc(a, 256) in
@@ -282,11 +278,11 @@ fn vtes_run_qemu(prog:int, ep:int, a:int) -> int =
   let _0 = k_put_u64_le(av, 0, prog) in
   let _1 = k_put_u64_le(av, 8, ep) in
   let _2 = k_put_u64_le(av, 16, 0) in
-  let _ex = exec_capture(prog, av + ((_0+_1+_2) & 0), wrk, res, ob, 256, eb, 256, 5000) in
+  let _ex = exec_capture(prog, av + ((_0+_1+_2) & 0), exec_capture_cfg(wrk, 256, 256, 5000), res, ob, eb) in
   k_get_u32_le(res, 0 + (_ex & 0));
 
-effect(openat,write,read,close,proc,clock_gettime,mmap)
 /// verify_target_emit_selftest: main -> int =.
+effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in
@@ -335,12 +331,12 @@ fn main() -> int =
   let _13 = put_n23(s23) in
   let _14 = put_n50(s50) in
   let _15 = put_n8(s8) in
-  let _n1 = nm6(nm1, 108, 97, 121, 100, 109, 48) in // laydm0
-  let _n2 = nm6(nm2, 115, 116, 100, 111, 107, 49) in // stdok1
-  let _n3 = nm6(nm3, 119, 115, 109, 97, 100, 100) in // wsmadd
-  let _n4 = nm6(nm4, 119, 115, 109, 115, 117, 98) in // wsmsub
-  let _n5 = nm6(nm5, 97, 54, 52, 97, 100, 100) in // a64add
-  let _n6 = nm6(nm6p, 97, 54, 52, 115, 117, 98) in // a64sub
+  let _n1 = nm6(nm1, 7954796, 3173732) in // laydm0
+  let _n2 = nm6(nm2, 6583411, 3238767) in // stdok1
+  let _n3 = nm6(nm3, 7172983, 6579297) in // wsmadd
+  let _n4 = nm6(nm4, 7172983, 6452595) in // wsmsub
+  let _n5 = nm6(nm5, 3421793, 6579297) in // a64add
+  let _n6 = nm6(nm6p, 3421793, 6452595) in // a64sub
   let _d = (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_n1+_n2+_n3+_n4+_n5+_n6) & 0 in
   // 1. static_layout_div_mod_zero
   let llen = fs_read_all(p_lay + _d, fbuf, 65536, scr) in
@@ -355,20 +351,20 @@ fn main() -> int =
   //    executed by node outside strict seccomp-BPF (child execve would SIGSYS).
   let wl1 = put_wasm_add(wbuf + (c2 & 0)) in
   let _pw1 = ksb(p_w, 17, 49) in
-  let _ww1 = fs_write_atomic(p_dir, p_wt, p_w + (_pw1 & 0), wbuf, wl1, 420, scr) in
+  let _ww1 = fs_write_atomic(p_dir, p_wt, p_w + (_pw1 & 0), wbuf, (wl1) * 4096 + ((420) & 4095), scr) in
   let c3 = assert_eq(st, out, _ww1 == 0 ? wl1 : (0 - 1), 46, nm3) in
   // 4. wasm32-mvp sub(50,8) emitted to /tmp/gs_exec_slic2.wasm (46 B)
   let wl2 = put_wasm_sub(wbuf + (c3 & 0)) in
   let _pw2 = ksb(p_w, 17, 50) in
-  let _ww2 = fs_write_atomic(p_dir, p_wt, p_w + (_pw2 & 0), wbuf, wl2, 420, scr) in
+  let _ww2 = fs_write_atomic(p_dir, p_wt, p_w + (_pw2 & 0), wbuf, (wl2) * 4096 + ((420) & 4095), scr) in
   let c4 = assert_eq(st, out, _ww2 == 0 ? wl2 : (0 - 1), 46, nm4) in
   // 5. aarch64-linux-elf64 add(19,23) emitted to /tmp/gs_exec_a64.elf (4116 B)
   let al1 = build_a64_elf(abuf + (c4 & 0), 1, 19, 23) in
-  let _wa1 = fs_write_atomic(p_dir, p_at, p_a, abuf, al1, 493, scr) in
+  let _wa1 = fs_write_atomic(p_dir, p_at, p_a, abuf, (al1) * 4096 + ((493) & 4095), scr) in
   let c5 = assert_eq(st, out, _wa1 == 0 ? al1 : (0 - 1), 4116, nm5) in
   // 6. aarch64-linux-elf64 sub(50,8) emitted to /tmp/gs_exec_a65.elf (4116 B)
   let al2 = build_a64_elf(abuf + (c5 & 0), 0, 50, 8) in
   let _pa2 = ksb(p_a, 15, 53) in
-  let _wa2 = fs_write_atomic(p_dir, p_at, p_a + (_pa2 & 0), abuf, al2, 493, scr) in
+  let _wa2 = fs_write_atomic(p_dir, p_at, p_a + (_pa2 & 0), abuf, (al2) * 4096 + ((493) & 4095), scr) in
   let c6 = assert_eq(st, out, _wa2 == 0 ? al2 : (0 - 1), 4116, nm6p) in
   test_finish(st + (c6 & 0), out);

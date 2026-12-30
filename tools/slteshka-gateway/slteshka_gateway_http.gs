@@ -843,11 +843,8 @@ effect(write, mmap) fn gh_send_idem_resp(cfd:int, code:int, rid_buf:int, rid_len
 
 /// Configures send/receive socket timeouts on file descriptor `fd`.
 /// Iteration step writing remaining bytes of a buffer to `fd`.
-effect(net_tcp, write, mmap)
-/// Writes remaining buffer slice bytes to fd during write-all loop.
-/// Writes all `len` bytes from `buf` to `fd` using loop context `wctx`.
-effect(net_tcp, write, mmap)
 /// Writes all len bytes from buf to fd using context wctx.
+effect(net_tcp, write, mmap)
 fn gh_write_all(fd:int, buf:int, len:int, wctx:int) -> int =
 len <= 0 ? 0 : (
 let _init = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, len) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
@@ -857,8 +854,8 @@ let off = buf_u64(wctx, 24) in
 (err == 0 && off == len) ? (off + (_n & 0)) : (0 - 1)
 );
 /// Iteration step pumping upstream response bytes back to the client socket.
-effect(net_tcp, read, write, mmap)
 /// Transfers one chunk between client and upstream proxy sockets.
+effect(net_tcp, read, write, mmap)
 fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
 let done = buf_u64(pctx, 24) in
 done != 0 ? acc : (
@@ -882,9 +879,14 @@ acc + (_d & 0)
 )
 );
 /// Connects to the upstream port, forwards the request, and streams the response.
-effect(net_tcp, read, write, close, mmap)
 /// Forwards an HTTP request to upstream port and streams the response back.
-fn gh_proxy_upstream(cfd:int, req:int, rlen:int, nl0:int, mem:int, up_port:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
+effect(net_tcp, read, write, close, mmap)
+fn gh_proxy_upstream(cfd:int, req:int, rlen:int, mem:int, up_port:int, mctx:int) -> int =
+let nl0 = buf_u64(mctx, 0) in
+let rid_buf = buf_u64(mctx, 16) in
+let rid_len = buf_u64(mctx, 24) in
+let rid_ok = buf_u64(mctx, 32) in
+let is_rw = buf_u64(mctx, 40) in
 let sa_up = mem + 41088 in
 let tv = mem + 41152 in
 let up_resp = mem + 16384 in
@@ -1001,8 +1003,8 @@ iterate(gh_hdr_end_s, n, 0 + (_u & 0), hcfg)
 );
 
 /// Closes a concurrent slot's sockets, records idempotency receipt if eligible, and frees the slot.
-effect(net_tcp, write, close, mmap)
 /// Closes slot sockets, stores idempotency receipt, and frees slot.
+effect(net_tcp, write, close, mmap)
 fn gh_ep_close_slot(epctx:int, idx:int, err_code:int) -> int =
 let ep = buf_u64(epctx, 0) in
 let mem = buf_u64(epctx, 16) in
@@ -1040,7 +1042,13 @@ let _rl = (nact < 64 && buf_u64(epctx, 64) == 1 && buf_u64(epctx, 24) == 0) ? (
 );
 
 /// Builds rewritten upstream HTTP request bytes into `dst` (up to 16384 B).
-effect(mmap) fn gh_build_up_req(dst:int, req:int, rlen:int, nl0:int, cfg:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
+effect(mmap) fn gh_build_up_req(dst:int, req:int, rlen:int, mctx:int) -> int =
+let nl0 = buf_u64(mctx, 0) in
+let cfg = buf_u64(mctx, 8) in
+let rid_buf = buf_u64(mctx, 16) in
+let rid_len = buf_u64(mctx, 24) in
+let rid_ok = buf_u64(mctx, 32) in
+let is_rw = buf_u64(mctx, 40) in
 let hdr_split = (nl0 >= 0 && nl0 < rlen) ? (nl0 + 1) : rlen in
 let r_w = rid_ok == 1 ? rid_len : 13 in
 let rw_w = is_rw == 1 ? 26 : 0 in
@@ -1061,15 +1069,15 @@ req_tot > 16384 ? (0 - 1) : (
 );
 
 /// Non-blocking write loop step sending buffered upstream request bytes.
-effect(net_tcp, write, mmap)
 /// Step writing buffered upstream request bytes non-blocking.
+effect(net_tcp, write, mmap)
 fn gh_ep_up_write_s(acc:int, i:int, wctx:int) -> int =
 buf_u64(wctx, 24) != 0 ? acc : (
 let ufd = buf_u64(wctx, 0) in
-let buf = buf_u64(wctx, 8) in
+let tx = buf_u64(wctx, 8) in
 let rem = buf_u64(wctx, 16) - acc in
 rem <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) : (
-let nw = sys_write(ufd, buf + acc, rem) in
+let nw = sys_write(ufd, tx + acc, rem) in
 (nw > 0 && nw <= rem) ? (acc + nw + (i & 0)) :
 (nw == (0 - 4) || nw == (0 - 11)) ? (let _d = buf_set_u64(wctx, 24, 2) in acc + (_d & 0)) :
 (let _d = buf_set_u64(wctx, 24, 3) in acc + (_d & 0))
@@ -1077,8 +1085,8 @@ let nw = sys_write(ufd, buf + acc, rem) in
 );
 
 /// Flushes buffered upstream request; transitions slot to `UP_READ` (state 4) or waits on `EPOLLOUT`.
-effect(net_tcp, write, close, mmap)
 /// Flushes upstream request or registers EPOLLOUT on slot.
+effect(net_tcp, write, close, mmap)
 fn gh_ep_up_write(epctx:int, idx:int, is_add:int) -> int =
 let ep = buf_u64(epctx, 0) in
 let mem = buf_u64(epctx, 16) in
@@ -1105,8 +1113,8 @@ noff >= wlen ? (
 );
 
 /// Completes non-blocking upstream `connect()` by checking `SO_ERROR`.
-effect(net_tcp, write, close, mmap)
 /// Checks SO_ERROR to complete non-blocking upstream connect.
+effect(net_tcp, write, close, mmap)
 fn gh_ep_up_connect(epctx:int, idx:int) -> int =
 let mem = buf_u64(epctx, 16) in
 let sb = gh_ep_slot_base(mem, idx) in
@@ -1119,15 +1127,15 @@ let gr = sys_getsockopt(ufd, 1, 4, so_err + (_si & 0), so_err + 8) in
 gh_ep_up_write(epctx, idx, 0);
 
 /// Non-blocking write step draining buffered response bytes to client socket (`CLI_WRITE`).
-effect(net_tcp, write, mmap)
 /// Step writing buffered response bytes non-blocking to client socket.
+effect(net_tcp, write, mmap)
 fn gh_ep_cli_write_s(acc:int, i:int, wctx:int) -> int =
 buf_u64(wctx, 24) != 0 ? acc : (
 let cfd = buf_u64(wctx, 0) in
-let buf = buf_u64(wctx, 8) in
+let tx = buf_u64(wctx, 8) in
 let rem = buf_u64(wctx, 16) - acc in
 rem <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) : (
-let nw = sys_write(cfd, buf + acc, rem) in
+let nw = sys_write(cfd, tx + acc, rem) in
 (nw > 0 && nw <= rem) ? (acc + nw + (i & 0)) :
 (nw == (0 - 4) || nw == (0 - 11)) ? (let _d = buf_set_u64(wctx, 24, 2) in acc + (_d & 0)) :
 (let _d = buf_set_u64(wctx, 24, 3) in acc + (_d & 0))
@@ -1135,8 +1143,8 @@ let nw = sys_write(cfd, buf + acc, rem) in
 );
 
 /// Transitions a concurrent slot into `CLI_WRITE` (state 5) when client socket returns EAGAIN/partial.
-effect(net_tcp, close, mmap)
 /// Parks remaining response chunk in slot buffer and arms EPOLLOUT on client socket.
+effect(net_tcp, close, mmap)
 fn gh_ep_enter_cli_write(epctx:int, idx:int, wlen:int, woff:int, eof_flag:int) -> int =
 let ep = buf_u64(epctx, 0) in
 let mem = buf_u64(epctx, 16) in
@@ -1153,8 +1161,8 @@ let _ec = gh_ep_ctl(ep, 1, cfd, 4, idx << 1, ev) in
 _ec < 0 ? gh_ep_close_slot(epctx, idx, 0) : ((_du + _st + _ec) & 0);
 
 /// Handles writable client socket event (`CLI_WRITE`, state 5).
-effect(net_tcp, write, close, mmap)
 /// Flushes buffered response bytes to slow client or returns slot to UP_READ.
+effect(net_tcp, write, close, mmap)
 fn gh_ep_cli_write(epctx:int, idx:int) -> int =
 let ep = buf_u64(epctx, 0) in
 let mem = buf_u64(epctx, 16) in
@@ -1183,8 +1191,8 @@ noff < wlen ? (_uo & 0) :
 );
 
 /// Iteration step draining non-blocking upstream response chunks to client socket with `CLI_WRITE` fallback.
-effect(net_tcp, read, write, mmap)
 /// Step streaming upstream response chunks to client socket non-blocking.
+effect(net_tcp, read, write, mmap)
 fn gh_ep_up_read_s(acc:int, i:int, pctx:int) -> int =
 buf_u64(pctx, 24) != 0 ? acc : (
 let ufd = buf_u64(pctx, 0) in
@@ -1207,8 +1215,8 @@ nr < 0 ? (let _d = buf_set_u64(pctx, 24, 3) in acc + (_d & 0)) : (
 );
 
 /// Handles readable upstream socket event (`UP_READ`).
-effect(net_tcp, read, write, close, mmap)
 /// Handles readable upstream socket event for concurrent slot.
+effect(net_tcp, read, write, close, mmap)
 fn gh_ep_up_read(epctx:int, idx:int) -> int =
 let mem = buf_u64(epctx, 16) in
 let sb = gh_ep_slot_base(mem, idx) in
@@ -1230,8 +1238,8 @@ why == 4 ? gh_ep_close_slot(epctx, idx, 0) :
 (_ut & 0);
 
 /// Parses a completed client HTTP request, enforces auth/idempotency, and responds or starts non-blocking upstream proxy.
-effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Validates auth/idempotency and replies or opens upstream socket.
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 fn gh_ep_process_req(epctx:int, idx:int) -> int =
 let ep = buf_u64(epctx, 0) in
 let mem = buf_u64(epctx, 16) in
@@ -1295,7 +1303,8 @@ let _st_det = buf_set_u64(sm, 0, 2) in
       gh_copy(sm + 128, mem + 47808, 32, cfg) +
       gh_copy(sm + 160, mem + 47872, 32, cfg)
     ) : buf_set_u64(sm, 48, now_s) in
-    let wlen = gh_build_up_req(sb + 16384, req, rlen, nl0, cfg, sb + 32960, rid_len, rid_ok, is_rw) in
+    let _mc = buf_set_u64(mem + 47936, 0, nl0) + buf_set_u64(mem + 47936, 8, cfg) + buf_set_u64(mem + 47936, 16, sb + 32960) + buf_set_u64(mem + 47936, 24, rid_len) + buf_set_u64(mem + 47936, 32, rid_ok) + buf_set_u64(mem + 47936, 40, is_rw) in
+    let wlen = gh_build_up_req(sb + 16384, req, rlen, (mem + 47936) + (_mc & 0)) in
     wlen < 0 ? gh_ep_close_slot(epctx, idx, 502 + ((_si + _hs + _crid + _sm0 + _dc + _st_det) & 0)) : (
       let ufd = sys_socket(2, 2049, 0) in
       ufd < 0 ? gh_ep_close_slot(epctx, idx, 502) : (
@@ -1323,8 +1332,8 @@ let _st_det = buf_set_u64(sm, 0, 2) in
 );
 
 /// Handles readable client socket event (`CLI_READ`).
-effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Reads non-blocking client HTTP request bytes until header end.
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 fn gh_ep_cli_read(epctx:int, idx:int) -> int =
 let mem = buf_u64(epctx, 16) in
 let sb = gh_ep_slot_base(mem, idx) in
@@ -1346,8 +1355,8 @@ let he = gh_hdr_end(sb, nrlen + (_ur & 0), mem + 39808) in
 );
 
 /// Accepts up to 64 pending non-blocking client connections into free slots.
-effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Accepts pending non-blocking client connections into free slots.
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 fn gh_ep_accept_s(acc:int, i:int, epctx:int) -> int =
 let ep = buf_u64(epctx, 0) in
 let lfd = buf_u64(epctx, 8) in
@@ -1389,8 +1398,8 @@ acc + 1 + ((_si + _ea + _ia + _pl) & 0)
 );
 
 /// Iteration step sweeping timed-out concurrent slots (>2s deadline).
-effect(net_tcp, write, close, mmap)
 /// Closes concurrent slots exceeding the 2s deadline.
+effect(net_tcp, write, close, mmap)
 fn gh_ep_sweep_s(acc:int, i:int, epctx:int) -> int =
 let mem = buf_u64(epctx, 16) in
 let sm = gh_ep_slot_base(mem, i) + 32768 in
@@ -1407,8 +1416,8 @@ acc + 1 + (_cl & 0)
 );
 
 /// Iteration step dispatching one ready epoll event.
-effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Dispatches one ready epoll event to accept or slot handler.
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 fn gh_ep_dispatch_s(acc:int, i:int, epctx:int) -> int =
 let mem = buf_u64(epctx, 16) in
 let e = mem + 65536 + i * 12 in
@@ -1452,8 +1461,8 @@ ev_data == 128 ? (
 );
 
 /// Single tick of the non-blocking `epoll` gateway event loop.
-effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Runs one epoll_wait tick and timeout sweep for gateway loop.
+effect(net_tcp, read, write, close, mmap, clock_gettime)
 fn gh_ep_loop_s(acc:int, i:int, epctx:int) -> int =
 let drain = buf_u64(epctx, 24) in
 let accepted = buf_u64(epctx, 32) in
@@ -1678,8 +1687,8 @@ let r = iterate(bslice_cstr_len_step, 128, (0 - 1), p) in
 r < 0 ? 0 : r;
 
 /// Initializes gateway memory, runs self-test or CLI flags, and starts the HTTP server.
-effect(net_tcp, openat, read, write, close, mmap, exit_group, proc, clock_gettime)
 /// CLI entry point starting the slteshka gateway HTTP server.
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc, clock_gettime)
 fn main() -> int =
 let mem = sys_mmap_rw(2752512) in
 let cfg = mem + 39680 in

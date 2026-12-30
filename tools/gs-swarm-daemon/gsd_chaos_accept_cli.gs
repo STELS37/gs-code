@@ -9,10 +9,17 @@ import "gsd_cli_common.gs"
 
 /// Evaluate chaos acceptance metrics against a given p95 microsecond limit.
 fn gsd_chaos_accept_eval_lim(
-    ack_ok:int, replayed:int, dups:int, lost:int,
-    wal_bounded:int, rss_bounded:int, fd_delta:int, p95_us:int,
+    p_ar:int, p_dl:int, p_wr:int, p_fp:int,
     min_sessions:int, p95_limit_us:int
 ) -> int =
+  let ack_ok = (p_ar >> 32) & 4294967295 in
+  let replayed = p_ar & 4294967295 in
+  let dups = (p_dl >> 32) & 4294967295 in
+  let lost = p_dl & 4294967295 in
+  let wal_bounded = (p_wr >> 32) & 4294967295 in
+  let rss_bounded = p_wr & 4294967295 in
+  let fd_delta = (p_fp >> 32) & 4294967295 in
+  let p95_us = p_fp & 4294967295 in
   ((ack_ok >= min_sessions && min_sessions > 0) ? 0 : 1)
   + ((replayed == ack_ok) ? 0 : 2)
   + ((dups == 0) ? 0 : 4)
@@ -24,27 +31,15 @@ fn gsd_chaos_accept_eval_lim(
 
 /// Legacy chaos acceptance evaluator (p95_us < 2000000).
 fn gsd_chaos_accept_eval(
-    ack_ok:int, replayed:int, dups:int, lost:int,
-    wal_bounded:int, rss_bounded:int, fd_delta:int, p95_us:int,
-    min_sessions:int
+    p_ar:int, p_dl:int, p_wr:int, p_fp:int, min_sessions:int
 ) -> int =
-  gsd_chaos_accept_eval_lim(
-    ack_ok, replayed, dups, lost,
-    wal_bounded, rss_bounded, fd_delta, p95_us,
-    min_sessions, 2000000
-  );
+  gsd_chaos_accept_eval_lim(p_ar, p_dl, p_wr, p_fp, min_sessions, 2000000);
 
 /// Strict GS-REV-P3 chaos acceptance evaluator (p95_us < 2000).
 fn gsd_chaos_accept_eval_p3(
-    ack_ok:int, replayed:int, dups:int, lost:int,
-    wal_bounded:int, rss_bounded:int, fd_delta:int, p95_us:int,
-    min_sessions:int
+    p_ar:int, p_dl:int, p_wr:int, p_fp:int, min_sessions:int
 ) -> int =
-  gsd_chaos_accept_eval_lim(
-    ack_ok, replayed, dups, lost,
-    wal_bounded, rss_bounded, fd_delta, p95_us,
-    min_sessions, 2000
-  );
+  gsd_chaos_accept_eval_lim(p_ar, p_dl, p_wr, p_fp, min_sessions, 2000);
 
 /// Check exact NUL-terminated flag "--p3".
 fn cac_eq_p3(p:int) -> int =
@@ -62,18 +57,18 @@ fn cac_argc_rc(argc:int) -> int =
 
 /// Pure self-test regression guard: returns 0 if all 13 checks pass, else 1..13.
 fn cac_selftest_code() -> int =
-  gsd_chaos_accept_eval_p3(100, 100, 0, 0, 1, 1, 0, 1999, 100) != 0 ? 1 :
-  gsd_chaos_accept_eval_p3(100, 100, 0, 0, 1, 1, 0, 2000, 100) != 128 ? 2 :
-  gsd_chaos_accept_eval_p3(100, 100, 0, 0, 1, 1, 0, 2001, 100) != 128 ? 3 :
-  gsd_chaos_accept_eval(100, 100, 0, 0, 1, 1, 0, 1999999, 100) != 0 ? 4 :
-  gsd_chaos_accept_eval(100, 100, 0, 0, 1, 1, 0, 2000000, 100) != 128 ? 5 :
-  gsd_chaos_accept_eval_p3(99, 99, 0, 0, 1, 1, 0, 100, 100) != 1 ? 6 :
-  gsd_chaos_accept_eval_p3(100, 99, 0, 0, 1, 1, 0, 100, 100) != 2 ? 7 :
-  gsd_chaos_accept_eval_p3(100, 100, 1, 0, 1, 1, 0, 100, 100) != 4 ? 8 :
-  gsd_chaos_accept_eval_p3(100, 100, 0, 1, 1, 1, 0, 100, 100) != 8 ? 9 :
-  gsd_chaos_accept_eval_p3(100, 100, 0, 0, 0, 1, 0, 100, 100) != 16 ? 10 :
-  gsd_chaos_accept_eval_p3(100, 100, 0, 0, 1, 0, 0, 100, 100) != 32 ? 11 :
-  gsd_chaos_accept_eval_p3(100, 100, 0, 0, 1, 1, 1, 100, 100) != 64 ? 12 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((1999) & 4294967295), 100) != 0 ? 1 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((2000) & 4294967295), 100) != 128 ? 2 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((2001) & 4294967295), 100) != 128 ? 3 :
+  gsd_chaos_accept_eval(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((1999999) & 4294967295), 100) != 0 ? 4 :
+  gsd_chaos_accept_eval(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((2000000) & 4294967295), 100) != 128 ? 5 :
+  gsd_chaos_accept_eval_p3(((99) << 32) | ((99) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((100) & 4294967295), 100) != 1 ? 6 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((99) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((100) & 4294967295), 100) != 2 ? 7 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((1) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((100) & 4294967295), 100) != 4 ? 8 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((1) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((0) << 32) | ((100) & 4294967295), 100) != 8 ? 9 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((0) << 32) | ((1) & 4294967295), ((0) << 32) | ((100) & 4294967295), 100) != 16 ? 10 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((0) & 4294967295), ((0) << 32) | ((100) & 4294967295), 100) != 32 ? 11 :
+  gsd_chaos_accept_eval_p3(((100) << 32) | ((100) & 4294967295), ((0) << 32) | ((0) & 4294967295), ((1) << 32) | ((1) & 4294967295), ((1) << 32) | ((100) & 4294967295), 100) != 64 ? 12 :
   (cac_argc_rc(1) == 255 && cac_argc_rc(9) == 255 && cac_argc_rc(12) == 255) ? 0 : 13;
 
 /// Run permanent --self-test regression guard with 3-part failure diagnostic.
@@ -100,16 +95,16 @@ effect(mmap, write) fn cac_eval_args(argc:int) -> int =
   (a < 0 || b < 0 || c < 0 || d < 0 || e < 0 || f < 0 || g < 0 || h < 0 || m < 0)
     ? (let _w = sys_write(2, "WHAT: invalid numeric argument; WHY: arg is empty, negative, or non-digit; FIX: pass 9 unsigned decimal u32 values\n", 115) in 254 + (_w & 0)) :
   let rc = is_p3 == 1
-    ? gsd_chaos_accept_eval_p3(a, b, c, d, e, f, g, h, m)
-    : gsd_chaos_accept_eval(a, b, c, d, e, f, g, h, m) in
+    ? gsd_chaos_accept_eval_p3(((a) << 32) | ((b) & 4294967295), ((c) << 32) | ((d) & 4294967295), ((e) << 32) | ((f) & 4294967295), ((g) << 32) | ((h) & 4294967295), m)
+    : gsd_chaos_accept_eval(((a) << 32) | ((b) & 4294967295), ((c) << 32) | ((d) & 4294967295), ((e) << 32) | ((f) & 4294967295), ((g) << 32) | ((h) & 4294967295), m) in
   rc == 0 ? 0 :
   (is_p3 == 1 && (rc & 128) != 0)
     ? (let _w = sys_write(2, "WHAT: GS-REV-P3 chaos SLA rejected; WHY: p95_us >= 2000 (or metric bitmask failure); FIX: verify p95_us < 2000 and all chaos invariants\n", 136) in rc + (_w & 0)) :
   (let _w = sys_write(2, "WHAT: chaos SLA rejected; WHY: one or more metric checks failed (see exit bitmask 1..128); FIX: inspect ack/replay/dup/lost/wal/rss/fd/p95 inputs\n", 146) in rc + (_w & 0));
 
 /// CLI entry point for gsd_chaos_accept_cli.
-effect(mmap, write)
 /// Entry point for the gsd chaos acceptance CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() + (argc_dummy & 0) in
   argc == 2

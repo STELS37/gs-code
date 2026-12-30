@@ -123,8 +123,8 @@ effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
 // Output helpers
 
 // Selftest
-effect(write)
 /// Write cond byte at st slot 18/19 check helper and return cond.
+effect(write)
 fn ghyg_st_check(st:int, cond:int) -> int =
   cond == 1 ? w34_rob_sset(st, 18, w24_rob_sget(st, 18) + 1) : w34_rob_sset(st, 19, w24_rob_sget(st, 19) + 1);
 
@@ -135,8 +135,17 @@ fn ghyg_is_word(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 /// Advance past leading "./" path prefix.
+/// Record the rightmost "tools/" segment on a path boundary (start or preceded by '/').
+fn ghyg_tools_rel_step(acc:int, i:int, p:int) -> int =
+  (ub(p, i) == 116 && ub(p, i + 1) == 111 && ub(p, i + 2) == 111 && ub(p, i + 3) == 108 && ub(p, i + 4) == 115 && ub(p, i + 5) == 47 && (i == 0 || ub(p, i - 1) == 47)) ? (p + i) : acc;
+
+/// Normalize "./" or absolute paths to their rightmost "/tools/" boundary.
 fn ghyg_skip_dotslash(p:int) -> int =
-  (ub(p, 0) == 46 && ub(p, 1) == 47) ? (p + 2) : p;
+  let q = (ub(p, 0) == 46 && ub(p, 1) == 47) ? (p + 2) : p in
+  let n = bslice_cstr_len(q, 4096) in
+  n < 6 ? q :
+  let hit = iterate(ghyg_tools_rel_step, n - 5, 0, q) in
+  hit != 0 ? hit : q;
 
 /// Return 1 if NUL-terminated path ends with ".gs".
 fn ghyg_ends_gs(p:int) -> int =
@@ -158,64 +167,64 @@ fn ghyg_m3_ci(buf:int, i:int, n:int, a:int, b:int, c:int) -> int =
    bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
    bslice_to_lower(ub(buf, i + 2)) == c) ? 1 : 0;
 
-/// Case-insensitive 4-byte word match helper.
-fn ghyg_m4_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int) -> int =
+/// Case-insensitive 4-byte word match helper (packed LE word w0).
+fn ghyg_m4_ci(buf:int, i:int, n:int, w0:int) -> int =
   (i + 4 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 4, n) == 1 &&
-   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
-   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == (w0 & 255) && bslice_to_lower(ub(buf, i + 1)) == ((w0 >> 8) & 255) &&
+   bslice_to_lower(ub(buf, i + 2)) == ((w0 >> 16) & 255) && bslice_to_lower(ub(buf, i + 3)) == ((w0 >> 24) & 255)) ? 1 : 0;
 
-/// Case-insensitive 5-byte word match helper.
-fn ghyg_m5_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int) -> int =
+/// Case-insensitive 5-byte word match helper (packed LE word w0).
+fn ghyg_m5_ci(buf:int, i:int, n:int, w0:int) -> int =
   (i + 5 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 5, n) == 1 &&
-   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
-   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
-   bslice_to_lower(ub(buf, i + 4)) == e) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == (w0 & 255) && bslice_to_lower(ub(buf, i + 1)) == ((w0 >> 8) & 255) &&
+   bslice_to_lower(ub(buf, i + 2)) == ((w0 >> 16) & 255) && bslice_to_lower(ub(buf, i + 3)) == ((w0 >> 24) & 255) &&
+   bslice_to_lower(ub(buf, i + 4)) == ((w0 >> 32) & 255)) ? 1 : 0;
 
-/// Case-insensitive 6-byte word match helper.
-fn ghyg_m6_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
+/// Case-insensitive 6-byte word match helper (packed LE word w0).
+fn ghyg_m6_ci(buf:int, i:int, n:int, w0:int) -> int =
   (i + 6 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 6, n) == 1 &&
-   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
-   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
-   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == (w0 & 255) && bslice_to_lower(ub(buf, i + 1)) == ((w0 >> 8) & 255) &&
+   bslice_to_lower(ub(buf, i + 2)) == ((w0 >> 16) & 255) && bslice_to_lower(ub(buf, i + 3)) == ((w0 >> 24) & 255) &&
+   bslice_to_lower(ub(buf, i + 4)) == ((w0 >> 32) & 255) && bslice_to_lower(ub(buf, i + 5)) == ((w0 >> 40) & 255)) ? 1 : 0;
 
-/// Case-insensitive 7-byte word match helper.
-fn ghyg_m7_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> int =
+/// Case-insensitive 7-byte word match helper (packed LE word w0).
+fn ghyg_m7_ci(buf:int, i:int, n:int, w0:int) -> int =
   (i + 7 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 7, n) == 1 &&
-   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
-   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
-   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f &&
-   bslice_to_lower(ub(buf, i + 6)) == g) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == (w0 & 255) && bslice_to_lower(ub(buf, i + 1)) == ((w0 >> 8) & 255) &&
+   bslice_to_lower(ub(buf, i + 2)) == ((w0 >> 16) & 255) && bslice_to_lower(ub(buf, i + 3)) == ((w0 >> 24) & 255) &&
+   bslice_to_lower(ub(buf, i + 4)) == ((w0 >> 32) & 255) && bslice_to_lower(ub(buf, i + 5)) == ((w0 >> 40) & 255) &&
+   bslice_to_lower(ub(buf, i + 6)) == ((w0 >> 48) & 255)) ? 1 : 0;
 
-/// Case-insensitive 9-byte word match helper.
-fn ghyg_m9_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, k:int) -> int =
+/// Case-insensitive 9-byte word match helper (packed LE words w0, w1).
+fn ghyg_m9_ci(buf:int, i:int, n:int, w0:int, w1:int) -> int =
   (i + 9 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 9, n) == 1 &&
-   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
-   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
-   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f &&
-   bslice_to_lower(ub(buf, i + 6)) == g && bslice_to_lower(ub(buf, i + 7)) == h &&
-   bslice_to_lower(ub(buf, i + 8)) == k) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == (w0 & 255) && bslice_to_lower(ub(buf, i + 1)) == ((w0 >> 8) & 255) &&
+   bslice_to_lower(ub(buf, i + 2)) == ((w0 >> 16) & 255) && bslice_to_lower(ub(buf, i + 3)) == ((w0 >> 24) & 255) &&
+   bslice_to_lower(ub(buf, i + 4)) == ((w0 >> 32) & 255) && bslice_to_lower(ub(buf, i + 5)) == ((w0 >> 40) & 255) &&
+   bslice_to_lower(ub(buf, i + 6)) == ((w0 >> 48) & 255) && bslice_to_lower(ub(buf, i + 7)) == ((w0 >> 56) & 255) &&
+   bslice_to_lower(ub(buf, i + 8)) == (w1 & 255)) ? 1 : 0;
 
-/// Case-insensitive 10-byte word match helper.
-fn ghyg_m10_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, k:int, m:int) -> int =
+/// Case-insensitive 10-byte word match helper (packed LE words w0, w1).
+fn ghyg_m10_ci(buf:int, i:int, n:int, w0:int, w1:int) -> int =
   (i + 10 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 10, n) == 1 &&
-   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
-   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
-   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f &&
-   bslice_to_lower(ub(buf, i + 6)) == g && bslice_to_lower(ub(buf, i + 7)) == h &&
-   bslice_to_lower(ub(buf, i + 8)) == k && bslice_to_lower(ub(buf, i + 9)) == m) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == (w0 & 255) && bslice_to_lower(ub(buf, i + 1)) == ((w0 >> 8) & 255) &&
+   bslice_to_lower(ub(buf, i + 2)) == ((w0 >> 16) & 255) && bslice_to_lower(ub(buf, i + 3)) == ((w0 >> 24) & 255) &&
+   bslice_to_lower(ub(buf, i + 4)) == ((w0 >> 32) & 255) && bslice_to_lower(ub(buf, i + 5)) == ((w0 >> 40) & 255) &&
+   bslice_to_lower(ub(buf, i + 6)) == ((w0 >> 48) & 255) && bslice_to_lower(ub(buf, i + 7)) == ((w0 >> 56) & 255) &&
+   bslice_to_lower(ub(buf, i + 8)) == (w1 & 255) && bslice_to_lower(ub(buf, i + 9)) == ((w1 >> 8) & 255)) ? 1 : 0;
 
 /// Detect forbidden classic asymmetric crypto token at offset.
 fn ghyg_pqc_tok_at(buf:int, i:int, n:int) -> int =
   ghyg_m3_ci(buf, i, n, 114, 115, 97) == 1 ? 1 :
-  ghyg_m4_ci(buf, i, n, 101, 99, 100, 104) == 1 ? 1 :
-  ghyg_m5_ci(buf, i, n, 101, 99, 100, 115, 97) == 1 ? 1 :
-  ghyg_m5_ci(buf, i, n, 101, 100, 100, 115, 97) == 1 ? 1 :
-  ghyg_m6_ci(buf, i, n, 120, 50, 53, 53, 49, 57) == 1 ? 1 :
-  ghyg_m7_ci(buf, i, n, 101, 100, 50, 53, 53, 49, 57) == 1 ? 1 :
-  ghyg_m9_ci(buf, i, n, 115, 101, 99, 112, 50, 53, 54, 107, 49) == 1 ? 1 :
-  ghyg_m9_ci(buf, i, n, 115, 101, 99, 112, 50, 53, 54, 114, 49) == 1 ? 1 :
-  ghyg_m10_ci(buf, i, n, 99, 117, 114, 118, 101, 50, 53, 53, 49, 57) == 1 ? 1 :
-  ghyg_m10_ci(buf, i, n, 112, 114, 105, 109, 101, 50, 53, 54, 118, 49) == 1 ? 1 : 0;
+  ghyg_m4_ci(buf, i, n, (101 & 255) | ((99 & 255) << 8) | ((100 & 255) << 16) | ((104 & 255) << 24)) == 1 ? 1 :
+  ghyg_m5_ci(buf, i, n, (101 & 255) | ((99 & 255) << 8) | ((100 & 255) << 16) | ((115 & 255) << 24) | ((97 & 255) << 32)) == 1 ? 1 :
+  ghyg_m5_ci(buf, i, n, (101 & 255) | ((100 & 255) << 8) | ((100 & 255) << 16) | ((115 & 255) << 24) | ((97 & 255) << 32)) == 1 ? 1 :
+  ghyg_m6_ci(buf, i, n, (120 & 255) | ((50 & 255) << 8) | ((53 & 255) << 16) | ((53 & 255) << 24) | ((49 & 255) << 32) | ((57 & 255) << 40)) == 1 ? 1 :
+  ghyg_m7_ci(buf, i, n, (101 & 255) | ((100 & 255) << 8) | ((50 & 255) << 16) | ((53 & 255) << 24) | ((53 & 255) << 32) | ((49 & 255) << 40) | ((57 & 255) << 48)) == 1 ? 1 :
+  ghyg_m9_ci(buf, i, n, (115 & 255) | ((101 & 255) << 8) | ((99 & 255) << 16) | ((112 & 255) << 24) | ((50 & 255) << 32) | ((53 & 255) << 40) | ((54 & 255) << 48) | ((107 & 255) << 56), (49 & 255)) == 1 ? 1 :
+  ghyg_m9_ci(buf, i, n, (115 & 255) | ((101 & 255) << 8) | ((99 & 255) << 16) | ((112 & 255) << 24) | ((50 & 255) << 32) | ((53 & 255) << 40) | ((54 & 255) << 48) | ((114 & 255) << 56), (49 & 255)) == 1 ? 1 :
+  ghyg_m10_ci(buf, i, n, (99 & 255) | ((117 & 255) << 8) | ((114 & 255) << 16) | ((118 & 255) << 24) | ((101 & 255) << 32) | ((50 & 255) << 40) | ((53 & 255) << 48) | ((53 & 255) << 56), (49 & 255) | ((57 & 255) << 8)) == 1 ? 1 :
+  ghyg_m10_ci(buf, i, n, (112 & 255) | ((114 & 255) << 8) | ((105 & 255) << 16) | ((109 & 255) << 24) | ((101 & 255) << 32) | ((50 & 255) << 40) | ((53 & 255) << 48) | ((54 & 255) << 56), (118 & 255) | ((49 & 255) << 8)) == 1 ? 1 : 0;
 
 /// Iterate step scanning buffer for non-PQC crypto tokens.
 fn ghyg_pqc_step(acc:int, i:int, st:int) -> int =
@@ -387,6 +396,10 @@ fn ghyg_sso_step(acc:int, idx:int, st:int) -> int =
     ) : (pos + 1)
   ) : (pos + 1);
 
+/// Match literal "bslice_set_sock_timeo(" (sets SO_RCVTIMEO+SO_SNDTIMEO).
+fn ghyg_eq_bslice_timeo(buf:int, i:int, n:int) -> int =
+  (i + 22 <= n && buf_u64(buf, i) == 8313474914794107746 && buf_u64(buf, i + 8) == 6875698586439349349 && ub(buf, i + 16) == 116 && ub(buf, i + 17) == 105 && ub(buf, i + 18) == 109 && ub(buf, i + 19) == 101 && ub(buf, i + 20) == 111 && ub(buf, i + 21) == 40) ? 1 : 0;
+
 /// Iterate step scanning network server timeout/SIGPIPE flags.
 fn ghyg_nt_step(acc:int, i:int, st:int) -> int =
   let buf = st + 4096 in
@@ -394,7 +407,8 @@ fn ghyg_nt_step(acc:int, i:int, st:int) -> int =
   let u0 = ghyg_eq_accept(buf, i, n) == 1 ? w34_rob_sset(st, 33, 1) : st in
   let u1 = ghyg_eq_so_rcv(buf, i, n) == 1 ? w34_rob_sset(u0, 34, 1) : u0 in
   let u2 = ghyg_eq_so_snd(buf, i, n) == 1 ? w34_rob_sset(u1, 35, 1) : u1 in
-  let u3 = ghyg_eq_ign_sp(buf, i, n) == 1 ? w34_rob_sset(u2, 36, 1) : u2 in
+  let u2b = ghyg_eq_bslice_timeo(buf, i, n) == 1 ? w34_rob_sset(w34_rob_sset(u2, 34, 1), 35, 1) : u2 in
+  let u3 = ghyg_eq_ign_sp(buf, i, n) == 1 ? w34_rob_sset(u2b, 36, 1) : u2b in
   let u4 = ghyg_eq_sigact13(buf, i, n, u3) == 1 ? w34_rob_sset(u3, 36, 1) : u3 in
   let u5 = ghyg_eq_setsockopt(buf, i, n) == 1 ? (
     let s0 = w34_rob_sset(u4, 31, 0) in
@@ -475,9 +489,11 @@ fn ghyg_sw_is_req_write_all(raw_p:int) -> int =
 fn ghyg_sw_eq_sys_write(b:int, i:int, n:int) -> int =
   i + 10 > n ? 0 : (buf_u64(b, i) == 8388361637982337395 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40) ? 1 : 0;
 
-/// Match literal "write_all_step(" at buffer offset.
+/// Match literal "write_all_step(", "bslice_write_all(", or "bslice_write_all_step" at offset.
 fn ghyg_sw_eq_write_all_step(b:int, i:int, n:int) -> int =
-  i + 15 > n ? 0 : (buf_u64(b, i) == 7809628118186553975 && ub(b, i + 8) == 108 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 116 && ub(b, i + 12) == 101 && ub(b, i + 13) == 112 && ub(b, i + 14) == 40) ? 1 : 0;
+  (i + 15 <= n && buf_u64(b, i) == 7809628118186553975 && ub(b, i + 8) == 108 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 116 && ub(b, i + 12) == 101 && ub(b, i + 13) == 112 && ub(b, i + 14) == 40) ? 1 :
+  (i + 17 <= n && buf_u64(b, i) == 8601705290945819490 && buf_u64(b, i + 8) == 7812726515932883314 && ub(b, i + 16) == 40) ? 1 :
+  (i + 21 <= n && buf_u64(b, i) == 8601705290945819490 && buf_u64(b, i + 8) == 7812726515932883314 && ub(b, i + 16) == 95 && ub(b, i + 17) == 115 && ub(b, i + 18) == 116 && ub(b, i + 19) == 101 && ub(b, i + 20) == 112) ? 1 : 0;
 
 /// Return 1 if offset starts a raw socket fd arg right after "sys_write(".
 fn ghyg_sw_is_sock_fd(b:int, j:int, n:int) -> int =
@@ -561,9 +577,10 @@ fn ghyg_sl_eq_eagain(b:int, i:int, n:int) -> int =
 /// Match literal GW_HTTP_DRAIN_OK at offset i.
 fn ghyg_sl_eq_drain(b:int, i:int, n:int) -> int =
   (i + 16 <= n && buf_u64(b, i) == 6868082152708200263 && buf_u64(b, i + 8) == 5426660865845842500) ? 1 : 0;
-/// Match literal gh_ignore_sigpipe at offset i.
+/// Match literal gh_ignore_sigpipe or bslice_ignore_sigpipe at offset i.
 fn ghyg_sl_eq_gh_sig(b:int, i:int, n:int) -> int =
-  (i + 17 <= n && buf_u64(b, i) == 8245930833167214695 && buf_u64(b, i + 8) == 8100128994255658853 && ub(b, i + 16) == 101) ? 1 : 0;
+  (i + 17 <= n && buf_u64(b, i) == 8245930833167214695 && buf_u64(b, i + 8) == 8100128994255658853 && ub(b, i + 16) == 101) ? 1 :
+  (i + 21 <= n && buf_u64(b, i) == 7592898974414828386 && buf_u64(b, i + 8) == 7598521885620399719 && ub(b, i + 16) == 103 && ub(b, i + 17) == 112 && ub(b, i + 18) == 105 && ub(b, i + 19) == 112 && ub(b, i + 20) == 101) ? 1 : 0;
 /// Match literal mp_write_all at offset i.
 fn ghyg_sl_eq_mp_wa(b:int, i:int, n:int) -> int =
   (i + 12 <= n && buf_u64(b, i) == 7310584035479089261 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
@@ -831,9 +848,64 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let fm2_2 = bslice_put4(b, fm2_1, 9, 98, 97, 114) in
   let fm2_3 = bslice_put4(b, fm2_2, 46, 103, 115, 10) in
   let s27 = ghyg_st_check(s26, ghyg_filter_mode100644_buf(s26, fm2_3, 0) == 0 ? 1 : 0) in
-  let pass = w24_rob_sget(s27, 18) in
-  let fail = w24_rob_sget(s27, 19) in
-  let o0 = w24_rob_ob_put4(w34_rob_sset(s27, 0, 0), 71, 83, 95, 72) in
+  let pa1_0 = bslice_put4(b, 0, 116, 111, 111, 108) in
+  let pa1_1 = bslice_put4(b, pa1_0, 115, 47, 103, 115) in
+  let pa1_2 = bslice_put4(b, pa1_1, 45, 97, 116, 108) in
+  let pa1_3 = bslice_put4(b, pa1_2, 97, 115, 47, 103) in
+  let pa1_4 = bslice_put4(b, pa1_3, 115, 95, 97, 116) in
+  let pa1_5 = bslice_put4(b, pa1_4, 108, 97, 115, 46) in
+  let pa1_6 = bslice_put4(b, pa1_5, 103, 115, 0, 0) in
+  let s28 = ghyg_st_check(s27, ghyg_is_gs_atlas(b + 0 + (pa1_6 & 0)) == 1 ? 1 : 0) in
+  let pa2_0 = bslice_put4(b, 64, 47, 116, 109, 112) in
+  let pa2_1 = bslice_put4(b, pa2_0, 47, 119, 116, 47) in
+  let pa2_2 = bslice_put4(b, pa2_1, 116, 111, 111, 108) in
+  let pa2_3 = bslice_put4(b, pa2_2, 115, 47, 103, 115) in
+  let pa2_4 = bslice_put4(b, pa2_3, 45, 97, 116, 108) in
+  let pa2_5 = bslice_put4(b, pa2_4, 97, 115, 47, 103) in
+  let pa2_6 = bslice_put4(b, pa2_5, 115, 95, 97, 116) in
+  let pa2_7 = bslice_put4(b, pa2_6, 108, 97, 115, 46) in
+  let pa2_8 = bslice_put4(b, pa2_7, 103, 115, 0, 0) in
+  let s29 = ghyg_st_check(s28, ghyg_is_gs_atlas(b + 64 + (pa2_8 & 0)) == 1 ? 1 : 0) in
+  let pa3_0 = bslice_put4(b, 128, 47, 111, 112, 116) in
+  let pa3_1 = bslice_put4(b, pa3_0, 47, 116, 111, 111) in
+  let pa3_2 = bslice_put4(b, pa3_1, 108, 115, 47, 119) in
+  let pa3_3 = bslice_put4(b, pa3_2, 116, 47, 116, 111) in
+  let pa3_4 = bslice_put4(b, pa3_3, 111, 108, 115, 47) in
+  let pa3_5 = bslice_put4(b, pa3_4, 103, 115, 45, 97) in
+  let pa3_6 = bslice_put4(b, pa3_5, 116, 108, 97, 115) in
+  let pa3_7 = bslice_put4(b, pa3_6, 47, 103, 115, 95) in
+  let pa3_8 = bslice_put4(b, pa3_7, 97, 116, 108, 97) in
+  let pa3_9 = bslice_put4(b, pa3_8, 115, 46, 103, 115) in
+  let pa3_10 = bslice_put4(b, pa3_9, 0, 0, 0, 0) in
+  let s30 = ghyg_st_check(s29, ghyg_is_gs_atlas(b + 128 + (pa3_10 & 0)) == 1 ? 1 : 0) in
+  let pa4_0 = bslice_put4(b, 192, 120, 116, 111, 111) in
+  let pa4_1 = bslice_put4(b, pa4_0, 108, 115, 47, 103) in
+  let pa4_2 = bslice_put4(b, pa4_1, 115, 45, 97, 116) in
+  let pa4_3 = bslice_put4(b, pa4_2, 108, 97, 115, 47) in
+  let pa4_4 = bslice_put4(b, pa4_3, 103, 115, 95, 97) in
+  let pa4_5 = bslice_put4(b, pa4_4, 116, 108, 97, 115) in
+  let pa4_6 = bslice_put4(b, pa4_5, 46, 103, 115, 0) in
+  let s31 = ghyg_st_check(s30, ghyg_is_gs_atlas(b + 192 + (pa4_6 & 0)) == 0 ? 1 : 0) in
+  let pa5_0 = bslice_put4(b, 256, 47, 116, 109, 112) in
+  let pa5_1 = bslice_put4(b, pa5_0, 47, 120, 116, 111) in
+  let pa5_2 = bslice_put4(b, pa5_1, 111, 108, 115, 47) in
+  let pa5_3 = bslice_put4(b, pa5_2, 103, 115, 45, 97) in
+  let pa5_4 = bslice_put4(b, pa5_3, 116, 108, 97, 115) in
+  let pa5_5 = bslice_put4(b, pa5_4, 47, 103, 115, 95) in
+  let pa5_6 = bslice_put4(b, pa5_5, 97, 116, 108, 97) in
+  let pa5_7 = bslice_put4(b, pa5_6, 115, 46, 103, 115) in
+  let pa5_8 = bslice_put4(b, pa5_7, 0, 0, 0, 0) in
+  let s32 = ghyg_st_check(s31, ghyg_is_gs_atlas(b + 256 + (pa5_8 & 0)) == 0 ? 1 : 0) in
+  let pa6_0 = bslice_put4(b, 320, 47, 116, 109, 112) in
+  let pa6_1 = bslice_put4(b, pa6_0, 47, 119, 116, 47) in
+  let pa6_2 = bslice_put4(b, pa6_1, 116, 111, 111, 108) in
+  let pa6_3 = bslice_put4(b, pa6_2, 115, 47, 111, 116) in
+  let pa6_4 = bslice_put4(b, pa6_3, 104, 101, 114, 46) in
+  let pa6_5 = bslice_put4(b, pa6_4, 103, 115, 0, 0) in
+  let s33 = ghyg_st_check(s32, ghyg_is_gs_atlas(b + 320 + (pa6_5 & 0)) == 0 ? 1 : 0) in
+  let pass = w24_rob_sget(s33, 18) in
+  let fail = w24_rob_sget(s33, 19) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s33, 0, 0), 71, 83, 95, 72) in
   let o1 = w24_rob_ob_put4(o0, 89, 71, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
   let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
@@ -1508,7 +1580,9 @@ effect(mmap) fn cva_parse_int_at(buf:int, pos:int, end:int, sc:int) -> int =
   );
 
 /// Read integer field from JSON range [start, end), returning dflt if missing/non-int.
-effect(mmap) fn cva_json_int_or(buf:int, start:int, end:int, kp:int, klen:int, dflt:int, sc:int) -> int =
+effect(mmap) fn cva_json_int_or(buf:int, se:int, kp:int, klen:int, dflt:int, sc:int) -> int =
+  let start = se & 4294967295 in
+  let end = (se >> 32) & 4294967295 in
   let vp = cva_find_val_pos(buf, start, end, kp, klen, sc) in
   vp < 0 ? dflt : (
     let v = cva_parse_int_at(buf, vp, end, sc + 128) in
@@ -1823,8 +1897,8 @@ effect(write, mmap) fn cva_run_selftest(base:int) -> int =
   let _0 = buf_set_u64(buf, 0, 2322206411111670395) + buf_set_u64(buf, 8, 4189028728466846260) + buf_set_u64(buf, 16, 8099198553948516980) + buf_set_byte(buf, 24, 34) in
   let _1 = buf_set_u64(buf, 25, 576791098) in
   let _2 = buf_set_byte(buf, 29, 125) in
-  let t1 = cva_json_int_or(buf, 0, 30, buf + 192, cva_s_rem(buf + 192), 0 - 1, sc) == 42 ? 1 : 0 in
-  let t2 = cva_json_int_or(buf, 0, 30, buf + 192, cva_s_miss(buf + 192), 0 - 1, sc) == (0 - 1) ? 1 : 0 in
+  let t1 = cva_json_int_or(buf, ((0) & 4294967295) | (((30) & 4294967295) << 32), buf + 192, cva_s_rem(buf + 192), 0 - 1, sc) == 42 ? 1 : 0 in
+  let t2 = cva_json_int_or(buf, ((0) & 4294967295) | (((30) & 4294967295) << 32), buf + 192, cva_s_miss(buf + 192), 0 - 1, sc) == (0 - 1) ? 1 : 0 in
   let t3 = cva_json_bool_true(buf, 0, 30, buf + 192, cva_s_ok(buf + 192), sc) == 1 ? 1 : 0 in
   let t4 = cva_json_nonempty_str(buf, 0, 30, buf + 192, cva_s_fp(buf + 192), sc) == 1 ? 1 : 0 in
   let b2 = buf + 64 in
@@ -2157,7 +2231,9 @@ effect(mmap) fn cva_jqstr(obuf:int, pos:int, vp:int, vlen:int, sc:int) -> int =
   cva_jb(obuf, p2, 34);
 
 /// Append "<dir>/<file>" as a quoted JSON string into obuf at pos.
-effect(mmap) fn cva_jqpath(obuf:int, pos:int, dirp:int, dl:int, fp:int, fl:int, sc:int) -> int =
+effect(mmap) fn cva_jqpath(obuf:int, pos:int, dirp:int, fp:int, dl_fl:int, sc:int) -> int =
+  let dl = dl_fl & 65535 in
+  let fl = (dl_fl >> 16) & 65535 in
   let p1 = cva_jb(obuf, pos, 34) in
   let p2 = cva_jcopy(obuf, p1, dirp, dl, sc) in
   let p3 = cva_jb(obuf, p2, 47) in
@@ -2190,7 +2266,14 @@ effect(mmap) fn cva_fmt_track(obuf:int, sv:int, st_streak:int, gv:int, gn_streak
   cva_jb(obuf, p4, 10);
 
 /// Write one hard_backlogs object base fields; if extra_kind==1 adds myvpn_direct fields, if 2 adds github_workspace_existing_proofs fields.
-effect(mmap) fn cva_fmt_backlog_obj(obuf:int, pos:int, dirp:int, dl:int, name_len:int, np:int, file_len:int, fp:int, val:int, extra_kind:int, c3:int, d3:int, sc:int) -> int =
+effect(mmap) fn cva_fmt_backlog_obj(obuf:int, pos:int, dirp:int, np:int, fp:int, sc:int) -> int =
+  let dl = buf_u64(sc, 1280) in
+  let name_len = buf_u64(sc, 1288) in
+  let file_len = buf_u64(sc, 1296) in
+  let val = buf_u64(sc, 1304) in
+  let extra_kind = buf_u64(sc, 1312) in
+  let c3 = buf_u64(sc, 1320) in
+  let d3 = buf_u64(sc, 1328) in
   let kb = sc + 256 in
   let known = val >= 0 ? 1 : 0 in
   let out_v = val >= 0 ? val : 0 in
@@ -2209,13 +2292,20 @@ effect(mmap) fn cva_fmt_backlog_obj(obuf:int, pos:int, dirp:int, dl:int, name_le
   let p2 = cva_jbool(obuf, cva_jqkey(obuf, p1, kb, cva_s_k_known(kb), sc), known) in
   let p3 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_marker(kb), sc), kb, 0, sc) in
   let p4 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p3, 44), kb, cva_s_k_name(kb), sc), np, name_len, sc) in
-  let p5 = cva_jqpath(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_path(kb), sc), dirp, dl, fp, file_len, sc) in
+  let p5 = cva_jqpath(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_path(kb), sc), dirp, fp, ((dl) & 65535) | (((file_len) & 65535) << 16), sc) in
   let p6 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p5, 44), kb, cva_s_k_value(kb), sc), out_v, sc) in
   let p7 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p6, 44), kb, cva_s_k_zero(kb), sc), is_z) in
   cva_jb(obuf, p7, 125);
 
 /// Write one sweeps array object matching exhaustive-convergence.json schema.
-effect(mmap) fn cva_fmt_sweep_obj(obuf:int, pos:int, dirp:int, dl:int, name_len:int, np:int, file_len:int, fp:int, val:int, streak:int, cmp:int, conv:int, sc:int) -> int =
+effect(mmap) fn cva_fmt_sweep_obj(obuf:int, pos:int, dirp:int, np:int, fp:int, sc:int) -> int =
+  let dl = buf_u64(sc, 1280) in
+  let name_len = buf_u64(sc, 1288) in
+  let file_len = buf_u64(sc, 1296) in
+  let val = buf_u64(sc, 1304) in
+  let streak = buf_u64(sc, 1312) in
+  let cmp = buf_u64(sc, 1320) in
+  let conv = buf_u64(sc, 1328) in
   let kb = sc + 256 in
   let known = val >= 0 ? 1 : 0 in
   let out_v = val >= 0 ? val : 0 in
@@ -2225,7 +2315,7 @@ effect(mmap) fn cva_fmt_sweep_obj(obuf:int, pos:int, dirp:int, dl:int, name_len:
   let p3 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_known(kb), sc), known) in
   let p4 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p3, 44), kb, cva_s_k_marker(kb), sc), kb, 0, sc) in
   let p5 = cva_jqstr(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_name(kb), sc), np, name_len, sc) in
-  let p6 = cva_jqpath(obuf, cva_jqkey(obuf, cva_jb(obuf, p5, 44), kb, cva_s_k_path(kb), sc), dirp, dl, fp, file_len, sc) in
+  let p6 = cva_jqpath(obuf, cva_jqkey(obuf, cva_jb(obuf, p5, 44), kb, cva_s_k_path(kb), sc), dirp, fp, ((dl) & 65535) | (((file_len) & 65535) << 16), sc) in
   let p7 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p6, 44), kb, cva_s_k_value(kb), sc), out_v, sc) in
   let p8 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p7, 44), kb, cva_s_zero_streak(kb), sc), streak, sc) in
   cva_jb(obuf, p8, 125);
@@ -2233,7 +2323,12 @@ effect(mmap) fn cva_fmt_sweep_obj(obuf:int, pos:int, dirp:int, dl:int, name_len:
 /// Format exhaustive-convergence.json 1-to-1 with exhaustive-convergence.py schema; returns length.
 /// Reads per-backlog metrics from meta buffer (u64 slots):
 ///   0:v1 8:v2 16:v3 24:c3 32:d3 40:v4 48:v5 56:v6 64:v7 72:scmp 80:sconv 88:gcmp 96:gconv
-effect(mmap) fn cva_fmt_out(obuf:int, dirp:int, dl:int, now_ep:int, safe:int, sv:int, st_s:int, gv:int, gn_s:int, meta:int, sc:int) -> int =
+effect(mmap) fn cva_fmt_out(obuf:int, dirp:int, dl:int, now_ep:int, meta:int, sc:int) -> int =
+  let safe = buf_u64(meta, 104) in
+  let sv = buf_u64(meta, 112) in
+  let st_s = buf_u64(meta, 120) in
+  let gv = buf_u64(meta, 128) in
+  let gn_s = buf_u64(meta, 136) in
   let kb = sc + 256 in
   let np = sc + 512 in
   let fp = sc + 768 in
@@ -2241,14 +2336,14 @@ effect(mmap) fn cva_fmt_out(obuf:int, dirp:int, dl:int, now_ep:int, safe:int, sv
   let p1 = cva_jqstr(obuf, cva_jqkey(obuf, p0, kb, cva_s_k_definition(kb), sc), np, cva_s_v_definition(np), sc) in
   let p2 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p1, 44), kb, cva_s_k_gen_epoch(kb), sc), now_ep, sc) in
   let p3 = cva_jb(obuf, cva_jqkey(obuf, cva_jb(obuf, p2, 44), kb, cva_s_k_hard_backlogs(kb), sc), 91) in
-  let b1 = cva_fmt_backlog_obj(obuf, p3, dirp, dl, cva_s_n_gh_salvage(np), np, cva_s_github_salvage_offload_json(fp), fp, buf_u64(meta, 0), 0, 0, 0, sc) in
-  let b2 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b1, 44), dirp, dl, cva_s_n_trading(np), np, cva_s_trading_public_data_gc_json(fp), fp, buf_u64(meta, 8), 0, 0, 0, sc) in
-  let b3 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b2, 44), dirp, dl, cva_s_n_myvpn_direct(np), np, cva_s_myvpn_cache_direct_json(fp), fp, buf_u64(meta, 16), 1, buf_u64(meta, 24), buf_u64(meta, 32), sc) in
-  let b4 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b3, 44), dirp, dl, cva_s_n_myvpn_rec(np), np, cva_s_myvpn_cache_recovery_json(fp), fp, buf_u64(meta, 40), 0, 0, 0, sc) in
-  let b5 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b4, 44), dirp, dl, cva_s_n_myvpn_src(np), np, cva_s_myvpn_source_vault_offload_json(fp), fp, buf_u64(meta, 48), 0, 0, 0, sc) in
-  let b6 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b5, 44), dirp, dl, cva_s_n_myvpn_ds(np), np, cva_s_myvpn_dataset_vault_offload_json(fp), fp, buf_u64(meta, 56), 0, 0, 0, sc) in
-  let b7 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b6, 44), dirp, dl, cva_s_n_gh_proofs(np), np, cva_s_f_gh_archive(fp), fp, 0, 2, 0, 0, sc) in
-  let b8 = cva_fmt_backlog_obj(obuf, cva_jb(obuf, b7, 44), dirp, dl, cva_s_n_docker(np), np, cva_s_docker_gc_pending_json(fp), fp, buf_u64(meta, 64), 0, 0, 0, sc) in
+  let b1 = cva_fmt_backlog_obj(obuf, (p3) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_gh_salvage(np)) + buf_set_u64(sc, 1296, cva_s_github_salvage_offload_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 0)) + buf_set_u64(sc, 1312, 0) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
+  let b2 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b1, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_trading(np)) + buf_set_u64(sc, 1296, cva_s_trading_public_data_gc_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 8)) + buf_set_u64(sc, 1312, 0) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
+  let b3 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b2, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_myvpn_direct(np)) + buf_set_u64(sc, 1296, cva_s_myvpn_cache_direct_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 16)) + buf_set_u64(sc, 1312, 1) + buf_set_u64(sc, 1320, buf_u64(meta, 24)) + buf_set_u64(sc, 1328, buf_u64(meta, 32))) & 0), dirp, np, fp, sc) in
+  let b4 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b3, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_myvpn_rec(np)) + buf_set_u64(sc, 1296, cva_s_myvpn_cache_recovery_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 40)) + buf_set_u64(sc, 1312, 0) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
+  let b5 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b4, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_myvpn_src(np)) + buf_set_u64(sc, 1296, cva_s_myvpn_source_vault_offload_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 48)) + buf_set_u64(sc, 1312, 0) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
+  let b6 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b5, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_myvpn_ds(np)) + buf_set_u64(sc, 1296, cva_s_myvpn_dataset_vault_offload_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 56)) + buf_set_u64(sc, 1312, 0) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
+  let b7 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b6, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_gh_proofs(np)) + buf_set_u64(sc, 1296, cva_s_f_gh_archive(fp)) + buf_set_u64(sc, 1304, 0) + buf_set_u64(sc, 1312, 2) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
+  let b8 = cva_fmt_backlog_obj(obuf, (cva_jb(obuf, b7, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_n_docker(np)) + buf_set_u64(sc, 1296, cva_s_docker_gc_pending_json(fp)) + buf_set_u64(sc, 1304, buf_u64(meta, 64)) + buf_set_u64(sc, 1312, 0) + buf_set_u64(sc, 1320, 0) + buf_set_u64(sc, 1328, 0)) & 0), dirp, np, fp, sc) in
   let p4 = cva_jb(obuf, b8, 93) in
   let p5 = cva_jb(obuf, cva_jqkey(obuf, cva_jb(obuf, p4, 44), kb, cva_s_k_prot_summary(kb), sc), 123) in
   let ps1 = cva_jint(obuf, cva_jqkey(obuf, p5, kb, cva_s_k_wg_prot(kb), sc), 0, sc) in
@@ -2260,8 +2355,8 @@ effect(mmap) fn cva_fmt_out(obuf:int, dirp:int, dl:int, now_ep:int, safe:int, sv
   let p9 = cva_jbool(obuf, cva_jqkey(obuf, cva_jb(obuf, p8, 44), kb, cva_s_k_safe_conv(kb), sc), safe) in
   let p10 = cva_jint(obuf, cva_jqkey(obuf, cva_jb(obuf, p9, 44), kb, cva_s_k_schema(kb), sc), 1, sc) in
   let p11 = cva_jb(obuf, cva_jqkey(obuf, cva_jb(obuf, p10, 44), kb, cva_s_k_sweeps(kb), sc), 91) in
-  let sw1 = cva_fmt_sweep_obj(obuf, p11, dirp, dl, cva_s_workspace_stale(np), np, cva_s_workspace_stale_gc_json(fp), fp, sv, st_s, buf_u64(meta, 72), buf_u64(meta, 80), sc) in
-  let sw2 = cva_fmt_sweep_obj(obuf, cva_jb(obuf, sw1, 44), dirp, dl, cva_s_workspace_generated(np), np, cva_s_workspace_generated_gc_json(fp), fp, gv, gn_s, buf_u64(meta, 88), buf_u64(meta, 96), sc) in
+  let sw1 = cva_fmt_sweep_obj(obuf, (p11) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_workspace_stale(np)) + buf_set_u64(sc, 1296, cva_s_workspace_stale_gc_json(fp)) + buf_set_u64(sc, 1304, sv) + buf_set_u64(sc, 1312, st_s) + buf_set_u64(sc, 1320, buf_u64(meta, 72)) + buf_set_u64(sc, 1328, buf_u64(meta, 80))) & 0), dirp, np, fp, sc) in
+  let sw2 = cva_fmt_sweep_obj(obuf, (cva_jb(obuf, sw1, 44)) + ((buf_set_u64(sc, 1280, dl) + buf_set_u64(sc, 1288, cva_s_workspace_generated(np)) + buf_set_u64(sc, 1296, cva_s_workspace_generated_gc_json(fp)) + buf_set_u64(sc, 1304, gv) + buf_set_u64(sc, 1312, gn_s) + buf_set_u64(sc, 1320, buf_u64(meta, 88)) + buf_set_u64(sc, 1328, buf_u64(meta, 96))) & 0), dirp, np, fp, sc) in
   let p12 = cva_jb(obuf, cva_jb(obuf, sw2, 93), 125) in
   cva_jb(obuf, p12, 10);
 
@@ -2292,44 +2387,44 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
       let osc = base + 196000 in
       let kb = base + 194000 in
       let n1 = cva_read_rel(base, kb, cva_s_github_salvage_offload_json(kb), fb, 131072) in
-      let v1 = n1 > 0 ? cva_json_int_or(fb, 0, n1, kb, cva_s_remaining_dirs(kb), 0 - 1, sc) : (0 - 1) in
+      let v1 = n1 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n1) & 4294967295) << 32), kb, cva_s_remaining_dirs(kb), 0 - 1, sc) : (0 - 1) in
       let _r1 = cva_record_backlog(slots, v1) in
       let n2 = cva_read_rel(base, kb, cva_s_trading_public_data_gc_json(kb), fb, 131072) in
-      let v2a = n2 > 0 ? cva_json_int_or(fb, 0, n2, kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
-      let v2 = (v2a >= 0 || n2 <= 0) ? v2a : cva_json_int_or(fb, 0, n2, kb, cva_s_backlog_count(kb), 0 - 1, sc) in
+      let v2a = n2 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n2) & 4294967295) << 32), kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
+      let v2 = (v2a >= 0 || n2 <= 0) ? v2a : cva_json_int_or(fb, ((0) & 4294967295) | (((n2) & 4294967295) << 32), kb, cva_s_backlog_count(kb), 0 - 1, sc) in
       let _r2 = cva_record_backlog(slots, v2) in
       let n3 = cva_read_rel(base, kb, cva_s_myvpn_cache_direct_json(kb), fb, 131072) in
-      let c3a = n3 > 0 ? cva_json_int_or(fb, 0, n3, kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
-      let c3 = (c3a >= 0 || n3 <= 0) ? c3a : cva_json_int_or(fb, 0, n3, kb, cva_s_direct_count(kb), 0 - 1, sc) in
-      let d3 = n3 > 0 ? cva_json_int_or(fb, 0, n3, kb, cva_s_deleted(kb), 0, sc) : 0 in
+      let c3a = n3 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n3) & 4294967295) << 32), kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
+      let c3 = (c3a >= 0 || n3 <= 0) ? c3a : cva_json_int_or(fb, ((0) & 4294967295) | (((n3) & 4294967295) << 32), kb, cva_s_direct_count(kb), 0 - 1, sc) in
+      let d3 = n3 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n3) & 4294967295) << 32), kb, cva_s_deleted(kb), 0, sc) : 0 in
       let v3 = c3 >= 0 ? (c3 > d3 ? (c3 - d3) : 0) : (0 - 1) in
       let _r3 = cva_record_backlog(slots, v3) in
       let n4 = cva_read_rel(base, kb, cva_s_myvpn_cache_recovery_json(kb), fb, 131072) in
-      let v4a = n4 > 0 ? cva_json_int_or(fb, 0, n4, kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
-      let v4 = (v4a >= 0 || n4 <= 0) ? v4a : cva_json_int_or(fb, 0, n4, kb, cva_s_recovery_count(kb), 0 - 1, sc) in
+      let v4a = n4 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n4) & 4294967295) << 32), kb, cva_s_candidate_count(kb), 0 - 1, sc) : (0 - 1) in
+      let v4 = (v4a >= 0 || n4 <= 0) ? v4a : cva_json_int_or(fb, ((0) & 4294967295) | (((n4) & 4294967295) << 32), kb, cva_s_recovery_count(kb), 0 - 1, sc) in
       let _r4 = cva_record_backlog(slots, v4) in
       let n5 = cva_read_rel(base, kb, cva_s_myvpn_source_vault_offload_json(kb), fb, 131072) in
-      let v5 = n5 > 0 ? cva_json_int_or(fb, 0, n5, kb, cva_s_remaining_candidates(kb), 0 - 1, sc) : (0 - 1) in
+      let v5 = n5 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n5) & 4294967295) << 32), kb, cva_s_remaining_candidates(kb), 0 - 1, sc) : (0 - 1) in
       let _r5 = cva_record_backlog(slots, v5) in
       let n6 = cva_read_rel(base, kb, cva_s_myvpn_dataset_vault_offload_json(kb), fb, 131072) in
-      let v6 = n6 > 0 ? cva_json_int_or(fb, 0, n6, kb, cva_s_remaining_candidates(kb), 0 - 1, sc) : (0 - 1) in
+      let v6 = n6 > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((n6) & 4294967295) << 32), kb, cva_s_remaining_candidates(kb), 0 - 1, sc) : (0 - 1) in
       let _r6 = cva_record_backlog(slots, v6) in
       let n7 = cva_read_rel(base, kb, cva_s_docker_gc_pending_json(kb), fb, 131072) in
       let v7 = n7 > 0 ? cva_docker_pending_cnt(fb, n7, sc) : 0 in
       let _r7 = cva_record_backlog(slots, v7) in
       let nt = cva_read_rel(base, kb, cva_s_exhaustive_convergence_track_json(kb), tb, 65536) in
       let has_st = nt > 0 ? cva_find_obj_range(tb, 0, nt, kb, cva_s_workspace_stale(kb), osc) : 0 in
-      let st_streak = has_st == 1 ? cva_json_int_or(tb, buf_u64(osc, 32), buf_u64(osc, 40), kb, cva_s_zero_streak(kb), 0, sc) : 0 in
+      let st_streak = has_st == 1 ? cva_json_int_or(tb, ((buf_u64(osc, 32)) & 4294967295) | (((buf_u64(osc, 40)) & 4294967295) << 32), kb, cva_s_zero_streak(kb), 0, sc) : 0 in
       let has_gn = nt > 0 ? cva_find_obj_range(tb, 0, nt, kb, cva_s_workspace_generated(kb), osc) : 0 in
-      let gn_streak = has_gn == 1 ? cva_json_int_or(tb, buf_u64(osc, 32), buf_u64(osc, 40), kb, cva_s_zero_streak(kb), 0, sc) : 0 in
+      let gn_streak = has_gn == 1 ? cva_json_int_or(tb, ((buf_u64(osc, 32)) & 4294967295) | (((buf_u64(osc, 40)) & 4294967295) << 32), kb, cva_s_zero_streak(kb), 0, sc) : 0 in
       let ns = cva_read_rel(base, kb, cva_s_workspace_stale_gc_json(kb), fb, 131072) in
-      let sva = ns > 0 ? cva_json_int_or(fb, 0, ns, kb, cva_s_deleted_bytes(kb), 0 - 1, sc) : (0 - 1) in
-      let sv = (sva >= 0 || ns <= 0) ? sva : cva_json_int_or(fb, 0, ns, kb, cva_s_freed_bytes(kb), 0 - 1, sc) in
+      let sva = ns > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((ns) & 4294967295) << 32), kb, cva_s_deleted_bytes(kb), 0 - 1, sc) : (0 - 1) in
+      let sv = (sva >= 0 || ns <= 0) ? sva : cva_json_int_or(fb, ((0) & 4294967295) | (((ns) & 4294967295) << 32), kb, cva_s_freed_bytes(kb), 0 - 1, sc) in
       let scmp = (ns > 0 && cva_json_bool_true(fb, 0, ns, kb, cva_s_inventory_complete(kb), sc) == 1 && cva_json_nonempty_str(fb, 0, ns, kb, cva_s_inventory_fingerprint(kb), sc) == 1) ? 1 : 0 in
       let sconv = (scmp == 1 && sv == 0 && st_streak >= 3) ? 1 : 0 in
       let ng = cva_read_rel(base, kb, cva_s_workspace_generated_gc_json(kb), fb, 131072) in
-      let gva = ng > 0 ? cva_json_int_or(fb, 0, ng, kb, cva_s_deleted_bytes(kb), 0 - 1, sc) : (0 - 1) in
-      let gv = (gva >= 0 || ng <= 0) ? gva : cva_json_int_or(fb, 0, ng, kb, cva_s_freed_bytes(kb), 0 - 1, sc) in
+      let gva = ng > 0 ? cva_json_int_or(fb, ((0) & 4294967295) | (((ng) & 4294967295) << 32), kb, cva_s_deleted_bytes(kb), 0 - 1, sc) : (0 - 1) in
+      let gv = (gva >= 0 || ng <= 0) ? gva : cva_json_int_or(fb, ((0) & 4294967295) | (((ng) & 4294967295) << 32), kb, cva_s_freed_bytes(kb), 0 - 1, sc) in
       let gcmp = (ng > 0 && cva_json_bool_true(fb, 0, ng, kb, cva_s_inventory_complete(kb), sc) == 1 && cva_json_nonempty_str(fb, 0, ng, kb, cva_s_inventory_fingerprint(kb), sc) == 1) ? 1 : 0 in
       let gconv = (gcmp == 1 && gv == 0 && gn_streak >= 3) ? 1 : 0 in
       let sp = (sconv == 0 ? 1 : 0) + (gconv == 0 ? 1 : 0) in
@@ -2375,7 +2470,7 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
           let _m0 = buf_set_u64(meta, 0, v1) + buf_set_u64(meta, 8, v2) + buf_set_u64(meta, 16, v3) + buf_set_u64(meta, 24, c3) + buf_set_u64(meta, 32, d3) in
           let _m1 = buf_set_u64(meta, 40, v4) + buf_set_u64(meta, 48, v5) + buf_set_u64(meta, 56, v6) + buf_set_u64(meta, 64, v7) in
           let _m2 = buf_set_u64(meta, 72, scmp) + buf_set_u64(meta, 80, sconv) + buf_set_u64(meta, 88, gcmp) + buf_set_u64(meta, 96, gconv) in
-          let olen = cva_fmt_out(obuf, base, dl + ((_m0 + _m1 + _m2) & 0), now_ep, safe, sv, eff_st_streak, gv, eff_gn_streak, meta, fsc) in
+          let olen = cva_fmt_out(obuf, base, (dl + ((_m0 + _m1 + _m2) & 0)) + ((buf_set_u64(meta, 104, safe) + buf_set_u64(meta, 112, sv) + buf_set_u64(meta, 120, eff_st_streak) + buf_set_u64(meta, 128, gv) + buf_set_u64(meta, 136, eff_gn_streak)) & 0), now_ep, meta, fsc) in
           let wr_out = cva_write_atomic(base, kb, cva_s_out_json(kb), obuf, olen) in
           wr_out != 0 ? (
             let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_out\n", 44) in

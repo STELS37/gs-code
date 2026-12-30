@@ -11,8 +11,8 @@ import "gs_symstore_cas_common.gs"
 
 // ---- byte / string helpers ----
 
-effect(mmap)
 /// Iteration step comparing one byte pair between two strings in buffer.
+effect(mmap)
 fn ssl_scmp_step(b:int, i:int) -> int =
   let a = buf_u64(b, 1944) in
   let bb = buf_u64(b, 1952) in
@@ -23,19 +23,16 @@ fn ssl_scmp_step(b:int, i:int) -> int =
    ca != cb ? (let z = buf_set_u64(b, 1960, 1) + buf_set_u64(b, 1968, ca < cb ? -1 : 1) in b + (z & 0)) :
    (ca == 0 ? (let z = buf_set_u64(b, 1960, 1) + buf_set_u64(b, 1968, 0) in b + (z & 0)) : b));
 
-effect(mmap)
 /// Compare two NUL-terminated strings in buffer up to cap bytes.
+effect(mmap)
 fn ssl_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = buf_set_u64(b, 1944, a) + buf_set_u64(b, 1952, bb) + buf_set_u64(b, 1960, 0) + buf_set_u64(b, 1968, 0) in
   let b1 = iterate(ssl_scmp_step, cap, b + (z & 0)) in
   buf_u64(b1, 1968);
 
 
+/// Append base-10 digits of slot 1976 in reverse order into buffer b.
 effect(mmap)
-effect(mmap)
-effect(mmap)
-effect(mmap)
-/// Iteration step extracting decimal digits of an integer in reverse.
 fn ssl_buf_i64_rev(b:int, i:int) -> int =
   let v = buf_u64(b, 1976) in
   v == 0 ? b :
@@ -44,8 +41,8 @@ fn ssl_buf_i64_rev(b:int, i:int) -> int =
    let z = buf_set_byte(b, 1992 + i, 48 + d) + buf_set_u64(b, 1976, nv) + buf_set_u64(b, 1984, i + 1) in
    b + (z & 0));
 
-effect(mmap)
 /// Iteration step emitting reversed decimal digits into output buffer.
+effect(mmap)
 fn ssl_buf_i64_emit(b:int, i:int) -> int =
   let dst = buf_u64(b, 1944) in
   let pos = buf_u64(b, 1952) in
@@ -53,8 +50,8 @@ fn ssl_buf_i64_emit(b:int, i:int) -> int =
   let z = buf_set_byte(b, dst + pos + i, buf_byte(b, 1992 + (cnt - 1 - i)) & 255) in
   b + (z & 0);
 
-effect(mmap)
 /// Append signed 64-bit decimal integer to buffer at pos.
+effect(mmap)
 fn ssl_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
   val == 0 ? buf_app_u8(b, dst, pos, 48, 65000) :
   (let p0 = val < 0 ? buf_app_u8(b, dst, pos, 45, 65000) : pos in
@@ -67,8 +64,8 @@ fn ssl_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
    p0 + cnt + (z2 & 0));
 
 // ---- argv ----
-effect(mmap)
 /// Iteration step copying one byte of a CLI argument into buffer.
+effect(mmap)
 fn ssl_cp_argv_step(b:int, j:int) -> int =
   let done = buf_u64(b, 1960) in
   let c = done != 0 ? 0 : cli_argv_byte(buf_u64(b, 1944), j) in
@@ -77,8 +74,8 @@ fn ssl_cp_argv_step(b:int, j:int) -> int =
               buf_set_byte(b, buf_u64(b, 1952) + j, c)) in
   b + (z & 0);
 
-effect(mmap)
 /// Copy CLI argument idx into buffer at dst offset.
+effect(mmap)
 fn ssl_copy_argv(b:int, idx:int, dst:int) -> int =
   let z = buf_set_u64(b, 1944, idx) + buf_set_u64(b, 1952, dst) + buf_set_u64(b, 1960, 0) in
   let b1 = iterate(ssl_cp_argv_step, 500, b + (z & 0)) in
@@ -87,22 +84,22 @@ fn ssl_copy_argv(b:int, idx:int, dst:int) -> int =
 
 // ---- low-level I/O ----
 
-effect(mmap, write)
 /// Write len bytes from buffer offset src to file descriptor fd.
+effect(mmap, write)
 fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z = buf_set_u64(b, 1904, fd) + buf_set_u64(b, 1912, src) + buf_set_u64(b, 1920, len) + buf_set_u64(b, 1928, 0) in
   let b1 = iterate(wr_step, 512, b + (z & 0)) in
   buf_u64(b1, 1928) == len ? 0 : -1;
 
-effect(mmap, read)
 /// Read up to cap bytes from fd into buffer offset dst.
+effect(mmap, read)
 fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = buf_set_u64(b, 1904, fd) + buf_set_u64(b, 1912, dst) + buf_set_u64(b, 1920, cap) + buf_set_u64(b, 1928, 0) + buf_set_u64(b, 1936, 0) in
   let b1 = iterate(rd_step, 512, b + (z & 0)) in
   buf_u64(b1, 1928);
 
-effect(mmap, openat, write, close, getpid, rename, unlink)
 /// Atomically write buffer slice to path via temp file and rename.
+effect(mmap, openat, write, close, getpid, rename, unlink)
 fn ssl_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let plen = slen_at(b, path_off, 480) in
   let p0 = buf_app_bytes(b, 12160, 0, path_off, plen, 500) in
@@ -121,29 +118,29 @@ fn ssl_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
 
 // ---- stdout builder (65536, pos at 2048) ----
 
-effect(mmap)
 /// Write NUL-terminated C string from buffer to stdout.
+effect(mmap)
 fn lnk_out_cstr(b:int, s:int) -> int =
   let pos = buf_app_cstr(b, 65536, buf_u64(b, 2048), s, 65000) in
   let z = buf_set_u64(b, 2048, pos) in
   b + (z & 0);
 
-effect(mmap)
 /// Write n bytes starting at buffer offset s to stdout.
+effect(mmap)
 fn ssl_out_bytes(b:int, s:int, n:int) -> int =
   let pos = buf_app_bytes(b, 65536, buf_u64(b, 2048), s, n, 65000) in
   let z = buf_set_u64(b, 2048, pos) in
   b + (z & 0);
 
-effect(mmap)
 /// Format and write 64-bit decimal integer to stdout.
+effect(mmap)
 fn ssl_out_i64(b:int, v:int) -> int =
   let pos = ssl_buf_app_i64(b, 65536, buf_u64(b, 2048), v) in
   let z = buf_set_u64(b, 2048, pos) in
   b + (z & 0);
 
-effect(mmap, write)
 /// Emit structured JSON error payload with message and exit code.
+effect(mmap, write)
 fn ssl_emit_err_json(b:int, msg_off:int, code:int) -> int =
   let b1 = out_reset(b) in
   let b2 = lnk_out_cstr(b1, 16560) in
@@ -152,8 +149,8 @@ fn ssl_emit_err_json(b:int, msg_off:int, code:int) -> int =
   let fl = out_flush(b4, 2) in
   code;
 
-effect(mmap, write)
 /// Emit structured JSON success payload with part count, bytes, and SHA.
+effect(mmap, write)
 fn emit_ok_json(b:int, cmd_off:int, parts:int, bytes:int, sha_off:int) -> int =
   let b1 = out_reset(b) in
   let b2 = lnk_out_cstr(b1, 16448) in
@@ -188,14 +185,14 @@ effect(pure) fn sha_k(i:int) -> int =
            (i < 60 ? (i < 58 ? (i == 56 ? 1955562222 : 2024104815) : (i == 58 ? 2227730452 : 2361852424)) :
                      (i < 62 ? (i == 60 ? 2428436474 : 2756734187) : (i == 62 ? 3204031479 : 3329325298)));
 
-effect(mmap)
 /// Initialize SHA-256 round constants table inside scratch buffer.
+effect(mmap)
 fn sha_k_init(b:int, i:int) -> int =
   let z = bslice_put_u32_le(b, i * 4, sha_k(i)) in
   b + (z & 0);
 
-effect(mmap)
 /// Load big-endian 32-bit message schedule word i from block.
+effect(mmap)
 fn ssl_sha_w_load(b:int, i:int) -> int =
   let blk = buf_u64(b, 896) in
   let o = blk + i * 4 in
@@ -203,8 +200,8 @@ fn ssl_sha_w_load(b:int, i:int) -> int =
   let z = bslice_put_u32_le(b, 576 + i * 4, w) in
   b + (z & 0);
 
-effect(mmap)
 /// Extend SHA-256 message schedule word k from prior words.
+effect(mmap)
 fn ssl_sha_w_ext(b:int, k:int) -> int =
   let i = k + 16 in
   let w15 = bslice_get_u32_le(b, 576 + (i - 15) * 4) in
@@ -215,8 +212,8 @@ fn ssl_sha_w_ext(b:int, k:int) -> int =
   let z = bslice_put_u32_le(b, 576 + i * 4, w) in
   b + (z & 0);
 
-effect(mmap)
 /// Execute one SHA-256 compression round i on working state.
+effect(mmap)
 fn ssl_sha_rnd(b:int, i:int) -> int =
   let a = bslice_get_u32_le(b, 544) in
   let bb = bslice_get_u32_le(b, 548) in
@@ -236,8 +233,8 @@ fn ssl_sha_rnd(b:int, i:int) -> int =
           bslice_put_u32_le(b, 560, (d + t1) & 4294967295) + bslice_put_u32_le(b, 564, e) + bslice_put_u32_le(b, 568, f) + bslice_put_u32_le(b, 572, g) in
   b + (z & 0);
 
-effect(mmap)
 /// Compress one 64-byte message block into SHA-256 state.
+effect(mmap)
 fn ssl_sha_compress(b:int, blk_off:int) -> int =
   let z0 = buf_set_u64(b, 896, blk_off) in
   let b1 = iterate(ssl_sha_w_load, 16, b + (z0 & 0)) in
@@ -257,14 +254,14 @@ fn ssl_sha_compress(b:int, blk_off:int) -> int =
            bslice_put_u32_le(b3, 540, (bslice_get_u32_le(b3, 540) + bslice_get_u32_le(b3, 572)) & 4294967295) in
   b3 + (z2 & 0);
 
-effect(mmap)
 /// Iteration step compressing successive 64-byte SHA-256 blocks.
+effect(mmap)
 fn ssl_sha_blk_step(b:int, i:int) -> int =
   ssl_sha_compress(b, buf_u64(b, 904) + i * 64);
 
 
-effect(mmap)
 /// Iteration step formatting one digest byte as two hex chars.
+effect(mmap)
 fn ssl_sha_hex_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 912) in
   let v = bslice_get_u32_le(b, 512 + i * 4) in
@@ -278,14 +275,14 @@ fn ssl_sha_hex_step(b:int, i:int) -> int =
           buf_set_byte(b, dst + i * 8 + 7, bslice_hex_dig_lc(v & 15)) in
   b + (z & 0);
 
-effect(mmap)
 /// Zero-pad trailing SHA-256 final block bytes starting at i.
+effect(mmap)
 fn sha_zero_pad(b:int, i:int) -> int =
   let z = buf_set_byte(b, 928 + i, 0) in
   b + (z & 0);
 
-effect(mmap)
 /// Compute SHA-256 digest of buffer slice and emit 64 hex chars.
+effect(mmap)
 fn ssl_sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
   let z0 = bslice_put_u32_le(b, 512, 1779033703) + bslice_put_u32_le(b, 516, 3144134277) +
            bslice_put_u32_le(b, 520, 1013904242) + bslice_put_u32_le(b, 524, 2773480762) +
@@ -316,8 +313,8 @@ fn ssl_sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
   b6 + (z3 & 0);
 
 // ---- string table ----
-effect(mmap)
 /// Populate first half of static string literals inside buffer.
+effect(mmap)
 fn ssl_init_strs_a(b:int) -> int =
   let z0 = bslice_put_u32_le(b, 16384, 1886221358) + buf_set_u64(b, 16392, 8316297129248057708) + buf_set_byte(b, 16400, 116) + buf_set_u64(b, 16408, 8244230739117107564) + buf_set_u64(b, 16424, 7310580710873705773) in
   let z1 = buf_set_byte(b, 16432, 115) + buf_set_byte(b, 16433, 116) + buf_set_byte(b, 16440, 46) + buf_set_byte(b, 16441, 103) + buf_set_byte(b, 16442, 115) + buf_set_u64(b, 16448, 8247280737127965307) + buf_set_u64(b, 16456, 2478225967503140213) + buf_set_byte(b, 16464, 58) in
@@ -327,8 +324,8 @@ fn ssl_init_strs_a(b:int) -> int =
   let z5 = buf_set_byte(b, 16585, 125) + buf_set_byte(b, 16586, 10) + buf_set_u64(b, 16592, 8315740999500718434) + buf_set_byte(b, 16608, 111) + buf_set_byte(b, 16609, 112) + buf_set_byte(b, 16610, 101) in
   b + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
 
-effect(mmap)
 /// Populate second half of static string literals inside buffer.
+effect(mmap)
 fn ssl_init_strs_b(b:int) -> int =
   let z0 = buf_set_u64(b, 16611, 7234307576302034798) + buf_set_u64(b, 16624, 7593463006615397746) + buf_set_u64(b, 16627, 7234307576302034788) + buf_set_u64(b, 16640, 7018401958652899959) + buf_set_u64(b, 16642, 7811882120965878889) in
   let z1 = buf_set_byte(b, 16650, 101) + buf_set_byte(b, 16651, 100) + buf_set_u64(b, 16656, 8319400174482845550) + buf_set_u64(b, 16672, 8243124913685558626) + bslice_put_u32_le(b, 16680, 2003790950) in
@@ -338,16 +335,16 @@ fn ssl_init_strs_b(b:int) -> int =
   let z5 = bslice_put_u32_le(b, 16793, 1731080752) + buf_set_byte(b, 16797, 115) in
   b + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
 
-effect(mmap)
 /// Initialize all static string literals used by symstore linker.
+effect(mmap)
 fn ssl_init_strs(b:int) -> int =
   ssl_init_strs_b(ssl_init_strs_a(b));
 
 // ---- path join ----
 
 // ---- check .gs suffix ----
-effect(mmap)
 /// Return 1 if filename at buffer offset ends with .gs extension.
+effect(mmap)
 fn ssl_ends_with_gs(b:int, off:int) -> int =
   let n = slen_at(b, off, 120) in
   n < 4 ? 0 :
@@ -356,8 +353,8 @@ fn ssl_ends_with_gs(b:int, off:int) -> int =
    (buf_byte(b, off + n - 1) & 255) == 115) ? 1 : 0;
 
 // ---- link-dir: getdents64 -> sort -> concatenate ----
-effect(mmap)
 /// Iteration step collecting one .gs dirent64 record from chunk.
+effect(mmap)
 fn dir_entry_step(b:int, _k:int) -> int =
   let off = buf_u64(b, 2132) in
   let dlen = buf_u64(b, 2140) in
@@ -376,8 +373,8 @@ fn dir_entry_step(b:int, _k:int) -> int =
    let z1 = buf_set_u64(b1, 2132, off + (reclen > 0 ? reclen : dlen)) in
    b1 + (z1 & 0));
 
-effect(mmap, fs_ro)
 /// Loop reading getdents64 chunks to gather all .gs part files.
+effect(mmap, fs_ro)
 fn dir_read_loop(b:int, _k:int) -> int =
   let fd = buf_u64(b, 2124) in
   let n = sys_getdents64(fd, b + 24576, 16384) in
@@ -385,8 +382,8 @@ fn dir_read_loop(b:int, _k:int) -> int =
   (let z = buf_set_u64(b, 2132, 0) + buf_set_u64(b, 2140, n) in
    iterate(dir_entry_step, 512, b + (z & 0)));
 
-effect(mmap)
 /// Inner insertion-sort step ordering collected part filenames.
+effect(mmap)
 fn ssl_sort_inner_step(b:int, _k:int) -> int =
   let j = buf_u64(b, 2180) in
   let i = buf_u64(b, 2172) in
@@ -402,8 +399,8 @@ fn ssl_sort_inner_step(b:int, _k:int) -> int =
    let z = buf_set_u64(b1, 2180, j + 1) in
    b1 + (z & 0));
 
-effect(mmap)
 /// Outer loop step sorting collected part filenames lexicographically.
+effect(mmap)
 fn ssl_sort_outer_step(b:int, _k:int) -> int =
   let i = buf_u64(b, 2172) in
   let cnt = buf_u64(b, 2100) in
@@ -413,8 +410,8 @@ fn ssl_sort_outer_step(b:int, _k:int) -> int =
    let z2 = buf_set_u64(b1, 2172, i + 1) in
    b1 + (z2 & 0));
 
-effect(mmap, openat, read, close)
 /// Read one .gs part file and append its bytes to link buffer.
+effect(mmap, openat, read, close)
 fn append_part_file(b:int, path_off:int) -> int =
   let err = buf_u64(b, 2164) in
   err != 0 ? b :
@@ -427,16 +424,16 @@ fn append_part_file(b:int, path_off:int) -> int =
     (n == avail ? (let z = buf_set_u64(b, 2164, 5) in b + (z & 0)) :
      (let z = buf_set_u64(b, 2108, out_len + n) in b + (z & 0)))));
 
-effect(mmap, openat, read, close)
 /// Iteration step appending one sorted .gs part file during link.
+effect(mmap, openat, read, close)
 fn link_dir_step(b:int, i:int) -> int =
   let cnt = buf_u64(b, 2100) in
   i >= cnt ? b :
   (let b1 = join2(b, 9216, 8192, 40960 + i * 128) in
    append_part_file(b1, 9216));
 
-effect(mmap, openat, getdents64, read, write, close, getpid, rename, unlink)
 /// Link all sorted .gs part files in directory into single output.
+effect(mmap, openat, getdents64, read, write, close, getpid, rename, unlink)
 fn cmd_link_dir(b:int) -> int =
   cli_argc() < 4 ? ssl_emit_err_json(b, 16592, 2) :
   (let b1 = ssl_copy_argv(b, 2, 8192) in
@@ -460,8 +457,8 @@ fn cmd_link_dir(b:int) -> int =
       emit_ok_json(b6, 16408, cnt, out_len, 13184)))));
 
 // ---- link-list: read manifest lines -> concatenate ----
-effect(mmap)
 /// Iteration step skipping ASCII whitespace in list manifest.
+effect(mmap)
 fn ssl_skip_ws_step(b:int, _k:int) -> int =
   let p = buf_u64(b, 2148) in
   let l = buf_u64(b, 2156) in
@@ -469,8 +466,8 @@ fn ssl_skip_ws_step(b:int, _k:int) -> int =
   (let c = buf_byte(b, 131072 + p) & 255 in
    (c == 10 || c == 13 || c == 32 || c == 9) ? (let z = buf_set_u64(b, 2148, p + 1) in b + (z & 0)) : b);
 
-effect(mmap)
 /// Iteration step reading one path line from link list manifest.
+effect(mmap)
 fn read_line_step(b:int, _k:int) -> int =
   let p = buf_u64(b, 2148) in
   let l = buf_u64(b, 2156) in
@@ -481,8 +478,8 @@ fn read_line_step(b:int, _k:int) -> int =
    (let z = (cl < 500 ? buf_set_byte(b, 9216 + cl, c) + buf_set_u64(b, 2188, cl + 1) : 0) + buf_set_u64(b, 2148, p + 1) in
     b + (z & 0)));
 
-effect(mmap, openat, read, close)
 /// Iteration step appending one listed part file into link buffer.
+effect(mmap, openat, read, close)
 fn link_list_step(b:int, _k:int) -> int =
   let err = buf_u64(b, 2164) in
   let p = buf_u64(b, 2148) in
@@ -501,8 +498,8 @@ fn link_list_step(b:int, _k:int) -> int =
      let z2 = buf_set_u64(b4, 2100, buf_u64(b4, 2100) + 1) in
      b4 + (z2 & 0))));
 
-effect(mmap, openat, read, write, close, getpid, rename, unlink)
 /// Link part files specified in a newline-delimited manifest list.
+effect(mmap, openat, read, write, close, getpid, rename, unlink)
 fn cmd_link_list(b:int) -> int =
   cli_argc() < 4 ? ssl_emit_err_json(b, 16592, 2) :
   (let b1 = ssl_copy_argv(b, 2, 8192) in
@@ -522,8 +519,8 @@ fn cmd_link_list(b:int) -> int =
       emit_ok_json(b4, 16392, cnt, out_len, 13184)))));
 
 // ---- selftest ----
-effect(mmap, write)
 /// Run built-in SHA-256 and linking helper self-test checks.
+effect(mmap, write)
 fn w23_gs_symstore_link_72bfd3_cmd_selftest(b:int) -> int =
   let b1 = ssl_sha256_hex_at(b, 16704, 3, 13184) in
   let h_ok = ssc_memeq_at(b1, 13184, 16712, 64) in
@@ -536,8 +533,8 @@ fn w23_gs_symstore_link_72bfd3_cmd_selftest(b:int) -> int =
      0) :
     ssl_emit_err_json(b1, 16688, 1);
 
-effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
 /// Parse CLI subcommand and dispatch link-dir, link-list, or selftest.
+effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
 fn ssl_dispatch_main(b:int) -> int =
   let b0 = ssl_init_strs(init_sha(b)) in
   cli_argc() < 2 ? ssl_emit_err_json(b0, 16592, 2) :
@@ -547,8 +544,8 @@ fn ssl_dispatch_main(b:int) -> int =
    seq_at(b1, 12672, 16424, 32) != 0 ? w23_gs_symstore_link_72bfd3_cmd_selftest(b1) :
    ssl_emit_err_json(b1, 16592, 2));
 
-effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
 /// Entry point allocating scratch buffer and dispatching symstore linker.
+effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(8388608) in
   ssl_dispatch_main(b);

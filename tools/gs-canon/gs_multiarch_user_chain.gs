@@ -22,22 +22,22 @@ import "bs_emit_common.gs"
 
 // Consumer 1: Pure-GS IR Interpreter (reads basis & prime straight out of IR!)
 
-effect(mmap)
 /// [gs_multiarch_user_chain] bs oracle user finalize (x, local) -> int.
+effect(mmap)
 fn bs_oracle_user_finalize(x:int, local:int) -> int =
   let _w = bs_sb(local, 1, x & 255) in
   let t = bs_u8(local, 1 + (_w & 0)) in
   let y = ((t & 1) != 0) ? ((x ^ 27) & 4294967295) : ((x + 13) & 4294967295) in
   (y ^ (y >> 16)) & 4294967295;
 
-effect(mmap)
 /// [gs_multiarch_user_chain] gmucw16 bs oracle user mix (acc, ch, mult, local) -> int.
+effect(mmap)
 fn gmucw16_bs_oracle_user_mix(acc:int, ch:int, mult:int, local:int) -> int =
   let mx = ((acc ^ ch) * mult) & 4294967295 in
   bs_oracle_user_finalize(mx, local);
 
-effect(mmap)
 /// [gs_multiarch_user_chain] bs oracle hstep (st, _i, ctx) -> int.
+effect(mmap)
 fn bs_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let err = bs_g32(st, 12) in let idx = bs_g32(st, 4) in let end_i = bs_g32(st, 8) in
   let cap = bs_g32(ctx, 8) in let prime = bs_g32(ctx, 12) in let h = bs_g32(st, 0) in
@@ -65,9 +65,11 @@ fn bs_oracle_hstep(st:int, _i:int, ctx:int) -> int =
 
 // Consumer 2: IR -> AArch64 ELF64 (reads basis, prime, cap from IR!)
 
-effect(mmap)
 /// [gs_multiarch_user_chain] bs emit aarch64 (b, ir, n_ir, data, ...) -> int.
-fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int, use_sec:int) -> int =
+effect(mmap)
+fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag_sec:int, st:int) -> int =
+  let exp_tag = exp_tag_sec & 255 in
+  let use_sec = (exp_tag_sec >> 8) & 1 in
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
   let prime = bs_g32(ir, 6 * 16 + 12) in
@@ -253,8 +255,8 @@ fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int, use_s
 
 // Consumer 3: IR -> x86_64 ELF64 (reads basis, prime, cap from IR!)
 
-effect(mmap)
 /// [gs_multiarch_user_chain] bs emit x86 64 (b, ir, n_ir, data, ...) -> int.
+effect(mmap)
 fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
@@ -274,10 +276,10 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let j_done = p3 in let p4 = bs_b2(b, p3, 115, 0) in
   let p5 = bs_b3(b, p4, 131, 254, cap) in
   let j_oob = p5 in let p6 = bs_b2(b, p5, 115, 0) in
-  let q7 = bs_b5(b, p6, 68, 15, 182, 12, 55) in
+  let q7 = bs_b5(b, p6, 3908, 182, 12, 55) in
   let q8 = bs_b4(b, q7, 68, 136, 12, 36) in
-  let q9 = bs_b5(b, q8, 68, 15, 182, 12, 36) in
-  let qa0 = bs_b5(b, q9, 87, 86, 82, 81, 65) in let qa1 = bs_eb(b, qa0, 80) in
+  let q9 = bs_b5(b, q8, 3908, 182, 12, 36) in
+  let qa0 = bs_b5(b, q9, 22103, 82, 81, 65) in let qa1 = bs_eb(b, qa0, 80) in
   let qa2 = bs_b2(b, qa1, 137, 199) in
   let qa3 = bs_b3(b, qa2, 68, 137, 206) in
   let qb = bs_eb(b, qa3, 186) in let qc = bs_ew(b, qb, prime) in
@@ -303,7 +305,7 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let _j2 = bs_sb(b, j_oob + 1, (oob_off - (j_oob + 2)) & 255) in
   let xmix_off = s3 in
   let xm0 = bs_b4(b, s3, 137, 248, 49, 240) in
-  let xm1 = bs_b5(b, xm0, 15, 175, 194, 137, 199) in
+  let xm1 = bs_b5(b, xm0, 44815, 194, 137, 199) in
   let call_fin_p = xm1 in let xm2 = bs_eb(b, xm1, 232) in let xm3 = bs_ew(b, xm2, 0) in
   let xm4 = bs_eb(b, xm3, 195) in
   let xfin_off = xm4 in
@@ -312,15 +314,15 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let xf2 = bs_b4(b, xf1, 15, 182, 4, 36) in
   let xf3 = bs_b4(b, xf2, 168, 1, 137, 248) in
   let xf4 = bs_b2(b, xf3, 116, 5) in
-  let xf5 = bs_b5(b, xf4, 131, 240, 27, 235, 3) in
+  let xf5 = bs_b5(b, xf4, 61571, 27, 235, 3) in
   let xf6 = bs_b3(b, xf5, 131, 192, 13) in
-  let xf7 = bs_b5(b, xf6, 137, 193, 193, 233, 16) in
+  let xf7 = bs_b5(b, xf6, 49545, 193, 233, 16) in
   let xf8 = bs_b2(b, xf7, 49, 200) in
-  let xf9 = bs_b5(b, xf8, 72, 131, 196, 16, 195) in
+  let xf9 = bs_b5(b, xf8, 33608, 196, 16, 195) in
   let _pfin = bs_p32(b, call_fin_p + 1, xfin_off - (call_fin_p + 5)) in
   let _pmix = bs_p32(b, call_mix_p + 1, xmix_off - (call_mix_p + 5)) in
   let fn2_off = xf9 + ((_j1 + _j2 + _pmix + _pfin) & 0) in
-  let t0 = bs_b5(b, fn2_off, 87, 86, 82, 81, 65) in let t1 = bs_eb(b, t0, 80) in
+  let t0 = bs_b5(b, fn2_off, 22103, 82, 81, 65) in let t1 = bs_eb(b, t0, 80) in
   let t2 = bs_eb(b, t1, 232) in let t3 = bs_ew(b, t2, 120 - (t1 + 5)) in
   let t4 = bs_b2(b, t3, 133, 192) in
   let j_err = t4 in let t5 = bs_b2(b, t4, 117, 0) in
@@ -334,58 +336,58 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let _je = bs_sb(b, j_err + 1, (err_off - (j_err + 2)) & 255) in
   let entry_off = tc + (_je & 0) in
   let u0 = bs_b4(b, entry_off, 72, 131, 236, 32) in
-  let p0 = bs_b5(b, u0, 184, 157, 0, 0, 0) in
-  let p1 = bs_b5(b, p0, 191, 38, 0, 0, 0) in
-  let p2 = bs_b5(b, p1, 190, 1, 0, 0, 0) in
+  let p0 = bs_b5(b, u0, 40376, 0, 0, 0) in
+  let p1 = bs_b5(b, p0, 9919, 0, 0, 0) in
+  let p2 = bs_b5(b, p1, 446, 0, 0, 0) in
   let p3 = bs_b2(b, p2, 49, 210) in
   let p4 = bs_b3(b, p3, 69, 49, 210) in
   let p5 = bs_b3(b, p4, 69, 49, 192) in
   let p6 = bs_b2(b, p5, 15, 5) in
   let p7 = bs_b4(b, p6, 133, 192, 121, 12) in
-  let p8 = bs_b5(b, p7, 191, 31, 0, 0, 0) in
-  let p9 = bs_b5(b, p8, 184, 60, 0, 0, 0) in
+  let p8 = bs_b5(b, p7, 8127, 0, 0, 0) in
+  let p9 = bs_b5(b, p8, 15544, 0, 0, 0) in
   let pa = bs_b2(b, p9, 15, 5) in
   let leab_p = pa in let pb = bs_b3(b, pa, 72, 141, 5) in let pc = bs_ew(b, pb, 0) in
   let pd = bs_b4(b, pc, 199, 4, 36, 13) in let pe = bs_b3(b, pd, 0, 0, 0) in
   let pf = bs_b4(b, pe, 199, 68, 36, 4) in let pg = bs_b4(b, pf, 0, 0, 0, 0) in
-  let ph = bs_b5(b, pg, 72, 137, 68, 36, 8) in
-  let pi = bs_b5(b, ph, 184, 157, 0, 0, 0) in
-  let pj = bs_b5(b, pi, 191, 22, 0, 0, 0) in
-  let pk = bs_b5(b, pj, 190, 2, 0, 0, 0) in
+  let ph = bs_b5(b, pg, 35144, 68, 36, 8) in
+  let pi = bs_b5(b, ph, 40376, 0, 0, 0) in
+  let pj = bs_b5(b, pi, 5823, 0, 0, 0) in
+  let pk = bs_b5(b, pj, 702, 0, 0, 0) in
   let pl = bs_b3(b, pk, 72, 137, 226) in
   let pm = bs_b3(b, pl, 69, 49, 210) in
   let pn = bs_b3(b, pm, 69, 49, 192) in
   let po = bs_b2(b, pn, 15, 5) in
   let pp = bs_b4(b, po, 133, 192, 121, 12) in
-  let pq = bs_b5(b, pp, 191, 32, 0, 0, 0) in
-  let pr = bs_b5(b, pq, 184, 60, 0, 0, 0) in
+  let pq = bs_b5(b, pp, 8383, 0, 0, 0) in
+  let pr = bs_b5(b, pq, 15544, 0, 0, 0) in
   let ps = bs_b2(b, pr, 15, 5) in
   let u1 = bs_b4(b, ps, 49, 192, 49, 255) in
-  let u2 = bs_b5(b, u1, 72, 141, 116, 36, 16) in
-  let u3 = bs_b5(b, u2, 186, 1, 0, 0, 0) in
+  let u2 = bs_b5(b, u1, 36168, 116, 36, 16) in
+  let u3 = bs_b5(b, u2, 442, 0, 0, 0) in
   let u4a = bs_b2(b, u3, 15, 5) in
-  let u4b = bs_b5(b, u4a, 128, 124, 36, 16, 83) in
+  let u4b = bs_b5(b, u4a, 31872, 36, 16, 83) in
   let u4c = bs_b2(b, u4b, 117, 7) in
-  let u4d = bs_b5(b, u4c, 184, 39, 0, 0, 0) in
+  let u4d = bs_b5(b, u4c, 10168, 0, 0, 0) in
   let u4 = bs_b2(b, u4d, 15, 5) in
   let lea_p = u4 in let u5 = bs_b3(b, u4, 72, 141, 61) in let u6 = bs_ew(b, u5, 0) in
-  let u7 = bs_b5(b, u6, 190, 4, 0, 0, 0) in
-  let u8 = bs_b5(b, u7, 186, cap, 0, 0, 0) in
+  let u7 = bs_b5(b, u6, 1214, 0, 0, 0) in
+  let u8 = bs_b5(b, u7, ((186) & 255) | (((cap) & 255) << 8), 0, 0, 0) in
   let u9 = bs_b3(b, u8, 72, 137, 225) in
   let ua = bs_b2(b, u9, 65, 184) in let ub = bs_ew(b, ua, exp_tag) in
-  let uc = bs_b5(b, ub, 128, 124, 36, 16, 49) in
+  let uc = bs_b5(b, ub, 31872, 36, 16, 49) in
   let ud = bs_b2(b, uc, 117, 5) in let ue = bs_eb(b, ud, 186) in let uf = bs_ew(b, ue, cap + 8) in
-  let ug = bs_b5(b, uf, 128, 124, 36, 16, 50) in
+  let ug = bs_b5(b, uf, 31872, 36, 16, 50) in
   let uh = bs_b2(b, ug, 117, 4) in let ui = bs_b4(b, uh, 72, 131, 199, 16) in
-  let uj = bs_b5(b, ui, 128, 124, 36, 16, 51) in
+  let uj = bs_b5(b, ui, 31872, 36, 16, 51) in
   let uk = bs_b2(b, uj, 117, 6) in let ul = bs_b2(b, uk, 65, 184) in let um = bs_ew(b, ul, exp_tag ^ 255) in
   let un = bs_eb(b, um, 232) in let uo = bs_ew(b, un, fn2_off - (um + 5)) in
   let up = bs_b2(b, uo, 137, 195) in
   let uq = bs_b4(b, up, 133, 192, 117, 20) in
-  let ur = bs_b5(b, uq, 184, 1, 0, 0, 0) in
-  let us = bs_b5(b, ur, 191, 1, 0, 0, 0) in
+  let ur = bs_b5(b, uq, 440, 0, 0, 0) in
+  let us = bs_b5(b, ur, 447, 0, 0, 0) in
   let ut = bs_b3(b, us, 72, 137, 230) in
-  let uu = bs_b5(b, ut, 186, 4, 0, 0, 0) in
+  let uu = bs_b5(b, ut, 1210, 0, 0, 0) in
   let uv = bs_b2(b, uu, 15, 5) in
   let uw = bs_b3(b, uv, 137, 223, 184) in let ux = bs_ew(b, uw, 60) in
   let uy = bs_b2(b, ux, 15, 5) in
@@ -408,8 +410,8 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
 
 
 
-effect(mmap)
 /// [gs_multiarch_user_chain] bs emit wasm32 (b, ir, n_ir, data, ...) -> int.
+effect(mmap)
 fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
@@ -420,12 +422,12 @@ fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let t2 = bs_b4(b, t1, 96, 4, 127, 127) in
   let t3 = bs_b4(b, t2, 127, 127, 1, 127) in
   let t4 = bs_b4(b, t3, 96, 5, 127, 127) in
-  let t5a = bs_b5(b, t4, 127, 127, 127, 1, 127) in
+  let t5a = bs_b5(b, t4, 32639, 127, 1, 127) in
   let t5b = bs_b4(b, t5a, 96, 3, 127, 127) in
   let t5 = bs_b3(b, t5b, 127, 1, 127) in
   let _tsl = bs_sb(b, tsec + 1, t5 - (tsec + 2)) in
-  let f0 = bs_b5(b, t5 + (_tsl & 0), 3, 6, 5, 0, 1) in let f1 = bs_b3(b, f0, 2, 3, 0) in
-  let m0 = bs_b5(b, f1, 5, 3, 1, 0, 1) in
+  let f0 = bs_b5(b, t5 + (_tsl & 0), 1539, 5, 0, 1) in let f1 = bs_b3(b, f0, 2, 3, 0) in
+  let m0 = bs_b5(b, f1, 773, 1, 0, 1) in
   let e0 = bs_b4(b, m0, 7, 16, 2, 6) in let e1 = bs_b4(b, e0, 109, 101, 109, 111) in
   let e2 = bs_b4(b, e1, 114, 121, 2, 0) in let e3 = bs_b4(b, e2, 3, 114, 117, 110) in let e4 = bs_b2(b, e3, 0, 2) in
   let csec = e4 in let c0 = bs_b4(b, e4, 10, 0, 0, 5) in
@@ -438,23 +440,23 @@ fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let b1_len_p = b0_end + (_pb0 & 0) in let b1_s = bs_b4(b, b1_len_p, 0, 1, 2, 127) in
   let h0 = bs_wic(b, b1_s, basis, st + 16) in let h1 = bs_b2(b, h0, 33, 4) in
   let h2 = bs_b4(b, h1, 2, 64, 3, 64) in
-  let h3 = bs_b5(b, h2, 32, 1, 32, 2, 79) in
+  let h3 = bs_b5(b, h2, 288, 32, 2, 79) in
   let h4 = bs_b2(b, h3, 13, 1) in
   let h5 = bs_b2(b, h4, 32, 1) in let h6 = bs_b2(b, h5, 65, cap) in
-  let h7 = bs_b5(b, h6, 79, 4, 64, 65, 11) in let h8 = bs_b2(b, h7, 15, 11) in
+  let h7 = bs_b5(b, h6, 1103, 64, 65, 11) in let h8 = bs_b2(b, h7, 15, 11) in
   let h9_ = bs_wic(b, h8, 80, st + 16) in let h9 = bs_b2(b, h9_, 32, 0) in
   let ha = bs_b4(b, h9, 32, 1, 106, 45) in
-  let hb = bs_b5(b, ha, 0, 0, 58, 0, 0) in
+  let hb = bs_b5(b, ha, 0, 58, 0, 0) in
   let hc_ = bs_wic(b, hb, 80, st + 16) in let hc = bs_b3(b, hc_, 45, 0, 0) in
   let hd = bs_b2(b, hc, 33, 5) in
   let he = bs_b4(b, hd, 32, 4, 32, 5) in
   let hf = bs_wic(b, he, prime, st + 16) in let hg = bs_b4(b, hf, 16, 3, 33, 4) in
-  let hh = bs_b5(b, hg, 32, 1, 65, 1, 106) in let hi = bs_b4(b, hh, 33, 1, 12, 0) in
+  let hh = bs_b5(b, hg, 288, 65, 1, 106) in let hi = bs_b4(b, hh, 33, 1, 12, 0) in
   let hj = bs_b2(b, hi, 11, 11) in
   let hk = bs_b2(b, hj, 32, 4) in let hl = bs_wic(b, hk, 255, st + 16) in
-  let hm = bs_b3(b, hl, 113, 32, 3) in let hn = bs_b5(b, hm, 71, 4, 64, 65, 13) in
+  let hm = bs_b3(b, hl, 113, 32, 3) in let hn = bs_b5(b, hm, 1095, 64, 65, 13) in
   let ho = bs_b2(b, hn, 15, 11) in
-  let hp = bs_b5(b, ho, 65, 0, 32, 4, 54) in let hq = bs_b5(b, hp, 2, 0, 65, 0, 11) in
+  let hp = bs_b5(b, ho, 65, 32, 4, 54) in let hq = bs_b5(b, hp, 2, 65, 0, 11) in
   let _pb1 = bs_sb(b, b1_len_p, hq - (b1_len_p + 1)) in
   let b2_len_p = hq + (_pb1 & 0) in let b2_s = bs_b4(b, b2_len_p, 0, 1, 1, 127) in
   let k0 = bs_b4(b, b2_s, 32, 0, 16, 0) in
@@ -464,25 +466,25 @@ fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let k6 = bs_b3(b, k5, 16, 1, 11) in
   let _pb2 = bs_sb(b, b2_len_p, k6 - (b2_len_p + 1)) in
   let b3_len_p = k6 + (_pb2 & 0) in let b3_s = bs_b2(b, b3_len_p, 0, 0) in
-  let m3_0 = bs_b5(b, b3_s, 32, 0, 32, 1, 115) in
-  let m3_1 = bs_b5(b, m3_0, 32, 2, 108, 16, 4) in
+  let m3_0 = bs_b5(b, b3_s, 32, 32, 1, 115) in
+  let m3_1 = bs_b5(b, m3_0, 544, 108, 16, 4) in
   let m3_5 = bs_eb(b, m3_1, 11) in
   let _pb3 = bs_sb(b, b3_len_p, m3_5 - (b3_len_p + 1)) in
   let b4_len_p = m3_5 + (_pb3 & 0) in let b4_s = bs_b2(b, b4_len_p, 0, 0) in
   let f4_0 = bs_b4(b, b4_s, 65, 0, 32, 0) in
   let f4_1 = bs_b3(b, f4_0, 54, 2, 0) in
-  let f4_2 = bs_b5(b, f4_1, 65, 0, 45, 0, 0) in
-  let f4_3 = bs_b5(b, f4_2, 65, 1, 113, 4, 127) in
-  let f4_4 = bs_b5(b, f4_3, 32, 0, 65, 27, 115) in
-  let f4_5 = bs_b5(b, f4_4, 5, 32, 0, 65, 13) in
-  let f4_6 = bs_b5(b, f4_5, 106, 11, 34, 0, 32) in
-  let f4_7 = bs_b5(b, f4_6, 0, 65, 16, 118, 115) in
+  let f4_2 = bs_b5(b, f4_1, 65, 45, 0, 0) in
+  let f4_3 = bs_b5(b, f4_2, 321, 113, 4, 127) in
+  let f4_4 = bs_b5(b, f4_3, 32, 65, 27, 115) in
+  let f4_5 = bs_b5(b, f4_4, 8197, 0, 65, 13) in
+  let f4_6 = bs_b5(b, f4_5, 2922, 34, 0, 32) in
+  let f4_7 = bs_b5(b, f4_6, 16640, 16, 118, 115) in
   let f4_8 = bs_eb(b, f4_7, 11) in
   let _pb4 = bs_sb(b, b4_len_p, f4_8 - (b4_len_p + 1)) in
   let clen = f4_8 - (csec + 3) in
   let _pcs1 = bs_sb(b, csec + 1, (clen & 127) | 128) in
   let _pcs2 = bs_sb(b, csec + 2, clen >> 7) in
-  let ds = bs_b5(b, f4_8 + ((_pb4 + _pcs1 + _pcs2) & 0), 11, 38, 1, 0, 65) in
+  let ds = bs_b5(b, f4_8 + ((_pb4 + _pcs1 + _pcs2) & 0), 9739, 1, 0, 65) in
   let ds1 = bs_b3(b, ds, 16, 11, 32) in
   let d0 = bs_ew(b, ds1, bs_g32(data, 0)) in let d1 = bs_ew(b, d0, bs_g32(data, 4)) in
   let d2 = bs_ew(b, d1, bs_g32(data, 8)) in let d3 = bs_ew(b, d2, bs_g32(data, 12)) in
@@ -495,22 +497,22 @@ fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
 effect(mmap) fn bs_out_a64(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 117, 99, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
-  let _4 = bs_b4(p, _3, 95, 97, 54, 52) in let _5 = bs_b5(p, _4, 46, 101, 108, 102, 0) in p + (_5 & 0);
+  let _4 = bs_b4(p, _3, 95, 97, 54, 52) in let _5 = bs_b5(p, _4, 25902, 108, 102, 0) in p + (_5 & 0);
 /// [gs_multiarch_user_chain] bs out a64s (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_a64s(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 117, 99, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
-  let _4 = bs_b5(p, _3, 95, 97, 54, 52, 115) in let _5 = bs_b5(p, _4, 46, 101, 108, 102, 0) in p + (_5 & 0);
+  let _4 = bs_b5(p, _3, 24927, 54, 52, 115) in let _5 = bs_b5(p, _4, 25902, 108, 102, 0) in p + (_5 & 0);
 /// [gs_multiarch_user_chain] bs out x64 (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_x64(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 117, 99, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
-  let _4 = bs_b4(p, _3, 95, 120, 54, 52) in let _5 = bs_b5(p, _4, 46, 101, 108, 102, 0) in p + (_5 & 0);
+  let _4 = bs_b4(p, _3, 95, 120, 54, 52) in let _5 = bs_b5(p, _4, 25902, 108, 102, 0) in p + (_5 & 0);
 /// [gs_multiarch_user_chain] bs out w32 (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_w32(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 117, 99, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
-  let _4 = bs_b4(p, _3, 95, 119, 51, 50) in let _5 = bs_b5(p, _4, 46, 119, 97, 115, 109) in
+  let _4 = bs_b4(p, _3, 95, 119, 51, 50) in let _5 = bs_b5(p, _4, 30510, 97, 115, 109) in
   let _6 = bs_eb(p, _5, 0) in p + (_6 & 0);
 
 
@@ -520,6 +522,6 @@ effect(mmap,write) fn bs_print_ok(out:int) -> int =
   let _2 = bs_b2(out, _1, 75, 10) in sys_write(1, out, _2);
 
 
-effect(mmap,openat,read,write,fsync,close,exit_group)
 /// [gs_multiarch_user_chain] main (argc) -> int.
+effect(mmap,openat,read,write,fsync,close,exit_group)
 fn main(argc:int) -> int = bs_common_main(argc);

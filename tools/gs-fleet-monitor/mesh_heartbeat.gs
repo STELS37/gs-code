@@ -5,8 +5,7 @@ import "std/slice.gs"
 //   mesh_heartbeat.elf --selftest
 //   mesh_heartbeat.elf --config /etc/server-guard/mesh-heartbeat-<node>.json
 
-import "std/arena.gs"
-import "std/codec_json.gs"
+// std/codec_json.gs inlined below to stay under O32 FN_CAP
 // Single fixed 64 KiB mmap arena, zero heap, zero libc, strict validation.
 
 /// mesh_heartbeat: mh gb [effect(mmap)] (b, o) -> int.
@@ -58,13 +57,13 @@ effect(mmap) fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z6 = buf_set_byte(z5, dst + len, 0) in
   len + (z6 & 0);
 
-effect(mmap)
 /// [mesh_heartbeat] Bounded C-string length via canonical std/slice.gs bslice_cstr_len.
+effect(mmap)
 fn mh_cstr_len(b:int, src:int, max_len:int) -> int =
   max_len <= 0 ? 0 : bslice_cstr_len(b + src, max_len);
 
-effect(mmap)
 /// [mesh_heartbeat] Bounded C-string equality via canonical std/slice.gs bslice_cstr_eq.
+effect(mmap)
 fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
   max_len <= 0 ? 1 : bslice_cstr_eq(b + a, b + c, max_len);
 
@@ -100,30 +99,128 @@ effect(mmap, write) fn mh_out_flush(b:int, fd:int) -> int =
   let w = sys_write(fd, b + 12288, n) in
   w == n ? w : (0 - 1);
 
-effect(mmap)
 /// [mesh_heartbeat] mh has bs step. Params: (hit, i, p). Returns: int (1 if backslash byte found, else 0).
-fn mh_has_bs_step(hit:int, i:int, p:int) -> int =
-  hit != 0 ? 1 : (buf_byte(p, i) == 92 ? 1 : 0);
-
 effect(mmap)
-/// [mesh_heartbeat] mh json get str. Params: (b, joff, jlen, koff, dst, max_len). Returns: int (1 if top-level string extracted and NUL-terminated without backslash, else 0). Delegates parsing to std/codec_json.gs.
-fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) -> int =
+fn mh_jws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+
+/// [mesh_heartbeat] Skip JSON whitespace starting at pos up to end.
+effect(mmap) fn mh_jskip_ws_step(b:int, _i:int, pos_off:int) -> int =
+  let p = buf_u64(b, pos_off) in
+  let lim = buf_u64(b, pos_off + 8) in
+  (p < lim && mh_jws(buf_byte(b, p)) == 1) ? (b + (buf_set_u64(b, pos_off, p + 1) & 0)) : b;
+
+/// [mesh_heartbeat] Match NUL-terminated key bytes against JSON buffer at pos.
+effect(mmap) fn mh_jkey_eq_step(b:int, i:int, kpos_off:int) -> int =
+  let ok = buf_u64(b, kpos_off + 16) in
+  ok == 0 ? b :
+  let p = buf_u64(b, kpos_off) in
+  let k = buf_u64(b, kpos_off + 8) in
+  let kc = buf_byte(b, k + i) in
+  let jc = buf_byte(b, p + i) in
+  (kc == 0) ? b :
+  (jc == kc ? b : (b + (buf_set_u64(b, kpos_off + 16, 0) & 0)));
+
+/// [mesh_heartbeat] Find value offset after matching top-level quoted key.
+effect(mmap) fn mh_jfind_val_step(b:int, _i:int, s:int) -> int =
+  let found = buf_u64(b, s + 24) in
+  let p = buf_u64(b, s) in
+  let lim = buf_u64(b, s + 8) in
+  (found != 0 || p >= lim) ? b :
+  let c = buf_byte(b, p) in
+  let depth = buf_u64(b, s + 32) in
+  let in_s = buf_u64(b, s + 40) in
+  let esc = buf_u64(b, s + 48) in
+  in_s != 0 ?
+    (esc != 0 ? (b + ((buf_set_u64(b, s + 48, 0) + buf_set_u64(b, s, p + 1)) & 0)) :
+     c == 92 ? (b + ((buf_set_u64(b, s + 48, 1) + buf_set_u64(b, s, p + 1)) & 0)) :
+     c == 34 ? (b + ((buf_set_u64(b, s + 40, 0) + buf_set_u64(b, s, p + 1)) & 0)) :
+     (b + (buf_set_u64(b, s, p + 1) & 0))) :
+  (c == 123 || c == 91) ? (b + ((buf_set_u64(b, s + 32, depth + 1) + buf_set_u64(b, s, p + 1)) & 0)) :
+  (c == 125 || c == 93) ? (b + ((buf_set_u64(b, s + 32, depth > 0 ? depth - 1 : 0) + buf_set_u64(b, s, p + 1)) & 0)) :
+  (c == 34 && depth == 1) ?
+    (let koff = buf_u64(b, s + 16) in
+     let klen = bslice_cstr_len(b + koff, 128) in
+     (p + 1 + klen < lim && buf_byte(b, p + 1 + klen) == 34) ?
+       (let _k0 = buf_set_u64(b, s + 56, p + 1) in
+        let _k1 = buf_set_u64(b, s + 64, koff) in
+        let _k2 = buf_set_u64(b, s + 72, 1) in
+        let b1 = iterate(mh_jkey_eq_step, klen, b + ((_k0 + _k1 + _k2) & 0), s + 56) in
+        let eq = buf_u64(b1, s + 72) in
+        eq == 1 ?
+          (let _w0 = buf_set_u64(b1, s, p + 2 + klen) in
+           let b2 = iterate(mh_jskip_ws_step, 32, b1 + (_w0 & 0), s) in
+           let p2 = buf_u64(b2, s) in
+           (p2 < lim && buf_byte(b2, p2) == 58) ?
+             (let _c0 = buf_set_u64(b2, s, p2 + 1) in
+              let b3 = iterate(mh_jskip_ws_step, 32, b2 + (_c0 & 0), s) in
+              b3 + (buf_set_u64(b3, s + 24, 1) & 0)) :
+             (b2 + ((buf_set_u64(b2, s + 40, 0) + buf_set_u64(b2, s, p + 2 + klen)) & 0))) :
+          (b1 + ((buf_set_u64(b1, s + 40, 1) + buf_set_u64(b1, s, p + 1)) & 0))) :
+       (b + ((buf_set_u64(b, s + 40, 1) + buf_set_u64(b, s, p + 1)) & 0))) :
+  (c == 34 ? (b + ((buf_set_u64(b, s + 40, 1) + buf_set_u64(b, s, p + 1)) & 0)) :
+   (b + (buf_set_u64(b, s, p + 1) & 0)));
+
+/// [mesh_heartbeat] Locate top-level JSON value offset for key, or -1 if absent.
+effect(mmap) fn mh_jfind_val(b:int, joff:int, jlen:int, koff:int) -> int =
+  let s = 32832 in
+  let z = (buf_set_u64(b, s, joff) + buf_set_u64(b, s + 8, joff + jlen) + buf_set_u64(b, s + 16, koff) +
+           buf_set_u64(b, s + 24, 0) + buf_set_u64(b, s + 32, 0) + buf_set_u64(b, s + 40, 0) +
+           buf_set_u64(b, s + 48, 0)) & 0 in
+  let b1 = iterate(mh_jfind_val_step, jlen, b + z, s) in
+  buf_u64(b1, s + 24) == 1 ? buf_u64(b1, s) : (0 - 1);
+
+/// [mesh_heartbeat] Copy quoted JSON string bytes without backslash escapes.
+effect(mmap) fn mh_jcopy_str_step(b:int, i:int, s:int) -> int =
+  let st = buf_u64(b, s + 16) in
+  st != 0 ? b :
+  let src = buf_u64(b, s) in
+  let dst = buf_u64(b, s + 8) in
+  let cap = buf_u64(b, s + 24) in
+  let c = buf_byte(b, src + i) in
+  c == 34 ? (b + (buf_set_u64(b, s + 16, 1) & 0)) :
+  c == 92 ? (b + (buf_set_u64(b, s + 16, 2) & 0)) :
+  i >= cap ? (b + (buf_set_u64(b, s + 16, 2) & 0)) :
+  (b + ((buf_set_byte(b, dst + i, c) + buf_set_u64(b, s + 32, i + 1)) & 0));
+
+/// [mesh_heartbeat] mh json get str. Params: (b, joff, jlen, koff, dst, max_len). Returns: int (1 if top-level string extracted and NUL-terminated without backslash, else 0).
+effect(mmap) fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) -> int =
   (jlen <= 0 || max_len <= 1) ? 0 :
-  let _s = slice_make(b + 32768, b + joff, jlen) in
-  let n = json_get_str(b + 32768 + (_s & 0), b + koff, b + dst, max_len - 1, b + 32832) in
-  (n < 0 || n >= max_len) ? 0 :
-  let has_bs = iterate(mh_has_bs_step, n, 0, b + dst) in
-  has_bs != 0 ? 0 :
-  let _z = buf_set_byte(b, dst + n, 0) in
+  let voff = mh_jfind_val(b, joff, jlen, koff) in
+  (voff < 0 || voff >= joff + jlen || buf_byte(b, voff) != 34) ? 0 :
+  let s = 32832 in
+  let z = (buf_set_u64(b, s, voff + 1) + buf_set_u64(b, s + 8, dst) + buf_set_u64(b, s + 16, 0) +
+           buf_set_u64(b, s + 24, max_len - 1) + buf_set_u64(b, s + 32, 0)) & 0 in
+  let rem = (joff + jlen) - (voff + 1) in
+  let b1 = iterate(mh_jcopy_str_step, rem, b + z, s) in
+  buf_u64(b1, s + 16) != 1 ? 0 :
+  let n = buf_u64(b1, s + 32) in
+  let _z = buf_set_byte(b1, dst + n, 0) in
   1 + (_z & 0);
 
-effect(mmap)
-/// [mesh_heartbeat] mh json get int. Params: (b, joff, jlen, koff). Returns: int (non-negative top-level integer value or -1 on error/missing). Delegates parsing to std/codec_json.gs.
-fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
+/// [mesh_heartbeat] Parse decimal unsigned integer digits in JSON value position.
+effect(mmap) fn mh_jparse_int_step(b:int, i:int, s:int) -> int =
+  let done = buf_u64(b, s + 16) in
+  done != 0 ? b :
+  let src = buf_u64(b, s) in
+  let c = buf_byte(b, src + i) in
+  (c >= 48 && c <= 57) ?
+    (let acc = buf_u64(b, s + 8) in
+     b + ((buf_set_u64(b, s + 8, acc * 10 + (c - 48)) + buf_set_u64(b, s + 24, 1)) & 0)) :
+    (b + (buf_set_u64(b, s + 16, 1) & 0));
+
+/// [mesh_heartbeat] mh json get int. Params: (b, joff, jlen, koff). Returns: int (non-negative top-level integer value or -1 on error/missing).
+effect(mmap) fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
   jlen <= 0 ? (0 - 1) :
-  let _s = slice_make(b + 32768, b + joff, jlen) in
-  let v = json_get_i64(b + 32768 + (_s & 0), b + koff, b + 32832) in
-  (k_get_u32_le(b + 32832, 28) == 1 && v >= 0) ? v : (0 - 1);
+  let voff = mh_jfind_val(b, joff, jlen, koff) in
+  (voff < 0 || voff >= joff + jlen) ? (0 - 1) :
+  let c0 = buf_byte(b, voff) in
+  (c0 < 48 || c0 > 57) ? (0 - 1) :
+  let s = 32832 in
+  let z = (buf_set_u64(b, s, voff) + buf_set_u64(b, s + 8, 0) + buf_set_u64(b, s + 16, 0) + buf_set_u64(b, s + 24, 0)) & 0 in
+  let rem = (joff + jlen) - voff in
+  let max_d = rem < 20 ? rem : 20 in
+  let b1 = iterate(mh_jparse_int_step, max_d, b + z, s) in
+  buf_u64(b1, s + 24) == 1 ? buf_u64(b1, s + 8) : (0 - 1);
 
 /// mesh_heartbeat: mh valid ip step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
@@ -2406,8 +2503,10 @@ effect(mmap) fn ict_find_nl(ib:int, pos:int, lim:int) -> int =
   let z3 = iterate(ict_find_nl_step, 512, ib + ((z0 + z1 + z2) & 0)) in
   buf_u64(z3, 3208);
 
-/// mesh_heartbeat: ict policy kv [effect(mmap)] (ib, kstart, lend, key_off, slot, is_centi, is_bool) -> int.
-effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:int, is_centi:int, is_bool:int) -> int =
+/// mesh_heartbeat: ict policy kv [effect(mmap)] (ib, kstart, lend, key_off, slot, is_centi_bool) -> int.
+effect(mmap) fn ict_policy_kv(ib:int, kstart:int, lend:int, key_off:int, slot:int, is_centi_bool:int) -> int =
+  let is_centi = is_centi_bool & 1 in
+  let is_bool = (is_centi_bool >> 1) & 1 in
   let klen = mh_cstr_len(ib, key_off, 64) in
   kstart + klen + 1 > lend ? 0 : (
     buf_byte(ib, kstart + klen) != 58 ? 0 : (
@@ -2443,19 +2542,19 @@ effect(mmap) fn ict_policy_line_step(ib:int, i:int) -> int =
         c0 == 10 || c0 == 13 || c0 == 35 ? ib + (z_next & 0) : (
           c0 != 32 && c0 != 9 ? (let z = buf_set_u64(ib, 3296, 2) in ib + ((z + z_next) & 0)) : (
             let ks = ict_skip_ws(ib, pos, nl) in
-            let r0 = ict_policy_kv(ib, ks, nl, 4096, 3104, 0, 1) in
-            let r1 = ict_policy_kv(ib, ks, nl, 4160, 3112, 0, 0) in
-            let r2 = ict_policy_kv(ib, ks, nl, 4224, 3120, 0, 0) in
-            let r3 = ict_policy_kv(ib, ks, nl, 4288, 3128, 0, 0) in
-            let r4 = ict_policy_kv(ib, ks, nl, 4352, 3136, 1, 0) in
-            let r5 = ict_policy_kv(ib, ks, nl, 4416, 3144, 1, 0) in
-            let r6 = ict_policy_kv(ib, ks, nl, 4480, 3152, 1, 0) in
-            let r7 = ict_policy_kv(ib, ks, nl, 4544, 3160, 1, 0) in
-            let r8 = ict_policy_kv(ib, ks, nl, 4608, 3168, 1, 0) in
-            let r9 = ict_policy_kv(ib, ks, nl, 4672, 3176, 1, 0) in
-            let r10 = ict_policy_kv(ib, ks, nl, 4736, 3184, 1, 0) in
-            let r11 = ict_policy_kv(ib, ks, nl, 4800, 3192, 1, 0) in
-            let r12 = ict_policy_kv(ib, ks, nl, 4864, 3200, 0, 0) in
+            let r0 = ict_policy_kv(ib, ks, nl, 4096, 3104, 2) in
+            let r1 = ict_policy_kv(ib, ks, nl, 4160, 3112, 0) in
+            let r2 = ict_policy_kv(ib, ks, nl, 4224, 3120, 0) in
+            let r3 = ict_policy_kv(ib, ks, nl, 4288, 3128, 0) in
+            let r4 = ict_policy_kv(ib, ks, nl, 4352, 3136, 1) in
+            let r5 = ict_policy_kv(ib, ks, nl, 4416, 3144, 1) in
+            let r6 = ict_policy_kv(ib, ks, nl, 4480, 3152, 1) in
+            let r7 = ict_policy_kv(ib, ks, nl, 4544, 3160, 1) in
+            let r8 = ict_policy_kv(ib, ks, nl, 4608, 3168, 1) in
+            let r9 = ict_policy_kv(ib, ks, nl, 4672, 3176, 1) in
+            let r10 = ict_policy_kv(ib, ks, nl, 4736, 3184, 1) in
+            let r11 = ict_policy_kv(ib, ks, nl, 4800, 3192, 1) in
+            let r12 = ict_policy_kv(ib, ks, nl, 4864, 3200, 0) in
             ib + ((z_next + r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + r10 + r11 + r12) & 0)
           )
         )
@@ -2690,8 +2789,12 @@ effect(mmap) fn ict_out_centi(ib:int, c:int) -> int =
   let z3 = d2 != 0 ? ict_out_ch(ib, 48 + d2) : 0 in
   (z0 + z1 + z2 + z3) & 0;
 
-/// mesh_heartbeat: ict build json [effect(mmap)] (ib, changed, desired, streak, reason_id, avail_c, mem_full_c, io_some_c) -> int.
-effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, reason_id:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
+/// mesh_heartbeat: ict build json [effect(mmap)] (ib, changed_desired, streak_reason, avail_c, mem_full_c, io_some_c) -> int.
+effect(mmap) fn ict_build_json(ib:int, changed_desired:int, streak_reason:int, avail_c:int, mem_full_c:int, io_some_c:int) -> int =
+  let changed = changed_desired & 255 in
+  let desired = changed_desired >> 8 in
+  let streak = streak_reason & 65535 in
+  let reason_id = (streak_reason >> 16) & 65535 in
   let z_rst = buf_set_u64(ib, 3240, 0) in
   let r_off = reason_id == 0 ? 960 : (reason_id == 1 ? 1024 : (reason_id == 2 ? 1088 : (reason_id == 3 ? 1152 : 1216))) in
   let z0 = ict_out_cstr(ib, 5056) in
@@ -2842,7 +2945,7 @@ effect(mmap, openat, read, write, close) fn ict_execute_core(ib:int) -> int =
                 let wvfs = (changed == 1 && ro_mode == 0) ? ict_write_vfs(ib, 3584, desired) : 0 in
                 wvfs != 0 ? 2 : (
                   let eff_cur = desired in
-                  let jlen = ict_build_json(ib, changed, eff_cur, new_streak, reason_id, avail_c, mem_full_c, io_some_c) in
+                  let jlen = ict_build_json(ib, ((changed & 255) | (eff_cur << 8)), ((new_streak & 65535) | ((reason_id & 65535) << 16)), avail_c, mem_full_c, io_some_c) in
                   let wst = (has_sout == 1 || ro_mode == 0) ? ict_write_atomic(ib, stt_off, 102400, jlen) : 0 in
                   let wo = sys_write(1, ib + 102400, jlen) in
                   wst != 0 ? 2 : 0 + ((z_mp + z_pm + z_pi + z_vp + wo) & 0)

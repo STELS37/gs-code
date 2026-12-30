@@ -17,6 +17,7 @@
 //   16384..24575: boot-state.json  24576..57343: latest.json (status read)
 //   57344..73727: getdents64 buf   73728..106495: cmd stdout capture (32 KiB)
 //   106496..245759: output JSON    245760..262143: string pool
+import "std/arena.gs"
 import "std/slice.gs";
 import "std/codec_json.gs";
 
@@ -54,18 +55,18 @@ effect(mmap) fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let b1 = iterate(fr_copy_argv_step, max_len, b + ((z0 + z1 + z2 + z3) & 0)) in let len = buf_u64(b1, 3600) in let z4 = buf_set_byte(b1, dst + len, 0) in
   len + (z4 & 0);
 
-effect(mmap)
 /// Returns NUL-terminated string length up to max_len via std/slice.gs.
+effect(mmap)
 fn fr_cstr_len(b:int, src:int, max_len:int) -> int =
   max_len <= 0 ? 0 : bslice_cstr_len(b + src, max_len);
 
-effect(mmap)
 /// Compares two NUL-terminated strings up to max_len via std/slice.gs.
+effect(mmap)
 fn fr_cstr_eq(b:int, s1:int, s2:int, max_len:int) -> int =
   max_len <= 0 ? 0 : bslice_cstr_eq(b + s1, b + s2, max_len);
 
-effect(mmap)
 /// Copies n bytes from b+src to b+dst via std/slice.gs.
+effect(mmap)
 fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   n <= 0 ? 0 : (
     let _c = bslice_copy_n(b, dst, b, src, n) in
@@ -142,8 +143,8 @@ effect(mmap, time) fn fr_now_sec(b:int) -> int =
   let r = sys_clock_gettime(0, b + 3840) in
   r < 0 ? 0 : buf_u64(b, 3840);
 
-effect(mmap)
 /// Appends one JSON-escaped byte using canonical std_json_unescaped_char_ok from std/codec_json.gs.
+effect(mmap)
 fn fr_append_json_esc_step(b:int, i:int) -> int =
   let src = buf_u64(b, 3616) in let out = buf_u64(b, 3592) in let pos = buf_u64(b, 3632) in let c = buf_byte(b, src + i) in
   std_json_unescaped_char_ok(c) == 1 ?

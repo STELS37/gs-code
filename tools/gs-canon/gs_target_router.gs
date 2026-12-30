@@ -85,8 +85,8 @@ fn cap_name_mask(buf:int, p:int, ln:int) -> int =
   cap_name_mask_ext(ln, c0, c1, c2, c4);
 
 // Read file into st + 8192 (up to 524288 B)
-effect(read, mmap)
 /// gs_target_router: read fd step (acc, i, st) -> int =.
+effect(read, mmap)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -95,8 +95,8 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 8192 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
-effect(openat, read, close, mmap)
 /// gs_target_router: read file (st, path) -> int =.
+effect(openat, read, close, mmap)
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -106,7 +106,8 @@ fn read_file(st:int, path:int) -> int =
   n + (cl & 0);
 
 /// gs_target_router: m4 (buf, pos, n, a, ...) -> int =.
-fn m4(buf:int, pos:int, n:int, a:int, b:int, c:int, d:int) -> int =
+fn m4(buf:int, pos:int, n:int, abcd:int) -> int =
+  let a = abcd & 255 in let b = (abcd >> 8) & 255 in let c = (abcd >> 16) & 255 in let d = (abcd >> 24) & 255 in
   (pos + 4 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c && ub(buf, pos + 3) == d) ? 1 : 0;
 
 /// gs_target_router: m2 (buf, pos, n, a, ...) -> int =.
@@ -119,40 +120,40 @@ fn m3(buf:int, pos:int, n:int, a:int, b:int, c:int) -> int =
 
 /// gs_target_router: scan sys tok (buf, i, n) -> int =.
 fn scan_sys_tok(buf:int, i:int, n:int) -> int =
-  m4(buf, i, n, 115, 121, 115, 95) == 0 ? 0 :
-  (m4(buf, i + 4, n, 111, 112, 101, 110) == 1 ? 2 : 0) |
-  (m4(buf, i + 4, n, 115, 111, 99, 107) == 1 ? 8 : 0) |
-  (m4(buf, i + 4, n, 115, 101, 110, 100) == 1 ? 16 : 0) |
-  (m4(buf, i + 4, n, 99, 108, 111, 99) == 1 ? 32 : 0) |
-  ((m4(buf, i + 4, n, 101, 120, 101, 99) == 1 || m4(buf, i + 4, n, 102, 111, 114, 107) == 1 || m4(buf, i + 4, n, 118, 102, 111, 114) == 1) ? 64 : 0) |
-  (m4(buf, i + 4, n, 115, 101, 99, 99) == 1 ? 128 : 0);
+  m4(buf, i, n, 1601403251) == 0 ? 0 :
+  (m4(buf, i + 4, n, 1852141679) == 1 ? 2 : 0) |
+  (m4(buf, i + 4, n, 1801678707) == 1 ? 8 : 0) |
+  (m4(buf, i + 4, n, 1684956531) == 1 ? 16 : 0) |
+  (m4(buf, i + 4, n, 1668246627) == 1 ? 32 : 0) |
+  ((m4(buf, i + 4, n, 1667594341) == 1 || m4(buf, i + 4, n, 1802661734) == 1 || m4(buf, i + 4, n, 1919903350) == 1) ? 64 : 0) |
+  (m4(buf, i + 4, n, 1667458419) == 1 ? 128 : 0);
 
 /// gs_target_router: scan gs tok (buf, i, n) -> int =.
 fn scan_gs_tok(buf:int, i:int, n:int) -> int =
   m3(buf, i, n, 103, 115, 95) == 0 ? 0 :
   let j = i + 3 in
-  let st_b = ((m4(buf, j, n, 102, 105, 108, 101) == 1 && m4(buf, j + 4, n, 95, 111, 112, 101) == 1) ||
-              (m4(buf, j, n, 109, 109, 97, 112) == 1 && m3(buf, j + 4, n, 95, 107, 118) == 1) ||
-              (m4(buf, j, n, 115, 121, 115, 99) == 1 && m4(buf, j + 4, n, 97, 108, 108, 95) == 1)) ? 4 : 0 in
-  let net_b = ((m4(buf, j, n, 104, 116, 116, 112) == 1 && j + 4 < n && ub(buf, j + 4) == 95) ||
+  let st_b = ((m4(buf, j, n, 1701603686) == 1 && m4(buf, j + 4, n, 1701867359) == 1) ||
+              (m4(buf, j, n, 1885433197) == 1 && m3(buf, j + 4, n, 95, 107, 118) == 1) ||
+              (m4(buf, j, n, 1668512115) == 1 && m4(buf, j + 4, n, 1600941153) == 1)) ? 4 : 0 in
+  let net_b = ((m4(buf, j, n, 1886680168) == 1 && j + 4 < n && ub(buf, j + 4) == 95) ||
                m3(buf, j, n, 119, 115, 95) == 1 ||
-               m4(buf, j, n, 116, 99, 112, 95) == 1 ||
-               m4(buf, j, n, 116, 108, 115, 95) == 1) ? 8 : 0 in
-  let tm_b = ((m4(buf, j, n, 99, 108, 111, 99) == 1 && m4(buf, j + 4, n, 107, 95, 110, 115) == 1) ||
-              (m4(buf, j, n, 116, 105, 109, 101) == 1 && m2(buf, j + 4, n, 114, 95) == 1)) ? 32 : 0 in
-  let gr_b = ((m4(buf, j, n, 100, 114, 97, 119) == 1 && j + 4 < n && ub(buf, j + 4) == 95) ||
-              (m4(buf, j, n, 112, 110, 103, 95) == 1 && m4(buf, j + 4, n, 101, 110, 99, 111) == 1) ||
-              (m4(buf, j, n, 114, 97, 115, 116) == 1 && m3(buf, j + 4, n, 101, 114, 95) == 1)) ? 512 : 0 in
-  let au_b = ((m4(buf, j, n, 97, 117, 100, 105) == 1 && m2(buf, j + 4, n, 111, 95) == 1) ||
-              (m4(buf, j, n, 112, 99, 109, 95) == 1 && m4(buf, j + 4, n, 119, 114, 105, 116) == 1)) ? 1024 : 0 in
+               m4(buf, j, n, 1601201012) == 1 ||
+               m4(buf, j, n, 1601399924) == 1) ? 8 : 0 in
+  let tm_b = ((m4(buf, j, n, 1668246627) == 1 && m4(buf, j + 4, n, 1936613227) == 1) ||
+              (m4(buf, j, n, 1701669236) == 1 && m2(buf, j + 4, n, 114, 95) == 1)) ? 32 : 0 in
+  let gr_b = ((m4(buf, j, n, 2002874980) == 1 && j + 4 < n && ub(buf, j + 4) == 95) ||
+              (m4(buf, j, n, 1600614000) == 1 && m4(buf, j + 4, n, 1868787301) == 1) ||
+              (m4(buf, j, n, 1953718642) == 1 && m3(buf, j + 4, n, 101, 114, 95) == 1)) ? 512 : 0 in
+  let au_b = ((m4(buf, j, n, 1768191329) == 1 && m2(buf, j + 4, n, 111, 95) == 1) ||
+              (m4(buf, j, n, 1601004400) == 1 && m4(buf, j + 4, n, 1953067639) == 1)) ? 1024 : 0 in
   st_b | net_b | tm_b | gr_b | au_b;
 
 /// gs_target_router: scan misc tok (buf, i, n, c0) -> int =.
 fn scan_misc_tok(buf:int, i:int, n:int, c0:int) -> int =
-  c0 == 102 ? (m3(buf, i, n, 102, 115, 95) == 1 && (m4(buf, i + 3, n, 114, 101, 97, 100) == 1 || (m4(buf, i + 3, n, 119, 114, 105, 116) == 1 && i + 7 < n && ub(buf, i + 7) == 101)) ? 4 : 0) :
-  c0 == 110 ? (m4(buf, i, n, 110, 101, 116, 95) == 1 && m4(buf, i + 4, n, 117, 110, 105, 120) == 1 ? 8 : 0) :
-  c0 == 101 ? (m4(buf, i, n, 101, 112, 111, 108) == 1 && m4(buf, i + 4, n, 108, 95, 119, 97) == 1 && m2(buf, i + 8, n, 105, 116) == 1 ? 8 : 0) :
-  c0 == 99  ? (m4(buf, i, n, 99, 108, 111, 99) == 1 && m4(buf, i + 4, n, 107, 95, 103, 101) == 1 && m4(buf, i + 8, n, 116, 116, 105, 109) == 1 ? 32 : 0) : 0;
+  c0 == 102 ? (m3(buf, i, n, 102, 115, 95) == 1 && (m4(buf, i + 3, n, 1684104562) == 1 || (m4(buf, i + 3, n, 1953067639) == 1 && i + 7 < n && ub(buf, i + 7) == 101)) ? 4 : 0) :
+  c0 == 110 ? (m4(buf, i, n, 1601463662) == 1 && m4(buf, i + 4, n, 2020175477) == 1 ? 8 : 0) :
+  c0 == 101 ? (m4(buf, i, n, 1819242597) == 1 && m4(buf, i + 4, n, 1635213164) == 1 && m2(buf, i + 8, n, 105, 116) == 1 ? 8 : 0) :
+  c0 == 99  ? (m4(buf, i, n, 1668246627) == 1 && m4(buf, i + 4, n, 1701273451) == 1 && m4(buf, i + 8, n, 1835627636) == 1 ? 32 : 0) : 0;
 
 // Single-pass capability inference: direct syscalls + ALL AUTO_CAP_PATTERNS from gs-multi-target-router.py
 // Slots: 10=n, 11=mask
@@ -186,10 +187,10 @@ fn find_keys_step(acc:int, i:int, st:int) -> int =
   p >= le ? acc :
   let buf = st + 8192 in
   // Match "capabilities":[  -> "cap + abil + itie + s":[
-  let is_cap = (sget(st, 22) < 0 && m4(buf, p, le, 34, 99, 97, 112) == 1 && m4(buf, p + 4, le, 97, 98, 105, 108) == 1 && m4(buf, p + 12, le, 115, 34, 58, 91) == 1) ? 1 : 0 in
+  let is_cap = (sget(st, 22) < 0 && m4(buf, p, le, 1885430562) == 1 && m4(buf, p + 4, le, 1818845793) == 1 && m4(buf, p + 12, le, 1530536563) == 1) ? 1 : 0 in
   let s1 = is_cap == 1 ? sset(st, 22, p + 16) : st in
   // Match "targets":{ -> "tar + gets + ":{
-  let is_tgt = (sget(s1, 23) < 0 && m4(buf, p, le, 34, 116, 97, 114) == 1 && m4(buf, p + 4, le, 103, 101, 116, 115) == 1 && ub(buf, p + 8) == 34 && ub(buf, p + 9) == 58 && ub(buf, p + 10) == 123) ? 1 : 0 in
+  let is_tgt = (sget(s1, 23) < 0 && m4(buf, p, le, 1918989346) == 1 && m4(buf, p + 4, le, 1937007975) == 1 && ub(buf, p + 8) == 34 && ub(buf, p + 9) == 58 && ub(buf, p + 10) == 123) ? 1 : 0 in
   let s2 = is_tgt == 1 ? sset(s1, 23, p + 11) : s1 in
   acc + (s2 & 0);
 
@@ -292,8 +293,8 @@ fn projects_line_step(acc:int, i:int, st:int) -> int =
   let s3 = ok == 1 ? s2 : sset(s2, 33, sget(s2, 33) + 1) in
   acc + (s3 & 0);
 
-effect(write, mmap)
 /// gs_target_router: run check projects (st, flen) -> int =.
+effect(write, mmap)
 fn run_check_projects(st:int, flen:int) -> int =
   let s0 = sset(sset(sset(sset(sset(st, 31, 0), 32, 0), 33, 0), 34, 0), 35, flen) in
   let r = iterate(projects_line_step, 512, 0, s0) in
@@ -313,8 +314,8 @@ fn run_check_projects(st:int, flen:int) -> int =
   let fl = ob_flush(o) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-effect(write, mmap)
 /// gs_target_router: emit decision (st, sup, req) -> int =.
+effect(write, mmap)
 fn emit_decision(st:int, sup:int, req:int) -> int =
   let miss = (sup < 0 || req < 0) ? req : (req & (2047 - sup)) in
   let ok = (sup >= 0 && req >= 0 && miss == 0) ? 1 : 0 in
@@ -336,8 +337,8 @@ fn p_put4(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let p4 = wr_b(p3, off + 3, c3) in
   off + 4 + (p4 & 0);
 
-effect(write, mmap)
 /// gs_target_router: run selftest (st) -> int =.
+effect(write, mmap)
 fn run_selftest(st:int) -> int =
   let ok1 = ((1 & (2047 - 257)) == 0) ? 1 : 0 in
   let ok2 = ((8 & (2047 - 257)) == 8) ? 1 : 0 in
@@ -387,8 +388,8 @@ fn is_check_projects(p:int) -> int = buf_u64(p, 0) == 8246140856967719011 && buf
 /// gs_target_router: is check (p) -> int = exact match check.
 fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107 && ub(p, 5) == 0 ? 1 : 0;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// gs_target_router: main (argc_dummy) -> int =.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

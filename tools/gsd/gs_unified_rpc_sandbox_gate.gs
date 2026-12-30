@@ -27,21 +27,22 @@ fn effect_allow(declared:int, required:int) -> int =
   let subset = (declared & required) == required ? 1 : 0 in
   (ok_range + subset) == 2 ? 1 : 0;
 
-/// Validates RPC frame, descriptor digests, and effect permissions for dispatch.
-fn dispatch_rpc(fmagic:int, fver:int, cid:int, plen:int, req_mask:int, blen:int, ddg:int, fdg:int, op_effect:int) -> int =
-  let fm_ok = fmagic == frame_magic() ? 1 : 0 in
-  let fv_ok = fver == frame_ver() ? 1 : 0 in
+/// Validates RPC descriptor, least-privilege mask, and operation effect allowance.
+fn rpc_desc_ok(cid:int, req_mask:int, blen:int, ddg:int, op_effect:int) -> int =
   let cid_ok = ((cid >= 1 ? 1 : 0) + (cid <= 5 ? 1 : 0)) == 2 ? 1 : 0 in
-  let pl_ok = ((plen >= 0 ? 1 : 0) + (plen <= 65536 ? 1 : 0)) == 2 ? 1 : 0 in
   let min_m = class_min_mask(cid) in
   let lp_ok = req_mask == min_m ? 1 : 0 in
   let bl_ok = blen == class_bpf_len(cid) ? 1 : 0 in
   let dd_ok = ddg == desc_digest(cid, req_mask, blen) ? 1 : 0 in
-  let fd_ok = fdg == frame_digest(fmagic, fver, cid, plen, req_mask, ddg) ? 1 : 0 in
   let eff_ok = effect_allow(req_mask, op_effect) in
-  (fm_ok + fv_ok + cid_ok + pl_ok + lp_ok + bl_ok + dd_ok + fd_ok + eff_ok) == 9 ?
-    (mix64(fdg ^ (cid * 4099 + op_effect)) | 1) :
-    0;
+  (cid_ok + lp_ok + bl_ok + dd_ok + eff_ok) == 5 ? 1 : 0;
+
+/// Validates RPC frame header, digest verdict, and descriptor verdict for dispatch.
+fn dispatch_rpc(fmagic:int, fver:int, plen:int, fd_ok:int, d_ok:int, tag:int) -> int =
+  let fm_ok = fmagic == frame_magic() ? 1 : 0 in
+  let fv_ok = fver == frame_ver() ? 1 : 0 in
+  let pl_ok = ((plen >= 0 ? 1 : 0) + (plen <= 65536 ? 1 : 0)) == 2 ? 1 : 0 in
+  (fm_ok + fv_ok + pl_ok + fd_ok + d_ok) == 5 ? (tag | 1) : 0;
 
 /// Runs a single positive RPC dispatch test case for cid and op_effect.
 fn run_one_valid(cid:int, op_effect:int) -> int =
@@ -49,7 +50,7 @@ fn run_one_valid(cid:int, op_effect:int) -> int =
   let bl = class_bpf_len(cid) in
   let dd = desc_digest(cid, m, bl) in
   let fd = frame_digest(frame_magic(), frame_ver(), cid, 128 + cid * 16, m, dd) in
-  dispatch_rpc(frame_magic(), frame_ver(), cid, 128 + cid * 16, m, bl, dd, fd, op_effect) != 0 ? 1 : 0;
+  dispatch_rpc(frame_magic(), frame_ver(), 128 + cid * 16, ((fd) == frame_digest(frame_magic(), frame_ver(), cid, 128 + cid * 16, m, dd) ? 1 : 0), rpc_desc_ok(cid, m, bl, dd, op_effect), mix64((fd) ^ ((cid) * 4099 + (op_effect)))) != 0 ? 1 : 0;
 
 // Law auto-fuzz bitmap at b[256..319]
 
@@ -90,13 +91,13 @@ effect(write, mmap, exit_group) fn run_all() -> int =
   let dd1 = desc_digest(1, 39, 18) in
   let fd1 = frame_digest(frame_magic(), frame_ver(), 1, 144, 39, dd1) in
   let neg =
-    (dispatch_rpc(frame_magic() + 1, frame_ver(), 1, 144, 39, 18, dd1, fd1, 4) == 0 ? 1 : 0) +
-    (dispatch_rpc(frame_magic(), 1, 1, 144, 39, 18, dd1, fd1, 4) == 0 ? 1 : 0) +
-    (dispatch_rpc(frame_magic(), frame_ver(), 99, 144, 39, 18, dd1, fd1, 4) == 0 ? 1 : 0) +
-    (dispatch_rpc(frame_magic(), frame_ver(), 1, 70000, 39, 18, dd1, fd1, 4) == 0 ? 1 : 0) +
-    (dispatch_rpc(frame_magic(), frame_ver(), 1, 144, 39 | 16, 18, dd1, fd1, 4) == 0 ? 1 : 0) +
-    (dispatch_rpc(frame_magic(), frame_ver(), 1, 144, 39, 18, dd1 ^ 1, fd1, 4) == 0 ? 1 : 0) +
-    (dispatch_rpc(frame_magic(), frame_ver(), 1, 144, 39, 18, dd1, fd1, 8) == 0 ? 1 : 0) in
+    (dispatch_rpc(frame_magic() + 1, frame_ver(), 144, ((fd1) == frame_digest(frame_magic() + 1, frame_ver(), 1, 144, 39, dd1) ? 1 : 0), rpc_desc_ok(1, 39, 18, dd1, 4), mix64((fd1) ^ ((1) * 4099 + (4)))) == 0 ? 1 : 0) +
+    (dispatch_rpc(frame_magic(), 1, 144, ((fd1) == frame_digest(frame_magic(), 1, 1, 144, 39, dd1) ? 1 : 0), rpc_desc_ok(1, 39, 18, dd1, 4), mix64((fd1) ^ ((1) * 4099 + (4)))) == 0 ? 1 : 0) +
+    (dispatch_rpc(frame_magic(), frame_ver(), 144, ((fd1) == frame_digest(frame_magic(), frame_ver(), 99, 144, 39, dd1) ? 1 : 0), rpc_desc_ok(99, 39, 18, dd1, 4), mix64((fd1) ^ ((99) * 4099 + (4)))) == 0 ? 1 : 0) +
+    (dispatch_rpc(frame_magic(), frame_ver(), 70000, ((fd1) == frame_digest(frame_magic(), frame_ver(), 1, 70000, 39, dd1) ? 1 : 0), rpc_desc_ok(1, 39, 18, dd1, 4), mix64((fd1) ^ ((1) * 4099 + (4)))) == 0 ? 1 : 0) +
+    (dispatch_rpc(frame_magic(), frame_ver(), 144, ((fd1) == frame_digest(frame_magic(), frame_ver(), 1, 144, 39 | 16, dd1) ? 1 : 0), rpc_desc_ok(1, 39 | 16, 18, dd1, 4), mix64((fd1) ^ ((1) * 4099 + (4)))) == 0 ? 1 : 0) +
+    (dispatch_rpc(frame_magic(), frame_ver(), 144, ((fd1) == frame_digest(frame_magic(), frame_ver(), 1, 144, 39, dd1 ^ 1) ? 1 : 0), rpc_desc_ok(1, 39, 18, dd1 ^ 1, 4), mix64((fd1) ^ ((1) * 4099 + (4)))) == 0 ? 1 : 0) +
+    (dispatch_rpc(frame_magic(), frame_ver(), 144, ((fd1) == frame_digest(frame_magic(), frame_ver(), 1, 144, 39, dd1) ? 1 : 0), rpc_desc_ok(1, 39, 18, dd1, 8), mix64((fd1) ^ ((1) * 4099 + (8)))) == 0 ? 1 : 0) in
   let ok = ((fuzz_ok == 256 ? 1 : 0) + (sh_cnt >= 60 ? 1 : 0) + (pos == 5 ? 1 : 0) + (neg == 7 ? 1 : 0)) == 4 ? 1 : 0 in
   let _e = emit_status(b, ok) in
   (ok == 1 ? 0 : 1) + (_e & 0);
@@ -106,7 +107,7 @@ effect(write, mmap, exit_group) fn run_escalate() -> int =
   let b = sys_mmap_rw(4096) in
   let dd = desc_digest(1, 39 | 16, 18) in
   let fd = frame_digest(frame_magic(), frame_ver(), 1, 144, 39 | 16, dd) in
-  let r = dispatch_rpc(frame_magic(), frame_ver(), 1, 144, 39 | 16, 18, dd, fd, 16) in
+  let r = dispatch_rpc(frame_magic(), frame_ver(), 144, ((fd) == frame_digest(frame_magic(), frame_ver(), 1, 144, 39 | 16, dd) ? 1 : 0), rpc_desc_ok(1, 39 | 16, 18, dd, 16), mix64((fd) ^ ((1) * 4099 + (16)))) in
   let _e = emit_status(b, 0) in
   (r == 0 ? 3 : 1) + (_e & 0);
 
@@ -115,7 +116,7 @@ effect(write, mmap, exit_group) fn run_tamper() -> int =
   let b = sys_mmap_rw(4096) in
   let dd = desc_digest(2, 103, 24) in
   let fd = frame_digest(frame_magic(), frame_ver(), 2, 160, 103, dd) in
-  let r = dispatch_rpc(frame_magic(), frame_ver(), 2, 160, 103, 24, dd ^ 255, fd, 64) in
+  let r = dispatch_rpc(frame_magic(), frame_ver(), 160, ((fd) == frame_digest(frame_magic(), frame_ver(), 2, 160, 103, dd ^ 255) ? 1 : 0), rpc_desc_ok(2, 103, 24, dd ^ 255, 64), mix64((fd) ^ ((2) * 4099 + (64)))) in
   let _e = emit_status(b, 0) in
   (r == 0 ? 4 : 1) + (_e & 0);
 
@@ -124,13 +125,11 @@ effect(write, mmap, exit_group) fn run_undecl() -> int =
   let b = sys_mmap_rw(4096) in
   let dd = desc_digest(2, 103, 24) in
   let fd = frame_digest(frame_magic(), frame_ver(), 2, 160, 103, dd) in
-  let r = dispatch_rpc(frame_magic(), frame_ver(), 2, 160, 103, 24, dd, fd, 8) in
+  let r = dispatch_rpc(frame_magic(), frame_ver(), 160, ((fd) == frame_digest(frame_magic(), frame_ver(), 2, 160, 103, dd) ? 1 : 0), rpc_desc_ok(2, 103, 24, dd, 8), mix64((fd) ^ ((2) * 4099 + (8)))) in
   let _e = emit_status(b, 0) in
   (r == 0 ? 5 : 1) + (_e & 0);
 
-effect(mmap)
-effect(mmap)
-/// CLI entry point dispatching unified RPC sandbox gate modes.
+/// Entry point for the unified RPC sandbox gate.
 effect(write, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_all() :

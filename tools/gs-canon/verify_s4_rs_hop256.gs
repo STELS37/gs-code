@@ -8,179 +8,178 @@ import "std/hash_io.gs"
 // Build: cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs std/hash_io.gs tools/gs-canon/verify_s4_rs_hop256.gs
 // Never modifies live selfhost-pure-gs/ binaries and never invokes --apply with confirm.
 
-effect(mmap)
-/// verify_s4_rs_hop256: k_p2(b, o, c0, c1) -> int =.
 
-effect(mmap)
-/// verify_s4_rs_hop256: k_p4(b, o, c0, c1, ...) -> int =.
 
-effect(mmap)
-/// verify_s4_rs_hop256: k_p8(b, o, c0, c1, ...) -> int =.
 
-effect(mmap)
-/// verify_s4_rs_hop256: k_pz(b, o) -> int =.
 
 // Substring search: returns 1 if needle[0..nlen) occurs in hay[0..hlen), else 0.
-effect(mmap)
-/// verify_s4_rs_hop256: find step (acc, i, ctx) -> int =.
-effect(mmap)
-/// verify_s4_rs_hop256: bytes contains (hay, hlen, needle, nlen, ...) -> int =.
 // Write fixed 64-byte hex constants.
-effect(mmap)
 /// verify_s4_rs_hop256: put driver sha (b) -> int =.
+effect(mmap)
 fn put_driver_sha(b:int) -> int =
-  let o0 = k_p8(b, 0, 53, 99, 51, 48, 57, 48, 99, 50) in
-  let o1 = k_p8(b, o0, 99, 97, 53, 102, 51, 102, 57, 100) in
-  let o2 = k_p8(b, o1, 100, 55, 98, 99, 98, 99, 55, 101) in
-  let o3 = k_p8(b, o2, 102, 101, 56, 57, 51, 97, 102, 57) in
-  let o4 = k_p8(b, o3, 53, 98, 48, 50, 97, 100, 48, 100) in
-  let o5 = k_p8(b, o4, 54, 101, 52, 48, 101, 51, 100, 54) in
-  let o6 = k_p8(b, o5, 56, 57, 102, 55, 99, 99, 50, 50) in
-  let o7 = k_p8(b, o6, 50, 102, 101, 51, 102, 49, 50, 48) in
+  let o0 = k_p8(b, 0, 808674101, 845361209) in
+  let o1 = k_p8(b, o0, 1714774371, 1681483315) in
+  let o2 = k_p8(b, o1, 1667381092, 1698128738) in
+  let o3 = k_p8(b, o2, 959997286, 963010867) in
+  let o4 = k_p8(b, o3, 842031669, 1680893025) in
+  let o5 = k_p8(b, o4, 808740150, 912536421) in
+  let o6 = k_p8(b, o5, 929446200, 842163043) in
+  let o7 = k_p8(b, o6, 862283314, 808595814) in
   k_pz(b, o7);
 
-effect(mmap)
 /// verify_s4_rs_hop256: put base s4 sha (b) -> int =.
+effect(mmap)
 fn put_base_s4_sha(b:int) -> int =
-  let o0 = k_p8(b, 0, 97, 101, 55, 55, 102, 49, 56, 54) in
-  let o1 = k_p8(b, o0, 101, 51, 56, 56, 48, 97, 49, 102) in
-  let o2 = k_p8(b, o1, 51, 49, 53, 50, 49, 97, 52, 51) in
-  let o3 = k_p8(b, o2, 99, 53, 52, 99, 97, 101, 54, 99) in
-  let o4 = k_p8(b, o3, 52, 53, 51, 54, 98, 100, 55, 57) in
-  let o5 = k_p8(b, o4, 49, 98, 99, 98, 97, 51, 102, 49) in
-  let o6 = k_p8(b, o5, 50, 49, 97, 99, 101, 99, 102, 48) in
-  let o7 = k_p8(b, o6, 98, 56, 49, 51, 101, 52, 49, 52) in
+  let o0 = k_p8(b, 0, 926377313, 909652326) in
+  let o1 = k_p8(b, o0, 943207269, 1714512176) in
+  let o2 = k_p8(b, o1, 842346803, 859070769) in
+  let o3 = k_p8(b, o2, 1664365923, 1664509281) in
+  let o4 = k_p8(b, o3, 909325620, 959931490) in
+  let o5 = k_p8(b, o4, 1650680369, 828781409) in
+  let o6 = k_p8(b, o5, 1667313970, 812016485) in
+  let o7 = k_p8(b, o6, 858863714, 875639909) in
   k_pz(b, o7);
 
 // Paths relative to repo root.
-effect(mmap)
 /// verify_s4_rs_hop256: put p driver bin (b) -> int =.
+effect(mmap)
 fn put_p_driver_bin(b:int) -> int =
-  let o = k_p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
-  let o = k_p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
-  let o = k_p8(b, o, 100, 46, 120, 56, 54, 95, 54, 52) in
+  let o = k_p8(b, 0, 1953460066, 1634890867) in
+  let o = k_p8(b, o, 1936142192, 1701147437) in
+  let o = k_p8(b, o, 947400292, 875978550) in
   let o = k_p4(b, o, 46, 101, 108, 102) in
   k_p2(b, o, 0, 0);
 
 effect(mmap)
 
-effect(mmap)
 /// verify_s4_rs_hop256: put p live s4 (b) -> int =.
+effect(mmap)
 fn put_p_live_s4(b:int) -> int =
-  let o = k_p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
-  let o = k_p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
-  let o = k_p8(b, o, 47, 110, 97, 116, 105, 118, 101, 45) in
-  let o = k_p8(b, o, 114, 101, 99, 111, 114, 100, 45, 101) in
-  let o = k_p8(b, o, 109, 105, 116, 116, 101, 114, 45, 108) in
-  let o = k_p8(b, o, 105, 110, 117, 120, 46, 101, 108, 102) in
+  let o = k_p8(b, 0, 1953460066, 1634890867) in
+  let o = k_p8(b, o, 1953705840, 1936025441) in
+  let o = k_p8(b, o, 1952542255, 761624169) in
+  let o = k_p8(b, o, 1868785010, 1697473650) in
+  let o = k_p8(b, o, 1953786221, 1814917733) in
+  let o = k_p8(b, o, 2020961897, 1718379822) in
   k_p2(b, o, 0, 0);
 
-effect(mmap)
 /// verify_s4_rs_hop256: put p env (b) -> int =.
+effect(mmap)
 fn put_p_env(b:int) -> int =
   // /usr/bin/env
-  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p8(b, 0, 1920169263, 1852400175) in
   k_pz(b, k_p4(b, o, 47, 101, 110, 118));
 
-effect(mmap)
 /// verify_s4_rs_hop256: put path arg (b) -> int =.
+effect(mmap)
 fn put_path_arg(b:int) -> int =
   // PATH=/usr/bin:/bin
-  let o = k_p8(b, 0, 80, 65, 84, 72, 61, 47, 117, 115) in
-  let o = k_p8(b, o, 114, 47, 98, 105, 110, 58, 47, 98) in
+  let o = k_p8(b, 0, 1213481296, 1937059645) in
+  let o = k_p8(b, o, 1768042354, 1647262318) in
   k_pz(b, k_p2(b, o, 105, 110));
 
-effect(mmap)
 /// verify_s4_rs_hop256: put p cutover (b) -> int =.
+effect(mmap)
 fn put_p_cutover(b:int) -> int =
   // scripts/cutover-s4-rs-hop256.sh
-  let o = k_p8(b, 0, 115, 99, 114, 105, 112, 116, 115, 47) in
-  let o = k_p8(b, o, 99, 117, 116, 111, 118, 101, 114, 45) in
-  let o = k_p8(b, o, 115, 52, 45, 114, 115, 45, 104, 111) in
+  let o = k_p8(b, 0, 1769104243, 796095600) in
+  let o = k_p8(b, o, 1869903203, 762471798) in
+  let o = k_p8(b, o, 1915565171, 1869098355) in
   let o = k_p4(b, o, 112, 50, 53, 54) in
   k_pz(b, k_p4(b, o, 46, 115, 104, 0));
 
-effect(mmap)
 /// verify_s4_rs_hop256: put arg apply (b) -> int =.
+effect(mmap)
 fn put_arg_apply(b:int) -> int =
   // --apply
   let o = k_p4(b, 0, 45, 45, 97, 112) in
   let o = k_p2(b, o, 112, 108) in
   k_pz(b, k_p2(b, o, 121, 0));
 
-effect(mmap)
 /// verify_s4_rs_hop256: put arg dry run (b) -> int =.
+effect(mmap)
 fn put_arg_dry_run(b:int) -> int =
   // --dry-run
-  let o = k_p8(b, 0, 45, 45, 100, 114, 121, 45, 114, 117) in
+  let o = k_p8(b, 0, 1919167789, 1970417017) in
   k_pz(b, k_p2(b, o, 110, 0));
 
-effect(mmap)
 /// verify_s4_rs_hop256: put n guard (b) -> int =.
+effect(mmap)
 fn put_n_guard(b:int) -> int =
   // --confirm-owner-window (22B)
-  let o = k_p8(b, 0, 45, 45, 99, 111, 110, 102, 105, 114) in
-  let o = k_p8(b, o, 109, 45, 111, 119, 110, 101, 114, 45) in
+  let o = k_p8(b, 0, 1868770605, 1919510126) in
+  let o = k_p8(b, o, 2003774829, 762471790) in
   let o = k_p4(b, o, 119, 105, 110, 100) in
   k_p2(b, o, 111, 119);
 
-effect(mmap)
 /// verify_s4_rs_hop256: put n dry ok (b) -> int =.
+effect(mmap)
 fn put_n_dry_ok(b:int) -> int =
   // CUTOVER_DRY_RUN=PASS live_modified=false (40B)
-  let o = k_p8(b, 0, 67, 85, 84, 79, 86, 69, 82, 95) in
-  let o = k_p8(b, o, 68, 82, 89, 95, 82, 85, 78, 61) in
-  let o = k_p8(b, o, 80, 65, 83, 83, 32, 108, 105, 118) in
-  let o = k_p8(b, o, 101, 95, 109, 111, 100, 105, 102, 105) in
-  k_p8(b, o, 101, 100, 61, 102, 97, 108, 115, 101);
+  let o = k_p8(b, 0, 1330926915, 1599227222) in
+  let o = k_p8(b, o, 1599689284, 1028543826) in
+  let o = k_p8(b, o, 1397965136, 1986620448) in
+  let o = k_p8(b, o, 1869438821, 1768319332) in
+  k_p8(b, o, 1715299429, 1702063201);
 
-effect(mmap)
 /// verify_s4_rs_hop256: put n s4 sha (b) -> int =.
+effect(mmap)
 fn put_n_s4_sha(b:int) -> int =
-  let o0 = k_p8(b, 0, 115, 116, 97, 103, 101, 100, 95, 115) in
-  let o1 = k_p8(b, o0, 52, 95, 115, 104, 97, 61, 48, 101) in
-  let o2 = k_p8(b, o1, 50, 50, 101, 53, 101, 50, 102, 55) in
-  let o3 = k_p8(b, o2, 57, 57, 57, 54, 57, 49, 52, 48) in
-  let o4 = k_p8(b, o3, 97, 98, 54, 56, 101, 49, 53, 49) in
-  let o5 = k_p8(b, o4, 51, 57, 55, 97, 97, 99, 48, 97) in
-  let o6 = k_p8(b, o5, 102, 54, 101, 54, 56, 48, 52, 51) in
-  let o7 = k_p8(b, o6, 101, 54, 101, 53, 55, 56, 53, 101) in
-  let o8 = k_p8(b, o7, 102, 97, 56, 53, 50, 54, 99, 48) in
+  let o0 = k_p8(b, 0, 1734440051, 1935631461) in
+  let o1 = k_p8(b, o0, 1752391476, 1697660257) in
+  let o2 = k_p8(b, o1, 895824434, 929444453) in
+  let o3 = k_p8(b, o2, 909719865, 808726841) in
+  let o4 = k_p8(b, o3, 943088225, 825569637) in
+  let o5 = k_p8(b, o4, 1631009075, 1630561121) in
+  let o6 = k_p8(b, o5, 912602726, 859058232) in
+  let o7 = k_p8(b, o6, 895825509, 1697986615) in
+  let o8 = k_p8(b, o7, 892887398, 811808306) in
   let o9 = k_p4(b, o8, 100, 101, 52, 51) in
   let o10 = k_p2(b, o9, 53, 98) in
   k_pz(b, o10);
 
 // Short check names.
+/// verify_s4_rs_hop256: nm drv bin (b) -> int = k_pz(b, k_p8(b, 0, 1601598052, 7235938));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm drv bin (b) -> int = k_pz(b, k_p8(b, 0, 100, 114, 118, 95, 98, 105, 110, 0));.
-fn nm_drv_bin(b:int) -> int = k_pz(b, k_p8(b, 0, 100, 114, 118, 95, 98, 105, 110, 0));
+fn nm_drv_bin(b:int) -> int = k_pz(b, k_p8(b, 0, 1601598052, 7235938));
+/// verify_s4_rs_hop256: nm drv rt (b) -> int = k_pz(b, k_p8(b, 0, 1601598052, 29810));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm drv rt (b) -> int = k_pz(b, k_p8(b, 0, 100, 114, 118, 95, 114, 116, 0, 0));.
-fn nm_drv_rt(b:int) -> int = k_pz(b, k_p8(b, 0, 100, 114, 118, 95, 114, 116, 0, 0));
+fn nm_drv_rt(b:int) -> int = k_pz(b, k_p8(b, 0, 1601598052, 29810));
+/// verify_s4_rs_hop256: nm s4 pre (b) -> int = k_pz(b, k_p8(b, 0, 1885287539, 25970));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm s4 pre (b) -> int = k_pz(b, k_p8(b, 0, 115, 52, 95, 112, 114, 101, 0, 0));.
-fn nm_s4_pre(b:int) -> int = k_pz(b, k_p8(b, 0, 115, 52, 95, 112, 114, 101, 0, 0));
+fn nm_s4_pre(b:int) -> int = k_pz(b, k_p8(b, 0, 1885287539, 25970));
+/// verify_s4_rs_hop256: nm guard (b) -> int = k_pz(b, k_p8(b, 0, 1918989671, 1668439908));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm guard (b) -> int = k_pz(b, k_p8(b, 0, 103, 117, 97, 114, 100, 95, 114, 99));.
-fn nm_guard(b:int) -> int = k_pz(b, k_p8(b, 0, 103, 117, 97, 114, 100, 95, 114, 99));
+fn nm_guard(b:int) -> int = k_pz(b, k_p8(b, 0, 1918989671, 1668439908));
+/// verify_s4_rs_hop256: nm dry ok (b) -> int = k_pz(b, k_p8(b, 0, 1601794660, 7239026));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm dry ok (b) -> int = k_pz(b, k_p8(b, 0, 100, 114, 121, 95, 114, 117, 110, 0));.
-fn nm_dry_ok(b:int) -> int = k_pz(b, k_p8(b, 0, 100, 114, 121, 95, 114, 117, 110, 0));
+fn nm_dry_ok(b:int) -> int = k_pz(b, k_p8(b, 0, 1601794660, 7239026));
+/// verify_s4_rs_hop256: nm s4 tgt (b) -> int = k_pz(b, k_p8(b, 0, 1952396403, 29799));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm s4 tgt (b) -> int = k_pz(b, k_p8(b, 0, 115, 52, 95, 116, 103, 116, 0, 0));.
-fn nm_s4_tgt(b:int) -> int = k_pz(b, k_p8(b, 0, 115, 52, 95, 116, 103, 116, 0, 0));
+fn nm_s4_tgt(b:int) -> int = k_pz(b, k_p8(b, 0, 1952396403, 29799));
+/// verify_s4_rs_hop256: nm s4 post (b) -> int = k_pz(b, k_p8(b, 0, 1885287539, 7631727));.
 effect(mmap)
-/// verify_s4_rs_hop256: nm s4 post (b) -> int = k_pz(b, k_p8(b, 0, 115, 52, 95, 112, 111, 115, 116, 0));.
-fn nm_s4_post(b:int) -> int = k_pz(b, k_p8(b, 0, 115, 52, 95, 112, 111, 115, 116, 0));
+fn nm_s4_post(b:int) -> int = k_pz(b, k_p8(b, 0, 1885287539, 7631727));
 
+/// verify_s4_rs_hop256: check sha (st, out, ctx, chunk, scr, cfg) -> int =.
 effect(openat,write,read,close,proc,clock_gettime,mmap)
-/// verify_s4_rs_hop256: check sha (st, out, ctx, chunk, ...) -> int =.
-fn check_sha(st:int, out:int, ctx:int, chunk:int, scr:int, path:int, exp:int, nm:int) -> int =
+fn check_sha(st:int, out:int, ctx:int, chunk:int, scr:int, cfg:int) -> int =
+  let path = k_get_u64_le(cfg, 0) in
+  let exp = k_get_u64_le(cfg, 8) in
+  let nm = k_get_u64_le(cfg, 16) in
   let h = sha256_file(ctx, path, chunk, 65536, scr) in
   assert_sha256(st + (h & 0), out, ctx, exp, nm);
 
-effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// verify_s4_rs_hop256: put sha cfg (cfg, path, exp, nm) -> int =.
+effect(mmap)
+fn put_sha_cfg(cfg:int, path:int, exp:int, nm:int) -> int =
+  let _0 = k_put_u64_le(cfg, 0, path) in
+  let _1 = k_put_u64_le(cfg, 8, exp) in
+  let _2 = k_put_u64_le(cfg, 16, nm) in
+  (_0 + _1 + _2) & 0;
+
 /// verify_s4_rs_hop256: check exec guard (st, out, a, scr, ...) -> int =.
+effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn check_exec_guard(st:int, out:int, a:int, scr:int, nm:int) -> int =
   let envp = arena_alloc(a, 32) in
   let patha = arena_alloc(a, 32) in
@@ -203,22 +202,25 @@ fn check_exec_guard(st:int, out:int, a:int, scr:int, nm:int) -> int =
   let _8 = k_put_u64_le(argv, 24, arg) in
   let _9 = k_put_u64_le(argv, 32, 0) in
   let _d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0 in
-  let _ex = exec_capture(envp, argv + _d, wrk, res, ob, 4096, eb, 4096, 15000) in
+  let _ex = exec_capture(envp, argv + _d, exec_capture_cfg(wrk, 4096, 4096, 15000), res, ob, eb) in
   let rc = k_get_u32_le(res, 0 + (_ex & 0)) in
   let elen = k_get_u32_le(res, 12) in
   let has = k_bytes_contains(eb, elen, ndl, 22, scr) in
   assert_eq(st, out, rc != 0 && has == 1 ? 1 : 0, 1, nm);
 
 
-effect(proc,kill,nanosleep,clock_gettime,mmap)
 /// verify_s4_rs_hop256: exec watch 100 (wrk, i, unused) -> int =.
+effect(proc,kill,nanosleep,clock_gettime,mmap)
 fn exec_watch_100(wrk:int, i:int, unused:int) -> int =
   let _u = iterate(exec_watch_s, 100, wrk, unused) in
   wrk + (_u & 0);
 
+/// verify_s4_rs_hop256: exec capture long (prog, argv_ptrs, wrk, res, out_buf, err_buf) -> int =.
 effect(proc,read,close,kill,nanosleep,clock_gettime,mmap,exit_group)
-/// verify_s4_rs_hop256: exec capture long (prog, argv_ptrs, wrk, res, ...) -> int =.
-fn exec_capture_long(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out_cap:int, err_buf:int, err_cap:int, timeout_ms:int) -> int =
+fn exec_capture_long(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, err_buf:int) -> int =
+  let out_cap = k_get_u32_le(wrk, 112) in
+  let err_cap = k_get_u32_le(wrk, 116) in
+  let timeout_ms = k_get_u32_le(wrk, 120) in
   let _e = k_put_u64_le(wrk, 32, 0) in
   let p1 = k_fx_pipe2(wrk + (_e & 0), 0) in
   let p2 = k_fx_pipe2(wrk + 104 + (p1 & 0), 0) in
@@ -267,8 +269,8 @@ fn exec_capture_long(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out
     let _r3 = k_put_u32_le(res, 12, elen) in
     rc + ((_r0+_r1+_r2+_r3) & 0);
 
-effect(openat,write,read,close,proc,clock_gettime,mmap)
 /// verify_s4_rs_hop256: check exec dryrun (st, out, a, scr, ...) -> int =.
+effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn check_exec_dryrun(st:int, out:int, a:int, scr:int, nm_ok:int, nm_sha:int) -> int =
   let envp = arena_alloc(a, 32) in
   let patha = arena_alloc(a, 32) in
@@ -292,8 +294,11 @@ fn check_exec_dryrun(st:int, out:int, a:int, scr:int, nm_ok:int, nm_sha:int) -> 
   let _8 = k_put_u64_le(argv, 16, cut) in
   let _9 = k_put_u64_le(argv, 24, arg) in
   let _10 = k_put_u64_le(argv, 32, 0) in
-  let _d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0 in
-  let _ex = exec_capture_long(envp, argv + _d, wrk, res, ob, 16384, eb, 4096, 120000) in
+  let _w0 = k_put_u32_le(wrk, 112, 16384) in
+  let _w1 = k_put_u32_le(wrk, 116, 4096) in
+  let _w2 = k_put_u32_le(wrk, 120, 120000) in
+  let _d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _w0 + _w1 + _w2) & 0 in
+  let _ex = exec_capture_long(envp, argv + _d, wrk, res, ob, eb) in
   let rc = k_get_u32_le(res, 0 + (_ex & 0)) in
   let olen = k_get_u32_le(res, 8) in
   let has_ok = k_bytes_contains(ob, olen, n_ok, 40, scr) in
@@ -301,8 +306,8 @@ fn check_exec_dryrun(st:int, out:int, a:int, scr:int, nm_ok:int, nm_sha:int) -> 
   let a1 = assert_eq(st, out, rc == 0 && has_ok == 1 ? 1 : 0, 1, nm_ok) in
   assert_eq(st + (a1 & 0), out, has_sha, 1, nm_sha);
 
-effect(openat,write,read,close,proc,clock_gettime,mmap)
 /// verify_s4_rs_hop256: main -> int =.
+effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in
@@ -337,10 +342,15 @@ fn main() -> int =
   let _10 = nm_s4_tgt(nm6) in
   let _11 = nm_s4_post(nm7) in
   let _d = (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0 in
-  let c1 = check_sha(st + _d, out, ctx, chunk, scr, p_db, exp_drv, nm1) in
-  let c2 = check_sha(st + (c1 & 0), out, ctx, chunk, scr, p_dr, exp_drv, nm2) in
-  let c3 = check_sha(st + (c2 & 0), out, ctx, chunk, scr, p_s4, exp_s4, nm3) in
+  let sha_cfg = arena_alloc(a + _d, 24) in
+  let _s1 = put_sha_cfg(sha_cfg, p_db, exp_drv, nm1) in
+  let c1 = check_sha(st + (_s1 & 0), out, ctx, chunk, scr, sha_cfg) in
+  let _s2 = put_sha_cfg(sha_cfg + (c1 & 0), p_dr, exp_drv, nm2) in
+  let c2 = check_sha(st + (_s2 & 0), out, ctx, chunk, scr, sha_cfg) in
+  let _s3 = put_sha_cfg(sha_cfg + (c2 & 0), p_s4, exp_s4, nm3) in
+  let c3 = check_sha(st + (_s3 & 0), out, ctx, chunk, scr, sha_cfg) in
   let c4 = check_exec_guard(st + (c3 & 0), out, a, scr, nm4) in
   let c5 = check_exec_dryrun(st + (c4 & 0), out, a, scr, nm5, nm6) in
-  let c6 = check_sha(st + (c5 & 0), out, ctx, chunk, scr, p_s4, exp_s4, nm7) in
+  let _s6 = put_sha_cfg(sha_cfg + (c5 & 0), p_s4, exp_s4, nm7) in
+  let c6 = check_sha(st + (_s6 & 0), out, ctx, chunk, scr, sha_cfg) in
   test_finish(st + (c6 & 0), out);
