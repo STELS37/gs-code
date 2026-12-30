@@ -1814,11 +1814,6 @@ effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
     )
   );
 
-/// Resident daemon helper implementing swar check byte.
-effect(mmap) fn gsd_swar_has_byte(w:int, mask:int) -> int =
-  let x = w ^ mask in
-  ((x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472)) != 0 ? 1 : 0;
-
 // Match-first chunked SWAR scan: scratch [736]=c_lo [752]=c_hi [776]=q_last [784]=last_ls [792]=scan_base [800]=cmask [808]=scan_end
 /// Searches for find emit at and returns its index or offset.
 effect(mmap) fn gsd_find_emit_at(hits:int, pos:int, mem:int) -> int =
@@ -2254,7 +2249,7 @@ effect(mmap) fn gsd_qg_vis_zero_step(acc:int, i:int, vis:int) -> int =
 
 /// Hashes one byte of the current BFS node name using gsd_mix62.
 effect(mmap) fn gsd_qg_hash_step(h:int, i:int, mem:int) -> int =
-  let st = mem + 75498000 in
+  let st = mem + 75632640 in
   let base = buf_u64(st, 24) in
   let off = buf_u64(st, 32) in
   gsd_mix62(h, buf_byte(base, off + i) & 255);
@@ -2262,7 +2257,7 @@ effect(mmap) fn gsd_qg_hash_step(h:int, i:int, mem:int) -> int =
 /// Compares one byte between current BFS node and candidate in callers_buf.
 effect(mmap) fn gsd_qg_eq_cb_step(ok:int, i:int, mem:int) -> int =
   ok == 0 ? 0 : (
-    let st = mem + 75498000 in let cb = mem + 37748736 in
+    let st = mem + 75632640 in let cb = mem + 37748736 in
     let base = buf_u64(st, 24) in let off = buf_u64(st, 32) in
     let coff = buf_u64(st, 72) in
     (buf_byte(base, off + i) & 255) == (buf_byte(cb, coff + i) & 255) ? 1 : 0
@@ -2271,21 +2266,21 @@ effect(mmap) fn gsd_qg_eq_cb_step(ok:int, i:int, mem:int) -> int =
 /// Compares one byte between two slices inside callers_buf for visited-set dedup.
 effect(mmap) fn gsd_qg_eq_vis_step(ok:int, i:int, mem:int) -> int =
   ok == 0 ? 0 : (
-    let st = mem + 75498000 in let cb = mem + 37748736 in
+    let st = mem + 75632640 in let cb = mem + 37748736 in
     let a = buf_u64(st, 112) in let b = buf_u64(st, 72) in
     (buf_byte(cb, a + i) & 255) == (buf_byte(cb, b + i) & 255) ? 1 : 0
   );
 
 /// Hashes one byte inside callers_buf at st[112] for visited-set insertion.
 effect(mmap) fn gsd_qg_hash_cb_step(h:int, i:int, mem:int) -> int =
-  let st = mem + 75498000 in let cb = mem + 37748736 in
+  let st = mem + 75632640 in let cb = mem + 37748736 in
   let a = buf_u64(st, 112) in
   gsd_mix62(h, buf_byte(cb, a + i) & 255);
 
 /// Probes one slot in the 256-slot open-addressing BFS visited set; returns 1=added, 2=exists, 0=continue.
 effect(mmap) fn gsd_qg_vis_probe_step(res:int, k:int, mem:int) -> int =
   res != 0 ? res : (
-    let st = mem + 75498000 in let vis = mem + 75502592 in
+    let st = mem + 75632640 in let vis = mem + 75637232 in
     let b0 = buf_u64(st, 128) in let slot = ((b0 + k) & 255) * 16 in
     let vo = buf_u64(vis, slot) in let vl = buf_u64(vis, slot + 8) in
     let noff = buf_u64(st, 112) in let nlen = buf_u64(st, 120) in
@@ -2305,7 +2300,7 @@ effect(mmap) fn gsd_qg_vis_probe_step(res:int, k:int, mem:int) -> int =
 /// Inserts callers_buf[noff..noff+nlen) into BFS visited set; returns 1 if newly added.
 effect(mmap) fn gsd_qg_vis_add(mem:int, noff:int, nlen:int) -> int =
   nlen <= 0 ? 0 : (
-    let st = mem + 75498000 in
+    let st = mem + 75632640 in
     let u0 = buf_set_u64(st, 112, noff) in
     let u1 = buf_set_u64(st, 120, nlen) in
     let h = iterate(gsd_qg_hash_cb_step, nlen, 1469598103934665603, mem + ((u0 + u1) & 0)) in
@@ -2317,7 +2312,7 @@ effect(mmap) fn gsd_qg_vis_add(mem:int, noff:int, nlen:int) -> int =
 /// Scans for tab byte (9) starting at callers_buf[off] up to max_n; returns offset relative to callers_buf or -1.
 effect(mmap) fn gsd_qg_find_tab_step(found:int, i:int, mem:int) -> int =
   found >= 0 ? found : (
-    let st = mem + 75498000 in let cb = mem + 37748736 in
+    let st = mem + 75632640 in let cb = mem + 37748736 in
     let s = buf_u64(st, 136) in
     (buf_byte(cb, s + i) & 255) == 9 ? (s + i) : found
   );
@@ -2325,17 +2320,17 @@ effect(mmap) fn gsd_qg_find_tab_step(found:int, i:int, mem:int) -> int =
 /// Finds first tab byte in callers_buf[s..s+lim); returns absolute offset or -1.
 effect(mmap) fn gsd_qg_find_tab(mem:int, s:int, lim:int) -> int =
   lim <= 0 ? (0 - 1) : (
-    let st = mem + 75498000 in
+    let st = mem + 75632640 in
     let u = buf_set_u64(st, 136, s) in
     iterate(gsd_qg_find_tab_step, lim, (0 - 1) + (u & 0), mem)
   );
 
 /// Enqueues a discovered BFS neighbor into Q if not visited and tail < 64.
 effect(mmap) fn gsd_qg_enqueue(mem:int, noff:int, nlen:int, loff:int, llen:int) -> int =
-  let st = mem + 75498000 in let tail = buf_u64(st, 8) in
+  let st = mem + 75632640 in let tail = buf_u64(st, 8) in
   (tail >= 64 || nlen <= 0) ? 0 : (
     gsd_qg_vis_add(mem, noff, nlen) == 0 ? 0 : (
-      let q = mem + 75498496 in let qo = q + (tail * 32) in
+      let q = mem + 75633136 in let qo = q + (tail * 32) in
       let lpk = (loff & 4294967295) | ((llen & 4294967295) << 32) in
       let u0 = buf_set_u64(qo, 0, noff) in
       let u1 = buf_set_u64(qo, 8, nlen) in
@@ -2349,7 +2344,7 @@ effect(mmap) fn gsd_qg_enqueue(mem:int, noff:int, nlen:int, loff:int, llen:int) 
 /// Probes one OHT slot for forward dependency edges (caller == current BFS node).
 effect(mmap) fn gsd_qg_oht_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
-    let st = mem + 75498000 in
+    let st = mem + 75632640 in
     buf_u64(st, 8) >= 64 ? 1 : (
       let oht = mem + 73400320 in let b0 = buf_u64(st, 56) in let qtag = buf_u64(st, 64) in
       let slot = ((b0 + k) & 262143) * 8 in let v = buf_u64(oht, slot) in
@@ -2377,7 +2372,7 @@ effect(mmap) fn gsd_qg_oht_step(done:int, k:int, mem:int) -> int =
 /// Walks one CHT node for reverse caller edges (callee == current BFS node).
 effect(mmap) fn gsd_qg_cht_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
-    let st = mem + 75498000 in
+    let st = mem + 75632640 in
     let idx = buf_u64(st, 56) in
     (idx == 0 || idx > 163840 || buf_u64(st, 8) >= 64) ? 1 : (
       let cht = mem + 71303168 in let ei = idx - 1 in
@@ -2410,16 +2405,16 @@ effect(mmap) fn gsd_qg_cht_step(done:int, k:int, mem:int) -> int =
 /// Outer chunk loop walking up to 32*512 CHT nodes for reverse BFS expansion.
 effect(mmap) fn gsd_qg_cht_chunk_step(done:int, c:int, mem:int) -> int =
   done == 1 ? 1 : (
-    let st = mem + 75498000 in let idx = buf_u64(st, 56) in
+    let st = mem + 75632640 in let idx = buf_u64(st, 56) in
     (idx == 0 || idx > 163840 || buf_u64(st, 8) >= 64) ? 1 : (iterate(gsd_qg_cht_step, 512, 0, mem) & 0)
   );
 
 /// Pops one BFS queue node and expands its forward (OHT) or reverse (CHT) edges.
 effect(mmap) fn gsd_qg_node_step(acc:int, i:int, mem:int) -> int =
-  let st = mem + 75498000 in
+  let st = mem + 75632640 in
   let head = buf_u64(st, 0) in let tail = buf_u64(st, 8) in
   (head >= tail || tail >= 64) ? acc : (
-    let q = mem + 75498496 in let qo = q + (head * 32) in
+    let q = mem + 75633136 in let qo = q + (head * 32) in
     let depth = buf_u64(qo, 16) in
     let u_h = buf_set_u64(st, 0, head + 1) in
     depth >= 4 ? (acc + (u_h & 0)) : (
@@ -2448,7 +2443,7 @@ effect(mmap) fn gsd_qg_node_step(acc:int, i:int, mem:int) -> int =
 
 /// Runs bounded RAM BFS (max_depth=4, max_nodes=64) in dir (0=callers, 1=deps); returns count excluding root.
 effect(mmap) fn gsd_qg_run_bfs(mem:int, dir:int, q_start:int, q_len:int) -> int =
-  let st = mem + 75498000 in let q = mem + 75498496 in let vis = mem + 75502592 in
+  let st = mem + 75632640 in let q = mem + 75633136 in let vis = mem + 75637232 in
   let uz = iterate(gsd_qg_vis_zero_step, 512, 0, vis) in
   let u0 = buf_set_u64(q, 0, q_start) in
   let u1 = buf_set_u64(q, 8, q_len) in
@@ -2463,20 +2458,20 @@ effect(mmap) fn gsd_qg_run_bfs(mem:int, dir:int, q_start:int, q_len:int) -> int 
 
 /// Copies one byte from callers_buf[st[112]+j] into tx_buf[op], capped at 15800 bytes.
 effect(mmap) fn gsd_qg_copy_cb_step(op:int, j:int, mem:int) -> int =
-  let st = mem + 75498000 in let cb = mem + 37748736 in let tx = mem + 4096 in
+  let st = mem + 75632640 in let cb = mem + 37748736 in let tx = mem + 4096 in
   let s = buf_u64(st, 112) in
   op >= 15800 ? op : gsd_emit_b(tx, op, buf_byte(cb, s + j) & 255);
 
 /// Counts direct (d==1) and transitive (d>=2) BFS nodes in queue index i.
 effect(mmap) fn gsd_qg_cnt_step(pack:int, i:int, mem:int) -> int =
-  let q = mem + 75498496 in let d = buf_u64(q + ((i + 1) * 32), 16) in
+  let q = mem + 75633136 in let d = buf_u64(q + ((i + 1) * 32), 16) in
   let nd = pack & 4294967295 in let nt = pack >> 32 in
   d == 1 ? (((nd + 1) & 4294967295) | (nt << 32)) :
            (nd | (((nt + 1) & 4294967295) << 32));
 
 /// Emits one BFS node row for mode (1=direct, 2=transitive) in dir (0=callers, 1=deps).
 effect(mmap) fn gsd_qg_emit_row_step(op:int, i:int, mem:int) -> int =
-  let st = mem + 75498000 in let q = mem + 75498496 in let tx = mem + 4096 in
+  let st = mem + 75632640 in let q = mem + 75633136 in let tx = mem + 4096 in
   let qo = q + ((i + 1) * 32) in let d = buf_u64(qo, 16) in
   let mode = buf_u64(st, 104) in let shown = buf_u64(st, 96) in
   let dir = buf_u64(st, 16) in
@@ -2504,7 +2499,7 @@ effect(mmap) fn gsd_qg_emit_row_step(op:int, i:int, mem:int) -> int =
 
 /// Emits direct and transitive sections for the current BFS queue into tx_buf[pos..].
 effect(mmap) fn gsd_qg_emit_bfs(mem:int, tx:int, pos:int, q_cnt:int, dir:int) -> int =
-  let st = mem + 75498000 in
+  let st = mem + 75632640 in
   let cpk = q_cnt > 0 ? iterate(gsd_qg_cnt_step, q_cnt, 0, mem) : 0 in
   let nd = cpk & 4294967295 in let nt = cpk >> 32 in
   let p = pos in
@@ -3894,7 +3889,7 @@ effect(mmap) fn gsd_st_disjoint(s1:int, e1:int, s2:int, e2:int, lim:int) -> int 
 
 /// Self-test check verifying all daemon arena buffer regions remain strictly disjoint.
 effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
-  let lim = 75563008 in
+  let lim = 75644928 in
   let r0 = (gsd_st_disjoint(0, 512, 512, 2048, lim) &
             gsd_st_disjoint(512, 2048, 2048, 3072, lim) &
             gsd_st_disjoint(2048, 3072, 4096, 65536, lim) &
@@ -3906,7 +3901,13 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
             gsd_st_disjoint(34603008, 34603072, 35717120, 35718720, lim)) in
   let r1 = (gsd_st_disjoint(35717120, 35718720, 35718720, 52495936, lim) &
             gsd_st_disjoint(52495936, 54593088, 54593088, 56690240, lim) &
-            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim) & gsd_st_disjoint(75497000, 75497472, 75497472, 75513856, lim)) in
+            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim) & gsd_st_disjoint(75497000, 75497472, 75497472, 75513856, lim) &
+            gsd_st_disjoint(75497472, 75513856, 75513856, 75530272, lim) &
+            gsd_st_disjoint(75513856, 75530272, 75530272, 75530368, lim) &
+            gsd_st_disjoint(75530368, 75595968, 75595968, 75628544, lim) &
+            gsd_st_disjoint(75595968, 75628544, 75628544, 75632640, lim) &
+            gsd_st_disjoint(75628544, 75632640, 75632640, 75644928, lim) &
+            gsd_st_disjoint(75497472, 75513856, 75632640, 75644928, lim)) in
   // CLI full \0-termination fail-closed guard on scratch buffer
   let b = mem + 61440 in
   let u0 = gsd_emit_w8(b, 0, 7310580710873705773) in // "--selfte"
@@ -4247,7 +4248,12 @@ effect(mmap) fn gsd_lt_find_sp(mem:int, base:int, off:int, lim:int) -> int =
   );
 
 /// Claim or renew an explicit task lease with path and TTL validation.
-effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, pptr:int, plen:int, ttl_raw:int, now_s:int) -> int =
+effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, tptr:int, pptr:int, abuf:int) -> int =
+  let hlen = buf_u64(abuf, 0) in
+  let tlen = buf_u64(abuf, 8) in
+  let plen = buf_u64(abuf, 16) in
+  let ttl_raw = buf_u64(abuf, 24) in
+  let now_s = buf_u64(abuf, 32) in
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63 || plen <= 0 || plen > 95) ? (0 - 1) : (
     let eslot = gsd_lt_find_task(mem, tptr, tlen) in
@@ -4276,7 +4282,9 @@ effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tle
   );
 
 /// Resume an existing expired non-terminal leased task for the given holder and TTL.
-effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, ttl_raw:int, now_s:int) -> int =
+effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, tptr:int, lens:int, ttl_raw:int, now_s:int) -> int =
+  let hlen = lens & 65535 in
+  let tlen = (lens >> 16) & 65535 in
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63) ? (0 - 1) : (
     let slot = gsd_lt_find_task(mem, tptr, tlen) in
@@ -4296,7 +4304,12 @@ effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, t
   );
 
 /// Actively renew an unexpired non-terminal lease for the exact holder and epoch (sliding TTL, salt 143090).
-effect(mmap) fn gsd_lt_renew(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, req_ep:int, ttl_raw:int, now_s:int) -> int =
+effect(mmap) fn gsd_lt_renew(mem:int, hptr:int, tptr:int, abuf:int) -> int =
+  let hlen = buf_u64(abuf, 0) in
+  let tlen = buf_u64(abuf, 8) in
+  let req_ep = buf_u64(abuf, 16) in
+  let ttl_raw = buf_u64(abuf, 24) in
+  let now_s = buf_u64(abuf, 32) in
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63 || req_ep <= 0) ? (0 - 1) : (
     let slot = gsd_lt_find_task(mem, tptr, tlen) in
@@ -4385,7 +4398,9 @@ effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
               let eslot = gsd_lt_find_task(mem, rb + off, tlen) in
               let done = (eslot >= 0 && buf_u64(mem + 75497472 + eslot * 256, 8) >= 8) ? 1 : 0 in
               done == 1 ? 0 : (
-                let r = gsd_lt_claim_explicit(mem, hptr, hlen, rb + off, tlen, rb + t2 + 1, plen, ttl_s, now_s) in
+                let abuf = mem + 75496848 in
+                let _ua = buf_set_u64(abuf, 0, hlen) + buf_set_u64(abuf, 8, tlen) + buf_set_u64(abuf, 16, plen) + buf_set_u64(abuf, 24, ttl_s) + buf_set_u64(abuf, 32, now_s) in
+                let r = gsd_lt_claim_explicit(mem, hptr, rb + off, rb + t2 + 1, abuf + (_ua & 0)) in
                 r > 0 ? r : 0
               )
             )
@@ -4640,7 +4655,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_resume_ipc(
   let ttl_ok = tte > tts ? ((gsd_u64_field_ok(mem, tts, tte) == 1 && ttl_raw >= 1) ? 1 : 0) : 1 in
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || tlen <= 0 || ttl_ok == 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
-    let ep = gsd_lt_resume(mem, rx + 13, hlen, rx + ts, tlen, ttl_s, now_s) in
+    let ep = gsd_lt_resume(mem, rx + 13, rx + ts, (hlen & 65535) | ((tlen & 65535) << 16), ttl_s, now_s) in
     ep > 0 ? (
       let sv = gsd_lt_save_leases(mem) in
       let slot = gsd_lt_find_task(mem + (sv & 0), rx + ts, tlen) in
@@ -4670,7 +4685,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, write, close) fn gsd_atlas_renew_ipc(m
     let req_ep = gsd_parse_u64(mem, es, ee) in
     let ep_ok = gsd_u64_field_ok(mem, es, ee) in
     ep_ok == 0 ? gsd_lt_fmt_err(tx, (0 - 1)) : (
-      let ep = gsd_lt_renew(mem, rx + 12, hlen, rx + ts, tlen, req_ep, ttl_s, now_s) in
+      let ep = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, hlen) + buf_set_u64(_rnb, 8, tlen) + buf_set_u64(_rnb, 16, req_ep) + buf_set_u64(_rnb, 24, ttl_s) + buf_set_u64(_rnb, 32, now_s) in gsd_lt_renew(mem, rx + 12, rx + ts, _rnb + (_rnu & 0))) in
       ep > 0 ? (
         let sv = gsd_lt_save_leases(mem) in
         let slot = gsd_lt_find_task(mem + (sv & 0), rx + ts, tlen) in
@@ -4742,18 +4757,18 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let ut2 = buf_set_byte(t2, 0, 84) + buf_set_byte(t2, 1, 50) in
   let u_all = (ur + ua + ub + ut1 + ut2) & 0 in
   let ep1 = gsd_lt_claim_auto(mem + u_all, ha, 2, 10, 100000000000) in
-  let rn_ok = gsd_lt_renew(mem, ha, 2, t1, 2, ep1, 60, 102000000000) in
+  let rn_ok = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 2) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep1) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 102000000000) in gsd_lt_renew(mem, ha, t1, _rnb + (_rnu & 0))) in
   let rn_exp = buf_u64(mem + 75497472, 16) in
-  let rn_bad_h = gsd_lt_renew(mem, hb, 2, t1, 2, ep1, 60, 103000000000) in
-  let rn_bad_ep = gsd_lt_renew(mem, ha, 2, t1, 2, ep1 + 99, 60, 103000000000) in
-  let rn_expired = gsd_lt_renew(mem, ha, 2, t1, 2, ep1, 60, 162000000000) in
-  let rn_bad_arg = gsd_lt_renew(mem, ha, 0, t1, 2, ep1, 60, 102000000000) in
-  let rn_miss = gsd_lt_renew(mem, ha, 2, t2, 2, ep1, 60, 102000000000) in
+  let rn_bad_h = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 2) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep1) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 103000000000) in gsd_lt_renew(mem, hb, t1, _rnb + (_rnu & 0))) in
+  let rn_bad_ep = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 2) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep1 + 99) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 103000000000) in gsd_lt_renew(mem, ha, t1, _rnb + (_rnu & 0))) in
+  let rn_expired = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 2) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep1) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 162000000000) in gsd_lt_renew(mem, ha, t1, _rnb + (_rnu & 0))) in
+  let rn_bad_arg = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 0) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep1) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 102000000000) in gsd_lt_renew(mem, ha, t1, _rnb + (_rnu & 0))) in
+  let rn_miss = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 2) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep1) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 102000000000) in gsd_lt_renew(mem, ha, t2, _rnb + (_rnu & 0))) in
   let rn_rst = buf_set_u64(mem + 75497472, 16, 110000000000) in
   let cf_a1 = gsd_lt_confirm(mem + (rn_rst & 0), t1, 2, ep1, 5) in
   let ep2 = gsd_lt_claim_auto(mem, hb, 2, 10, 105000000000) in
-  let res_early = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 109999999999) in
-  let ep_res = gsd_lt_resume(mem, hb, 2, t1, 2, 9999, 115000000000) in
+  let res_early = gsd_lt_resume(mem, hb, t1, 2 | (2 << 16), 30, 109999999999) in
+  let ep_res = gsd_lt_resume(mem, hb, t1, 2 | (2 << 16), 9999, 115000000000) in
   let res_exp = buf_u64(mem + 75497472, 16) in
   let cf_stale = gsd_lt_confirm(mem, t1, 2, ep1, 6) in
   let cf_dup = gsd_lt_confirm(mem, t1, 2, ep_res, 4) in
@@ -4763,7 +4778,7 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cm_ok = gsd_is_confirm_cmd(cb + (uc & 0), 15) in
   let ub = buf_set_byte(cb, 8, 70) in
   let cm_bad = gsd_is_confirm_cmd(cb + (ub & 0), 15) in
-  let cf_term = gsd_lt_confirm(mem, t1, 2, ep_res, 8) in let res_term = gsd_lt_resume(mem, hb, 2, t1, 2, 30, 9999000000000) in let rn_term = gsd_lt_renew(mem, hb, 2, t1, 2, ep_res, 60, 120000000000) in let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && res_early == (0 - 3) && ep_res == 3 && res_exp == 3715000000000 && gsd_wall_ns(mem, 34603072) > 1700000000000000000 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cf_term == 8 && res_term == (0 - 3) && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
+  let cf_term = gsd_lt_confirm(mem, t1, 2, ep_res, 8) in let res_term = gsd_lt_resume(mem, hb, t1, 2 | (2 << 16), 30, 9999000000000) in let rn_term = (let _rnb = (mem) + 75496848 in let _rnu = buf_set_u64(_rnb, 0, 2) + buf_set_u64(_rnb, 8, 2) + buf_set_u64(_rnb, 16, ep_res) + buf_set_u64(_rnb, 24, 60) + buf_set_u64(_rnb, 32, 120000000000) in gsd_lt_renew(mem, hb, t1, _rnb + (_rnu & 0))) in let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && res_early == (0 - 3) && ep_res == 3 && res_exp == 3715000000000 && gsd_wall_ns(mem, 34603072) > 1700000000000000000 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cf_term == 8 && res_term == (0 - 3) && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
   let zf = iterate(gsd_st_lt_fill_tomb_step, 64, 0, mem) in
   let b63 = mem + 75497472 + 63 * 256 in
   let u_live = buf_set_u64(b63, 8, 5) + (zf & 0) in
@@ -5048,7 +5063,14 @@ effect(mmap) fn gsd_at_fmt_err(tx:int, code:int) -> int =
   gsd_emit_b(tx, p, 10);
 
 /// Format OK reply for ATLAS_ACCEPT with state, seq, prev_root, root, digest, idem, applied.
-effect(mmap) fn gsd_at_fmt_ok(mem:int, tx:int, st:int, seq:int, prev_r:int, new_r:int, dig:int, idem:int, applied:int) -> int =
+effect(mmap) fn gsd_at_fmt_ok(mem:int, tx:int, sb:int, flags:int) -> int =
+  let st = buf_u64(sb, 0) in
+  let seq = buf_u64(sb, 16) in
+  let prev_r = buf_u64(sb, 24) in
+  let new_r = buf_u64(sb, 32) in
+  let dig = buf_u64(sb, 40) in
+  let idem = flags & 1 in
+  let applied = (flags >> 1) & 1 in
   let p = gsd_emit_w8(tx, 0, 7310575247904754511) in
   let p = gsd_emit_b(tx, p, 61) in
   let p = gsd_at_emit_state(tx, p, st) in
@@ -5222,13 +5244,13 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_atlas_accept_ipc(mem:int, n:int)
       r < 0 ? gsd_at_fmt_err(tx, r) : (
         r >= 1000 ? (
           let sb = mem + 75563072 + (r - 1000) * 256 in
-          gsd_at_fmt_ok(mem, tx, buf_u64(sb, 0), buf_u64(sb, 16), buf_u64(sb, 24), buf_u64(sb, 32), buf_u64(sb, 40), 1, 0)
+          gsd_at_fmt_ok(mem, tx, sb, 1)
         ) : (
           let sv = gsd_at_save(mem) in
           let lg = gsd_at_log_commit(mem, r) in
           let sl = gsd_lt_save_leases(mem) in
           let sb = mem + 75563072 + r * 256 in
-          gsd_at_fmt_ok(mem + ((sv + lg + sl) & 0), tx, buf_u64(sb, 0), buf_u64(sb, 16), buf_u64(sb, 24), buf_u64(sb, 32), buf_u64(sb, 40), 0, 1)
+          (buf_u64(mem, 1832) == 1 && (sv != 1 || lg != 1 || sl != 1)) ? gsd_at_fmt_err(tx, (0 - 9)) : gsd_at_fmt_ok(mem + ((sv + lg + sl) & 0), tx, sb, 2)
         )
       )
     )
@@ -5251,7 +5273,8 @@ effect(mmap) fn gsd_st_accept_tx(mem:int) -> int =
             gsd_emit_pack8(s, 48, 15823304659461476, 7) + gsd_emit_pack8(s, 56, 3302505, 3) +
             gsd_emit_pack8(s, 64, 3368041, 3) + gsd_emit_pack8(s, 72, 3433577, 3) +
             gsd_emit_pack8(s, 80, 1936141936, 4) in
-  let ep1 = gsd_lt_claim_explicit(mem + ((u_clr_l + u_clr_a + u_s) & 0), s + 8, 2, s, 2, s + 80, 4, 30, 100) in
+  let _ua1 = buf_set_u64(mem + 75496848, 0, 2) + buf_set_u64(mem + 75496848, 8, 2) + buf_set_u64(mem + 75496848, 16, 4) + buf_set_u64(mem + 75496848, 24, 30) + buf_set_u64(mem + 75496848, 32, 100) in
+  let ep1 = gsd_lt_claim_explicit(mem + ((u_clr_l + u_clr_a + u_s + _ua1) & 0), s + 8, s, s + 80, mem + 75496848) in
   let args = mem + 75596320 in
   let u0 = buf_set_u64(args, 0, s) + buf_set_u64(args, 8, 2) + buf_set_u64(args, 16, ep1) + buf_set_u64(args, 24, 0) +
            buf_set_u64(args, 32, s + 16) + buf_set_u64(args, 40, 7) + buf_set_u64(args, 48, s + 24) + buf_set_u64(args, 56, 8) +
@@ -5304,10 +5327,72 @@ effect(mmap) fn gsd_st_num_args(mem:int) -> int =
   let ok6 = gsd_u64_field_ok(mem, 0, 19) in // >18 digits
   ((v0 == 90 && ok0 == 1 && v1 == 0 && ok1 == 1 && ok2 == 0 && ok3 == 0 && ok4 == 0 && ok5 == 0 && ok6 == 0) ? 1 : 0) + ((v2 + v3 + v4) & 0);
 
+/// Deterministic fail-closed pre-swap readiness check for an ACT1 acceptance slot (1=ready, 0=reject).
+effect(mmap) fn gsd_at_preswap_ready(mem:int, slot:int) -> int =
+  (slot < 0 || slot >= 64) ? 0 : (
+    let h = mem + 75563008 in
+    let sb = mem + 75563072 + slot * 256 in
+    let st = buf_u64(sb, 0) in
+    let ep = buf_u64(sb, 8) in
+    let sq = buf_u64(sb, 16) in
+    let hsq = buf_u64(h, 8) in
+    let pr = buf_u64(sb, 24) in
+    let nr = buf_u64(sb, 32) in
+    let dg = buf_u64(sb, 40) in
+    let tl = buf_u64(sb, 48) in
+    let sl = buf_u64(sb, 56) in
+    let rl = buf_u64(sb, 64) in
+    let pl = buf_u64(sb, 72) in
+    let il = buf_u64(sb, 80) in
+    ((st == 2 || st == 3) && ep > 0 && sq > 0 && sq <= hsq &&
+     pr != 0 && nr != 0 && dg != 0 &&
+     tl >= 1 && tl <= 31 && sl >= 7 && sl <= 31 &&
+     rl >= 8 && rl <= 31 && pl >= 1 && pl <= 31 && il >= 1 && il <= 31) ? 1 : 0
+  );
+
+/// Built-in selftest verifying deterministic pre-swap readiness gating (valid ACCEPTED/ACTIVE vs bad bounds/fields).
+effect(mmap) fn gsd_st_preswap_ready(mem:int) -> int =
+  let ui = gsd_at_init(mem) in
+  let h = mem + 75563008 + (ui & 0) in
+  let sb = mem + 75563072 in
+  let s_hsq = buf_u64(h, 8) in
+  let s0 = buf_u64(sb, 0) in let s1 = buf_u64(sb, 8) in let s2 = buf_u64(sb, 16) in
+  let s3 = buf_u64(sb, 24) in let s4 = buf_u64(sb, 32) in let s5 = buf_u64(sb, 40) in
+  let s6 = buf_u64(sb, 48) in let s7 = buf_u64(sb, 56) in let s8 = buf_u64(sb, 64) in
+  let s9 = buf_u64(sb, 72) in let s10 = buf_u64(sb, 80) in
+  let u_oob = gsd_at_preswap_ready(mem, 0 - 1) + gsd_at_preswap_ready(mem, 64) in
+  let u0 = buf_set_u64(h, 8, 5) +
+           buf_set_u64(sb, 0, 2) + buf_set_u64(sb, 8, 1) + buf_set_u64(sb, 16, 5) +
+           buf_set_u64(sb, 24, 11) + buf_set_u64(sb, 32, 22) + buf_set_u64(sb, 40, 33) +
+           buf_set_u64(sb, 48, 2) + buf_set_u64(sb, 56, 7) + buf_set_u64(sb, 64, 8) +
+           buf_set_u64(sb, 72, 5) + buf_set_u64(sb, 80, 3) in
+  let ok_acc = gsd_at_preswap_ready(mem + (u0 & 0), 0) in
+  let u_act = buf_set_u64(sb, 0, 3) in
+  let ok_act = gsd_at_preswap_ready(mem + (u_act & 0), 0) in
+  let u_pnd = buf_set_u64(sb, 0, 0) in
+  let rej_pnd = gsd_at_preswap_ready(mem + (u_pnd & 0), 0) in
+  let u_ver = buf_set_u64(sb, 0, 1) in
+  let rej_ver = gsd_at_preswap_ready(mem + (u_ver & 0), 0) in
+  let u_seq = buf_set_u64(sb, 0, 2) + buf_set_u64(sb, 16, 6) in
+  let rej_seq = gsd_at_preswap_ready(mem + (u_seq & 0), 0) in
+  let u_dig = buf_set_u64(sb, 16, 5) + buf_set_u64(sb, 40, 0) in
+  let rej_dig = gsd_at_preswap_ready(mem + (u_dig & 0), 0) in
+  let u_src = buf_set_u64(sb, 40, 33) + buf_set_u64(sb, 56, 6) in
+  let rej_src = gsd_at_preswap_ready(mem + (u_src & 0), 0) in
+  let u_ep = buf_set_u64(sb, 56, 7) + buf_set_u64(sb, 8, 0) in
+  let rej_ep = gsd_at_preswap_ready(mem + (u_ep & 0), 0) in
+  let u_rst = buf_set_u64(h, 8, s_hsq) +
+              buf_set_u64(sb, 0, s0) + buf_set_u64(sb, 8, s1) + buf_set_u64(sb, 16, s2) +
+              buf_set_u64(sb, 24, s3) + buf_set_u64(sb, 32, s4) + buf_set_u64(sb, 40, s5) +
+              buf_set_u64(sb, 48, s6) + buf_set_u64(sb, 56, s7) + buf_set_u64(sb, 64, s8) +
+              buf_set_u64(sb, 72, s9) + buf_set_u64(sb, 80, s10) in
+  ((u_oob == 0 && ok_acc == 1 && ok_act == 1 && rej_pnd == 0 && rej_ver == 0 &&
+    rej_seq == 0 && rej_dig == 0 && rej_src == 0 && rej_ep == 0) ? 1 : 0) + (u_rst & 0);
+
 /// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in let c15 = gsd_st_num_args(mem) in let c16 = gsd_st_gcra(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1 && c15 == 1 && c16 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in let c15 = gsd_st_num_args(mem) in let c16 = gsd_st_gcra(mem) in let c17 = gsd_st_preswap_ready(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1 && c15 == 1 && c16 == 1 && c17 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_w8(out, 0, 6076276550511904083) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_w8(out, p, 4409432419818632039) in // "gsatls1="
@@ -5327,7 +5412,7 @@ effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> 
 
 /// Entry point for gsd_resident daemon handling selftest, WAL audit, socket activation, and epoll event loop.
 effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
-  let mem = sys_mmap_rw(75632640) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_gc = gsd_gcra_init(mem) in let u_ep = buf_set_u64(mem, 512, 1 + ((u_sig + u_gc) & 0)) in let u_tx = buf_set_u64(mem, 520, 0) in
+  let mem = sys_mmap_rw(75644928) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_gc = gsd_gcra_init(mem) in let u_ep = buf_set_u64(mem, 512, 1 + ((u_sig + u_gc) & 0)) in let u_tx = buf_set_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in let u_wp = gsd_write_wal_path(mem + 1344) in let u_ap = gsd_write_apl_path(mem + 1600) in let u_rc = gwl_keccak_init_rc(mem + 35717280) in
   let _uf = gsd_cmdline_has_unknown_flag(mem + (u_rc & 0)) == 1 ? gsd_usage_exit() : 0 in
   let _st = gsd_cmdline_has_selftest(mem + (_uf & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
