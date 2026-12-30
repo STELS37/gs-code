@@ -30999,6 +30999,136 @@ tools/gs-cli/gs_surface_lower.gs:2122	cmd_build_graph	(b:int, jmode:int) -> int	
 tools/gs-cli/gs_surface_lower.gs:2177	v86_emit_err_msg	(b:int, err:int) -> int	buf, write	Shared JSON/text error message emitter (v9.8 shrink).
 tools/gs-cli/gs_surface_lower.gs:2192	cmd_dep_hash	(b:int, pqc:int, jmode:int) -> int	buf, openat, read, write, close	Implements the dep-hash subcommand computing SHAKE256 dep digests.
 tools/gs-cli/gs_surface_lower.gs:2249	main	() -> int	mmap, openat, read, write, close, exit	Entry point for the pure-GS zero-libc surface lowering CLI.
+tools/gs-cli/gs_task_claim.gs:42	tc_rb	(b:int, off:int) -> int	-	Read single unsigned byte from arena b at offset off.
+tools/gs-cli/gs_task_claim.gs:46	tc_is_ws	(c:int) -> int	-	Return 1 if byte c is ASCII whitespace.
+tools/gs-cli/gs_task_claim.gs:50	tc_slen_step	(s:int, i:int, b:int, off:int) -> int	-	Step function scanning for NUL byte starting at b+off.
+tools/gs-cli/gs_task_claim.gs:54	tc_slen	(b:int, off:int, lim:int) -> int	-	Return length of NUL-terminated string at b+off capped at lim.
+tools/gs-cli/gs_task_claim.gs:59	tc_zero_step	(b:int, i:int, off:int) -> int	-	Step function zeroing one byte at b+off+i.
+tools/gs-cli/gs_task_claim.gs:63	tc_zero	(b:int, off:int, n:int) -> int	-	Zero n bytes starting at b+off.
+tools/gs-cli/gs_task_claim.gs:67	tc_copy_step	(b:int, i:int, src:int, dst:int) -> int	-	Step function copying one byte from b+src+i to b+dst+i.
+tools/gs-cli/gs_task_claim.gs:71	tc_copy	(b:int, src:int, dst:int, n:int) -> int	-	Copy n bytes from b+src to b+dst.
+tools/gs-cli/gs_task_claim.gs:75	tc_out_b	(b:int, c:int) -> int	-	Append single byte c to output buffer at b+98304+out_len.
+tools/gs-cli/gs_task_claim.gs:83	tc_out_str_step	(b:int, i:int, off:int) -> int	-	Step function appending one byte from b+off+i to output buffer.
+tools/gs-cli/gs_task_claim.gs:87	tc_out_jstr_step	(b:int, i:int, off:int) -> int	-	Step function appending JSON-escaped byte from b+off+i.
+tools/gs-cli/gs_task_claim.gs:92	tc_out_jstr	(b:int, off:int, lim:int) -> int	-	Append quoted JSON string from b+off to output buffer.
+tools/gs-cli/gs_task_claim.gs:99	tc_out_q	(b:int, q:int, n:int) -> int	-	Append up to 8 bytes from little-endian qword q (length n) to output buffer.
+tools/gs-cli/gs_task_claim.gs:111	tc_itoa_step	(s:int, _i:int, b:int) -> int	-	Step function producing decimal digits in reverse into b+2688.
+tools/gs-cli/gs_task_claim.gs:119	tc_itoa_emit_step	(b:int, i:int, cnt:int) -> int	-	Step function emitting reversed decimal digits into output buffer.
+tools/gs-cli/gs_task_claim.gs:123	tc_itoa_dst_step	(b:int, i:int, dst:int, cnt:int) -> int	-	Step function writing reversed decimal digits into b+dst+i.
+tools/gs-cli/gs_task_claim.gs:127	tc_write_uint	(b:int, val:int, dst:int) -> int	-	Write positive integer val as decimal ASCII into b+dst; return digit count.
+tools/gs-cli/gs_task_claim.gs:135	tc_out_int	(b:int, val:int) -> int	-	Append signed decimal integer val to output buffer.
+tools/gs-cli/gs_task_claim.gs:144	tc_flush_out	(b:int) -> int	write	Flush output buffer to stdout (fd=1) and reset out_len.
+tools/gs-cli/gs_task_claim.gs:151	tc_argv_len_step	(s:int, i:int, idx:int) -> int	-	Step function finding NUL byte in CLI argv[idx].
+tools/gs-cli/gs_task_claim.gs:155	tc_argv_len	(idx:int) -> int	-	Return length of CLI argv[idx] capped at 240.
+tools/gs-cli/gs_task_claim.gs:160	tc_copy_argv_step	(b:int, i:int, idx:int, dst:int) -> int	-	Step function copying one byte from CLI argv[idx] into b+dst+i.
+tools/gs-cli/gs_task_claim.gs:164	tc_copy_argv	(b:int, idx:int, dst:int, lim:int) -> int	-	Copy CLI argv[idx] into b+dst (max lim-1 bytes + NUL).
+tools/gs-cli/gs_task_claim.gs:172	tc_streq_step	(ok:int, i:int, b:int, a_off:int, b_off:int) -> int	-	Step function comparing bytes at b+a_off+i and b+b_off+i.
+tools/gs-cli/gs_task_claim.gs:176	tc_streq	(b:int, a_off:int, b_off:int, lim:int) -> int	-	Compare NUL-terminated strings at b+a_off and b+b_off; return 1 if equal.
+tools/gs-cli/gs_task_claim.gs:182	tc_str_gt_step	(s:int, i:int, b:int, a_off:int, b_off:int) -> int	-	Step function for lexicographical comparison of b+a_off vs b+b_off.
+tools/gs-cli/gs_task_claim.gs:189	tc_str_gt	(b:int, a_off:int, b_off:int, lim:int) -> int	-	Return 1 if NUL-terminated string at b+a_off > b+b_off.
+tools/gs-cli/gs_task_claim.gs:193	tc_arg_eq_q_step	(ok:int, i:int, idx:int, q:int) -> int	-	Step function comparing CLI argv[idx] against little-endian qword q.
+tools/gs-cli/gs_task_claim.gs:197	tc_arg_eq_q	(idx:int, q:int, len:int) -> int	-	Return 1 if CLI argv[idx] equals packed qword literal q of length len (<=8).
+tools/gs-cli/gs_task_claim.gs:201	tc_parse_arg_step	(s:int, i:int, idx:int, neg:int) -> int	-	Step function parsing unsigned decimal digits from CLI argv[idx].
+tools/gs-cli/gs_task_claim.gs:207	tc_parse_arg_int	(idx:int) -> int	-	Parse integer from CLI argv[idx] (handles optional '-' and stops at '.').
+tools/gs-cli/gs_task_claim.gs:216	tc_join_path	(b:int, suf_off:int, suf_len:int, dst_off:int) -> int	-	Join spool dir (b+256) + "/" + b+suf_off (len suf_len) into b+dst_off.
+tools/gs-cli/gs_task_claim.gs:225	tc_set_default_spool	(b:int) -> int	-	Write default spool path into b+256.
+tools/gs-cli/gs_task_claim.gs:262	tc_set_lock_name	(b:int) -> int	-	Write .lease.lock into b+2600.
+tools/gs-cli/gs_task_claim.gs:278	tc_set_state_name	(b:int) -> int	-	Write leases.json into b+2600.
+tools/gs-cli/gs_task_claim.gs:294	tc_set_err_empty_owner	(b:int) -> int	-	Write empty owner error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:310	tc_set_err_invalid_key	(b:int) -> int	-	Write INVALID_KEY error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:326	tc_set_err_conflict	(b:int) -> int	-	Write CLAIM_CONFLICT error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:345	tc_set_err_renew_missing	(b:int) -> int	-	Write RENEW_MISSING error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:363	tc_set_err_renew_denied	(b:int) -> int	-	Write RENEW_DENIED error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:380	tc_set_err_release_denied	(b:int) -> int	-	Write RELEASE_DENIED error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:399	tc_set_err_ttl	(b:int) -> int	-	Write ttl must be > 0 error message into b+2560.
+tools/gs-cli/gs_task_claim.gs:419	tc_set_st_bad_ns	(b:int) -> int	-	Write selftest bad namespace key into b+1792.
+tools/gs-cli/gs_task_claim.gs:429	tc_set_st_trav	(b:int) -> int	-	Write selftest traversal key into b+1792.
+tools/gs-cli/gs_task_claim.gs:443	tc_set_st_child	(b:int) -> int	-	Write selftest child path key into b+1792.
+tools/gs-cli/gs_task_claim.gs:456	tc_set_st_parent	(b:int) -> int	-	Write selftest parent path key into b+2560.
+tools/gs-cli/gs_task_claim.gs:467	tc_out_k_claimed	(b:int) -> int	-	Emit JSON claimed_at key prefix.
+tools/gs-cli/gs_task_claim.gs:473	tc_out_k_expires	(b:int) -> int	-	Emit JSON expires_at key prefix.
+tools/gs-cli/gs_task_claim.gs:479	tc_out_k_owner	(b:int) -> int	-	Emit JSON owner key prefix.
+tools/gs-cli/gs_task_claim.gs:485	tc_out_k_pid	(b:int) -> int	-	Emit JSON pid key prefix.
+tools/gs-cli/gs_task_claim.gs:490	tc_out_k_renewed	(b:int) -> int	-	Emit JSON renewed_at key prefix.
+tools/gs-cli/gs_task_claim.gs:496	tc_out_k_ttl	(b:int) -> int	-	Emit JSON ttl_s key prefix.
+tools/gs-cli/gs_task_claim.gs:502	tc_out_err_pre	(b:int) -> int	-	Emit JSON error prefix.
+tools/gs-cli/gs_task_claim.gs:508	tc_out_err_suf	(b:int) -> int	-	Emit JSON error suffix.
+tools/gs-cli/gs_task_claim.gs:514	tc_out_claim_pre	(b:int) -> int	-	Emit JSON claim response prefix.
+tools/gs-cli/gs_task_claim.gs:520	tc_out_ok_owner_pre	(b:int) -> int	-	Emit JSON ok:true,owner prefix.
+tools/gs-cli/gs_task_claim.gs:527	tc_out_k_recl_dead	(b:int) -> int	-	Emit JSON reclaimed_dead_pid prefix.
+tools/gs-cli/gs_task_claim.gs:534	tc_out_k_recl_exp	(b:int) -> int	-	Emit JSON reclaimed_expired prefix.
+tools/gs-cli/gs_task_claim.gs:541	tc_out_renew_pre	(b:int) -> int	-	Emit JSON renew response prefix.
+tools/gs-cli/gs_task_claim.gs:547	tc_out_k_renewed_arr	(b:int) -> int	-	Emit JSON renewed array prefix.
+tools/gs-cli/gs_task_claim.gs:553	tc_out_rel_pre	(b:int) -> int	-	Emit JSON release response prefix.
+tools/gs-cli/gs_task_claim.gs:560	tc_out_k_released_arr	(b:int) -> int	-	Emit JSON released array prefix.
+tools/gs-cli/gs_task_claim.gs:566	tc_out_status_pre	(b:int) -> int	-	Emit JSON status/expire active_count prefix.
+tools/gs-cli/gs_task_claim.gs:572	tc_out_k_leases_obj	(b:int) -> int	-	Emit JSON leases object prefix.
+tools/gs-cli/gs_task_claim.gs:578	tc_out_k_ok_stale	(b:int) -> int	-	Emit JSON ok:true,stale_pending prefix.
+tools/gs-cli/gs_task_claim.gs:586	tc_out_k_dead_cnt	(b:int) -> int	-	Emit JSON dead_pid_count prefix.
+tools/gs-cli/gs_task_claim.gs:593	tc_out_k_exp_cnt	(b:int) -> int	-	Emit JSON expired_count prefix.
+tools/gs-cli/gs_task_claim.gs:600	tc_out_k_ok_true_end	(b:int) -> int	-	Emit JSON ok:true closing suffix.
+tools/gs-cli/gs_task_claim.gs:606	tc_out_st_pass	(b:int) -> int	-	Emit JSON selftest PASS response.
+tools/gs-cli/gs_task_claim.gs:613	tc_out_st_fail	(b:int) -> int	-	Emit JSON selftest FAIL response.
+tools/gs-cli/gs_task_claim.gs:620	tc_build_lock_path	(b:int) -> int	-	Build "<spool>/.lease.lock" into b+1280.
+tools/gs-cli/gs_task_claim.gs:625	tc_build_state_path	(b:int) -> int	-	Build "<spool>/leases.json" into b+1280.
+tools/gs-cli/gs_task_claim.gs:630	tc_build_tmp_path	(b:int) -> int	getpid	Build "<spool>/leases.json.tmp.<pid>" into b+1536.
+tools/gs-cli/gs_task_claim.gs:645	tc_ns_len	(b:int, off:int) -> int	-	Return namespace prefix length (4 for row:/ref:, 5 for path:/hook:, 0 if invalid).
+tools/gs-cli/gs_task_claim.gs:657	tc_trim_l_step	(s:int, i:int, b:int, src:int) -> int	-	Step function finding first non-whitespace byte from left.
+tools/gs-cli/gs_task_claim.gs:661	tc_trim_r_step	(s:int, i:int, b:int, src:int, raw_n:int) -> int	-	Step function finding last non-whitespace byte from right.
+tools/gs-cli/gs_task_claim.gs:665	tc_bad_trav_step	(bad:int, i:int, b:int, off:int, b_len:int) -> int	-	Step function detecting any ".." path segment in path body.
+tools/gs-cli/gs_task_claim.gs:674	tc_norm_path_step	(s:int, i:int, b:int, src_off:int, dst_off:int) -> int	-	Step function normalizing slashes in path: body (collapses // and strips leading /).
+tools/gs-cli/gs_task_claim.gs:684	tc_norm_key	(b:int, src:int, dst:int) -> int	-	Validate and normalize key from b+src into b+dst; return 0 on ok, 1 on invalid.
+tools/gs-cli/gs_task_claim.gs:709	tc_keys_conflict	(b:int, k1:int, k2:int) -> int	-	Return 1 if key at b+k1 conflicts with key at b+k2 (exact or path: prefix overlap).
+tools/gs-cli/gs_task_claim.gs:721	tc_now_sec	(b:int) -> int	clock_gettime	Return current Unix wall-clock seconds via CLOCK_REALTIME.
+tools/gs-cli/gs_task_claim.gs:726	tc_pid_alive	(b:int, pid:int) -> int	openat, close	Return 1 if pid is alive (or <=0), 0 if dead, by probing /proc/<pid>.
+tools/gs-cli/gs_task_claim.gs:740	tc_skip_ws_step	(s:int, i:int, b:int, pos:int) -> int	-	Step function skipping ASCII whitespace in read buffer.
+tools/gs-cli/gs_task_claim.gs:744	tc_skip_ws	(b:int) -> int	-	Skip ASCII whitespace in JSON read buffer, advancing parse_pos.
+tools/gs-cli/gs_task_claim.gs:752	tc_parse_jstr_step	(s:int, i:int, b:int, p0:int, dst:int) -> int	-	Step function parsing a JSON string body into b+dst.
+tools/gs-cli/gs_task_claim.gs:766	tc_parse_jstr	(b:int, dst:int) -> int	-	Parse JSON quoted string at parse_pos into b+dst; return 0 on ok, 1 on error.
+tools/gs-cli/gs_task_claim.gs:781	tc_jnum_val_step	(s:int, i:int, b:int, p0:int) -> int	-	Step function parsing integer portion of JSON number.
+tools/gs-cli/gs_task_claim.gs:787	tc_jnum_adv_step	(s:int, i:int, b:int, p0:int) -> int	-	Step function advancing past integer and optional fractional digits.
+tools/gs-cli/gs_task_claim.gs:793	tc_parse_jnum	(b:int) -> int	-	Parse JSON number (integer seconds) at parse_pos and advance past it.
+tools/gs-cli/gs_task_claim.gs:804	tc_skip_comma	(b:int) -> int	-	Skip comma separator in JSON object if present.
+tools/gs-cli/gs_task_claim.gs:812	tc_skip_colon	(b:int) -> int	-	Skip colon separator in JSON object if present.
+tools/gs-cli/gs_task_claim.gs:820	tc_parse_lfield_step	(b:int, _i:int, base:int, len:int) -> int	-	Step function parsing one field of a lease JSON object.
+tools/gs-cli/gs_task_claim.gs:837	tc_parse_lentry_step	(b:int, _i:int, len:int) -> int	-	Step function parsing one key:lease entry from top-level leases.json object.
+tools/gs-cli/gs_task_claim.gs:859	tc_load_leases	(b:int) -> int	openat, read, close	Load leases.json from spool dir into lease table at b+8192.
+tools/gs-cli/gs_task_claim.gs:878	tc_swap_w_step	(b:int, w:int, bi:int, bj:int) -> int	-	Step function swapping one 8-byte word between two buffers.
+tools/gs-cli/gs_task_claim.gs:886	tc_sort_l_inner	(b:int, j:int) -> int	-	Inner bubble-sort step for lease table.
+tools/gs-cli/gs_task_claim.gs:892	tc_sort_l_outer	(b:int, _p:int, cnt:int) -> int	-	Outer bubble-sort step for lease table.
+tools/gs-cli/gs_task_claim.gs:896	tc_sort_leases	(b:int) -> int	-	Sort lease table lexicographically by key.
+tools/gs-cli/gs_task_claim.gs:901	tc_sort_r_inner	(b:int, j:int) -> int	-	Inner bubble-sort step for requested keys table.
+tools/gs-cli/gs_task_claim.gs:907	tc_sort_r_outer	(b:int, _p:int, cnt:int) -> int	-	Outer bubble-sort step for requested keys table.
+tools/gs-cli/gs_task_claim.gs:911	tc_sort_req_keys	(b:int) -> int	-	Sort requested keys table lexicographically.
+tools/gs-cli/gs_task_claim.gs:916	tc_emit_lease_entry	(b:int, idx:int) -> int	-	Serialize single lease entry idx into output buffer as JSON key:obj pair.
+tools/gs-cli/gs_task_claim.gs:934	tc_emit_leases_step	(em:int, i:int, b:int) -> int	-	Step function emitting active lease entries into output buffer.
+tools/gs-cli/gs_task_claim.gs:942	tc_save_leases	(b:int) -> int	getpid, openat, write, fsync, close, rename	Atomically save active leases to <spool>/leases.json (0600 temp + fsync + rename).
+tools/gs-cli/gs_task_claim.gs:963	tc_reclaim_step	(b:int, i:int, now:int) -> int	openat, close	Step function reclaiming one lease slot if expired or owner PID dead.
+tools/gs-cli/gs_task_claim.gs:974	tc_reclaim_stale	(b:int, now:int) -> int	openat, close	Reclaim expired and dead-PID leases in memory.
+tools/gs-cli/gs_task_claim.gs:981	tc_lock_spool	(b:int) -> int	mkdirat, openat, flock	Ensure spool exists (0700) and acquire exclusive flock on .lease.lock.
+tools/gs-cli/gs_task_claim.gs:988	tc_unlock_spool	(fd:int) -> int	flock, close	Release flock and close lock file descriptor.
+tools/gs-cli/gs_task_claim.gs:992	tc_find_lease_step	(s:int, i:int, b:int, k_off:int) -> int	-	Step function finding an active lease slot matching b+k_off.
+tools/gs-cli/gs_task_claim.gs:998	tc_find_lease	(b:int, k_off:int) -> int	-	Find active lease slot index matching key at b+k_off; return -1 if absent.
+tools/gs-cli/gs_task_claim.gs:1003	tc_emit_err	(b:int, msg_off:int) -> int	write	Emit JSON error line {"error":"<msg>","ok":false}\n and return 1.
+tools/gs-cli/gs_task_claim.gs:1012	tc_out_req_step	(em:int, i:int, b:int) -> int	-	Step function emitting one element of req_keys JSON array.
+tools/gs-cli/gs_task_claim.gs:1018	tc_out_req_keys_arr	(b:int) -> int	-	Append JSON array of req_keys table to output buffer.
+tools/gs-cli/gs_task_claim.gs:1024	tc_conflict_inner	(cc:int, li:int, b:int, ri:int) -> int	-	Inner step checking conflict between req key ri and lease slot li.
+tools/gs-cli/gs_task_claim.gs:1031	tc_conflict_outer	(cc:int, ri:int, b:int, lcnt:int) -> int	-	Outer step checking conflicts for req key ri across all lease slots.
+tools/gs-cli/gs_task_claim.gs:1035	tc_insert_claim_step	(b:int, ri:int, opid:int, now:int, exp:int) -> int	-	Step function inserting or updating lease for req key ri (reads ttl from b+2176).
+tools/gs-cli/gs_task_claim.gs:1054	tc_cmd_claim	(b:int) -> int	clock_gettime, getpid, mkdirat, openat, flock, read, write, fsync, close, rename	Execute `claim` subcommand; returns exit code 0 or 1.
+tools/gs-cli/gs_task_claim.gs:1097	tc_gather_owned_step	(b:int, i:int) -> int	-	Step function gathering all keys owned by owner into req_keys.
+tools/gs-cli/gs_task_claim.gs:1106	tc_renew_deny_step	(d:int, ri:int, b:int) -> int	-	Step function checking renew ownership for req key ri.
+tools/gs-cli/gs_task_claim.gs:1112	tc_renew_update_step	(b:int, ri:int, now:int, exp:int, ttl:int) -> int	-	Step function updating renewed lease slot for req key ri.
+tools/gs-cli/gs_task_claim.gs:1122	tc_cmd_renew	(b:int) -> int	clock_gettime, mkdirat, openat, flock, read, write, fsync, close, rename	Execute `renew` subcommand; returns exit code 0 or 1.
+tools/gs-cli/gs_task_claim.gs:1159	tc_rel_deny_step	(d:int, ri:int, b:int) -> int	-	Step function checking release ownership for req key ri.
+tools/gs-cli/gs_task_claim.gs:1165	tc_rel_del_step	(b:int, ri:int) -> int	-	Step function deleting active lease slot for req key ri.
+tools/gs-cli/gs_task_claim.gs:1171	tc_cmd_release	(b:int) -> int	clock_gettime, mkdirat, openat, flock, read, write, fsync, close, rename	Execute `release` subcommand; returns exit code 0 or 1.
+tools/gs-cli/gs_task_claim.gs:1200	tc_count_active_step	(c:int, i:int, b:int) -> int	-	Step function counting active leases.
+tools/gs-cli/gs_task_claim.gs:1204	tc_cmd_status	(b:int) -> int	clock_gettime, mkdirat, openat, flock, read, write, close	Execute `status` subcommand; returns exit code 0.
+tools/gs-cli/gs_task_claim.gs:1229	tc_cmd_expire	(b:int) -> int	clock_gettime, mkdirat, openat, flock, read, write, fsync, close, rename	Execute `expire` subcommand; returns exit code 0.
+tools/gs-cli/gs_task_claim.gs:1250	tc_cmd_selftest	(b:int) -> int	write	Execute `selftest` subcommand verifying namespace, traversal, and path-prefix rules.
+tools/gs-cli/gs_task_claim.gs:1265	tc_parse_flags_step	(s:int, off_i:int, b:int, argc:int) -> int	-	Step function parsing CLI flags starting at argv index 2.
+tools/gs-cli/gs_task_claim.gs:1289	main	() -> int	mmap, clock_gettime, getpid, mkdirat, openat, flock, read, write, fsync, close, rename	Program entrypoint dispatching gs-task-claim subcommands via pure zero-libc syscalls.
 tools/gs-cli/gs_unified_cli.gs:14	gs_u_hook_eval	(fenced:int, bad_ext:int, policy:int, integ:int) -> int	-	Evaluates the unified CLI hook subcommand status code.
 tools/gs-cli/gs_unified_cli.gs:16	gs_u_doctor_eval	(bs_ok:int, sock_live:int) -> int	-	Evaluates the unified CLI doctor subcommand status code.
 tools/gs-cli/gs_unified_cli.gs:18	gs_u_o32_cas_link	(code_len:int, n_relocs:int, cas_hit:int, cache_ok:int) -> int	-	Checks O32 CAS link eligibility for unified CLI dispatch.
