@@ -137,7 +137,10 @@ fn w22_gs_cli_sweep_check_9c27ee_wait_rc(stp:int) -> int =
 
 // Spawn child with empty envp, optional stdin/stdout/stderr paths (0 = inherit).
 /// Perform spawn redir (effect: proc, mmap, fs_ro, fs_rw).
-effect(proc, mmap, fs_ro, fs_rw) fn spawn_redir(bin:int, av:int, ev:int, stp:int, in_p:int, out_p:int, err_p:int) -> int =
+effect(proc, mmap, fs_ro, fs_rw) fn spawn_redir(ctx:int, bin:int, in_p:int, out_p:int, err_p:int) -> int =
+  let stp = buf_u64(ctx, 16) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
   let u = buf_set_u64(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in
   pid == 0 ? (
@@ -546,7 +549,7 @@ effect(unlinkat) fn test_one_pair(ctx:int, off:int, len:int) -> int =
   let smoke = buf_u64(ctx, 128) in
   // 1. Run reference ELF with smoke arg
   let u1 = buf_set_u64(av, 0, cur_elf + (ut & 0)) + buf_set_u64(av, 8, smoke) + buf_set_u64(av, 16, 0) in
-  let ref_rc = spawn_redir(cur_elf + (u1 & 0), av, ev, stp, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
+  let ref_rc = spawn_redir(ctx, cur_elf + (u1 & 0), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
   let rc_str = buf_u64(ctx, 112) in
   let _rn = w22_gs_cli_sweep_check_9c27ee_fmt_u64(rc_str, 0, ref_rc, buf_u64(ctx, 8)) in
   // 2. Run gs_build_cli.elf directly (zero sh!)
@@ -564,7 +567,7 @@ effect(unlinkat) fn test_one_pair(ctx:int, off:int, len:int) -> int =
   let idx2 = no_fast == 1 ? (let u = buf_set_u64(av, idx1 * 8, s + O_f_nofast()) in idx1 + 1 + (u & 0)) : idx1 in
   let idx3 = req_cli == 1 ? (let u = buf_set_u64(av, idx2 * 8, s + O_f_reqcli()) in idx2 + 1 + (u & 0)) : idx2 in
   let uf = buf_set_u64(av, idx3 * 8, s + O_dash2()) + buf_set_u64(av, (idx3 + 1) * 8, smoke) + buf_set_u64(av, (idx3 + 2) * 8, 0) in
-  let brc = spawn_redir(bcli + (uf & 0), av, ev, stp, 0, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), p_err) in
+  let brc = spawn_redir(ctx, bcli + (uf & 0), 0, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), p_err) in
   let _u1 = sys_unlinkat(0 - 100, p_cand, 0) in
   let _u2 = sys_unlinkat(0 - 100, p_err, 0) in
   brc == 0 ? (buf_set_u64(ctx, 184, buf_u64(ctx, 184) + 1) & 0) :
@@ -596,7 +599,7 @@ fn w29_cli_sweep__run_selftest(ctx:int) -> int =
     let e = emit_c(2, s + O_msg_st_mb()) in 1 + (e & 0)
   ) :
   let u = buf_set_u64(av, 0, bcli) + buf_set_u64(av, 8, s + w22_gs_cli_sweep_check_9c27ee_O_f_help()) + buf_set_u64(av, 16, 0) in
-  let hrc = spawn_redir(bcli + (u & 0), av, ev, stp, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
+  let hrc = spawn_redir(ctx, bcli + (u & 0), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
   hrc != 0 ? (
     let e = emit_c(2, s + O_msg_st_mb()) in 1 + (e & 0)
   ) :
@@ -626,7 +629,7 @@ effect(unlinkat) fn run_sweep(ctx:int) -> int =
     buf_set_u64(av, 0, s + O_find()) + buf_set_u64(av, 8, tgt) + buf_set_u64(av, 16, s + O_f_maxd()) +
     buf_set_u64(av, 24, s + O_two()) + buf_set_u64(av, 32, s + O_f_type()) + buf_set_u64(av, 40, s + O_f_f()) +
     buf_set_u64(av, 48, s + O_f_name()) + buf_set_u64(av, 56, s + O_glob_gs()) + buf_set_u64(av, 64, 0) in
-  let _fr = spawn_redir(s + O_find() + (uf & 0), av, ev, stp, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), p_list, s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
+  let _fr = spawn_redir(ctx, s + O_find() + (uf & 0), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), p_list, s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
   let n = w22_gs_cli_sweep_check_9c27ee_read_file(p_list + (_fr & 0), buf_u64(ctx, 88), 262144) in
   let _ul = sys_unlinkat(0 - 100, p_list + (n & 0), 0) in
   let _sc = n > 0 ? iterate(w22_gs_cli_sweep_check_9c27ee_scan_lines_step, 4096, 0, ctx, n) : 0 in

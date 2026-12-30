@@ -5974,80 +5974,80 @@ scripts/pure-gs/gs_cli_sweep_check.gs:115	w22_gs_cli_sweep_check_9c27ee_file_exi
 scripts/pure-gs/gs_cli_sweep_check.gs:120	dir_exists	(path:int) -> int	openat, close	Dir exists (path) -> int.
 scripts/pure-gs/gs_cli_sweep_check.gs:126	w22_gs_cli_sweep_check_9c27ee_read_file	(path:int, buf:int, cap:int) -> int	openat, close	W22 gs cli sweep check 9c27ee read file (path, buf, cap) -> int.
 scripts/pure-gs/gs_cli_sweep_check.gs:134	w22_gs_cli_sweep_check_9c27ee_wait_rc	(stp:int) -> int	-	W22 gs cli sweep check 9c27ee wait rc (stp) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:140	spawn_redir	(bin:int, av:int, ev:int, stp:int, in_p:int, out_p:int, err_p:int) -> int	proc, buf, fs_ro, fs_rw	Perform spawn redir (effect: proc, mmap, fs_ro, fs_rw).
-scripts/pure-gs/gs_cli_sweep_check.gs:165	w22_gs_cli_sweep_check_9c27ee_find_last_slash_step	(st:int, k:int, p:int) -> int	-	W22 gs cli sweep check 9c27ee find last slash step (st, k, p) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:174	w22_gs_cli_sweep_check_9c27ee_dirname_of	(dst:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee dirname of (dst, src) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:186	w22_gs_cli_sweep_check_9c27ee_ps4	(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int	-	W22 gs cli sweep check 9c27ee ps4 (s, off, c0, c1, ...) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:189	w22_gs_cli_sweep_check_9c27ee_ps8	(s:int, off:int, lo4:int, hi4:int) -> int	-	W22 gs cli sweep check 9c27ee ps8 (s, off, c0, c1, ...) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:195	w22_gs_cli_sweep_check_9c27ee_O_nl	() -> int	-	W22 gs cli sweep check 9c27ee O nl -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:197	O_sp	() -> int	-	O sp -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:199	O_dash2	() -> int	-	O dash2 -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:201	w22_gs_cli_sweep_check_9c27ee_O_devnull	() -> int	-	W22 gs cli sweep check 9c27ee O devnull -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:203	O_find	() -> int	-	O find -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:205	O_f_maxd	() -> int	-	O f maxd -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:207	O_two	() -> int	-	O two -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:209	O_f_type	() -> int	-	O f type -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:211	O_f_f	() -> int	-	O f f -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:213	O_f_name	() -> int	-	O f name -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:215	O_glob_gs	() -> int	-	O glob gs -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:217	O_ext_elf	() -> int	-	O ext elf -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:219	w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx	() -> int	-	W22 gs cli sweep check 9c27ee O tmp pfx -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:221	O_s_list	() -> int	-	O s list -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:223	O_s_cand	() -> int	-	O s cand -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:225	O_s_err	() -> int	-	O s err -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:227	O_s_zero	() -> int	-	O s zero -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:229	O_s_one	() -> int	-	O s one -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:233	w22_gs_cli_sweep_check_9c27ee_O_f_help	() -> int	-	W22 gs cli sweep check 9c27ee O f help -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:235	w22_gs_cli_sweep_check_9c27ee_O_f_h	() -> int	-	W22 gs cli sweep check 9c27ee O f h -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:237	w22_gs_cli_sweep_check_9c27ee_O_f_self	() -> int	-	W22 gs cli sweep check 9c27ee O f self -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:239	O_f_args	() -> int	-	O f args -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:241	O_f_reqcli	() -> int	-	O f reqcli -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:243	O_f_limit	() -> int	-	O f limit -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:245	O_f_nofast	() -> int	-	O f nofast -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:247	O_f_cli	() -> int	-	O f cli -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:249	w22_gs_cli_sweep_check_9c27ee_O_f_reg	() -> int	-	W22 gs cli sweep check 9c27ee O f reg -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:251	w22_gs_cli_sweep_check_9c27ee_O_f_scl	() -> int	-	W22 gs cli sweep check 9c27ee O f scl -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:253	w22_gs_cli_sweep_check_9c27ee_O_f_scres	() -> int	-	W22 gs cli sweep check 9c27ee O f scres -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:255	O_f_exprc	() -> int	-	O f exprc -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:259	O_p_bcli	() -> int	-	O p bcli -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:261	w22_gs_cli_sweep_check_9c27ee_O_p_comp	() -> int	-	W22 gs cli sweep check 9c27ee O p comp -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:265	O_m_en	() -> int	-	O m en -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:267	O_m_pend	() -> int	-	O m pend -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:271	w22_gs_cli_sweep_check_9c27ee_O_usage	() -> int	-	W22 gs cli sweep check 9c27ee O usage -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:273	O_msg_missopt	() -> int	-	O msg missopt -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:275	O_msg_unkopt	() -> int	-	O msg unkopt -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:277	O_msg_missdir	() -> int	-	O msg missdir -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:279	O_msg_blocked	() -> int	-	O msg blocked -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:281	O_msg_blkr	() -> int	-	O msg blkr -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:283	O_msg_done	() -> int	-	O msg done -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:285	O_msg_tot	() -> int	-	O msg tot -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:287	O_msg_pass	() -> int	-	O msg pass -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:289	O_msg_fail	() -> int	-	O msg fail -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:291	O_msg_blk	() -> int	-	O msg blk -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:293	O_msg_skip	() -> int	-	O msg skip -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:295	O_msg_cm	() -> int	-	O msg cm -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:297	O_msg_st_mb	() -> int	-	O msg st mb -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:299	O_msg_st_ok	() -> int	-	O msg st ok -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:301	O_msg_st_end	() -> int	-	O msg st end -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:304	init_s1	(s:int) -> int	-	Initialize s1 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:325	init_s2	(s:int) -> int	-	Initialize s2 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:340	init_s3	(s:int) -> int	-	Initialize s3 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:353	init_s4	(s:int) -> int	-	Initialize s4 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:372	init_s5	(s:int) -> int	-	Initialize s5 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:391	init_s6	(s:int) -> int	-	Initialize s6 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:413	init_s7	(s:int) -> int	-	Initialize s7 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:427	init_s8	(s:int) -> int	-	Initialize s8 (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:450	w22_gs_cli_sweep_check_9c27ee_init_strs	(s:int) -> int	-	W22 gs cli sweep check 9c27ee init strs (s) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:484	detect_cli_mode	(ctx:int) -> int	-	Detect cli mode (ctx) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:492	w22_gs_cli_sweep_check_9c27ee_parse_step	(i:int, k:int, ctx:int, argc:int) -> int	-	W22 gs cli sweep check 9c27ee parse step (i, k, ctx, argc) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:524	test_one_pair	(ctx:int, off:int, len:int) -> int	unlinkat	Test one pair (ctx, off, len) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:576	w22_gs_cli_sweep_check_9c27ee_scan_lines_step	(pos:int, k:int, ctx:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee scan lines step (pos, k, ctx, n) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:585	w22_gs_cli_sweep_check_9c27ee_find_nl_step	(i:int, k:int, buf:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee find nl step (i, k, buf, n) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:589	w29_cli_sweep__run_selftest	(ctx:int) -> int	-	W29 cli sweep run selftest (ctx) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:608	run_sweep	(ctx:int) -> int	unlinkat	Run sweep (ctx) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:649	w22_gs_cli_sweep_check_9c27ee_setup_ctx	(arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup ctx (arena) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:664	w22_gs_cli_sweep_check_9c27ee_setup_paths	(ctx:int, arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup paths (ctx, arena) -> int.
-scripts/pure-gs/gs_cli_sweep_check.gs:684	main	(argc_in:int) -> int	openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group	Entry point for gs_cli_sweep_check.
+scripts/pure-gs/gs_cli_sweep_check.gs:140	spawn_redir	(ctx:int, bin:int, in_p:int, out_p:int, err_p:int) -> int	proc, buf, fs_ro, fs_rw	Perform spawn redir (effect: proc, mmap, fs_ro, fs_rw).
+scripts/pure-gs/gs_cli_sweep_check.gs:168	w22_gs_cli_sweep_check_9c27ee_find_last_slash_step	(st:int, k:int, p:int) -> int	-	W22 gs cli sweep check 9c27ee find last slash step (st, k, p) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:177	w22_gs_cli_sweep_check_9c27ee_dirname_of	(dst:int, src:int) -> int	-	W22 gs cli sweep check 9c27ee dirname of (dst, src) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:189	w22_gs_cli_sweep_check_9c27ee_ps4	(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int	-	W22 gs cli sweep check 9c27ee ps4 (s, off, c0, c1, ...) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:192	w22_gs_cli_sweep_check_9c27ee_ps8	(s:int, off:int, lo4:int, hi4:int) -> int	-	W22 gs cli sweep check 9c27ee ps8 (s, off, c0, c1, ...) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:198	w22_gs_cli_sweep_check_9c27ee_O_nl	() -> int	-	W22 gs cli sweep check 9c27ee O nl -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:200	O_sp	() -> int	-	O sp -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:202	O_dash2	() -> int	-	O dash2 -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:204	w22_gs_cli_sweep_check_9c27ee_O_devnull	() -> int	-	W22 gs cli sweep check 9c27ee O devnull -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:206	O_find	() -> int	-	O find -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:208	O_f_maxd	() -> int	-	O f maxd -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:210	O_two	() -> int	-	O two -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:212	O_f_type	() -> int	-	O f type -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:214	O_f_f	() -> int	-	O f f -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:216	O_f_name	() -> int	-	O f name -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:218	O_glob_gs	() -> int	-	O glob gs -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:220	O_ext_elf	() -> int	-	O ext elf -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:222	w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx	() -> int	-	W22 gs cli sweep check 9c27ee O tmp pfx -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:224	O_s_list	() -> int	-	O s list -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:226	O_s_cand	() -> int	-	O s cand -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:228	O_s_err	() -> int	-	O s err -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:230	O_s_zero	() -> int	-	O s zero -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:232	O_s_one	() -> int	-	O s one -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:236	w22_gs_cli_sweep_check_9c27ee_O_f_help	() -> int	-	W22 gs cli sweep check 9c27ee O f help -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:238	w22_gs_cli_sweep_check_9c27ee_O_f_h	() -> int	-	W22 gs cli sweep check 9c27ee O f h -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:240	w22_gs_cli_sweep_check_9c27ee_O_f_self	() -> int	-	W22 gs cli sweep check 9c27ee O f self -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:242	O_f_args	() -> int	-	O f args -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:244	O_f_reqcli	() -> int	-	O f reqcli -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:246	O_f_limit	() -> int	-	O f limit -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:248	O_f_nofast	() -> int	-	O f nofast -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:250	O_f_cli	() -> int	-	O f cli -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:252	w22_gs_cli_sweep_check_9c27ee_O_f_reg	() -> int	-	W22 gs cli sweep check 9c27ee O f reg -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:254	w22_gs_cli_sweep_check_9c27ee_O_f_scl	() -> int	-	W22 gs cli sweep check 9c27ee O f scl -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:256	w22_gs_cli_sweep_check_9c27ee_O_f_scres	() -> int	-	W22 gs cli sweep check 9c27ee O f scres -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:258	O_f_exprc	() -> int	-	O f exprc -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:262	O_p_bcli	() -> int	-	O p bcli -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:264	w22_gs_cli_sweep_check_9c27ee_O_p_comp	() -> int	-	W22 gs cli sweep check 9c27ee O p comp -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:268	O_m_en	() -> int	-	O m en -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:270	O_m_pend	() -> int	-	O m pend -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:274	w22_gs_cli_sweep_check_9c27ee_O_usage	() -> int	-	W22 gs cli sweep check 9c27ee O usage -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:276	O_msg_missopt	() -> int	-	O msg missopt -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:278	O_msg_unkopt	() -> int	-	O msg unkopt -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:280	O_msg_missdir	() -> int	-	O msg missdir -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:282	O_msg_blocked	() -> int	-	O msg blocked -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:284	O_msg_blkr	() -> int	-	O msg blkr -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:286	O_msg_done	() -> int	-	O msg done -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:288	O_msg_tot	() -> int	-	O msg tot -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:290	O_msg_pass	() -> int	-	O msg pass -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:292	O_msg_fail	() -> int	-	O msg fail -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:294	O_msg_blk	() -> int	-	O msg blk -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:296	O_msg_skip	() -> int	-	O msg skip -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:298	O_msg_cm	() -> int	-	O msg cm -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:300	O_msg_st_mb	() -> int	-	O msg st mb -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:302	O_msg_st_ok	() -> int	-	O msg st ok -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:304	O_msg_st_end	() -> int	-	O msg st end -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:307	init_s1	(s:int) -> int	-	Initialize s1 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:328	init_s2	(s:int) -> int	-	Initialize s2 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:343	init_s3	(s:int) -> int	-	Initialize s3 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:356	init_s4	(s:int) -> int	-	Initialize s4 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:375	init_s5	(s:int) -> int	-	Initialize s5 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:394	init_s6	(s:int) -> int	-	Initialize s6 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:416	init_s7	(s:int) -> int	-	Initialize s7 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:430	init_s8	(s:int) -> int	-	Initialize s8 (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:453	w22_gs_cli_sweep_check_9c27ee_init_strs	(s:int) -> int	-	W22 gs cli sweep check 9c27ee init strs (s) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:487	detect_cli_mode	(ctx:int) -> int	-	Detect cli mode (ctx) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:495	w22_gs_cli_sweep_check_9c27ee_parse_step	(i:int, k:int, ctx:int, argc:int) -> int	-	W22 gs cli sweep check 9c27ee parse step (i, k, ctx, argc) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:527	test_one_pair	(ctx:int, off:int, len:int) -> int	unlinkat	Test one pair (ctx, off, len) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:579	w22_gs_cli_sweep_check_9c27ee_scan_lines_step	(pos:int, k:int, ctx:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee scan lines step (pos, k, ctx, n) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:588	w22_gs_cli_sweep_check_9c27ee_find_nl_step	(i:int, k:int, buf:int, n:int) -> int	-	W22 gs cli sweep check 9c27ee find nl step (i, k, buf, n) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:592	w29_cli_sweep__run_selftest	(ctx:int) -> int	-	W29 cli sweep run selftest (ctx) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:611	run_sweep	(ctx:int) -> int	unlinkat	Run sweep (ctx) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:652	w22_gs_cli_sweep_check_9c27ee_setup_ctx	(arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup ctx (arena) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:667	w22_gs_cli_sweep_check_9c27ee_setup_paths	(ctx:int, arena:int) -> int	-	W22 gs cli sweep check 9c27ee setup paths (ctx, arena) -> int.
+scripts/pure-gs/gs_cli_sweep_check.gs:687	main	(argc_in:int) -> int	openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group	Entry point for gs_cli_sweep_check.
 scripts/pure-gs/gs_contracts.gs:12	w22_gs_contracts_7aea38_contains_step	(acc:int, pos:int, b:int) -> int	-	Checks whether the needle slice matches the haystack slice at position pos.
 scripts/pure-gs/gs_contracts.gs:20	buf_has	(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int	-	Returns 1 if buffer slice [h_off, h_len) contains substring [n_off, n_len).
 scripts/pure-gs/gs_contracts.gs:29	buf_eq_trim	(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int	-	Checks whether slice [h_off, h_len) matches [n_off, n_len) ignoring trailing newline.
@@ -37344,10 +37344,10 @@ tools/gs-spec-gen/gs_developer_feedback_schema.gs:375	qf_save	(s:int,fr:int,fiel
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:378	qf_obj_close	(s:int,fr:int,ctx:int) -> int	buf	Validate a complete object token and its required fields before closing.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:381	qf_obj_key	(s:int,fr:int,ctx:int,b:int,p:int,n:int) -> int	buf	Recognize a field, reject unknown/duplicate names, and expect a colon.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:386	qf_obj_val	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a field value or enter its required nested object/array.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:392	qf_object	(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int	buf	Parse one object token; phase 0 first key,1 next key,2 colon,3 value,4 comma/end.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:392	qf_object	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Parse one object token; phase 0 first key,1 next key,2 colon,3 value,4 comma/end.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:399	qf_arr_close	(s:int,fr:int,ctx:int) -> int	buf	Close an array only when its required element count is present.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:402	qf_arr_value	(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a single array element or open its required object frame.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:407	qf_array	(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int	buf	Advance the array grammar through value and delimiter phases.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:402	qf_arr_value	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a single array element or open its required object frame.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:407	qf_array	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Advance the array grammar through value and delimiter phases.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:412	qf_emit	(s:int,b:int,k:int,p:int,n:int) -> int	buf	Send a lexer token to schema grammar state.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:418	qf_lex_struct	(s:int,b:int,i:int,c:int) -> int	buf	With no active token, process a delimiter or begin a string/atom.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:424	qf_finish_atom	(s:int,b:int,i:int) -> int	buf	Emit a completed literal/number atom.

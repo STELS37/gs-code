@@ -389,8 +389,8 @@ effect(mmap) fn qf_obj_val(s:int,fr:int,k:int,b:int,p:int,n:int) -> int =
  ty>=201&&ty<=203 ? (k!=3?qf_bad(s,2):qf_push(qf_save(s,fr,field,k,1),ty)) :
  let code=qf_scalar(field,ty,k,b,p,n) in code==0?qf_bad(s,2):qf_save(s,fr,field,k,code);
 /// Parse one object token; phase 0 first key,1 next key,2 colon,3 value,4 comma/end.
-effect(mmap) fn qf_object(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int =
- let phase=qf_get(fr,8) in
+effect(mmap) fn qf_object(s:int,fr:int,k:int,b:int,p:int,n:int) -> int =
+ let ctx=qf_get(fr,0),phase=qf_get(fr,8) in
  phase==0||phase==1 ? (phase==0&&k==2?qf_obj_close(s,fr,ctx):k!=7?qf_bad(s,1):qf_obj_key(s,fr,ctx,b,p,n)) :
  phase==2 ? (k==5?qf_put(fr,8,3)+s-fr:qf_bad(s,1)) :
  phase==3 ? qf_obj_val(s,fr,k,b,p,n) :
@@ -399,21 +399,21 @@ effect(mmap) fn qf_object(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int =
 effect(mmap) fn qf_arr_close(s:int,fr:int,ctx:int) -> int =
  ctx==202&&qf_get(fr,32)==0?qf_bad(s,2):qf_pop(s);
 /// Validate a single array element or open its required object frame.
-effect(mmap) fn qf_arr_value(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int =
- (ctx==203?k!=1:k!=7||qf_text(b,p,n)!=1)?qf_bad(s,2):
+effect(mmap) fn qf_arr_value(s:int,fr:int,k:int,b:int,p:int,n:int) -> int =
+ let ctx=qf_get(fr,0) in (ctx==203?k!=1:k!=7||qf_text(b,p,n)!=1)?qf_bad(s,2):
  let w=buf_set_u64(fr,8,4)+buf_set_u64(fr,32,qf_get(fr,32)+1) in
  ctx==203?qf_push(s+w*0,14):s+w*0;
 /// Advance the array grammar through value and delimiter phases.
-effect(mmap) fn qf_array(s:int,fr:int,ctx:int,k:int,b:int,p:int,n:int) -> int =
- let phase=qf_get(fr,8) in
- phase==0||phase==1 ? (phase==0&&k==4?qf_arr_close(s,fr,ctx):qf_arr_value(s,fr,ctx,k,b,p,n)) :
+effect(mmap) fn qf_array(s:int,fr:int,k:int,b:int,p:int,n:int) -> int =
+ let ctx=qf_get(fr,0),phase=qf_get(fr,8) in
+ phase==0||phase==1 ? (phase==0&&k==4?qf_arr_close(s,fr,ctx):qf_arr_value(s,fr,k,b,p,n)) :
  phase==4 ? (k==4?qf_arr_close(s,fr,ctx):k==6?qf_put(fr,8,1)+s-fr:qf_bad(s,1)) : qf_bad(s,1);
 /// Send a lexer token to schema grammar state.
 effect(mmap) fn qf_emit(s:int,b:int,k:int,p:int,n:int) -> int =
  qf_get(s,0)!=0?s:
  qf_get(s,72)==0 ? (qf_get(s,80)==0&&k==1?qf_push(s,1):qf_bad(s,1)):
  let fr=qf_frame(s),ctx=qf_get(fr,0) in
- ctx>=201?qf_array(s,fr,ctx,k,b,p,n):qf_object(s,fr,ctx,k,b,p,n);
+ ctx>=201?qf_array(s,fr,k,b,p,n):qf_object(s,fr,k,b,p,n);
 /// With no active token, process a delimiter or begin a string/atom.
 effect(mmap) fn qf_lex_struct(s:int,b:int,i:int,c:int) -> int =
  qf_ws(c)?s:c==34?
