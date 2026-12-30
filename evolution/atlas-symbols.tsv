@@ -37783,6 +37783,51 @@ tools/gs-release/gs_run_worktree.gs:540	set_argv_slot	(b: int, idx: int, ptr: in
 tools/gs-release/gs_run_worktree.gs:544	copy_cmd_arg_step	(b: int, j: int) -> int	buf	Copy user command arg j into arena[139264 + cur] and append its pointer to argv[10 + j].
 tools/gs-release/gs_run_worktree.gs:555	exec_isolated	(b: int) -> int	buf, execve, write	Build argv/envp for /usr/local/bin/gs-run-isolated and execve in-place.
 tools/gs-release/gs_run_worktree.gs:598	main	() -> int	mmap, openat, mkdirat, flock, execve, write, close	Entrypoint: pure zero-libc gs-run-worktree Phase 2 with flock semaphore and execve.
+tools/gs-release/gs_selfhost_fp_check.gs:19	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-release/gs_selfhost_fp_check.gs:23	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off preserving upper 7 bytes.
+tools/gs-release/gs_selfhost_fp_check.gs:29	out_ch	(b: int, ch: int) -> int	buf	Append one byte to output buffer (cursor at slot 1040).
+tools/gs-release/gs_selfhost_fp_check.gs:36	flush_out	(b: int, fd: int, rc: int) -> int	buf, write	Write current output buffer to fd (1=stdout, 2=stderr) and return exit code rc.
+tools/gs-release/gs_selfhost_fp_check.gs:41	reset_out	(b: int) -> int	buf	Reset output buffer cursor to 0.
+tools/gs-release/gs_selfhost_fp_check.gs:46	copy_z_step	(b: int, i: int) -> int	buf	Copy one byte at offset i from src to dst if done flag 1032 is clear.
+tools/gs-release/gs_selfhost_fp_check.gs:55	copy_z	(b: int, src: int, dst: int, mx: int) -> int	buf	Copy NUL-terminated string from src to dst (max len bytes) and store length in slot 1056.
+tools/gs-release/gs_selfhost_fp_check.gs:65	put_b	(b: int, ch: int) -> int	buf	Append one byte from literal helper cursor stored in slot 1064.
+tools/gs-release/gs_selfhost_fp_check.gs:72	dec_rev_step	(b: int, i: int) -> int	buf	Append decimal digit step for reversing integer at slot 1072.
+tools/gs-release/gs_selfhost_fp_check.gs:82	dec_put_step	(b: int, i: int) -> int	buf	Emit one reversed decimal digit from scratch slot 1100 at cursor 1064.
+tools/gs-release/gs_selfhost_fp_check.gs:87	put_dec	(b: int, v: int) -> int	buf	Append non-negative integer v as decimal ASCII at cursor slot 1064.
+tools/gs-release/gs_selfhost_fp_check.gs:94	init_default_root	(b: int) -> int	buf	Write default root path /opt/gs-code-live into offset 0.
+tools/gs-release/gs_selfhost_fp_check.gs:103	init_cache_path	(b: int) -> int	buf	Write /usr/local/libexec/gs/gs_selfhost_fp_cache.elf into offset 2048.
+tools/gs-release/gs_selfhost_fp_check.gs:113	init_seed_path	(b: int) -> int	buf	Write /usr/local/bin/gs-seed into offset 2560.
+tools/gs-release/gs_selfhost_fp_check.gs:120	init_fp_flag	(b: int) -> int	buf	Write --fixed-point into offset 3072 and minimal PATH=... env into offset 3264.
+tools/gs-release/gs_selfhost_fp_check.gs:132	init_devnull	(b: int) -> int	buf	Write /dev/null into offset 20480.
+tools/gs-release/gs_selfhost_fp_check.gs:138	out_prefix	(b: int) -> int	buf	Emit common prefix SELFHOST_FP_FASTPATH= into output buffer.
+tools/gs-release/gs_selfhost_fp_check.gs:145	err_bad_arg	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=BAD_ARG\n to stderr and return 2.
+tools/gs-release/gs_selfhost_fp_check.gs:151	ok_warm_hit	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=WARM_HIT\n to stdout and return 0.
+tools/gs-release/gs_selfhost_fp_check.gs:157	ok_cold_verified	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=COLD_VERIFIED\n to stdout and return 0.
+tools/gs-release/gs_selfhost_fp_check.gs:164	ok_self_healed	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=SELF_HEALED_VERIFIED\n to stdout and return 0.
+tools/gs-release/gs_selfhost_fp_check.gs:172	err_miss_strict	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=MISS_STRICT\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:179	err_fail_cache	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=FAIL_CACHE\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:186	err_fail_fp	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=FAIL_FIXED_POINT\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:193	err_fail_refresh	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=FAIL_REFRESH\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:200	err_fail_refresh_verify	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=FAIL_REFRESH_VERIFY\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:208	err_fail_unexpected	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=FAIL_UNEXPECTED\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:215	err_missing_bin	(b: int) -> int	buf, write	Emit SELFHOST_FP_FASTPATH=MISSING_CACHE_BIN\n to stderr and return 1.
+tools/gs-release/gs_selfhost_fp_check.gs:222	chk_strict_step	(b: int, i: int) -> int	buf	Match one byte of argv[idx] against --strict.
+tools/gs-release/gs_selfhost_fp_check.gs:228	chk_root_pfx_step	(b: int, i: int) -> int	buf	Match one byte of argv[idx] against --root= prefix (length 7).
+tools/gs-release/gs_selfhost_fp_check.gs:234	copy_root_step	(b: int, i: int) -> int	buf	Copy argv[idx][7 + i] into root buffer offset 0.
+tools/gs-release/gs_selfhost_fp_check.gs:244	parse_arg_step	(b: int, i: int) -> int	buf	Parse one CLI argument at index i (1-based via i+1).
+tools/gs-release/gs_selfhost_fp_check.gs:263	append_key_suffix	(b: int) -> int	buf	Append /.gs-cache/selfhost-fp.key at cursor 1064.
+tools/gs-release/gs_selfhost_fp_check.gs:270	build_key_paths	(b: int, pid: int) -> int	buf	Build key path (3584) and prev_key path (4096) with current PID suffix.
+tools/gs-release/gs_selfhost_fp_check.gs:283	trim_step	(b: int, i: int) -> int	buf	Trim trailing CR/LF from stdout capture buffer (8192) length in slot 1184.
+tools/gs-release/gs_selfhost_fp_check.gs:291	read_pipe_step	(b: int, i: int) -> int	buf, read	Read pipe fd (slot 1216) into capture buffer 8192 until EOF or 8191 bytes.
+tools/gs-release/gs_selfhost_fp_check.gs:301	run_capture	(b: int, path_off: int, arg1_off: int) -> int	buf, openat, read, close, fork, pipe2, dup2, execve, wait4, exit	Stores trimmed byte length in slot 1184 and exit code (or 127 on error) in slot 1192.
+tools/gs-release/gs_selfhost_fp_check.gs:344	eq_fp_hit	(b: int) -> int	buf	Check if captured stdout equals FP_CACHE_HIT (12 bytes).
+tools/gs-release/gs_selfhost_fp_check.gs:360	eq_fp_fail	(b: int) -> int	buf	Check if captured stdout equals FP_CACHE_FAIL (13 bytes).
+tools/gs-release/gs_selfhost_fp_check.gs:377	eq_fp_cold	(b: int) -> int	buf	Check if captured stdout equals FP_CACHE_COLD_WRITTEN (21 bytes).
+tools/gs-release/gs_selfhost_fp_check.gs:402	fp_ok_byte	(i: int) -> int	-	Return expected byte i of ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5 (41 bytes).
+tools/gs-release/gs_selfhost_fp_check.gs:410	find_fp_ok_step	(b: int, i: int) -> int	buf	Single-pass substring match step for ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5.
+tools/gs-release/gs_selfhost_fp_check.gs:419	has_fp_ok	(b: int) -> int	buf	Return 1 if capture buffer contains ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5.
+tools/gs-release/gs_selfhost_fp_check.gs:426	do_self_heal	(b: int) -> int	buf, openat, read, write, close, fork, pipe2, dup2, execve, wait4, exit, rename, unlink, getpid	Self-heal stale cache key: verify fixed-point, rotate key, refresh, unlink prev, verify hit.
+tools/gs-release/gs_selfhost_fp_check.gs:443	main	() -> int	mmap, openat, read, write, close, fork, pipe2, dup2, execve, wait4, exit, chdir, rename, unlink, getpid	Entrypoint: parse --strict / --root=<path>, chdir, run cache gate and optional self-heal.
 tools/gs-release/gs_server_fs_indexd_core.gs:17	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_server_fs_indexd_core.gs:21	ascii_lo	(ch: int) -> int	-	Lowercase ASCII byte.
 tools/gs-release/gs_server_fs_indexd_core.gs:25	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off.
