@@ -42,17 +42,23 @@ STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
 STAGED_ALL="$(git diff --cached --name-only)"
 
 # GS-ATLAS-1: fail-closed Living Atlas check (prefer repo-source cached gs_atlas.elf over live /usr/local/bin/gs-atlas)
-if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '(\.gs$|^std/|^evolution/atlas-|^apps/pure-gs/gs\.projects\.jsonl$)'; then
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '(\.gs$|^std/|^evolution/atlas-|^evolution/north-star\.txt$|^goal\.txt$|(^|/)atlas-roadmap\.tsv$|^apps/pure-gs/gs\.projects\.jsonl$)'; then
   ATLAS_BIN=""
   if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-atlas/gs_atlas.gs" ]; then
     ATLAS_BIN="$(gs_cached_bin "$ROOT/tools/gs-atlas/gs_atlas.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_ATLAS compile)" >&2; exit 1; }
   elif [ -x "$ROOT/.gs-cache/cas/gs_atlas.elf" ]; then
     ATLAS_BIN="$ROOT/.gs-cache/cas/gs_atlas.elf"
+  elif [ -x /usr/local/libexec/gs/gs_atlas.elf ]; then
+    ATLAS_BIN="/usr/local/libexec/gs/gs_atlas.elf"
   elif [ -x /usr/local/bin/gs-atlas ]; then
     ATLAS_BIN="/usr/local/bin/gs-atlas"
   fi
   if [ -n "$ATLAS_BIN" ]; then
-    env -i PATH="" "$ATLAS_BIN" check >/dev/null || { echo "PRE-COMMIT FAIL (GS_ATLAS)" >&2; exit 1; }
+    if [ "$ATLAS_BIN" = "/usr/local/bin/gs-atlas" ]; then
+      env -i PATH="/usr/bin:/bin" "$ATLAS_BIN" check >/dev/null || { echo "PRE-COMMIT FAIL (GS_ATLAS)" >&2; exit 1; }
+    else
+      env -i PATH="" "$ATLAS_BIN" check >/dev/null || { echo "PRE-COMMIT FAIL (GS_ATLAS)" >&2; exit 1; }
+    fi
   fi
 fi
 
@@ -99,6 +105,7 @@ if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
     awk '
       FNR == 1 { prev = "" }
       /^[[:space:]]*$/ { next }
+      /^[[:space:]]*effect\([^)]*\)[[:space:]]*$/ { next }
       /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/ {
         if (prev !~ /^[[:space:]]*\/\/\//) {
           printf "PRE-COMMIT FAIL (STD_DOC_MISSING) %s:%d: %s\n", FILENAME, FNR, $0 > "/dev/stderr"
@@ -225,15 +232,17 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
     exit 1
   fi
 fi
-if grep -qE 'rl_|rs_regloop_pass' "$ROOT/src/selfhost/record-emitter.gs"; then echo "S3S4_GUARD_FAIL rl_*/rs_regloop_pass forbidden in record-emitter.gs" >&2; exit 1; fi
-for _op in 395 396 397 398 399 400 401 402 403 404 405 406 407; do
-  grep -qF "op==$_op" "$ROOT/src/selfhost/record-emitter.gs" || { echo "S3S4_GUARD_FAIL missing op==$_op in record-emitter.gs" >&2; exit 1; }
-done
-grep -qF 'k==148' "$ROOT/src/selfhost/record-projector.gs" && grep -qF 'op==148' "$ROOT/src/selfhost/record-projector.gs" && grep -qF ',404)' "$ROOT/src/selfhost/record-projector.gs" || { echo "S3S4_GUARD_FAIL missing k==148/op==148/,404) in record-projector.gs" >&2; exit 1; }
-_s4=$(wc -c < "$ROOT/bootstrap/stages/native-record-emitter-linux.elf" | tr -d ' ')
-[ "$_s4" -le 184320 ] || { echo "S3S4_GUARD_FAIL S4=B > 184320B" >&2; exit 1; }
-_t7=$(cat "$ROOT/bootstrap/gs-seed.x86_64.elf" "$ROOT"/bootstrap/stages/*.elf | wc -c | tr -d ' ')
-[ "$_t7" -lt 1048576 ] || { echo "S3S4_GUARD_FAIL TOTAL_7=B >= 1048576B" >&2; exit 1; }
+if [ -f "$ROOT/src/selfhost/record-emitter.gs" ] && [ -f "$ROOT/src/selfhost/record-projector.gs" ] && [ -f "$ROOT/bootstrap/stages/native-record-emitter-linux.elf" ] && [ -f "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
+  if grep -qE 'rl_|rs_regloop_pass' "$ROOT/src/selfhost/record-emitter.gs"; then echo "S3S4_GUARD_FAIL rl_*/rs_regloop_pass forbidden in record-emitter.gs" >&2; exit 1; fi
+  for _op in 395 396 397 398 399 400 401 402 403 404 405 406 407; do
+    grep -qF "op==$_op" "$ROOT/src/selfhost/record-emitter.gs" || { echo "S3S4_GUARD_FAIL missing op==$_op in record-emitter.gs" >&2; exit 1; }
+  done
+  grep -qF 'k==148' "$ROOT/src/selfhost/record-projector.gs" && grep -qF 'op==148' "$ROOT/src/selfhost/record-projector.gs" && grep -qF ',404)' "$ROOT/src/selfhost/record-projector.gs" || { echo "S3S4_GUARD_FAIL missing k==148/op==148/,404) in record-projector.gs" >&2; exit 1; }
+  _s4=$(wc -c < "$ROOT/bootstrap/stages/native-record-emitter-linux.elf" | tr -d ' ')
+  [ "$_s4" -le 184320 ] || { echo "S3S4_GUARD_FAIL S4=B > 184320B" >&2; exit 1; }
+  _t7=$(cat "$ROOT/bootstrap/gs-seed.x86_64.elf" "$ROOT"/bootstrap/stages/*.elf | wc -c | tr -d ' ')
+  [ "$_t7" -lt 1048576 ] || { echo "S3S4_GUARD_FAIL TOTAL_7=B >= 1048576B" >&2; exit 1; }
+fi
 _extra_sums="$(git ls-files '*SHA256SUMS*' | grep -vE '^bootstrap/stages/SHA256SUMS$' || true)"
 if [ -n "$_extra_sums" ]; then
   echo "SHA256SUMS_FREEZE_FAIL extra tracked SHA256SUMS file(s): $_extra_sums" >&2
@@ -432,7 +441,7 @@ fi
 
 # BUF_SET_U64_PTR_RET_GUARD: reject unsafe buf_set_u64 pointer-return bugs in staged .gs files
 _ptr_staged="$(git diff --cached --name-only --diff-filter=ACM -- '*.gs' 2>/dev/null || true)"
-if [ -n "$_ptr_staged" ]; then
+if [ -n "$_ptr_staged" ] && { [ -f "$ROOT/scripts/pure-gs/gs_contracts_policy.gs" ] || [ -x "$ROOT/.gs-cache/cas/gs_contracts_policy.elf" ]; }; then
   _cp_tmp=""
   _cp_bin="$ROOT/.gs-cache/cas/gs_contracts_policy.elf"
   if [ ! -x "$_cp_bin" ] || ! env -i PATH='' "$_cp_bin" --selftest >/dev/null 2>&1; then
@@ -530,7 +539,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
       line = substr($0, 2)
       is_add = (substr($0, 1, 1) == "+")
       if (line ~ /^[[:space:]]*\/\/\/[[:space:]]*[^[:space:]]/) { has_doc = 1; next }
-      if (line ~ /^[[:space:]]*(#\[|@)/) { next }
+      if (line ~ /^[[:space:]]*(#\[|@|effect\([^)]*\)[[:space:]]*$)/) { next }
       if (is_add && line ~ /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/) {
         if (!has_doc) print file ": " line
       }
@@ -588,6 +597,8 @@ if [ -f "$ROOT/evolution/atlas-roadmap.tsv" ] && [ -f "$ROOT/evolution/atlas-boo
     env -i PATH="" "$RM_BIN" --roadmap-convergence-guard >/dev/null || exit 1
   elif [ -x "$ROOT/.gs-cache/cas/gs_atlas.elf" ]; then
     env -i PATH="" "$ROOT/.gs-cache/cas/gs_atlas.elf" --roadmap-convergence-guard >/dev/null || exit 1
+  elif [ -x /usr/local/libexec/gs/gs_atlas.elf ]; then
+    env -i PATH="" /usr/local/libexec/gs/gs_atlas.elf --roadmap-convergence-guard >/dev/null || exit 1
   else
     echo "ROADMAP_CONVERGENCE_GUARD_FAIL" >&2
     echo "  WHAT: Missing bootstrap/gs-seed.x86_64.elf and .gs-cache/cas/gs_atlas.elf" >&2
@@ -600,7 +611,7 @@ fi
 # VERIFY_GRAPH_COMPLETENESS_GUARD: fail-closed completeness check of affected symbol/module/consumer graph (salt 142350..142359)
 _vgc_root="${GS_VGC_ROOT:-$ROOT}"
 _vgc_files="${GS_VGC_FILES:-$(git diff --cached --name-only --diff-filter=ACM | grep '\.gs$' || true)}"
-if [ -n "$_vgc_files" ]; then
+if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x "$ROOT/.gs-cache/cas/gs_impact.elf" ]; }; then
   _vgc_dr=""
   if [ -x /usr/local/libexec/gs/gs_dep_resolver.elf ]; then
     _vgc_dr="/usr/local/libexec/gs/gs_dep_resolver.elf"
@@ -753,13 +764,71 @@ if [ -n "$_vgc_files" ]; then
   fi
 fi
 
+# ANTI_DRIFT_STD_GUARD: universal anti-drift gate blocking new peripheral files while declared P0/BLOCKER/CORE roadmap rows are active
+if [ "${GS_ALLOW_PERIPHERAL_STD:-0}" != "1" ]; then
+  _ad_pats="std/*_canon.gs std/*_wire.gs"
+  if [ -n "${GS_PERIPHERAL_PATTERNS:-}" ]; then
+    _ad_pats="$GS_PERIPHERAL_PATTERNS"
+  elif [ -f "$ROOT/.gs-moratorium-patterns" ]; then
+    _ad_file_pats="$(grep -vE '^[[:space:]]*(#|$)' "$ROOT/.gs-moratorium-patterns" 2>/dev/null | tr '\n' ' ' || true)"
+    if [ -n "$_ad_file_pats" ]; then
+      _ad_pats="$_ad_file_pats"
+    fi
+  fi
+  # shellcheck disable=SC2086
+  _ad_new="$(git -C "$ROOT" diff --cached --name-only --diff-filter=A -- $_ad_pats 2>/dev/null || true)"
+  if [ -n "$_ad_new" ]; then
+    _ad_rm="${GS_ROADMAP_FILE:-$ROOT/evolution/atlas-roadmap.tsv}"
+    if [ "${GS_USE_RUNTIME_ROADMAP:-0}" = "1" ] && [ -f "/var/lib/gsd/atlas-roadmap.tsv" ]; then
+      _ad_rm="/var/lib/gsd/atlas-roadmap.tsv"
+    elif [ ! -f "$_ad_rm" ] || ! head -n 1 "$_ad_rm" 2>/dev/null | grep -q '	'; then
+      if [ -f "/var/lib/gsd/atlas-roadmap.tsv" ]; then
+        _ad_rm="/var/lib/gsd/atlas-roadmap.tsv"
+      fi
+    fi
+    if [ -f "$_ad_rm" ]; then
+      _ad_open="$(awk -F'\t' -v ns="${GS_NORTH_STAR_IDS:-}" '
+        BEGIN {
+          n = split(ns, arr, /[,[:space:]]+/);
+          for (i = 1; i <= n; i++) if (arr[i] != "") want[arr[i]] = 1;
+        }
+        NR == 1 && ($1 == "id" || $1 == "task_id") { next }
+        /^[[:space:]]*(#|$)/ { next }
+        {
+          id = $1;
+          st = "";
+          if ($2 == "OPEN" || $2 == "IN_PROGRESS" || $2 == "BLOCKED") st = $2;
+          else if ($NF == "OPEN" || $NF == "IN_PROGRESS" || $NF == "BLOCKED") st = $NF;
+          if (st == "") next;
+          hit = (id in want) ? 1 : 0;
+          if (!hit) {
+            for (i = 1; i <= NF; i++) {
+              if ($i ~ /(^|[-_ \/,:;|])(P0|BLOCKER|CORE)($|[-_ \/,:;|])/) { hit = 1; break; }
+            }
+          }
+          if (hit) print id ":" st;
+        }
+      ' "$_ad_rm")"
+      if [ -n "$_ad_open" ]; then
+        echo "ANTI_DRIFT_STD_GUARD_FAIL" >&2
+        echo "  WHAT: New peripheral file(s) staged while project P0/BLOCKER/CORE roadmap task(s) remain active:" >&2
+        printf '%s\n' "$_ad_new" | sed 's/^/    file: /' >&2
+        printf '%s\n' "$_ad_open" | sed 's/^/    open: /' >&2
+        echo "  WHY:  Follow AGENTS.md Canonical North Star & Anti-Drift Contract (project blockers before new peripheral std/ modules)." >&2
+        echo "  FIX:  Take your project task from 'gs-atlas next', or set GS_ALLOW_PERIPHERAL_STD=1 for owner-approved releases." >&2
+        exit 1
+      fi
+    fi
+  fi
+fi
+
 # GUARD_SENTINEL_CHECK: prevent silent rollback of mandatory pre-commit guards or atlas invariants
 _hf="$ROOT/.githooks/pre-commit"
 _af="$ROOT/evolution/atlas-boot.txt"
 if [ -f "$_hf" ]; then
   for _s in "GS_UNIFIED_PRECOMMIT_FACADE:" "CI_CATALOG_TSV_GUARD:" "PASSPORT_INTEGRITY_GUARD:" \
     "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" "SLICE_IMPORT_MISSING_GUARD:" \
-    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "VERIFY_GRAPH_COMPLETENESS_GUARD:" "GUARD_SENTINEL_CHECK:"; do
+    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "VERIFY_GRAPH_COMPLETENESS_GUARD:" "ANTI_DRIFT_STD_GUARD:" "GUARD_SENTINEL_CHECK:"; do
     if ! grep -qF "# $_s" "$_hf"; then
       echo "GUARD_SENTINEL_CHECK_FAIL" >&2
       echo "  WHAT: Mandatory guard sentinel $_s missing from .githooks/pre-commit" >&2

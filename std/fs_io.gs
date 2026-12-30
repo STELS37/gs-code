@@ -93,9 +93,11 @@ fn fs_sync_dir(dirp:int, scr:int) -> int =
   let _c = k_fx_close(dfd + (s & 0)) in
   s + (_c & 0);
 
+/// [fs io] fs write atomic. Params: (dirp, tmpp, dstp, data, len_mode, scr). len_mode = len * 4096 + (mode & 4095). Returns: int (negative/non-zero signals contract error).
 effect(openat,write,fsync,close,rename,unlinkat,mmap)
-/// [fs io] fs write atomic. Params: (dirp, tmpp, dstp, data, len, mode, scr). Returns: int (negative/non-zero signals contract error).
-fn fs_write_atomic(dirp:int, tmpp:int, dstp:int, data:int, len:int, mode:int, scr:int) -> int =
+fn fs_write_atomic(dirp:int, tmpp:int, dstp:int, data:int, len_mode:int, scr:int) -> int =
+  let len = len_mode / 4096 in
+  let mode = len_mode % 4096 in
   fs_path_safe(dirp, scr) == 0 || fs_path_safe(tmpp, scr) == 0 || fs_path_safe(dstp, scr) == 0 ? (0 - 22) :
   let fd = fs_open_excl_nf(tmpp, mode, scr) in
   fd < 0 ? fd :

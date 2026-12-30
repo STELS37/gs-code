@@ -59,9 +59,17 @@ fn cw_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int 
 fn cw_merkle_next(prev_r:int, mac:int) -> int =
   cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
+/// [compute pool cpk1 wire] cw wal append. Params: (wal, off_seq, pr_th, wid_ep, gen_lid, fctx). Returns: int (negative/non-zero signals contract error).
 effect(mmap)
-/// [compute pool cpk1 wire] cw wal append. Params: (wal, off, seq, prev_r, task_h, wid, epoch, gen, lid, fctx). Returns: int (negative/non-zero signals contract error).
-fn cw_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
+fn cw_wal_append(wal:int, off_seq:int, pr_th:int, wid_ep:int, gen_lid:int, fctx:int) -> int =
+  let off = off_seq & 4294967295 in
+  let seq = (off_seq >> 32) & 4294967295 in
+  let prev_r = pr_th & 4294967295 in
+  let task_h = (pr_th >> 32) & 4294967295 in
+  let wid = wid_ep & 4294967295 in
+  let epoch = (wid_ep >> 32) & 4294967295 in
+  let gen = gen_lid & 4294967295 in
+  let lid = (gen_lid >> 32) & 4294967295 in
   let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
   let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
@@ -258,9 +266,13 @@ fn cw_build_addr(addr:int, ip0:int, ip1:int, ip2:int, ip3:int, port:int) -> int 
   let _a3 = ksb(addr, 7, ip3 & 255) in
   16 + ((_z0 + _z1 + _f + _p0 + _p1 + _a0 + _a1 + _a2 + _a3) & 0);
 
+/// [compute pool cpk1 wire] cw srv open. Params: (addr, alen, ip_packed, port). Returns: int (negative/non-zero signals contract error).
 effect(mmap, net_tcp, close)
-/// [compute pool cpk1 wire] cw srv open. Params: (addr, alen, ip0, ip1, ip2, ip3, port). Returns: int (negative/non-zero signals contract error).
-fn cw_srv_open(addr:int, alen:int, ip0:int, ip1:int, ip2:int, ip3:int, port:int) -> int =
+fn cw_srv_open(addr:int, alen:int, ip_packed:int, port:int) -> int =
+  let ip0 = ip_packed & 255 in
+  let ip1 = (ip_packed >> 8) & 255 in
+  let ip2 = (ip_packed >> 16) & 255 in
+  let ip3 = (ip_packed >> 24) & 255 in
   let _ba = cw_build_addr(addr, ip0, ip1, ip2, ip3, port) in
   let _al = k_put_u32_le(alen, 0, 16) in
   let srv = sys_socket(2, 1, 0) in
@@ -288,16 +300,20 @@ effect(mmap)
 /// [compute pool cpk1 wire] cw build cpk1 payload. Params: (pay, fctx). Returns: int (negative/non-zero signals contract error).
 fn cw_build_cpk1_payload(pay:int, fctx:int) -> int =
   let r0 = 1001 in
-  let r1 = cw_wal_append(pay, 40, 1, r0, 101, 0, 1, 1, 11, fctx) in
-  let r2 = cw_wal_append(pay, 40, 2, r1, 102, 1, 1, 1, 12, fctx) in
+  let r1 = cw_wal_append(pay, ((40 & 4294967295) | ((1 & 4294967295) << 32)), ((r0 & 4294967295) | ((101 & 4294967295) << 32)), ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((1 & 4294967295) | ((11 & 4294967295) << 32)), fctx) in
+  let r2 = cw_wal_append(pay, ((40 & 4294967295) | ((2 & 4294967295) << 32)), ((r1 & 4294967295) | ((102 & 4294967295) << 32)), ((1 & 4294967295) | ((1 & 4294967295) << 32)), ((1 & 4294967295) | ((12 & 4294967295) << 32)), fctx) in
   let _ck = cw_ckpt_write(pay, 2, r2, 1, 1, fctx) in
-  let r3 = cw_wal_append(pay, 40, 3, r2, 103, 0, 1, 1, 13, fctx) in
-  let r4 = cw_wal_append(pay, 88, 4, r3, 104, 1, 1, 1, 14, fctx) in
+  let r3 = cw_wal_append(pay, ((40 & 4294967295) | ((3 & 4294967295) << 32)), ((r2 & 4294967295) | ((103 & 4294967295) << 32)), ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((1 & 4294967295) | ((13 & 4294967295) << 32)), fctx) in
+  let r4 = cw_wal_append(pay, ((88 & 4294967295) | ((4 & 4294967295) << 32)), ((r3 & 4294967295) | ((104 & 4294967295) << 32)), ((1 & 4294967295) | ((1 & 4294967295) << 32)), ((1 & 4294967295) | ((14 & 4294967295) << 32)), fctx) in
   r4 + (_ck & 0);
 
+/// [compute pool cpk1 wire] cw handle repl a. Params: (srv, state, rctx, fctx, ioctx). Returns: int (negative/non-zero signals contract error).
 effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
-/// [compute pool cpk1 wire] cw handle repl a. Params: (srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx). Returns: int (negative/non-zero signals contract error).
-fn cw_handle_repl_a(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rctx:int, fctx:int, ioctx:int) -> int =
+fn cw_handle_repl_a(srv:int, state:int, rctx:int, fctx:int, ioctx:int) -> int =
+  let wal = k_get_u64_le(rctx, 64) in
+  let hdr = k_get_u64_le(rctx, 72) in
+  let pay = k_get_u64_le(rctx, 80) in
+  let resp = k_get_u64_le(rctx, 88) in
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? 0 :
   let rh = k_ctx_read_exact(cfd, hdr, 16, ioctx) in
@@ -339,9 +355,13 @@ fn cw_replica_a_srv(srv:int, mem:int, print_out:int) -> int =
   let _s3 = k_put_u32_le(state, 12, 0) in
   let _s4 = k_put_u32_le(state, 16, 0) in
   let _s5 = k_put_u32_le(state, 20, 0) in
-  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h1 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h2 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _rp0 = k_put_u64_le(rctx, 64, wal) in
+  let _rp1 = k_put_u64_le(rctx, 72, hdr) in
+  let _rp2 = k_put_u64_le(rctx, 80, pay) in
+  let _rp3 = k_put_u64_le(rctx, 88, resp) in
+  let _h0 = cw_handle_repl_a(srv, state, rctx, fctx, ioctx) in
+  let _h1 = cw_handle_repl_a(srv, state, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_a(srv, state, rctx, fctx, ioctx) in
   let _cs = sys_close(srv) in
   let wlen = k_get_u32_le(state, 12) in
   let ok_cnt = k_get_u32_le(state, 16) in
@@ -353,9 +373,13 @@ fn cw_replica_a_srv(srv:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " rej=2\n", 7) : 0 in
   saved == 1 ? 0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _cs + _p0 + _p1 + _p2) & 0) : 1;
 
+/// [compute pool cpk1 wire] cw handle repl b. Params: (srv, state, rctx, fctx, ioctx). Returns: int (negative/non-zero signals contract error).
 effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
-/// [compute pool cpk1 wire] cw handle repl b. Params: (srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx). Returns: int (negative/non-zero signals contract error).
-fn cw_handle_repl_b(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rctx:int, fctx:int, ioctx:int) -> int =
+fn cw_handle_repl_b(srv:int, state:int, rctx:int, fctx:int, ioctx:int) -> int =
+  let wal = k_get_u64_le(rctx, 64) in
+  let hdr = k_get_u64_le(rctx, 72) in
+  let pay = k_get_u64_le(rctx, 80) in
+  let resp = k_get_u64_le(rctx, 88) in
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? 0 :
   let rh = k_ctx_read_exact(cfd, hdr, 16, ioctx) in
@@ -431,12 +455,16 @@ fn cw_replica_b_srv(srv:int, mem:int, print_out:int) -> int =
   let _s3 = k_put_u32_le(state, 12, 136) in
   let _s4 = k_put_u32_le(state, 16, 0) in
   let _s5 = k_put_u32_le(state, 20, 0) in
-  let _h0 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h4 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h5 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _rp0 = k_put_u64_le(rctx, 64, wal) in
+  let _rp1 = k_put_u64_le(rctx, 72, hdr) in
+  let _rp2 = k_put_u64_le(rctx, 80, pay) in
+  let _rp3 = k_put_u64_le(rctx, 88, resp) in
+  let _h0 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h1 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h4 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h5 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
   let _cs = sys_close(srv) in
   let wlen = k_get_u32_le(state, 12) in
   let ok_d = k_get_u32_le(state, 16) in
@@ -494,16 +522,16 @@ fn cw_client_b_addr(addr:int, mem:int, print_out:int) -> int =
   let s_prom = cw_cli_rpc(addr, hdr, pay, 0, resp, ioctx) in
   let _d0 = k_put_u32_le(hdr, 0, 3) in
   let _d1 = k_put_u32_le(hdr, 4, 48) in
-  let r5 = cw_wal_append(pay, 0, 5, r4, 105, 1, 2, 2, 15, fctx) in
+  let r5 = cw_wal_append(pay, ((0 & 4294967295) | ((5 & 4294967295) << 32)), ((r4 & 4294967295) | ((105 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((15 & 4294967295) << 32)), fctx) in
   let s_d5 = cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) in
-  let r6 = cw_wal_append(pay, 0, 6, r5, 106, 1, 2, 2, 16, fctx) in
+  let r6 = cw_wal_append(pay, ((0 & 4294967295) | ((6 & 4294967295) << 32)), ((r5 & 4294967295) | ((106 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((16 & 4294967295) << 32)), fctx) in
   let s_d6 = cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) in
   let fol_r6 = k_get_u32_le(resp, 4) in
-  let _rv = cw_wal_append(pay, 0, 7, r6, 107, 1, 1, 2, 17, fctx) in
+  let _rv = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((107 & 4294967295) << 32)), ((1 & 4294967295) | ((1 & 4294967295) << 32)), ((2 & 4294967295) | ((17 & 4294967295) << 32)), fctx) in
   let s_rev = cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) in
-  let _st = cw_wal_append(pay, 0, 7, r6, 108, 1, 2, 1, 18, fctx) in
+  let _st = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((108 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((1 & 4294967295) | ((18 & 4294967295) << 32)), fctx) in
   let s_stale = cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) in
-  let _mc = cw_wal_append(pay, 0, 7, r6, 109, 1, 2, 2, 19, fctx) in
+  let _mc = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((109 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((19 & 4294967295) << 32)), fctx) in
   let _bm = k_put_u32_le(pay, 28, k_get_u32_le(pay, 28) ^ 255) in
   let _bc = k_put_u32_le(pay, 40, cw_fnv_buf(pay, 0, 40, fctx)) in
   let s_mac = cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) in
@@ -530,14 +558,14 @@ effect(mmap, fork, wait4, net_tcp, openat, write, read, fsync, close, unlinkat, 
 fn cw_selftest(mem:int) -> int =
   let addr = mem + 0 in
   let alen = mem + 32 in
-  let srv_a = cw_srv_open(addr, alen, 127, 0, 0, 1, 0) in
+  let srv_a = cw_srv_open(addr, alen, ((127 & 255) | ((0 & 255) << 8) | ((0 & 255) << 16) | ((1 & 255) << 24)), 0) in
   srv_a < 0 ? 1 :
   let pid_a = sys_fork() in
   pid_a == 0 ? cw_child_a(srv_a, mem) :
   let _ca = sys_close(srv_a) in
   let rc_ca = cw_client_a_addr(addr, mem, 0) in
   let _wa = sys_wait4(pid_a, mem + 1856, 0, 0) in
-  let srv_b = cw_srv_open(addr, alen, 127, 0, 0, 1, 0) in
+  let srv_b = cw_srv_open(addr, alen, ((127 & 255) | ((0 & 255) << 8) | ((0 & 255) << 16) | ((1 & 255) << 24)), 0) in
   srv_b < 0 ? 1 :
   let pid_b = sys_fork() in
   pid_b == 0 ? cw_child_b(srv_b, mem) :
@@ -571,20 +599,24 @@ fn cw_q3_f2_srv(srv:int, mem:int, print_out:int) -> int =
   let _s3 = k_put_u32_le(state, 12, 0) in
   let _s4 = k_put_u32_le(state, 16, 0) in
   let _s5 = k_put_u32_le(state, 20, 0) in
+  let _rp0 = k_put_u64_le(rctx, 64, wal) in
+  let _rp1 = k_put_u64_le(rctx, 72, hdr) in
+  let _rp2 = k_put_u64_le(rctx, 80, pay) in
+  let _rp3 = k_put_u64_le(rctx, 88, resp) in
   // 1) CPK1 136B (r4)
-  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h0 = cw_handle_repl_a(srv, state, rctx, fctx, ioctx) in
   // 2) promote(2,2) + d5 + d6 (232B, r6)
-  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h1 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
   // 3) After N1 SIGKILL: promote(3,3) + rev1(401) + rev2(401) + stale(409) + mac(401) + d7 + d8 (328B, r8)
-  let _h4 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h5 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h6 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h7 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h8 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h9 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _ha = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h4 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h5 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h6 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h7 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h8 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h9 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _ha = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
   let _cs = sys_close(srv) in
   let wlen = k_get_u32_le(state, 12) in
   let ok_cnt = k_get_u32_le(state, 16) in
@@ -616,16 +648,20 @@ fn cw_q3_f3_srv(srv:int, mem:int, print_out:int) -> int =
   let _s3 = k_put_u32_le(state, 12, 0) in
   let _s4 = k_put_u32_le(state, 16, 0) in
   let _s5 = k_put_u32_le(state, 20, 0) in
+  let _rp0 = k_put_u64_le(rctx, 64, wal) in
+  let _rp1 = k_put_u64_le(rctx, 72, hdr) in
+  let _rp2 = k_put_u64_le(rctx, 80, pay) in
+  let _rp3 = k_put_u64_le(rctx, 88, resp) in
   // 1) CPK1 136B (r4), persist cold snapshot
-  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h0 = cw_handle_repl_a(srv, state, rctx, fctx, ioctx) in
   let _sv0 = cw_save_cold_path(path, wal, 136, ioctx) in
   // 2) Auto-catchup delta: promote(2,2)+d5+d6, promote(3,3)+d7+d8 (total 328B, r8)
-  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h4 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h5 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h6 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h1 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h4 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h5 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h6 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
   let _cs = sys_close(srv) in
   let wlen = k_get_u32_le(state, 12) in
   let ok_cnt = k_get_u32_le(state, 16) in
@@ -654,17 +690,23 @@ fn cw_q3_leader_n1(srv:int, mem:int) -> int =
   let _s3 = k_put_u32_le(state, 12, 0) in
   let _s4 = k_put_u32_le(state, 16, 0) in
   let _s5 = k_put_u32_le(state, 20, 0) in
-  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
-  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _rp0 = k_put_u64_le(rctx, 64, wal) in
+  let _rp1 = k_put_u64_le(rctx, 72, hdr) in
+  let _rp2 = k_put_u64_le(rctx, 80, pay) in
+  let _rp3 = k_put_u64_le(rctx, 88, resp) in
+  let _h0 = cw_handle_repl_a(srv, state, rctx, fctx, ioctx) in
+  let _h1 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, rctx, fctx, ioctx) in
   // Block on accept until coordinator sends real SIGKILL (9)
   let _h_blk = sys_accept(srv, 0, 0) in
-  sys_exit(0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _h3 + _h_blk) & 0));
+  sys_exit(0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _rp0 + _rp1 + _rp2 + _rp3 + _h0 + _h1 + _h2 + _h3 + _h_blk) & 0));
 
+/// [compute pool cpk1 wire] cw rpc promote. Params: (addr, ep_gen, hdr, pay, resp, ioctx). Returns: int (negative/non-zero signals contract error).
 effect(mmap, net_tcp, write, read, close)
-/// [compute pool cpk1 wire] cw rpc promote. Params: (addr, ep, min_gen, hdr, pay, resp, ioctx). Returns: int (negative/non-zero signals contract error).
-fn cw_rpc_promote(addr:int, ep:int, min_gen:int, hdr:int, pay:int, resp:int, ioctx:int) -> int =
+fn cw_rpc_promote(addr:int, ep_gen:int, hdr:int, pay:int, resp:int, ioctx:int) -> int =
+  let ep = ep_gen & 4294967295 in
+  let min_gen = (ep_gen >> 32) & 4294967295 in
   let _0 = k_put_u32_le(hdr, 0, 2) in
   let _1 = k_put_u32_le(hdr, 4, 0) in
   let _2 = k_put_u32_le(hdr, 8, ep) in
@@ -689,7 +731,7 @@ fn cw_q3_coord(addr_f2:int, addr_f3:int, mem:int, print_out:int) -> int =
   let fctx = mem + 1408 in
   let ioctx = mem + 1536 in
   let hex = mem + 1664 in
-  let srv_n1 = cw_srv_open(addr_n1, alen, 127, 0, 0, 1, 0) in
+  let srv_n1 = cw_srv_open(addr_n1, alen, ((127 & 255) | ((0 & 255) << 8) | ((0 & 255) << 16) | ((1 & 255) << 24)), 0) in
   srv_n1 < 0 ? 1 :
   let pid_n1 = sys_fork() in
   pid_n1 == 0 ? cw_q3_leader_n1(srv_n1, mem) :
@@ -706,12 +748,12 @@ fn cw_q3_coord(addr_f2:int, addr_f3:int, mem:int, print_out:int) -> int =
   let s1_f3 = cw_cli_rpc(addr_f3, hdr, pay, 136, resp, ioctx) in
   let r4_f3 = k_get_u32_le(resp, 4) in
   // 2) Epoch 2 (min_gen=2): seq 5..6 -> N1 & F2 (quorum 2/3, F3 lags at 136B)
-  let sp2_n1 = cw_rpc_promote(addr_n1, 2, 2, hdr, pay, resp, ioctx) in
-  let sp2_f2 = cw_rpc_promote(addr_f2, 2, 2, hdr, pay, resp, ioctx) in
-  let r5 = cw_wal_append(pay, 0, 5, r4, 105, 1, 2, 2, 15, fctx) in
+  let sp2_n1 = cw_rpc_promote(addr_n1, ((2 & 4294967295) | ((2 & 4294967295) << 32)), hdr, pay, resp, ioctx) in
+  let sp2_f2 = cw_rpc_promote(addr_f2, ((2 & 4294967295) | ((2 & 4294967295) << 32)), hdr, pay, resp, ioctx) in
+  let r5 = cw_wal_append(pay, ((0 & 4294967295) | ((5 & 4294967295) << 32)), ((r4 & 4294967295) | ((105 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((15 & 4294967295) << 32)), fctx) in
   let sd5_n1 = cw_rpc_append(addr_n1, hdr, pay, resp, ioctx) in
   let sd5_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
-  let r6 = cw_wal_append(pay, 0, 6, r5, 106, 1, 2, 2, 16, fctx) in
+  let r6 = cw_wal_append(pay, ((0 & 4294967295) | ((6 & 4294967295) << 32)), ((r5 & 4294967295) | ((106 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((16 & 4294967295) << 32)), fctx) in
   let sd6_n1 = cw_rpc_append(addr_n1, hdr, pay, resp, ioctx) in
   let sd6_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
   let r6_f2 = k_get_u32_le(resp, 4) in
@@ -721,32 +763,32 @@ fn cw_q3_coord(addr_f2:int, addr_f3:int, mem:int, print_out:int) -> int =
   let wstat = k_get_u32_le(mem + 1856, 0) in
   let killed = (krc == 0 && wrc == pid_n1 && (wstat & 127) == 9) ? 1 : 0 in
   // 4) Promote F2 -> epoch 3, min_gen 3 + fail-closed rejects + seq 7..8
-  let sp3_f2 = cw_rpc_promote(addr_f2, 3, 3, hdr, pay, resp, ioctx) in
-  let _rv1 = cw_wal_append(pay, 0, 7, r6, 107, 1, 1, 3, 17, fctx) in
+  let sp3_f2 = cw_rpc_promote(addr_f2, ((3 & 4294967295) | ((3 & 4294967295) << 32)), hdr, pay, resp, ioctx) in
+  let _rv1 = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((107 & 4294967295) << 32)), ((1 & 4294967295) | ((1 & 4294967295) << 32)), ((3 & 4294967295) | ((17 & 4294967295) << 32)), fctx) in
   let s_rev1 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
-  let _rv2 = cw_wal_append(pay, 0, 7, r6, 108, 1, 2, 3, 18, fctx) in
+  let _rv2 = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((108 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((3 & 4294967295) | ((18 & 4294967295) << 32)), fctx) in
   let s_rev2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
-  let _st = cw_wal_append(pay, 0, 7, r6, 109, 1, 3, 2, 19, fctx) in
+  let _st = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((109 & 4294967295) << 32)), ((1 & 4294967295) | ((3 & 4294967295) << 32)), ((2 & 4294967295) | ((19 & 4294967295) << 32)), fctx) in
   let s_stale = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
-  let _mc = cw_wal_append(pay, 0, 7, r6, 110, 1, 3, 3, 20, fctx) in
+  let _mc = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((110 & 4294967295) << 32)), ((1 & 4294967295) | ((3 & 4294967295) << 32)), ((3 & 4294967295) | ((20 & 4294967295) << 32)), fctx) in
   let _bm = k_put_u32_le(pay, 28, k_get_u32_le(pay, 28) ^ 255) in
   let _bc = k_put_u32_le(pay, 40, cw_fnv_buf(pay, 0, 40, fctx)) in
   let s_mac = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
-  let r7 = cw_wal_append(pay, 0, 7, r6, 111, 2, 3, 3, 21, fctx) in
+  let r7 = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((111 & 4294967295) << 32)), ((2 & 4294967295) | ((3 & 4294967295) << 32)), ((3 & 4294967295) | ((21 & 4294967295) << 32)), fctx) in
   let sd7_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
-  let r8 = cw_wal_append(pay, 0, 8, r7, 112, 2, 3, 3, 22, fctx) in
+  let r8 = cw_wal_append(pay, ((0 & 4294967295) | ((8 & 4294967295) << 32)), ((r7 & 4294967295) | ((112 & 4294967295) << 32)), ((2 & 4294967295) | ((3 & 4294967295) << 32)), ((3 & 4294967295) | ((22 & 4294967295) << 32)), fctx) in
   let sd8_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
   let r8_f2 = k_get_u32_le(resp, 4) in
   // 5) Auto-catchup lagging F3: promote(2,2)+d5+d6, promote(3,3)+d7+d8
-  let cp2_f3 = cw_rpc_promote(addr_f3, 2, 2, hdr, pay, resp, ioctx) in
-  let _c5 = cw_wal_append(pay, 0, 5, r4, 105, 1, 2, 2, 15, fctx) in
+  let cp2_f3 = cw_rpc_promote(addr_f3, ((2 & 4294967295) | ((2 & 4294967295) << 32)), hdr, pay, resp, ioctx) in
+  let _c5 = cw_wal_append(pay, ((0 & 4294967295) | ((5 & 4294967295) << 32)), ((r4 & 4294967295) | ((105 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((15 & 4294967295) << 32)), fctx) in
   let cd5_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
-  let _c6 = cw_wal_append(pay, 0, 6, r5, 106, 1, 2, 2, 16, fctx) in
+  let _c6 = cw_wal_append(pay, ((0 & 4294967295) | ((6 & 4294967295) << 32)), ((r5 & 4294967295) | ((106 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((2 & 4294967295) | ((16 & 4294967295) << 32)), fctx) in
   let cd6_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
-  let cp3_f3 = cw_rpc_promote(addr_f3, 3, 3, hdr, pay, resp, ioctx) in
-  let _c7 = cw_wal_append(pay, 0, 7, r6, 111, 2, 3, 3, 21, fctx) in
+  let cp3_f3 = cw_rpc_promote(addr_f3, ((3 & 4294967295) | ((3 & 4294967295) << 32)), hdr, pay, resp, ioctx) in
+  let _c7 = cw_wal_append(pay, ((0 & 4294967295) | ((7 & 4294967295) << 32)), ((r6 & 4294967295) | ((111 & 4294967295) << 32)), ((2 & 4294967295) | ((3 & 4294967295) << 32)), ((3 & 4294967295) | ((21 & 4294967295) << 32)), fctx) in
   let cd7_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
-  let _c8 = cw_wal_append(pay, 0, 8, r7, 112, 2, 3, 3, 22, fctx) in
+  let _c8 = cw_wal_append(pay, ((0 & 4294967295) | ((8 & 4294967295) << 32)), ((r7 & 4294967295) | ((112 & 4294967295) << 32)), ((2 & 4294967295) | ((3 & 4294967295) << 32)), ((3 & 4294967295) | ((22 & 4294967295) << 32)), fctx) in
   let cd8_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
   let r8_f3 = k_get_u32_le(resp, 4) in
   let ok = (s1_n1 == 0 && s1_f2 == 0 && s1_f3 == 0 && r4_f2 == r4 && r4_f3 == r4 &&
@@ -776,12 +818,12 @@ fn cw_q3_selftest(mem:int) -> int =
   let addr_f2 = mem + 2112 in
   let addr_f3 = mem + 2144 in
   let alen = mem + 32 in
-  let srv_f2 = cw_srv_open(addr_f2, alen, 127, 0, 0, 1, 0) in
+  let srv_f2 = cw_srv_open(addr_f2, alen, ((127 & 255) | ((0 & 255) << 8) | ((0 & 255) << 16) | ((1 & 255) << 24)), 0) in
   srv_f2 < 0 ? 1 :
   let pid_f2 = sys_fork() in
   pid_f2 == 0 ? cw_q3_child_f2(srv_f2, mem) :
   let _cf2 = sys_close(srv_f2) in
-  let srv_f3 = cw_srv_open(addr_f3, alen, 127, 0, 0, 1, 0) in
+  let srv_f3 = cw_srv_open(addr_f3, alen, ((127 & 255) | ((0 & 255) << 8) | ((0 & 255) << 16) | ((1 & 255) << 24)), 0) in
   srv_f3 < 0 ? 1 :
   let pid_f3 = sys_fork() in
   pid_f3 == 0 ? cw_q3_child_f3(srv_f3, mem) :
@@ -815,10 +857,10 @@ fn main(argc_dummy:int) -> int =
   let port2 = ((kb(cfg, 14) & 255) << 8) | (kb(cfg, 15) & 255) in
   let rc =
     mode == 1 ?
-      let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
+      let srv = cw_srv_open(addr, alen, ((ip0 & 255) | ((ip1 & 255) << 8) | ((ip2 & 255) << 16) | ((ip3 & 255) << 24)), port) in
       srv < 0 ? 1 : cw_replica_a_srv(srv, mem, 1) :
     mode == 2 ?
-      let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
+      let srv = cw_srv_open(addr, alen, ((ip0 & 255) | ((ip1 & 255) << 8) | ((ip2 & 255) << 16) | ((ip3 & 255) << 24)), port) in
       srv < 0 ? 1 : cw_replica_b_srv(srv, mem, 1) :
     mode == 3 ?
       let _ba = cw_build_addr(addr, ip0, ip1, ip2, ip3, port) in
@@ -827,10 +869,10 @@ fn main(argc_dummy:int) -> int =
       let _ba = cw_build_addr(addr, ip0, ip1, ip2, ip3, port) in
       cw_client_b_addr(addr, mem, 1) + (_ba & 0) :
     mode == 5 ?
-      let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
+      let srv = cw_srv_open(addr, alen, ((ip0 & 255) | ((ip1 & 255) << 8) | ((ip2 & 255) << 16) | ((ip3 & 255) << 24)), port) in
       srv < 0 ? 1 : cw_q3_f2_srv(srv, mem, 1) :
     mode == 6 ?
-      let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
+      let srv = cw_srv_open(addr, alen, ((ip0 & 255) | ((ip1 & 255) << 8) | ((ip2 & 255) << 16) | ((ip3 & 255) << 24)), port) in
       srv < 0 ? 1 : cw_q3_f3_srv(srv, mem, 1) :
     mode == 7 ?
       let _ba1 = cw_build_addr(addr, ip0, ip1, ip2, ip3, port) in
@@ -865,7 +907,11 @@ fn cw_fnv_buf_40(buf:int, off:int, len:int, ctx:int) -> int =
   iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
 
 /// Populates WAL verification context vctx from expected state fields and decoded frame header outp.
-fn cw_fill_vctx(vctx:int, min_gen:int, exp_p:int, cur_r:int, task_h:int, lid:int, outp:int) -> int =
+fn cw_fill_vctx(vctx:int, mg_ep:int, cr_th:int, lid:int, outp:int) -> int =
+  let min_gen = mg_ep & 4294967295 in
+  let exp_p = (mg_ep >> 32) & 4294967295 in
+  let cur_r = cr_th & 4294967295 in
+  let task_h = (cr_th >> 32) & 4294967295 in
   let _0 = k_put_u32_le(vctx, 0, k_get_u32_le(outp, 8)) in
   let _1 = k_put_u32_le(vctx, 4, min_gen) in
   let _2 = k_put_u32_le(vctx, 8, exp_p) in
@@ -894,7 +940,13 @@ fn cw_idem_mark(tbl:int, slot:int, lid:int) -> int =
 /// [cpk1 wire] Append a 48-byte signed WAL frame with Merkle root and FNV-1a CRC.
 effect(mmap)
 /// Compute wal append out from the given arguments.
-fn cw_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:int, lid:int, outp:int, fctx:int) -> int =
+fn cw_wal_append_out(wal:int, off_seq:int, pr_th:int, dh_lid:int, outp:int, fctx:int) -> int =
+  let off = off_seq & 4294967295 in
+  let seq = (off_seq >> 32) & 4294967295 in
+  let prev_r = pr_th & 4294967295 in
+  let task_h = (pr_th >> 32) & 4294967295 in
+  let delta_h = dh_lid & 4294967295 in
+  let lid = (dh_lid >> 32) & 4294967295 in
   let wid = k_get_u32_le(outp, 4) in
   let gen = k_get_u32_le(outp, 8) in
   let mac = k_get_u32_le(outp, 12) in
@@ -917,7 +969,13 @@ fn cw_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:
 /// [cpk1 wire] Pack a 24-byte compute-pool RPC request header.
 effect(mmap)
 /// Compute pack req from the given arguments.
-fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, prev_r:int) -> int =
+fn cw_pack_req(cbuf:int, cmd_th:int, dh_gen:int, lid_pr:int) -> int =
+  let cmd = cmd_th & 4294967295 in
+  let task_h = (cmd_th >> 32) & 4294967295 in
+  let delta_h = dh_gen & 4294967295 in
+  let gen = (dh_gen >> 32) & 4294967295 in
+  let lid = lid_pr & 4294967295 in
+  let prev_r = (lid_pr >> 32) & 4294967295 in
   let _0 = k_put_u32_le(cbuf, 0, cmd) in
   let _1 = k_put_u32_le(cbuf, 4, task_h) in
   let _2 = k_put_u32_le(cbuf, 8, delta_h) in
@@ -955,7 +1013,15 @@ fn cw_idem_seen(tbl:int, lid:int, ctx:int) -> int =
   iterate(cw_idem_seen_step, 8, 0, ctx) + ((_0 + _1) & 0);
 
 /// Append signed CPK1 WAL record with Merkle link and FNV-1a CRC at `wal + off`, returning new root.
-fn cw_wal_append_cpk1(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
+fn cw_wal_append_cpk1(wal:int, off_seq:int, pr_th:int, wid_ep:int, gen_lid:int, fctx:int) -> int =
+  let off = off_seq & 4294967295 in
+  let seq = (off_seq >> 32) & 4294967295 in
+  let prev_r = pr_th & 4294967295 in
+  let task_h = (pr_th >> 32) & 4294967295 in
+  let wid = wid_ep & 4294967295 in
+  let epoch = (wid_ep >> 32) & 4294967295 in
+  let gen = gen_lid & 4294967295 in
+  let lid = (gen_lid >> 32) & 4294967295 in
   let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
   let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in

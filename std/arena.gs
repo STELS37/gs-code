@@ -430,7 +430,10 @@ fn k_scaled_i64_digits(v:int)->int =
   n<=-10 ? 2 : 1;
 
 /// Emit one digit from the unsigned ASCII magnitude, padding left with zero and inserting around the point.
-effect(mmap) fn k_scaled_i64_copy(dst:int,i:int,src:int,pad:int,whole:int,scale:int)->int =
+effect(mmap) fn k_scaled_i64_copy(dst:int,i:int,src:int,pws:int)->int =
+  let pad=pws/65536 in
+  let whole=(pws/256)%256 in
+  let scale=pws%256 in
   let j=i+(scale>0&&i>=whole ? 1:0) in
   let w=ksb(dst,j,i<pad ? 48 : kb(src,i-pad)) in dst+(w&0);
 
@@ -448,7 +451,7 @@ effect(mmap) fn k_put_i64_scaled_exact(buf:int,off:int,cap:int,v:int,scale:int,s
   let dst=buf+off+(e&0) in
   let a=neg==1 ? ksb(dst,0,45) : 0 in
   let b=ksb(dst,neg+padded-scale,46) in
-  let c=iterate(k_scaled_i64_copy,padded,dst+neg+((a+b)&0),scr+32+neg,padded-digits,padded-scale,scale) in
+  let c=iterate(k_scaled_i64_copy,padded,dst+neg+((a+b)&0),scr+32+neg,(padded-digits)*65536+(padded-scale)*256+scale) in
   off+count+(c&0);
 
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
@@ -569,11 +572,10 @@ effect(mmap)
 fn k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   k_p2(b, k_p2(b, o, c0, c1), c2, c3);
 
-/// Arena bump-allocator memory: k p8. params: (b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int); returns `int` (pure/deterministic contract; check caller bounds).
+/// [arena] k p8. Params: (b, o, lo, hi). Returns: int (negative/non-zero signals contract error).
 effect(mmap)
-/// [arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-fn k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  k_p4(b, k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+fn k_p8(b:int, o:int, lo:int, hi:int) -> int =
+  k_p4(b, k_p4(b, o, lo & 255, (lo >> 8) & 255, (lo >> 16) & 255, (lo >> 24) & 255), hi & 255, (hi >> 8) & 255, (hi >> 16) & 255, (hi >> 24) & 255);
 
 /// Arena bump-allocator memory: k pz. params: (b:int, o:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)

@@ -1276,9 +1276,14 @@ let e = gmc_emit_cap_response(st) in
 let w1 = gmo_wipe_file(e, e + 148160) in
 let w2 = gmo_wipe_file(w1, w1 + 148200) in
 gmo_wipe_file(w2, w2 + 152560);
+/// [GMC oracle] gmo run harness mcp. Params: (st, flags). flags: bit0=has_sym, bit1=has_args, bit2=has_mock, bit3=is_law. Returns: int (negative/non-zero signals contract error).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
-/// [GMC oracle] gmo run harness mcp. Params: (st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, has_mock, mock_ptr, is_law). Returns: int (negative/non-zero signals contract error).
-fn gmo_run_harness_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, has_mock:int, mock_ptr:int, is_law:int) -> int =
+fn gmo_run_harness_mcp(st:int, flags:int) -> int =
+let has_sym = flags & 1 in
+let has_args = (flags >> 1) & 1 in
+let has_mock = (flags >> 2) & 1 in
+let is_law = (flags >> 3) & 1 in
+let path_ptr = st + 145120 in
 let hgs = gmo_put_harness_gs(st, 148160) in
 let helf = gmo_put_harness_elf(hgs, 148200) in
 let hchk = gmo_put_harness_chk_gs(helf, 152560) in
@@ -1286,9 +1291,12 @@ let s_pfx = gmo_put_eval_pfx(hchk, 148240) in
 let s_sfx = is_law == 1 ? gmo_put_law_sfx(s_pfx, 148360) : gmo_put_eval_sfx(s_pfx, 148360) in
 let s_za = gmo_put_zero_arg(s_sfx, 148392) in
 let rfd = sys_openat(0 - 100, path_ptr, 655360, 0) in
-rfd < 0 ? gmc_emit_cap_response(gmo_capture_compile_harness(s_za, path_ptr, s_za + 148200, 5000)) :
+rfd < 0 ? gmc_emit_cap_response(gmo_capture_compile_harness(s_za, s_za + 145120, s_za + 148200, 5000)) :
 let s0 = gmc_set(s_za, 32, rfd) in
 let s1 = gmc_set(s0, 33, 0) in
+let sym_ptr = s1 + 145376 in
+let args_ptr = s1 + 147952 in
+let mock_ptr = s1 + 148448 in
 let total0 = iterate(gmo_read_file_step, 32, 0, s1) in
 let rc0 = sys_close(rfd) in
 let tm0 = has_mock == 1 ? gmo_append_b(s1 + (rc0 & 0), total0, 10) : (total0 + (rc0 & 0)) in
@@ -1442,10 +1450,10 @@ let s18 = iterate(gmo_emit_cap_esc_step, clen > 4096 ? 4096 : clen, s17, clen) i
 let s19 = gmo_o2(s18, 34, 125) in
 let s20 = gmc_set(s19, 34, 0) in
 is_mcp == 1 ? gmc_emit_tool_ok_sfx(s20) : gmc_oc(s20, 10);
+/// [GMC oracle] gmo handle verify laws mcp. Params: (st, flags). flags: bit0=has_sym, bit1=has_args, bit2=has_mock. Returns: int (negative/non-zero signals contract error).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
-/// [GMC oracle] gmo handle verify laws mcp. Params: (st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, has_mock, mock_ptr). Returns: int (negative/non-zero signals contract error).
-fn gmo_handle_verify_laws_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, has_mock:int, mock_ptr:int) -> int =
-gmo_run_harness_mcp(st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, has_mock, mock_ptr, 1);
+fn gmo_handle_verify_laws_mcp(st:int, flags:int) -> int =
+gmo_run_harness_mcp(st, flags | 8);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle verify laws cli. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_verify_laws_cli(st:int, path_ptr:int) -> int =
@@ -1454,10 +1462,10 @@ effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, 
 /// [GMC oracle] gmo handle normalize mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_normalize_mcp(st:int, path_ptr:int) -> int =
 gmc_emit_cap_response(gmo_run_normalize_json(st, path_ptr));
+/// [GMC oracle] gmo handle eval mcp. Params: (st, flags). flags: bit0=has_sym, bit1=has_args, bit2=has_mock. Returns: int (negative/non-zero signals contract error).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
-/// [GMC oracle] gmo handle eval mcp. Params: (st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, has_mock, mock_ptr). Returns: int (negative/non-zero signals contract error).
-fn gmo_handle_eval_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, has_mock:int, mock_ptr:int) -> int =
-gmo_run_harness_mcp(st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, has_mock, mock_ptr, 0);
+fn gmo_handle_eval_mcp(st:int, flags:int) -> int =
+gmo_run_harness_mcp(st, flags & 7);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle check auto mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_check_auto_mcp(st:int, path_ptr:int) -> int =

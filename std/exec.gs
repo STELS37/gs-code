@@ -141,9 +141,16 @@ fn exec_watch_outer(wrk:int, i:int, unused:int) -> int =
 // Captures trailing up to min(cap, 65536) bytes of stdout and stderr.
 // res layout (28 B): [0]=rc, [4]=timed_out, [8]=olen, [12]=elen, [16]=elapsed_ms, [20]=out_total, [24]=err_total.
 // wrk layout requires >= 200 B (all callers allocate 256 B).
+/// [exec] exec capture cfg. Stages out_cap, err_cap, timeout_ms in wrk for exec_capture. Params: (wrk, out_cap, err_cap, timeout_ms). Returns: wrk.
 effect(proc,read,close,kill,nanosleep,clock_gettime,mmap,exit_group)
-/// [exec] exec capture. Params: (prog, argv_ptrs, wrk, res, out_buf, out_cap, err_buf, err_cap, timeout_ms). Returns: int (negative/non-zero signals contract error).
-fn exec_capture(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out_cap:int, err_buf:int, err_cap:int, timeout_ms:int) -> int =
+fn exec_capture_cfg(wrk:int, out_cap:int, err_cap:int, timeout_ms:int) -> int =
+  let _oc = k_put_u32_le(wrk, 128, out_cap > 65536 ? 65536 : out_cap) in
+  let _ec = k_put_u32_le(wrk, 132, err_cap > 65536 ? 65536 : err_cap) in
+  let _tm = k_put_u32_le(wrk, 88, timeout_ms) in
+  wrk + ((_oc + _ec + _tm) & 0);
+
+/// [exec] exec capture. Params: (prog, argv_ptrs, wrk, res, out_buf, err_buf). Expects wrk configured via exec_capture_cfg. Returns: int (negative/non-zero signals contract error).
+fn exec_capture(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, err_buf:int) -> int =
   let _e = k_put_u64_le(wrk, 32, 0) in
   let p1 = k_fx_pipe2(wrk + (_e & 0), 2048) in
   let p2 = k_fx_pipe2(wrk + 104 + (p1 & 0), 2048) in
@@ -168,8 +175,10 @@ fn exec_capture(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out_cap:
     let scr = k_fx_mmap(4096) in
     let _ob = k_put_u64_le(wrk, 112, out_buf) in
     let _eb = k_put_u64_le(wrk, 120, err_buf) in
-    let _oc = k_put_u32_le(wrk, 128, out_cap > 65536 ? 65536 : out_cap) in
-    let _ec = k_put_u32_le(wrk, 132, err_cap > 65536 ? 65536 : err_cap) in
+    let oc0 = k_get_u32_le(wrk, 128) in
+    let ec0 = k_get_u32_le(wrk, 132) in
+    let _oc = k_put_u32_le(wrk, 128, oc0 > 65536 ? 65536 : oc0) in
+    let _ec = k_put_u32_le(wrk, 132, ec0 > 65536 ? 65536 : ec0) in
     let _ol = k_put_u32_le(wrk, 136, 0) in
     let _el = k_put_u32_le(wrk, 140, 0) in
     let _of = k_put_u32_le(wrk, 144, 0) in
@@ -180,7 +189,7 @@ fn exec_capture(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out_cap:
     let _sc = k_put_u64_le(wrk, 168, scr) in
     let _p = k_put_u32_le(wrk, 80, pid) in
     let _d = k_put_u32_le(wrk, 84, 0) in
-    let _tm = k_put_u32_le(wrk, 88, timeout_ms) in
+    let _tm = k_get_u32_le(wrk, 88) in
     let _t0 = k_put_u64_le(wrk, 96, exec_now_ms(wrk + 16)) in
     let _k = (_cw2+_ob+_eb+_oc+_ec+_ol+_el+_of+_ef+_ot+_et+_em+_sc+_p+_d+_tm+_t0) & 0 in
     let _ws = iterate(exec_watch_outer, 240, wrk + _k, 0) in
@@ -212,17 +221,17 @@ fn exec_capture(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, out_cap:
 effect(mmap)
 /// [exec] exec fmt timeout err. Params: (out, stage_ptr, stage_len, elapsed_ms, tail_bytes, scr). Returns: int (negative/non-zero signals contract error).
 fn exec_fmt_timeout_err(out:int, stage_ptr:int, stage_len:int, elapsed_ms:int, tail_bytes:int, scr:int) -> int =
-  let _p0 = k_p8(out, 0, 71, 83, 95, 69, 82, 82, 124, 69) in  // "GS_ERR|E"
-  let _p1 = k_p8(out, 8, 95, 84, 73, 77, 69, 79, 85, 84) in  // "_TIMEOUT"
-  let _p2 = k_p8(out, 16, 124, 115, 116, 97, 103, 101, 61, 0) in // "|stage="
+  let _p0 = k_p8(out, 0, 1163875143, 1165775442) in  // "GS_ERR|E"
+  let _p1 = k_p8(out, 8, 1296651359, 1414876997) in  // "_TIMEOUT"
+  let _p2 = k_p8(out, 16, 1635021692, 4023655) in // "|stage="
   let pos1 = 23 + ((_p0 + _p1 + _p2) & 0) in
   let _ps = k_memcpy(out, pos1, stage_ptr, 0, stage_len) in
   let pos2 = pos1 + stage_len + (_ps & 0) in
-  let _p3 = k_p8(out, pos2, 124, 101, 108, 97, 112, 115, 101, 100) in // "|elapsed"
+  let _p3 = k_p8(out, pos2, 1634493820, 1684370288) in // "|elapsed"
   let _p4 = k_p4(out, pos2 + 8, 95, 109, 115, 61) in // "_ms="
   let pos3 = pos2 + 12 + ((_p3 + _p4) & 0) in
   let pos4 = k_put_i64(out, pos3, elapsed_ms, scr) in
-  let _p5 = k_p8(out, pos4, 124, 116, 97, 105, 108, 95, 98, 121) in // "|tail_by"
+  let _p5 = k_p8(out, pos4, 1767994492, 2036490092) in // "|tail_by"
   let _p6 = k_p4(out, pos4 + 8, 116, 101, 115, 61) in // "tes="
   let pos5 = pos4 + 12 + ((_p5 + _p6) & 0) in
   let pos6 = k_put_i64(out, pos5, tail_bytes, scr) in
@@ -230,23 +239,29 @@ fn exec_fmt_timeout_err(out:int, stage_ptr:int, stage_len:int, elapsed_ms:int, t
   pos6 + 1 + (_nl & 0);
 
 // Write structured timeout line to fd.
+/// [exec] exec emit timeout err. Params: (fd, stage_ptr, stage_len, elapsed_tail, out, scr). elapsed_tail packs u32 elapsed_ms | (u32 tail_bytes << 32). Returns: int (negative/non-zero signals contract error).
 effect(write,mmap)
-/// [exec] exec emit timeout err. Params: (fd, stage_ptr, stage_len, elapsed_ms, tail_bytes, out, scr). Returns: int (negative/non-zero signals contract error).
-fn exec_emit_timeout_err(fd:int, stage_ptr:int, stage_len:int, elapsed_ms:int, tail_bytes:int, out:int, scr:int) -> int =
+fn exec_emit_timeout_err(fd:int, stage_ptr:int, stage_len:int, elapsed_tail:int, out:int, scr:int) -> int =
+  let elapsed_ms = elapsed_tail & 4294967295 in
+  let tail_bytes = (elapsed_tail >> 32) & 4294967295 in
   let n = exec_fmt_timeout_err(out, stage_ptr, stage_len, elapsed_ms, tail_bytes, scr) in
   k_write_all_fd(fd, out, 0, n, scr);
 
 // If res indicates timeout (res[4] == 1), write structured GS_ERR|E_TIMEOUT line
 // plus preserved stderr and stdout tails (up to 64 KiB each) to fd.
 // Returns 1 if timeout was reported, 0 otherwise.
+/// [exec] exec report timeout. Params: (fd, stage_ptr, stage_len, res, bufs, scr). bufs layout: [0]=out_buf, [8]=err_buf, [16]=hdr_buf. Returns: int (negative/non-zero signals contract error).
 effect(write,mmap)
-/// [exec] exec report timeout. Params: (fd, stage_ptr, stage_len, res, out_buf, err_buf, hdr_buf, scr). Returns: int (negative/non-zero signals contract error).
-fn exec_report_timeout(fd:int, stage_ptr:int, stage_len:int, res:int, out_buf:int, err_buf:int, hdr_buf:int, scr:int) -> int =
+fn exec_report_timeout(fd:int, stage_ptr:int, stage_len:int, res:int, bufs:int, scr:int) -> int =
   k_get_u32_le(res, 4) != 1 ? 0 :
+  let out_buf = k_get_u64_le(bufs, 0) in
+  let err_buf = k_get_u64_le(bufs, 8) in
+  let hdr_buf = k_get_u64_le(bufs, 16) in
   let olen = k_get_u32_le(res, 8) in
   let elen = k_get_u32_le(res, 12) in
   let elapsed = k_get_u32_le(res, 16) in
-  let _h = exec_emit_timeout_err(fd, stage_ptr, stage_len, elapsed, olen + elen, hdr_buf, scr) in
+  let et = (elapsed & 4294967295) | (((olen + elen) & 4294967295) << 32) in
+  let _h = exec_emit_timeout_err(fd, stage_ptr, stage_len, et, hdr_buf, scr) in
   let _e = elen > 0 ? k_write_all_fd(fd, err_buf, 0, elen, scr + (_h & 0)) : 0 in
   let _o = olen > 0 ? k_write_all_fd(fd, out_buf, 0, olen, scr + (_e & 0)) : 0 in
   1 + (_o & 0);

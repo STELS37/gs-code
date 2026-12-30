@@ -44,9 +44,11 @@ fn gwd_task_hash(req_ptr:int, payload_len:int, ctx:int) -> int =
   let h1 = payload_len > 0 ? iterate(gwd_hash_step, payload_len, h0, ctx) : h0 in
   h1 + ((_0 + _1 + _2) & 0);
 
+/// [gssr worker dispatch] gwd encode req. Params: (req_ptr, kind, budget_pair, payload_ptr, payload_len, ctx). Returns: int (negative/non-zero signals contract error).
 effect(mmap)
-/// [gssr worker dispatch] gwd encode req. Params: (req_ptr, kind, timeout_ms, mem_kb, payload_ptr, payload_len, ctx). Returns: int (negative/non-zero signals contract error).
-fn gwd_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int, payload_ptr:int, payload_len:int, ctx:int) -> int =
+fn gwd_encode_req(req_ptr:int, kind:int, budget_pair:int, payload_ptr:int, payload_len:int, ctx:int) -> int =
+  let timeout_ms = budget_pair & 4294967295 in
+  let mem_kb = (budget_pair >> 32) & 4294967295 in
   let _0 = buf_set_u64(req_ptr, 0, 3544385890838336327) in
   let _1 = 0 in
   let _2 = k_put_u32_le(req_ptr, 8, 1) in
@@ -103,25 +105,25 @@ fn main(argc_dummy:int) -> int =
   let _p1 = k_put_u32_le(pay, 8, 825240877) in
 
   // Positive 1: LAW_FUZZ
-  let l1 = gwd_encode_req(req, 1, 5000, 4096, pay, 12, ctx) in
+  let l1 = gwd_encode_req(req, 1, (5000 & 4294967295) | ((4096 & 4294967295) << 32), pay, 12, ctx) in
   let h1 = k_get_u32_le(req, 28) in
   let r1 = gwd_dispatch(req, l1, resp, 30000, 65536, ctx) in
   let pos1 = (r1 == 0 && k_get_u32_le(resp, 8) == 0 && k_get_u32_le(resp, 12) == h1 && h1 != 0) ? 1 : 0 in
 
   // Positive 2: E2E_CHECK (deterministic hash check against repeat encode)
-  let l2 = gwd_encode_req(req, 2, 10000, 8192, pay, 12, ctx) in
+  let l2 = gwd_encode_req(req, 2, (10000 & 4294967295) | ((8192 & 4294967295) << 32), pay, 12, ctx) in
   let h2 = k_get_u32_le(req, 28) in
   let r2 = gwd_dispatch(req, l2, resp, 30000, 65536, ctx) in
   let pos2 = (r2 == 0 && k_get_u32_le(resp, 12) == h2 && h2 != h1) ? 1 : 0 in
 
   // Positive 3: MULTIARCH_VERIFY (zero-length payload)
-  let l3 = gwd_encode_req(req, 3, 1500, 1024, pay, 0, ctx) in
+  let l3 = gwd_encode_req(req, 3, (1500 & 4294967295) | ((1024 & 4294967295) << 32), pay, 0, ctx) in
   let h3 = k_get_u32_le(req, 28) in
   let r3 = gwd_dispatch(req, l3, resp, 30000, 65536, ctx) in
   let pos3 = (r3 == 0 && k_get_u32_le(resp, 12) == h3) ? 1 : 0 in
 
   // Restore valid LAW_FUZZ envelope for negative tamper matrix
-  let lv = gwd_encode_req(req, 1, 5000, 4096, pay, 12, ctx) in
+  let lv = gwd_encode_req(req, 1, (5000 & 4294967295) | ((4096 & 4294967295) << 32), pay, 12, ctx) in
 
   // Neg 1: bad magic -> 1
   let om = k_get_u32_le(req, 0) in

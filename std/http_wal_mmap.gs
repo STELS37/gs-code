@@ -63,11 +63,16 @@ fn std_http_find_hdr_end(base:int, len:int) -> int =
   (r == 0 && len > std_http_max_hdr_bytes()) ? (0 - 22) : r;
 
 // Validates case-insensitive ASCII header name match at [base+off, base+off+nlen).
+/// [HTTP core] std http hdr eq ci tail. Params: (base, len, off, pat, rem). Returns: int (1 if tail matches case-insensitively else 0; rem in 1..7).
 effect(mmap, net_tcp)
-/// [HTTP core] std http hdr eq ci step. Params: (ok, i, base, len, off, pat, plen). Returns: int (negative/non-zero signals contract error).
-fn std_http_hdr_eq_ci_step(ok:int, i:int, base:int, len:int, off:int, pat:int, plen:int) -> int =
-  ok == 0 ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i)) == bslice_read_u8(pat, plen, i) ? 1 : 0;
+fn std_http_hdr_eq_ci_tail(base:int, len:int, off:int, pat:int, rem:int) -> int =
+  (rem >= 1 && std_http_lower(bslice_read_u8(base, len, off)) != bslice_read_u8(pat, rem, 0)) ? 0 :
+  (rem >= 2 && std_http_lower(bslice_read_u8(base, len, off + 1)) != bslice_read_u8(pat, rem, 1)) ? 0 :
+  (rem >= 3 && std_http_lower(bslice_read_u8(base, len, off + 2)) != bslice_read_u8(pat, rem, 2)) ? 0 :
+  (rem >= 4 && std_http_lower(bslice_read_u8(base, len, off + 3)) != bslice_read_u8(pat, rem, 3)) ? 0 :
+  (rem >= 5 && std_http_lower(bslice_read_u8(base, len, off + 4)) != bslice_read_u8(pat, rem, 4)) ? 0 :
+  (rem >= 6 && std_http_lower(bslice_read_u8(base, len, off + 5)) != bslice_read_u8(pat, rem, 5)) ? 0 :
+  (rem >= 7 && std_http_lower(bslice_read_u8(base, len, off + 6)) != bslice_read_u8(pat, rem, 6)) ? 0 : 1;
 
 effect(mmap)
 /// [HTTP core] std http hdr eq ci 8 s. Params: (ok, k, base, off, pat). Returns: int (8-byte SWAR case-insensitive compare with zero per-byte bounds checks).
@@ -87,7 +92,7 @@ fn std_http_hdr_eq_ci(base:int, len:int, off:int, pat:int, plen:int) -> int =
   let ok0 = n8 > 0 ? iterate(std_http_hdr_eq_ci_8_s, n8, 1, base, off, pat) : 1 in
   let pos = n8 << 3 in
   let rem = plen - pos in
-  (ok0 == 0 || rem <= 0) ? ok0 : iterate(std_http_hdr_eq_ci_step, rem, 1, base, len, off + pos, pat + pos, rem);
+  (ok0 == 0 || rem <= 0) ? ok0 : std_http_hdr_eq_ci_tail(base, len, off + pos, pat + pos, rem);
 
 // === begin std/wal.gs ===
 // Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)

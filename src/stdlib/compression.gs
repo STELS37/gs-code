@@ -58,40 +58,12 @@ fn df_push(s:ints,c:int)->ints =
   ints_set(df_put(s,8192+count,c),2,count+1);
 // Reflected CRC-32 polynomial 0xedb88320. Source-owned constant data is
 // projected as immutable machine words, eliminating runtime table builds.
-/// Compression: df crc table over (i) returning int.
-fn df_crc_table(i:int)->int = ints_get(ints(
-  0,1996959894,3993919788,2567524794,124634137,1886057615,3915621685,2657392035,
-  249268274,2044508324,3772115230,2547177864,162941995,2125561021,3887607047,2428444049,
-  498536548,1789927666,4089016648,2227061214,450548861,1843258603,4107580753,2211677639,
-  325883990,1684777152,4251122042,2321926636,335633487,1661365465,4195302755,2366115317,
-  997073096,1281953886,3579855332,2724688242,1006888145,1258607687,3524101629,2768942443,
-  901097722,1119000684,3686517206,2898065728,853044451,1172266101,3705015759,2882616665,
-  651767980,1373503546,3369554304,3218104598,565507253,1454621731,3485111705,3099436303,
-  671266974,1594198024,3322730930,2970347812,795835527,1483230225,3244367275,3060149565,
-  1994146192,31158534,2563907772,4023717930,1907459465,112637215,2680153253,3904427059,
-  2013776290,251722036,2517215374,3775830040,2137656763,141376813,2439277719,3865271297,
-  1802195444,476864866,2238001368,4066508878,1812370925,453092731,2181625025,4111451223,
-  1706088902,314042704,2344532202,4240017532,1658658271,366619977,2362670323,4224994405,
-  1303535960,984961486,2747007092,3569037538,1256170817,1037604311,2765210733,3554079995,
-  1131014506,879679996,2909243462,3663771856,1141124467,855842277,2852801631,3708648649,
-  1342533948,654459306,3188396048,3373015174,1466479909,544179635,3110523913,3462522015,
-  1591671054,702138776,2966460450,3352799412,1504918807,783551873,3082640443,3233442989,
-  3988292384,2596254646,62317068,1957810842,3939845945,2647816111,81470997,1943803523,
-  3814918930,2489596804,225274430,2053790376,3826175755,2466906013,167816743,2097651377,
-  4027552580,2265490386,503444072,1762050814,4150417245,2154129355,426522225,1852507879,
-  4275313526,2312317920,282753626,1742555852,4189708143,2394877945,397917763,1622183637,
-  3604390888,2714866558,953729732,1340076626,3518719985,2797360999,1068828381,1219638859,
-  3624741850,2936675148,906185462,1090812512,3747672003,2825379669,829329135,1181335161,
-  3412177804,3160834842,628085408,1382605366,3423369109,3138078467,570562233,1426400815,
-  3317316542,2998733608,733239954,1555261956,3268935591,3050360625,752459403,1541320221,
-  2607071920,3965973030,1969922972,40735498,2617837225,3943577151,1913087877,83908371,
-  2512341634,3803740692,2075208622,213261112,2463272603,3855990285,2094854071,198958881,
-  2262029012,4057260610,1759359992,534414190,2176718541,4139329115,1873836001,414664567,
-  2282248934,4279200368,1711684554,285281116,2405801727,4167216745,1634467795,376229701,
-  2685067896,3608007406,1308918612,956543938,2808555105,3495958263,1231636301,1047427035,
-  2932959818,3654703836,1088359270,936918000,2847714899,3736837829,1202900863,817233897,
-  3183342108,3401237130,1404277552,615818150,3134207493,3453421203,1423857449,601450431,
-  3009837614,3294710456,1567103746,711928724,3020668471,3272380065,1510334235,755167117),i,0);
+/// Compression: df crc table bit step over (c, step) returning int.
+fn df_crc_table_bit(c:int,step:int)->int =
+  u32_and(c,1)!=0 ? u32_xor(u32_shr(c,1),3988292384) : u32_shr(c,1);
+/// Compression: df crc table entry over (i) returning int.
+fn df_crc_table(i:int)->int =
+  i<0||i>255 ? 0 : iterate(df_crc_table_bit,8,i);
 /// Compression: df crc byte over (crc, c) returning int.
 fn df_crc_byte(crc:int,c:int)->int =
   u32_xor(u32_shr(crc,8),df_crc_table(u32_and(u32_xor(crc,c),255)));
@@ -187,15 +159,16 @@ fn df_decode_bit(s:ints,i:int,count:int,symbols:int)->ints =
   code>=first && code<first+c ?
     ints_set(ints_set(s,6,ints_get(s,symbols+index+code-first,0)),10,1) :
     ints_set(ints_set(ints_set(s,7,code),8,2*(first+c)),9,index+c);
-/// Compression: df decode step over 6 parameters returning ints.
-fn df_decode_step(s:ints,i:int,b:ints,n:int,count:int,symbols:int)->ints =
-  df_status(s)!=1 || ints_get(s,10,0)!=0 ? s : df_decode_bit(df_read(s,b,n,1),i,count,symbols);
+/// Compression: df decode step over 5 parameters returning ints.
+fn df_decode_step(s:ints,i:int,b:ints,n:int,cs:int)->ints =
+  df_status(s)!=1 || ints_get(s,10,0)!=0 ? s :
+  df_decode_bit(df_read(s,b,n,1),i,cs&4294967295,(cs>>32)&4294967295);
 /// Compression: df decode done over (s) returning ints.
 fn df_decode_done(s:ints)->ints = df_status(s)!=1 || ints_get(s,10,0)!=0 ? s : df_fail(s,2);
 /// Compression: df decode over 5 parameters returning ints.
 fn df_decode(s:ints,b:ints,n:int,count:int,symbols:int)->ints =
   df_status(s)!=1 ? s :
-  df_decode_done(iterate(df_decode_step,15,ints_set(ints_set(ints_set(ints_set(s,7,0),8,0),9,0),10,0),b,n,count,symbols));
+  df_decode_done(iterate(df_decode_step,15,ints_set(ints_set(ints_set(ints_set(s,7,0),8,0),9,0),10,0),b,n,(count&4294967295)|((symbols&4294967295)<<32)));
 /// Compression: df fixed length over (s, i) returning ints.
 fn df_fixed_length(s:ints,i:int)->ints =
   ints_set(s,32+i,i<144?8:i<256?9:i<280?7:i<288?8:5);
@@ -204,7 +177,7 @@ fn df_fixed(s:ints)->ints =
   let lengths=iterate(df_fixed_length,320,s) in
   df_table(df_table(lengths,32,288,384,512,1),320,32,416,800,2);
 /// Compression: df order over (i) returning int.
-fn df_order(i:int)->int = ints_get(ints(16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15),i,0);
+fn df_order(i:int)->int = i==0 ? 16 : i==1 ? 17 : i==2 ? 18 : i==3 ? 0 : i==4 ? 8 : i==5 ? 7 : i==6 ? 9 : i==7 ? 6 : i==8 ? 10 : i==9 ? 5 : i==10 ? 11 : i==11 ? 4 : i==12 ? 12 : i==13 ? 3 : i==14 ? 13 : i==15 ? 2 : i==16 ? 14 : i==17 ? 1 : i==18 ? 15 : 0;
 /// Compression: df code length over (s, i, b, n) returning ints.
 fn df_code_length(s:ints,i:int,b:ints,n:int)->ints =
   df_status(s)!=1 ? s : let next=df_read(s,b,n,3) in
@@ -253,7 +226,7 @@ fn df_dynamic_lit(s:ints,b:ints,n:int)->ints =
 /// Compression: df dynamic over (s, b, n) returning ints.
 fn df_dynamic(s:ints,b:ints,n:int)->ints = df_dynamic_lit(df_read(s,b,n,5),b,n);
 /// Compression: df length base over (i) returning int.
-fn df_length_base(i:int)->int = ints_get(ints(3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258),i,0);
+fn df_length_base(i:int)->int = i==0 ? 3 : i==1 ? 4 : i==2 ? 5 : i==3 ? 6 : i==4 ? 7 : i==5 ? 8 : i==6 ? 9 : i==7 ? 10 : i==8 ? 11 : i==9 ? 13 : i==10 ? 15 : i==11 ? 17 : i==12 ? 19 : i==13 ? 23 : i==14 ? 27 : i==15 ? 31 : i==16 ? 35 : i==17 ? 43 : i==18 ? 51 : i==19 ? 59 : i==20 ? 67 : i==21 ? 83 : i==22 ? 99 : i==23 ? 115 : i==24 ? 131 : i==25 ? 163 : i==26 ? 195 : i==27 ? 227 : i==28 ? 258 : 0;
 /// Compression: df length extra over (i) returning int.
 fn df_length_extra(i:int)->int = i<8?0:i==28?0:u32_shr(i-4,2);
 /// Compression: df distance base over (i) returning int.
@@ -358,7 +331,7 @@ fn df_zlib_header(s:ints,b:ints,n:int)->ints =
   u32_and(flags,32)!=0 ? (n<6 ? df_fail(s,5) : df_fail(s,6)) :
   ints_set(ints_set(s,3,2),21,u32_shl(1,u32_shr(cmf,4)+8));
 /// Compression: df zlib mod over (r, i) returning int.
-fn df_zlib_mod(r:int,i:int)->int = let value=31*u32_shl(1,15-i) in r>=value ? u32_sub(r,value) : r;
+fn df_zlib_mod(r:int,i:int)->int = let value=31*u32_shl(1,15-i) in r>=value ? u32_and(r-value,4294967295) : r;
 /// Compression: df end over (s, p) returning ints.
 fn df_end(s:ints,p:int)->ints = ints_set(ints_set(s,22,p),5,3);
 /// Compression: df trailer aligned over (s, b, n, format) returning ints.
@@ -503,11 +476,11 @@ fn df_word_at(b:ints,p:int)->int =
 fn df_view_hash(b:ints,p:int,start:int,prefix:int)->int =
   let word=prefix==0 ? u32_and(df_word_at(b,start+p),16777215) :
     df_view_byte(b,p,start,prefix)+256*df_view_byte(b,p+1,start,prefix)+65536*df_view_byte(b,p+2,start,prefix) in
-  u32_shr(u32_mul(word,2654435761),22);
-/// Compression: df measure view over 8 parameters returning int.
-fn df_measure_view(length:int,clock:int,b:ints,p:int,previous:int,start:int,prefix:int,maximum:int)->int =
+  u32_shr(u32_and(word*2654435761,4294967295),22);
+/// Compression: df measure view over 5 parameters returning int.
+fn df_measure_view(length:int,clock:int,b:ints,ac:int,maximum:int)->int =
   length>=maximum ? length :
-  let a=start+p+length-prefix in let c=start+previous+length-prefix in
+  let a=(ac&4294967295)+length in let c=((ac>>32)&4294967295)+length in
   maximum-length>=4 && df_word_at(b,a)==df_word_at(b,c) ? u32_add(length,4) :
   df_byte(b,a)==df_byte(b,c) ? u32_add(length,1) : length;
 /// Compression: df find view over 6 parameters returning int.
@@ -519,7 +492,7 @@ fn df_find_view(b:ints,i:int,previous:int,n:int,start:int,prefix:int)->int =
     df_view_byte(b,previous+1,start,prefix)==df_view_byte(b,i+1,start,prefix) &&
     df_view_byte(b,previous+2,start,prefix)==df_view_byte(b,i+2,start,prefix)) in
   let maximum=available<258?available:258 in
-  candidate ? iterate(df_measure_view,maximum,3,b,i,previous,start,prefix,maximum) : 0;
+  candidate ? iterate(df_measure_view,maximum,3,b,((start+i-prefix)&4294967295)|(((start+previous-prefix)&4294967295)<<32),maximum) : 0;
 /// Compression: df encode token over 5 parameters returning ints.
 fn df_encode_token(s:ints,i:int,byte:int,length:int,distance:int)->ints =
   ints_set(length>=3 ? df_write_match(s,length,distance) : df_write_symbol(s,byte),30,i+(length>=3?length:1));
