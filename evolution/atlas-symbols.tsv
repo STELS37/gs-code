@@ -37173,6 +37173,57 @@ tools/gs-native-authoring/gs_diag_oracle_gate.gs:127	dg_check_one_hash	(acc:int,
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:134	dg_fill_table	(tbl:int) -> int	buf	Populates the diagnostic oracle reference hash table buffer.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:180	dg_emit	(out:int, pass:int) -> int	write, buf	Writes the diagnostic oracle gate PASS or FAIL result line.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:201	main	(x:int) -> int	read, write, mmap, exit_group	CLI entry point executing the diagnostic oracle verification gate.
+tools/gs-release/gs_antispin_sched.gs:8	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-release/gs_antispin_sched.gs:12	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte val into pre-zeroed arena slot at byte offset off.
+tools/gs-release/gs_antispin_sched.gs:20	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[3145728 + cur], cursor at 1200.
+tools/gs-release/gs_antispin_sched.gs:27	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[1208].
+tools/gs-release/gs_antispin_sched.gs:31	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to stdout buffer.
+tools/gs-release/gs_antispin_sched.gs:36	out_slice_step	(b: int, i: int) -> int	buf	Copy byte i of arena[1216 + i] into stdout buffer.
+tools/gs-release/gs_antispin_sched.gs:40	out_slice	(b: int, off: int, slen: int) -> int	buf	Append arena[off .. off + slen) to stdout buffer.
+tools/gs-release/gs_antispin_sched.gs:45	dec_push	(b: int, i: int) -> int	buf	Push decimal digit onto scratch stack at arena[1224..1383].
+tools/gs-release/gs_antispin_sched.gs:56	dec_pop	(b: int, i: int) -> int	buf	Pop decimal digit from scratch stack into stdout buffer.
+tools/gs-release/gs_antispin_sched.gs:62	out_dec	(b: int, val: int) -> int	buf	Emit non-negative integer val as ASCII base-10.
+tools/gs-release/gs_antispin_sched.gs:71	argv_step	(b: int, i: int) -> int	buf	Copy byte i of cli_argv(arena[1400]) to arena[arena[1408] + i].
+tools/gs-release/gs_antispin_sched.gs:80	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn], storing len in 1424.
+tools/gs-release/gs_antispin_sched.gs:88	fnv_step	(b: int, i: int) -> int	buf	Mix one byte of slice starting at slot 1432 into 64-bit FNV-1a hash in slot 1440.
+tools/gs-release/gs_antispin_sched.gs:95	fnv1a_slice	(b: int, off: int, slen: int) -> int	buf	Compute 64-bit FNV-1a hash of arena[off .. off + slen).
+tools/gs-release/gs_antispin_sched.gs:102	is_done_tok	(b: int, off: int, slen: int) -> int	buf	Return 1 if bytes at arena[p..p+4) equal "DONE".
+tools/gs-release/gs_antispin_sched.gs:108	m_p0	(b: int, p: int) -> int	buf	Check if "SEED-SINGLE-ROOT" (16 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:115	m_p1	(b: int, p: int) -> int	buf	Check if "OWNER-LOCK" (10 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:121	m_p2	(b: int, p: int) -> int	buf	Check if "LEASE-MEM-FIX" (13 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:128	m_p3	(b: int, p: int) -> int	buf	Check if "TRUNK-CONV" (10 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:134	m_p4	(b: int, p: int) -> int	buf	Check if "AUTODETECT" (10 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:140	m_p5	(b: int, p: int) -> int	buf	Check if "PARITY-ORDER" (12 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:146	m_p6	(b: int, p: int) -> int	buf	Check if "EXT-GATED" (9 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:152	m_p7	(b: int, p: int) -> int	buf	Check if "CAS-HARDLINK" (12 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:158	m_p8	(b: int, p: int) -> int	buf	Check if "GR3B-V2" (7 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:163	m_p9	(b: int, p: int) -> int	buf	Check if "CANON-FS-CLEAN" (14 B) occurs at arena[p].
+tools/gs-release/gs_antispin_sched.gs:170	prio_step	(b: int, i: int) -> int	buf	Step scanner updating best priority token index in arena[1456] for id at [1448..1448+len).
+tools/gs-release/gs_antispin_sched.gs:188	calc_prio	(b: int, off: int, slen: int) -> int	buf	Return priority rank (0..10) for task ID slice arena[off .. off + slen).
+tools/gs-release/gs_antispin_sched.gs:196	find_nl_step	(b: int, i: int) -> int	buf	Find newline (10) from arena[1472] up to arena[1480], storing result in 1488.
+tools/gs-release/gs_antispin_sched.gs:203	find_tab_step	(b: int, i: int) -> int	buf	Find tab (9) from arena[1504] up to arena[1512], storing result in 1520.
+tools/gs-release/gs_antispin_sched.gs:210	next_tab	(b: int, pos: int, end: int) -> int	buf	Find next tab inside [pos .. end), returning tab offset or end.
+tools/gs-release/gs_antispin_sched.gs:220	skip_col_step	(b: int, i: int) -> int	buf	Advance cursor arena[1536] to column index target_col inside [1544..1552).
+tools/gs-release/gs_antispin_sched.gs:229	parse_rm_line_step	(b: int, i: int) -> int	buf	Parse one roadmap TSV line, recording active (status != DONE) nodes and raw dep slices.
+tools/gs-release/gs_antispin_sched.gs:270	id_eq_node	(b: int, off: int, slen: int, idx: int) -> int	buf	Return 1 if slice [off..off+slen) matches node idx's id.
+tools/gs-release/gs_antispin_sched.gs:275	find_node_step	(b: int, i: int) -> int	buf	Search nodes [0..ncnt) for id matching [1616..1616+1624), storing idx in 1632 (or 999999).
+tools/gs-release/gs_antispin_sched.gs:281	find_node	(b: int, off: int, slen: int) -> int	buf	Find node index for id slice [off..off+slen), or 999999 if not active.
+tools/gs-release/gs_antispin_sched.gs:290	find_comma_step	(b: int, i: int) -> int	buf	Find comma (44) inside [1640..1648), storing result in 1656.
+tools/gs-release/gs_antispin_sched.gs:297	parse_dep_tok_step	(b: int, i: int) -> int	buf	Parse one comma-separated dep token for active node arena[1672].
+tools/gs-release/gs_antispin_sched.gs:320	build_node_deps_step	(b: int, i: int) -> int	buf	Build dependency edges for active node i.
+tools/gs-release/gs_antispin_sched.gs:330	cmp_node_lt	(b: int, i: int, j: int) -> int	buf	Compare active nodes i and j by (prio, id) lexicographically; return 1 if i < j.
+tools/gs-release/gs_antispin_sched.gs:347	cmp_byte_step	(b: int, k: int) -> int	buf	Compare byte k of arena[1704] vs arena[1712], setting 1720=1 (<) or 2 (>).
+tools/gs-release/gs_antispin_sched.gs:355	pick_cand_step	(b: int, j: int) -> int	buf	Consider node j as best unscheduled zero-indegree candidate in arena[1680].
+tools/gs-release/gs_antispin_sched.gs:363	dec_edge_step	(b: int, e: int) -> int	buf	Decrement indegree of destination if edge e starts at arena[1688].
+tools/gs-release/gs_antispin_sched.gs:370	kahn_step	(b: int, step: int) -> int	buf	One step of Kahn topological schedule: pick minimum ready node and relax outgoing edges.
+tools/gs-release/gs_antispin_sched.gs:385	m_ext_http500	(b: int, p: int, end: int) -> int	buf	Match "HTTP 500" or "HTTP500" or "office-mail-cycle" at arena[p].
+tools/gs-release/gs_antispin_sched.gs:392	m_ext_cap	(b: int, p: int, end: int) -> int	buf	Match "attempt cap" (11 B) at arena[p].
+tools/gs-release/gs_antispin_sched.gs:399	m_loc_s1	(b: int, p: int, end: int) -> int	buf	Match "E_S1_PARSE" (10 B) at arena[p].
+tools/gs-release/gs_antispin_sched.gs:406	m_loc_atlas	(b: int, p: int, end: int) -> int	buf	Match "E_ATLAS_STALE" (13 B) at arena[p].
+tools/gs-release/gs_antispin_sched.gs:414	scan_rcpt_step	(b: int, i: int) -> int	buf	Scan receipt byte i for external quarantine and local blocker signatures.
+tools/gs-release/gs_antispin_sched.gs:423	emit_top10_step	(b: int, k: int) -> int	buf	Emit top-10 scheduled node IDs separated by commas.
+tools/gs-release/gs_antispin_sched.gs:431	finish_out	(b: int) -> int	buf, write	Emit summary line + TOPO_ORDER_TOP10 line and return 0 if cycles==0 else 1.
+tools/gs-release/gs_antispin_sched.gs:453	main	() -> int	mmap, openat, read, write, close	Entrypoint: gs_antispin_sched <roadmap.tsv> [receipts_concat.txt].
 tools/gs-release/gs_canon_release_pipeline.gs:9	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_canon_release_pipeline.gs:13	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte val into pre-zeroed arena slot at byte offset off.
 tools/gs-release/gs_canon_release_pipeline.gs:21	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[3145728 + cur], cursor at 1200.
