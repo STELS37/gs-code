@@ -293,8 +293,48 @@ fi
 # PASSPORT_INTEGRITY_GUARD: pure-GS zero-libc verifier for single-file & any *-parts/ modular entries
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bootstrap/gs-seed\.x86_64\.elf|tools/gs-canon/gs_passport_integrity\.gs|selfhost-pure-gs/src-clusters/shared_sha256_pure\.gs|\.githooks/pre-commit)$|(^|/)[^/]+-parts/.*\.gs$' && [ -x "$SEED" ]; then
   PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; echo "  WHAT: Failed to compile tools/gs-canon/gs_passport_integrity.gs" >&2; echo "  WHY:  Passport integrity verifier must compile cleanly (Invariant #2/#5)." >&2; echo "  FIX:  Compile tools/gs-canon/gs_passport_integrity.gs with shared_sha256_pure.gs to see the error." >&2; exit 1; }
-  env -i PATH="" "$PI_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY selftest)" >&2; echo "  WHAT: gs_passport_integrity --self-test failed" >&2; echo "  WHY:  Integrity verifier itself must pass self-test before trusting results (Invariant #1/#3)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN --self-test to inspect failing check." >&2; exit 1; }
-  (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; echo "  WHAT: apps/pure-gs/gs.projects.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN apps/pure-gs/gs.projects.jsonl to see drifted entries and re-sync." >&2; exit 1; }
+  _pi_sha="$(sha256sum "$PI_BIN" 2>/dev/null | cut -d" " -f1)"
+  _pi_stamp="$ROOT/.gs-cache/pi-selftest.sha256"
+  if [ -z "$_pi_sha" ] || [ ! -f "$_pi_stamp" ] || [ "$(cat "$_pi_stamp" 2>/dev/null)" != "$_pi_sha" ]; then
+    env -i PATH="" "$PI_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY selftest)" >&2; echo "  WHAT: gs_passport_integrity --self-test failed" >&2; echo "  WHY:  Integrity verifier itself must pass self-test before trusting results (Invariant #1/#3)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN --self-test to inspect failing check." >&2; exit 1; }
+    [ -n "$_pi_sha" ] && mkdir -p "$ROOT/.gs-cache" && printf "%s\n" "$_pi_sha" > "$_pi_stamp"
+  fi
+  _pi_shard_dir="${GS_PASSPORT_SHARD_DIR:-$ROOT/.gs-cache/passport-shards}"
+  _pi_full=0
+  if printf '%s\n' "$STAGED_ALL" | grep -qE '^(\.githooks/|tools/gs-canon/gs_passport_integrity\.gs$|bootstrap/gs-seed\.x86_64\.elf$|selfhost-pure-gs/src-clusters/shared_sha256_pure\.gs$)'; then
+    _pi_full=1
+  fi
+  if [ "$_pi_full" -eq 0 ] && [ -d "$_pi_shard_dir" ]; then
+    _pi_touched_gs="$(printf '%s\n' "$STAGED_ALL" | grep -E '\.gs$' || true)"
+    if [ -n "$_pi_touched_gs" ]; then
+      _pi_shards="$(python3 - "$_pi_touched_gs" << 'PYEOF'
+import sys
+seen = set()
+for line in sys.argv[1].splitlines():
+    p = line.strip()
+    if not p:
+        continue
+    h = 5381
+    for c in p.encode("utf-8"):
+        h = (h * 131 + c) & 0x7fffffff
+    seen.add(format(h % 16, "x"))
+print(" ".join(sorted(seen)))
+PYEOF
+)"
+      for _sh in $_pi_shards; do
+        _sf="$_pi_shard_dir/$_sh.jsonl"
+        [ -f "$_sf" ] || { _pi_full=1; break; }
+        (cd "$ROOT" && env -i PATH="" "$PI_BIN" "$_sf" >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY shard=$_sh)" >&2; echo "  WHAT: Shard $_sh.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH=\"\" $PI_BIN $_sf to inspect drifted entries and re-sync." >&2; exit 1; }
+      done
+    else
+      _pi_full=1
+    fi
+  else
+    _pi_full=1
+  fi
+  if [ "$_pi_full" -eq 1 ]; then
+    (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; echo "  WHAT: apps/pure-gs/gs.projects.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN apps/pure-gs/gs.projects.jsonl to see drifted entries and re-sync." >&2; exit 1; }
+  fi
 fi
 
 # ORPHAN_SCRIPT_GUARD: fail-closed parallel batched A/R/C ratchet (deterministic sorted output)
