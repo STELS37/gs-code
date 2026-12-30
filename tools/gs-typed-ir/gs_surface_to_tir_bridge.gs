@@ -364,6 +364,8 @@ effect(mmap) fn is_kw_slice(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) 
 effect(mmap) fn is_kw_arena(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 97 && w28_sttb_ub(p, 1) == 114 && w28_sttb_ub(p, 2) == 101 && w28_sttb_ub(p, 3) == 110 && w28_sttb_ub(p, 4) == 97) ? 1 : 0;
 /// Predicate helper checking kw struct.
 effect(mmap) fn is_kw_struct(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 117 && w28_sttb_ub(p, 4) == 99 && w28_sttb_ub(p, 5) == 116) ? 1 : 0;
+/// Predicate helper checking kw effect.
+effect(mmap) fn is_kw_effect(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 101 && w28_sttb_ub(p, 1) == 102 && w28_sttb_ub(p, 2) == 102 && w28_sttb_ub(p, 3) == 101 && w28_sttb_ub(p, 4) == 99 && w28_sttb_ub(p, 5) == 116) ? 1 : 0;
 /// Predicate helper checking kw return.
 effect(mmap) fn is_kw_return(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 114 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116 && w28_sttb_ub(p, 3) == 117 && w28_sttb_ub(p, 4) == 114 && w28_sttb_ub(p, 5) == 110) ? 1 : 0;
 /// Predicate helper checking kw assign.
@@ -2292,6 +2294,29 @@ fn w28_sttb_parse_struct(m:int) -> int =
   _2 & 0;
 
 /// Surface-to-TIR bridge helper: parse top s.
+/// Skip one balanced effect(...) annotation body in pass 1.
+/// Args: done, _i, m.
+/// Returns: 1 when complete, 0 to continue.
+effect(mmap)
+fn w28_sttb_skip_eff_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
+    let p = w28_sttb_st_g(m, 8) in
+    (p >= w28_sttb_st_g(m, 0)) ? (let _e = fail_err(m, 32) in 1) : (
+      let ch = w28_sttb_ub(m, p) in
+      let _adv = w28_sttb_st_s(m, 8, p + 1) in
+      (ch == 41) ? 1 : (0 + (_adv & 0))
+    )
+  );
+
+/// Consume an effect(...) top-level annotation without altering TIR output.
+/// Args: m.
+/// Returns: int result.
+effect(mmap)
+fn w28_sttb_skip_eff(m:int) -> int =
+  let _0 = w28_sttb_expect_c(m, 40) in
+  let _1 = iterate(w28_sttb_skip_eff_s, 1024, _0 & 0, m) in
+  0 + (_1 & 0);
+
 /// Args: done, _i, m.
 /// Returns: int result.
 effect(mmap)
@@ -2302,6 +2327,7 @@ fn w28_sttb_parse_top_s(done:int, _i:int, m:int) -> int =
     (bslice_is_alpha_us(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _l = w28_sttb_read_id(m) in
       let p1 = m + w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
+      (is_kw_effect(p1, l1) != 0) ? (w28_sttb_skip_eff(m) & 0) :
       (is_kw_enum(p1, l1) != 0) ? (parse_enum(m) & 0) :
       (is_kw_struct(p1, l1) != 0) ? (w28_sttb_parse_struct(m) & 0) :
       (w28_sttb_is_kw_fn(p1, l1) != 0) ? (
@@ -2800,6 +2826,17 @@ fn p2_is_valid_helper_type(m:int, off:int, len:int) -> int =
     )
   );
 
+/// Consume an effect(...) top-level annotation during pass-2 scanning.
+/// Args: m.
+/// Returns: int result.
+effect(mmap)
+fn p2_skip_eff(m:int) -> int =
+  (p2_peek(m) == 40) ? (
+    let _lp = p2_s(m, 88, p2_g(m, 88) + 1) in
+    let _sk = iterate(p2_skip_nom_params_s, 4096, 0, m) in
+    0 + ((_lp + _sk) & 0)
+  ) : (let _e = p2_err(m, 32) in 1);
+
 /// Iterate step pre-scanning top-level struct/enum declarations for forward nominal resolution.
 /// Returns: int result.
 effect(mmap)
@@ -2809,6 +2846,7 @@ fn p2_collect_nom_s(done:int, _i:int, m:int) -> int =
     (c == 0) ? 1 : (
       let idl = p2_read_id(m) in
       let p1 = p2_g(m, 136) + p2_g(m, 104) in
+      (is_kw_effect(p1, idl) != 0) ? (p2_skip_eff(m) & 0) :
       (is_kw_enum(p1, idl) != 0 || is_kw_struct(p1, idl) != 0) ? (
         let nl = p2_read_id(m) in
         let no = p2_g(m, 104) in
@@ -3078,6 +3116,7 @@ fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
       let s0 = p2_g(m, 88) in
       let idl = p2_read_id(m) in
       let p1 = p2_g(m, 136) + p2_g(m, 104) in
+      (is_kw_effect(p1, idl) != 0) ? (p2_skip_eff(m) & 0) :
       (is_kw_enum(p1, idl) != 0 || is_kw_struct(p1, idl) != 0) ? (
         let _nm = p2_read_id(m) in
         let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in

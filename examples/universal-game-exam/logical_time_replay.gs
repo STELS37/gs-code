@@ -12,6 +12,7 @@
 //   a[48..53] : ui_flags trace (0=VISIBLE, 1=DROPPED_FRAME, 2=HIDDEN_VIEW, 4=DISCONNECTED_UI)
 
 /// Runs the 6-event logical-time replay trace and returns the final state hash.
+effect(pure)
 fn main() -> int {
   let a: slice<i64, 64> = arena();
 
