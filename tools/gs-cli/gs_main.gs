@@ -3587,8 +3587,8 @@ effect(mmap, fs_ro, read, write, close, execve, exit_group) fn gm_do_sym(mem:int
     let u2 = buf_set_u64(av, (n_final + 1) * 8, 0) in
     let u3 = buf_set_u64(ev, 0, 0) in
     let _ex = sys_execve(bp + ((u0 + u1 + u2 + u3) & 0), av, ev) in
-    let emsg = "GS_SYM=ERR missing_bin=/usr/local/libexec/gs/gs_symstore_occ.elf\n" in
-    let _w = sys_write(2, emsg, 65) in
+    let emsg = "GS_SYM=ERR missing_bin=gs_symstore_occ.elf (set PATH/GS_LIBEXEC_DIR)\n" in
+    let _w = sys_write(2, emsg, 69) in
     sys_exit(127 + (_w & 0))
   );
 
@@ -4607,7 +4607,7 @@ effect(mmap, fs_rw, close, write, execve, exit_group) fn ga_do_spec(mem:int, arg
             buf_set_u64(abs_bin, 32, 439905234542) in
   let bin = gm_p5_exists(rel_bin + (_jr & 0)) == 1 ? rel_bin : abs_bin in
   gm_p5_exists(bin + (_wa & 0)) == 0 ? (
-    let _w = sys_write(2, "WHAT: gs_spec_gen.elf missing\nWHY: not built in .gs-cache/cas/ or /usr/local/libexec/gs/\nFIX: build tools/gs-spec-gen/gs_spec_gen.gs or install /usr/local/bin/gs-spec\n", 167) in
+    let _w = sys_write(2, "WHAT: gs_spec_gen.elf missing\nWHY: not built in .gs-cache/cas/ or GS_LIBEXEC_DIR\nFIX: build tools/gs-spec-gen/gs_spec_gen.gs or install gs-spec in PATH\n", 152) in
     sys_exit(1 + (_w & 0))
   ) : (
     let _ch = sys_chdir(eff_root) in
@@ -5241,7 +5241,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_at
   let bin = mem + 55000 in
   let _wb = ga_w_atlas_enf_bin(bin) in
   gm_p5_exists(bin + (_wb & 0)) == 0 ? (
-    let _w = sys_write(2, "WHAT: /usr/local/bin/gs-atlas-enforce not found\nWHY:  Swarm-Guided Onboarding helper is missing.\nFIX:  Promote gs-atlas-enforce (0755) to /usr/local/bin/gs-atlas-enforce\n", 168) in
+    let _w = sys_write(2, "WHAT: gs-atlas-enforce not found\nWHY:  Swarm-Guided Onboarding helper is missing.\nFIX:  Install gs-atlas-enforce (0755) in PATH or GS_BIN_DIR\n", 142) in
     sys_exit(127 + (_w & 0))
   ) : (
     let av = mem + 55128 in

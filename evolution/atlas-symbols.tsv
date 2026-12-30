@@ -24286,16 +24286,16 @@ tools/gs-atlas/gs_atlas_fed_sync.gs:822	gfs_cmd_import_bundle	(b:int) -> int	buf
 tools/gs-atlas/gs_atlas_fed_sync.gs:847	gfs_run_execve	(b:int, bin_off:int) -> int	buf, proc	Fork and execve child process using argv array at arena 8448 and empty envp at 8576. Returns exit status or -1.
 tools/gs-atlas/gs_atlas_fed_sync.gs:864	gfs_make_stage_path	(b:int) -> int	buf, proc	Format "<tmpdir>/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
 tools/gs-atlas/gs_atlas_fed_sync.gs:873	gfs_validate_ts_cfg	(b:int) -> int	buf, fs_ro, write	Validate transport-sync CLI config fail-closed. Returns 0 if valid, else 1.
-tools/gs-atlas/gs_atlas_fed_sync.gs:908	gfs_ts_push	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, proc	Build argv at arena 8448 and execute gs_fed_transport.elf --send.
-tools/gs-atlas/gs_atlas_fed_sync.gs:961	gfs_ts_pull	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Build argv at arena 8448, execute gs_fed_transport.elf --listen, verify SHA-256 & bundle, import atomically.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1020	gfs_cmd_transport_sync	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Execute transport-sync after validating CLI config.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1029	gfs_st_sha_abc	(b:int) -> int	buf	Verify SHA-256("abc") matches FIPS 180-4 test vector ba7816bf...15ad.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1037	gfs_st_sha_empty	(b:int) -> int	buf	Verify SHA-256("") matches FIPS 180-4 empty vector e3b0c442...b855.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1044	gfs_selftest	(b:int) -> int	buf, write	Run in-memory GSFB1 pack/verify/tamper-fail-closed/IPv4/hex64 self-tests.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1104	gfs_st_root_step	(rp:int, i:int, b:int) -> int	buf	Build root hash input string in selftest from pre-populated metadata slots.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1118	gfs_store_pos_arg	(b:int, src_ptr:int) -> int	buf	Store positional argument at pos_idx (0->2048, 1->2560).
-tools/gs-atlas/gs_atlas_fed_sync.gs:1130	gfs_parse_args_step	(acc:int, i:int, b:int, argc:int) -> int	buf	Parse one argv token step into arena CLI config slots.
-tools/gs-atlas/gs_atlas_fed_sync.gs:1209	main	() -> int	mmap, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Entry point: allocate single 1 MiB anonymous mmap arena, initialize SHA-256 K table, and dispatch CLI command.
+tools/gs-atlas/gs_atlas_fed_sync.gs:911	gfs_ts_push	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, proc	Build argv at arena 8448 and execute gs_fed_transport.elf --send.
+tools/gs-atlas/gs_atlas_fed_sync.gs:964	gfs_ts_pull	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Build argv at arena 8448, execute gs_fed_transport.elf --listen, verify SHA-256 & bundle, import atomically.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1023	gfs_cmd_transport_sync	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Execute transport-sync after validating CLI config.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1032	gfs_st_sha_abc	(b:int) -> int	buf	Verify SHA-256("abc") matches FIPS 180-4 test vector ba7816bf...15ad.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1040	gfs_st_sha_empty	(b:int) -> int	buf	Verify SHA-256("") matches FIPS 180-4 empty vector e3b0c442...b855.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1047	gfs_selftest	(b:int) -> int	buf, write	Run in-memory GSFB1 pack/verify/tamper-fail-closed/IPv4/hex64 self-tests.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1107	gfs_st_root_step	(rp:int, i:int, b:int) -> int	buf	Build root hash input string in selftest from pre-populated metadata slots.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1121	gfs_store_pos_arg	(b:int, src_ptr:int) -> int	buf	Store positional argument at pos_idx (0->2048, 1->2560).
+tools/gs-atlas/gs_atlas_fed_sync.gs:1133	gfs_parse_args_step	(acc:int, i:int, b:int, argc:int) -> int	buf	Parse one argv token step into arena CLI config slots.
+tools/gs-atlas/gs_atlas_fed_sync.gs:1212	main	() -> int	mmap, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Entry point: allocate single 1 MiB anonymous mmap arena, initialize SHA-256 K table, and dispatch CLI command.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:13	pq_sb	(b:int, o:int, v:int) -> int	buf	Write one byte into buffer and return b.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:17	pq_ub	(b:int, o:int) -> int	buf	Read one unsigned byte from buffer.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:20	pq_len_step	(st:int, i:int, p:int) -> int	buf	Step counting NUL-terminated string length up to cap.

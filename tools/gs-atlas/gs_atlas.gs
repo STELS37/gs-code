@@ -5835,8 +5835,8 @@ effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try_sock(mem:int, s
             sys_write(1, "effects: ", 9) + sys_write(1, rbuf + t3 + 1, t4 - (t3 + 1)) + sys_write(1, "\n", 1) +
             sys_write(1, "doc: ", 5) + sys_write(1, rbuf + t4 + 1, fe - (t4 + 1)) + sys_write(1, "\n", 1) in
           let ws = is_ipc == 0 ?
-            sys_write(1, "callers_source: /run/gsd/gsd.sock\n", 34) :
-            sys_write(1, "callers_source: /run/gsd/gsd-ipc.sock\n", 38) in
+            sys_write(1, "callers_source: gsd.sock\n", 25) :
+            sys_write(1, "callers_source: gsd-ipc.sock\n", 29) in
           let gnl0 = ga_imp_fch(rbuf, cp0, rn, 10, sc) in
           let gnl = gnl0 >= 0 ? gnl0 : rn in
           let gedg = ga_imp_parse_u64(rbuf + cp0 + 6, gnl - (cp0 + 6)) in

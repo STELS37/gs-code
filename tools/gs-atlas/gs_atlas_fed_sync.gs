@@ -877,26 +877,29 @@ fn gfs_validate_ts_cfg(b:int) -> int =
     buf_u64(b, 1592) != 1 ? (
       let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_TOKEN_PATH\n", 37) in 1
     ) : (
-      let _def = buf_u64(b, 1600) == 0 ? gfs_append_lit(b, 3072, "/usr/local/libexec/gs/gs_fed_transport.elf", 64) : 0 in
-      let trc = gfs_validate_token_file(b, 3584) in
-      trc != 0 ? (
-        let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_TOKEN_FILE\n", 33) in 1
+      buf_u64(b, 1600) == 0 ? (
+        let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_TRANSPORT_BIN\n", 40) in 1
       ) : (
-        let port = buf_u64(b, 1560) in
-        (port < 1 || port > 65535) ? (
-          let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_PORT\n", 27) in 1
+        let trc = gfs_validate_token_file(b, 3584) in
+        trc != 0 ? (
+          let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_TOKEN_FILE\n", 33) in 1
         ) : (
-          let exp_bad = buf_u64(b, 1608) == 1 && gfs_is_hex64(b, 6144) != 1 in
-          exp_bad ? (
-            let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_EXPECTED_SHA256\n", 38) in 1
+          let port = buf_u64(b, 1560) in
+          (port < 1 || port > 65535) ? (
+            let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_PORT\n", 27) in 1
           ) : (
-            let mode = buf_u64(b, 1544) in
-            let push_no_peer = mode == 1 && buf_u64(b, 1584) != 1 in
-            let bad_peer = buf_u64(b, 1584) == 1 && gfs_is_safe_token(b, 4608, 256) != 1 in
-            let bad_bind = buf_u64(b, 1576) == 1 && gfs_parse_ipv4(b, 4096) < 0 in
-            (push_no_peer || bad_peer || bad_bind) ? (
-              let _e = sys_write(2, "FED_TRANSPORT_ERR=INVALID_PEER_OR_BIND\n", 39) in 1
-            ) : 0
+            let exp_bad = buf_u64(b, 1608) == 1 && gfs_is_hex64(b, 6144) != 1 in
+            exp_bad ? (
+              let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_EXPECTED_SHA256\n", 38) in 1
+            ) : (
+              let mode = buf_u64(b, 1544) in
+              let push_no_peer = mode == 1 && buf_u64(b, 1584) != 1 in
+              let bad_peer = buf_u64(b, 1584) == 1 && gfs_is_safe_token(b, 4608, 256) != 1 in
+              let bad_bind = buf_u64(b, 1576) == 1 && gfs_parse_ipv4(b, 4096) < 0 in
+              (push_no_peer || bad_peer || bad_bind) ? (
+                let _e = sys_write(2, "FED_TRANSPORT_ERR=INVALID_PEER_OR_BIND\n", 39) in 1
+              ) : 0
+            )
           )
         )
       )
