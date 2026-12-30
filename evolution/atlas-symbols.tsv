@@ -1954,7 +1954,7 @@ integration/e2e-contracts/office_exact_contract.gs:139	oec_dep_satisfied	(requir
 integration/e2e-contracts/office_exact_contract.gs:150	oec_revision_check	(active_rev: int, req_rev: int, ctx_rev: int, snap_rev: int, strict_latest: int) -> int	-	Validates active, requested, context, and snapshot revision consistency.
 integration/e2e-contracts/office_exact_contract.gs:160	oec_atomic_commit_check	(intended: int, staged: int, committed: int, fsync_ok: int, rename_ok: int, receipt_ok: int) -> int	-	Checks atomic commit flags covering stage, fsync, rename, and receipt.
 integration/e2e-contracts/office_exact_contract.gs:172	oec_gate_summary	(membership_rc: int, currency_rc: int, order_rc: int, rev_rc: int, commit_rc: int) -> int	-	Aggregates membership, currency, order, revision, and commit gate codes.
-integration/e2e-contracts/office_exact_contract.gs:194	main	(op: int, a: int, b: int, c: int, d: int, e: int) -> int	-	Dispatches Office exact contract verification ops by numeric opcode.
+integration/e2e-contracts/office_exact_contract.gs:194	main	(op: int, a: int, b: int, c: int, d: int, e: int) -> int	pure	Dispatches Office exact contract verification ops by numeric opcode.
 integration/e2e-contracts/slteshka_e2e_contract.gs:12	slt_mix64	(x: int) -> int	-	Delegates 64-bit state mixing to frame_abi_mix64.
 integration/e2e-contracts/slteshka_e2e_contract.gs:15	slt_f_sev_step	(acc: int, i: int, frame: ints) -> int	-	Accumulates event severity for event index i during iterate.
 integration/e2e-contracts/slteshka_e2e_contract.gs:19	slt_source_type_valid	(src_type:int) -> int	-	Returns 1 if src_type is in the valid Slteshka source type range 1..4.
@@ -2207,7 +2207,7 @@ integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:1267	bg_build_envp_step	(ct
 integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:1287	bg_selftest	(mem:int) -> int	buf	Runs embedded self-tests for hex SHA validation, basename, and unit parsing.
 integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:1318	bg_resolve_and_run	(mem:int, dry_run:int) -> int	openat, read, close, readlink, proc, buf, write	Resolves the active release, validates SHA/unit, builds env, and executes target.
 integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:1428	bg_main	() -> int	openat, read, close, readlink, proc, mmap, write	Allocates launcher memory, dispatches `--selftest`/`--dry-run`, or launches target.
-integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:1448	main	() -> int	-	Entrypoint forwarding execution to `bg_main()`.
+integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:1448	main	() -> int	openat, read, close, readlink, proc, mmap, write	Entrypoint forwarding execution to `bg_main()`.
 integration/multi-target-game-gate/multi_target_game_gate.gs:25	gsc1_ok	(magic: int, ver: int, tick: int, hash_ok: int) -> int	-	Validate GSC1 frame magic, version, tick, and hash-check status.
 integration/multi-target-game-gate/multi_target_game_gate.gs:29	check_gsc1	() -> int	-	Verify valid and invalid GSC1 frame acceptance rules.
 integration/multi-target-game-gate/multi_target_game_gate.gs:38	cap_denied_ok	(req_bit: int, allowed: int) -> int	-	Check that a disallowed capability bit req_bit is denied by allowed mask.
@@ -2975,7 +2975,7 @@ integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs:362	rf_build
 integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs:396	rf_selftest	() -> int	mmap, write	Run built-in retention freshness parser and TTL self-tests.
 integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs:425	rf_run_file	(path:int) -> int	openat, fstat, read, write, close, clock_gettime, mmap	Read retention JSON file at path and evaluate freshness.
 integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs:445	rf_main	() -> int	openat, fstat, read, write, close, clock_gettime, mmap	Parse CLI arguments and dispatch selftest or file check.
-integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs:456	main	() -> int	-	Entry point delegating execution to rf_main.
+integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs:456	main	() -> int	openat, fstat, read, write, close, clock_gettime, mmap	Entry point delegating execution to rf_main.
 integration/myvpn-fleet-wrappers/myvpn_d3_raw_owner_guard.gs:11	fw_d3_raw_owner_guard_salt	() -> int	-	Returns the unique build salt for myvpn_d3_raw_owner_guard.
 integration/myvpn-fleet-wrappers/myvpn_d3_raw_owner_guard.gs:16	og_read	(fd:int, b:int, n:int) -> int	read	Reads bytes from an open file descriptor into a buffer.
 integration/myvpn-fleet-wrappers/myvpn_d3_raw_owner_guard.gs:18	og_write	(fd:int, b:int, n:int) -> int	write	Writes bytes from a buffer to an open file descriptor.

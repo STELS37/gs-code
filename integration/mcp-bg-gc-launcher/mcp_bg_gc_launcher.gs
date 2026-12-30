@@ -1445,4 +1445,4 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_main() -> int =
    (let l = s_bad_arg(lit) in let _w = bg_emit_b(2, lit, l) in 1 + (_w & 0)));
 
 /// Entrypoint forwarding execution to `bg_main()`.
-fn main() -> int = bg_main();
+effect(openat, read, close, readlink, proc, mmap, write) fn main() -> int = bg_main();

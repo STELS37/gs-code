@@ -453,4 +453,4 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_main() -> i
      (argc == 2 ? rf_run_file(cli_argv_ptr(1)) + (_lst & 0) : 2));
 
 /// Entry point delegating execution to rf_main.
-fn main() -> int = rf_main();
+effect(openat, fstat, read, write, close, clock_gettime, mmap) fn main() -> int = rf_main();

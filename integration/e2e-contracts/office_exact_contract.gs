@@ -191,7 +191,7 @@ fn oec_gate_summary(membership_rc: int, currency_rc: int, order_rc: int, rev_rc:
 //   op=11: oec_atomic_commit_receipt_check(intended, committed, fsync_ok, rename_ok, receipt_ok)
 //   op=12: oec_gate_summary(membership_rc, currency_rc, order_rc, rev_rc, commit_rc)
 /// Dispatches Office exact contract verification ops by numeric opcode.
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
+effect(pure) fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0) ? oec_row_tag(a, b, c, d) :
   (op == 1) ? oec_multiset_add(a, b) :
   (op == 2) ? oec_chain_step(a, b) :
