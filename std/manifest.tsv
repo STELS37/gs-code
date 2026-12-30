@@ -187,3 +187,6 @@ std/dep-graph-topo-wire	std/dep_graph_topo_wire.gs	graph	1	-	Deterministic zero-
 std/cli_flags_canon_wire	std/cli_flags_canon_wire.gs	cli	1	-	Deterministic bounded CLI flag/option classifier and canonicalizer	tier2
 std/test_runner_plan_wire	std/test_runner_plan_wire.gs	core	1	-	Deterministic pure-GS zero-libc test-shard assignment, tag/path filter, and parallel wave batching planner	tier2
 std/diagnostic-fmt-wire	std/diagnostic_fmt_wire.gs	diag	1	-	Deterministic zero-libc DFM1 diagnostic record codec, validator, and formatter (dfm1_*)	tier2
+std/quic_token_frame_wire	std/quic_token_frame_wire.gs	net	1	std/core	RFC 9000 sec. 19.7 QUIC NEW_TOKEN (0x07) frame wire codec, canonical varint length, and token validator (qtfw_*)	tier2
+std/http_h3_media_type_wire	std/http_h3_media_type_wire.gs	net	1	std/core	RFC 9110 sec. 8.3 HTTP/3 Content-Type media-type parser, quoted-string escapes, charset/boundary flags, and duplicate param guard (hh3mtw_*)	tier2
+std/http_h3_conn_guard_wire	std/http_h3_conn_guard_wire.gs	net	1	std/core	RFC 9114 sec. 4.2 HTTP/3 forbidden connection-specific header guard and TE: trailers validator (hh3cgw_*)	tier2
