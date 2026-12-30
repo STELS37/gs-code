@@ -288,4 +288,4 @@ effect(mmap, write, openat, read, close) fn rw_main() -> int =
       (let l = s_fail_msg(ob) in let _w = rw_emit_b(1, ob, l) in 2 + ((_lst + _lci + _w) & 0))));
 
 /// Entry point for myvpn_wg0_presence_recovery CLI.
-fn main() -> int = rw_main();
+effect(mmap, write, openat, read, close) fn main() -> int = rw_main();

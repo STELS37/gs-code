@@ -465,4 +465,4 @@ effect(openat, fstat, close, mmap, write) fn rw_main() -> int =
     (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lck + _w) & 0))));
 
 /// Entry point allocating the arena and invoking rw_main.
-fn main() -> int = rw_main();
+effect(openat, fstat, close, mmap, write) fn main() -> int = rw_main();

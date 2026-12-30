@@ -50,7 +50,7 @@ fn pr_svc() -> int =
   (sdsp_fsm_transition(0, 6) != 702) ? 46 : 0;
 
 /// Entry point executing the pure-library contract runner suite.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let c1 = pr_rw() in
   (c1 != 0) ? c1 :
   let c2 = pr_ar() in

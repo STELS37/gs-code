@@ -3363,7 +3363,7 @@ integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs:504	s_j_end	(p:in
 integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs:510	rw_selftest	(mem:int) -> int	openat, read, close, mmap	Runs built-in parser, sysctl-path, and negative-path self-tests.
 integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs:532	rw_run	(mem:int, req:int, json_mode:int) -> int	openat, read, close, buf, write	Checks rmem_max and wmem_max against the required QUIC buffer threshold.
 integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs:566	rw_main	() -> int	openat, read, close, mmap, write	Dispatches CLI arguments (--selftest, --json, threshold) and runs the check.
-integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs:593	main	() -> int	-	Entry point allocating the arena and invoking rw_main.
+integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs:593	main	() -> int	openat, read, close, mmap, write	Entry point allocating the arena and invoking rw_main.
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:8	w33_myvpn_rsyslog_files_salt	() -> int	-	Returns the unique module salt constant for myvpn_ensure_rsyslog_files.
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:11	rw_fstat	(fd:int, st:int) -> int	fstat	Invokes fstat on an open file descriptor to inspect file type and mode.
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:13	rw_write	(fd:int, buf:int, n:int) -> int	write	Writes bytes from a buffer to an open file descriptor.
@@ -3397,7 +3397,7 @@ integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:401	rw_check_reg	(
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:411	rw_all_step	(ctx:int, idx:int) -> int	openat, fstat, close, buf	Validates one indexed managed rsyslog log path in the check loop.
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:421	rw_run_all	(mem:int) -> int	openat, fstat, close, buf, write	Checks all 8 managed rsyslog log file paths and returns aggregate failures.
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:445	rw_main	() -> int	openat, fstat, close, mmap, write	Dispatches CLI arguments (--selftest, --check) and prints check results.
-integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:468	main	() -> int	-	Entry point allocating the arena and invoking rw_main.
+integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs:468	main	() -> int	openat, fstat, close, mmap, write	Entry point allocating the arena and invoking rw_main.
 integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:9	w34_myvpn_wg0_presence_recovery_salt	() -> int	-	Returns the unique build salt for myvpn_wg0_presence_recovery.
 integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:13	rw_read	(fd:int, buf:int, n:int) -> int	read	Reads bytes from an open file descriptor into a buffer.
 integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:15	rw_write	(fd:int, buf:int, n:int) -> int	write	Writes bytes from a buffer to an open file descriptor.
@@ -3422,7 +3422,7 @@ integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:217	rw_ch
 integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:230	rw_selftest	(mem:int) -> int	openat, read, close, mmap	Runs the built-in wg0 presence parsing self-tests.
 integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:260	rw_live_report	(mem:int, flags_path:int, uevent_path:int) -> int	mmap, write, openat, read, close	Runs the live wg0 presence check and emits status report.
 integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:268	rw_main	() -> int	mmap, write, openat, read, close	Dispatches myvpn_wg0_presence_recovery CLI modes.
-integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:291	main	() -> int	-	Entry point for myvpn_wg0_presence_recovery CLI.
+integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs:291	main	() -> int	mmap, write, openat, read, close	Entry point for myvpn_wg0_presence_recovery CLI.
 integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:25	me_put_u16_be	(b:int, off:int, v:int) -> int	buf	Implements me put u16 be.
 integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:32	me_get_u16_be	(b:int, off:int) -> int	buf	Implements me get u16 be.
 integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:37	me_put_u32_be	(b:int, off:int, v:int) -> int	buf	Implements me put u32 be.
@@ -3495,7 +3495,7 @@ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:1341	me_is_det	(p:int) 
 integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:1347	me_emit_ok	(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -> int	buf, write	Implements me emit ok.
 integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:1377	me_reap_step	(errs:int, i:int, mem:int) -> int	buf, proc	Implements me reap step.
 integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:1385	me_send_ctrl	(mem:int, cfd:int, op:int, bad_magic:int) -> int	buf, net_tcp, read, write, close	Implements me send ctrl.
-integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:1398	main	(x:int) -> int	mmap, net_tcp, openat, read, write, fsync, close, unlinkat, time, proc, exit_group	CLI entry point.
+integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs:1397	main	(x:int) -> int	mmap, net_tcp, openat, read, write, fsync, close, unlinkat, time, proc, exit_group	CLI entry point.
 integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs:12	wq_get_u8	(buf:int, off:int) -> int	buf	Read an unsigned byte (0..255) from `buf` at offset `off`.
 integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs:17	wq_put_u8	(buf:int, off:int, v:int) -> int	buf	Write the low 8 bits of `v` into `buf` at offset `off`.
 integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs:22	wq_put_u32_le	(buf:int, off:int, v:int) -> int	buf	Encode a 32-bit little-endian integer `v` into `buf` at offset `off`.
@@ -5024,7 +5024,7 @@ integration/pure_lib_contract_runner.gs:24	pr_ar_rows	() -> int	-	Run arena row-
 integration/pure_lib_contract_runner.gs:32	pr_ar_cov	() -> int	-	Run arena coverage and receipt-invariant checks and return the verdict.
 integration/pure_lib_contract_runner.gs:39	pr_ar	() -> int	-	Run arena pure-library contract checks and return the verdict.
 integration/pure_lib_contract_runner.gs:44	pr_svc	() -> int	-	Run service pure-library contract checks and return the verdict.
-integration/pure_lib_contract_runner.gs:53	main	() -> int	-	Entry point executing the pure-library contract runner suite.
+integration/pure_lib_contract_runner.gs:53	main	() -> int	pure	Entry point executing the pure-library contract runner suite.
 integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:7	w33_ru1_wg_mes_6_gs_salt	() -> int	-	Returns the deterministic wave-33 module salt constant (134001).
 integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:11	rw_read	(fd:int, buf:int, n:int) -> int	read	Reads up to n bytes from file descriptor fd into buf via sys_read.
 integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:13	rw_write	(fd:int, buf:int, n:int) -> int	write	Writes up to n bytes from buf to file descriptor fd via sys_write.

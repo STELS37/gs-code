@@ -296,7 +296,7 @@ fn me_wal_replay(mem:int, path:int) -> int =
     let _ = buf_set_u64(ctx, 16, dst) in
     let _ = buf_set_u64(ctx, 24, 0) in
     let cnt = iterate(me_wal_replay_step, 64, 0, ctx) in
-    let _ = sys_close(fd) in
+    let _rc299 = sys_close(fd) in
     let th = iterate(me_th_step, 64, 1469598103934665603, dst) in
     let _ = buf_set_u64(mem, 1656, th) in
     cnt
@@ -539,7 +539,7 @@ fn me_client_step(errs:int, i:int, ctx:int) -> int =
   let t1 = me_now_us(ts) in
   let dt = t1 >= t0 ? (t1 - t0) : 0 in
   let _ = buf_set_u64(mem + 2880, 0, dt) in
-  let _ = sys_write(pipe_w, mem + 2880, 8) in
+  let _rc542 = sys_write(pipe_w, mem + 2880, 8) in
   res == 0 ? errs : (errs + 1);
 
 /// Implements me spawn client.
@@ -796,7 +796,7 @@ fn me_wal_replay_into(mem:int, path:int, dst:int) -> int =
     let _ = buf_set_u64(ctx, 16, dst) in
     let _ = buf_set_u64(ctx, 24, 0) in
     let cnt = iterate(me_wal_replay_step, 64, 0, ctx) in
-    let _ = sys_close(fd) in
+    let _rc799 = sys_close(fd) in
     let th = iterate(me_th_step, 64, 1469598103934665603, dst) in
     let _ = buf_set_u64(mem, 1688, th) in
     cnt
@@ -832,7 +832,7 @@ fn me_checkpoint_and_truncate(mem:int, wp:int, cp:int) -> int =
     let _ = buf_set_u64(ctx, 16, dst) in
     let _ = buf_set_u64(ctx, 24, tbuf) in
     let cnt = iterate(me_split_wal_step, 40, 0, ctx) in
-    let _ = sys_close(fd) in
+    let _rc835 = sys_close(fd) in
     cnt != 40 ? (0 - 2) : (
       let clen = me_ckp_build(mem, dst, cbuf) in
       let cfd = sys_openat(0 - 100, cp, 655937, 420) in
@@ -855,7 +855,7 @@ fn me_ckp_load_disk(mem:int, cp:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, cp, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let rn = sys_read(fd, cbuf, 1552) in
-    let _ = sys_close(fd) in
+    let _rc858 = sys_close(fd) in
     rn < 16 ? (0 - 2) : me_ckp_decode(mem, cbuf, dst)
   );
 
@@ -936,13 +936,13 @@ fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
   cfd < 0 ? 0 : (
     let nonce = me_mix64(node_id * 31337 + 4242) in
     let _ = buf_set_u64(ack, 0, nonce) in
-    let _ = sys_write(cfd, ack, 8) in
+    let _rc939 = sys_write(cfd, ack, 8) in
     let ra = me_read_exact(cfd, ack, 8, mem + 4864) in
     let got_auth = ra == 8 ? buf_u64(ack, 0) : 0 in
     got_auth != me_auth_mac(nonce, k2) ? (
       let _ = buf_set_u64(ack, 0, 95) in
-      let _ = sys_write(cfd, ack, 8) in
-      let _ = sys_close(cfd) in 0
+      let _rc944 = sys_write(cfd, ack, 8) in
+      let _rc945 = sys_close(cfd) in 0
     ) : (
       let rn = me_read_exact(cfd, enc, 48, mem + 4864) in
       let rt = me_read_exact(cfd, trl, 16, mem + 4864) in
@@ -957,8 +957,8 @@ fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
       let th_c = iterate(me_th_step, 64, 1469598103934665603, fdst + ((a0 + a1) & 0)) in
       let _ = buf_set_u64(ack, 0, mag_ok == 1 ? 0 : 96) in
       let _ = buf_set_u64(ack, 8, th_c) in
-      let _ = sys_write(cfd, ack, 16) in
-      let _ = sys_close(cfd) in
+      let _rc960 = sys_write(cfd, ack, 16) in
+      let _rc961 = sys_close(cfd) in
       mag_ok
     )
   );
@@ -977,14 +977,14 @@ fn me_leader_send_catchup(mem:int, sa_f:int, th_part_exp:int) -> int =
     let rn0 = me_read_exact(fd, ack, 8, mem + 4864) in
     let nonce = rn0 == 8 ? buf_u64(ack, 0) : 0 in
     let _ = buf_set_u64(ack, 0, me_auth_mac(nonce, k2)) in
-    let _ = sys_write(fd, ack, 8) in
+    let _rc980 = sys_write(fd, ack, 8) in
     let _ = me_write_wal_rec(req, 0, 11, 100001) in
     let _ = me_write_wal_rec(req, 24, 12, 100002) in
     let _ = me_xcrypt(mem, req, enc, 48, k2, 2) in
     let _ = buf_set_u64(trl, 0, 2) in
     let _ = buf_set_u64(trl, 8, me_chunk_mac(enc, 48, 2, k2)) in
-    let _ = sys_write(fd, enc, 48) in
-    let _ = sys_write(fd, trl, 16) in
+    let _rc986 = sys_write(fd, enc, 48) in
+    let _rc987 = sys_write(fd, trl, 16) in
     let r = me_read_exact(fd, ack, 16, mem + 4864) in
     let st = r == 16 ? buf_u64(ack, 0) : 99 in
     let th = r == 16 ? buf_u64(ack, 8) : 0 in
@@ -1008,13 +1008,13 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
   let ok1 = cfd < 0 ? 0 : (
     let nonce = me_mix64(node_id * 7919 + 1337) in
     let _ = buf_set_u64(ack, 0, nonce) in
-    let _ = sys_write(cfd, ack, 8) in
+    let _rc1011 = sys_write(cfd, ack, 8) in
     let ra = me_read_exact(cfd, ack, 8, mem + 4864) in
     let got_auth = ra == 8 ? buf_u64(ack, 0) : 0 in
     got_auth != me_auth_mac(nonce, k1) ? (
       let _ = buf_set_u64(ack, 0, 95) in
-      let _ = sys_write(cfd, ack, 8) in
-      let _ = sys_close(cfd) in 0
+      let _rc1016 = sys_write(cfd, ack, 8) in
+      let _rc1017 = sys_close(cfd) in 0
     ) : (
       let rn = me_read_exact(cfd, enc, clen, mem + 4864) in
       let rt = me_read_exact(cfd, trl, 16, mem + 4864) in
@@ -1025,11 +1025,11 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let dec = (rn == clen && rt == 16 && term1 == 1 && mac1 == emac1) ? me_ckp_decode(mem, cbuf, fdst) : (0 - 1) in
       dec <= 0 ? (
         let _ = buf_set_u64(ack, 0, mac1 != emac1 ? 96 : 99) in
-        let _ = sys_write(cfd, ack, 8) in
-        let _ = sys_close(cfd) in 0
+        let _rc1028 = sys_write(cfd, ack, 8) in
+        let _rc1029 = sys_close(cfd) in 0
       ) : (
         let _ = buf_set_u64(ack, 0, 0) in
-        let _ = sys_write(cfd, ack, 8) in
+        let _rc1032 = sys_write(cfd, ack, 8) in
         // Encrypted WAL1 tail chunk + trailer (term=1, epoch=1 MAC)
         let rnt = me_read_exact(cfd, enc, 480, mem + 4864) in
         let rtt = me_read_exact(cfd, trl, 16, mem + 4864) in
@@ -1044,7 +1044,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
         let th_f = iterate(me_th_step, 64, 1469598103934665603, fdst) in
         let _ = buf_set_u64(ack, 0, tc == 20 ? 0 : 96) in
         let _ = buf_set_u64(ack, 8, th_f) in
-        let _ = sys_write(cfd, ack, 16) in
+        let _rc1047 = sys_write(cfd, ack, 16) in
         // Failover + key rotation to term=2, epoch=2 (k2); epoch=1 is now revoked
         let rn3 = me_read_exact(cfd, enc, 24, mem + 4864) in
         let rt3 = me_read_exact(cfd, trl, 16, mem + 4864) in
@@ -1059,8 +1059,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
         let th_p = iterate(me_th_step, 64, 1469598103934665603, fdst) in
         let _ = buf_set_u64(ack, 0, ok3 == 1 ? 0 : 97) in
         let _ = buf_set_u64(ack, 8, th_p) in
-        let _ = sys_write(cfd, ack, 16) in
-        let _ = sys_close(cfd) in
+        let _rc1062 = sys_write(cfd, ack, 16) in
+        let _rc1063 = sys_close(cfd) in
         (tc == 20 && ok3 == 1) ? 1 : 0
       )
     )
@@ -1071,12 +1071,12 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let n2 = f2 < 0 ? 0 : (
       let nn = me_mix64(2026) in
       let _ = buf_set_u64(ack, 0, nn) in
-      let _ = sys_write(f2, ack, 8) in
+      let _rc1074 = sys_write(f2, ack, 8) in
       let ra = me_read_exact(f2, ack, 8, mem + 4864) in
       let bad_a = (ra == 8 && buf_u64(ack, 0) != me_auth_mac(nn, k2)) ? 1 : 0 in
       let _ = buf_set_u64(ack, 0, bad_a == 1 ? 95 : 0) in
-      let _ = sys_write(f2, ack, 8) in
-      let _ = sys_close(f2) in
+      let _rc1078 = sys_write(f2, ack, 8) in
+      let _rc1079 = sys_close(f2) in
       bad_a
     ) in
     // Conn 3: stale term=1 (< active term=2) -> 94
@@ -1086,8 +1086,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let st_term = rt == 16 ? buf_u64(trl, 0) : 0 in
       let stale = st_term < 2 ? 1 : 0 in
       let _ = buf_set_u64(ack, 0, stale == 1 ? 94 : 0) in
-      let _ = sys_write(f3, ack, 8) in
-      let _ = sys_close(f3) in
+      let _rc1089 = sys_write(f3, ack, 8) in
+      let _rc1090 = sys_close(f3) in
       stale
     ) in
     // Conn 4: revoked key epoch=1 after rotation to epoch=2 -> 93
@@ -1100,8 +1100,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       // Rejected under active epoch=2 key k2 even though valid under revoked k1
       let rev_rej = (rn == 24 && rt == 16 && tm == 2 && mc != me_chunk_mac(enc, 24, tm, k2)) ? 1 : 0 in
       let _ = buf_set_u64(ack, 0, rev_rej == 1 ? 93 : 0) in
-      let _ = sys_write(f3b, ack, 8) in
-      let _ = sys_close(f3b) in
+      let _rc1103 = sys_write(f3b, ack, 8) in
+      let _rc1104 = sys_close(f3b) in
       rev_rej
     ) in
     // Conn 5: tampered ciphertext (bad MAC) -> 96
@@ -1113,8 +1113,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let mc = rt == 16 ? buf_u64(trl, 8) : 0 in
       let bad_m = (rn == clen && rt == 16 && mc != me_chunk_mac(enc, clen, tm, k2)) ? 1 : 0 in
       let _ = buf_set_u64(ack, 0, bad_m == 1 ? 96 : 0) in
-      let _ = sys_write(f4, ack, 8) in
-      let _ = sys_close(f4) in
+      let _rc1116 = sys_write(f4, ack, 8) in
+      let _rc1117 = sys_close(f4) in
       bad_m
     ) in
     // Conn 6: corrupt CKP1 bad magic -> 99
@@ -1123,14 +1123,14 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let rn = me_read_exact(f5, cbuf, 16, mem + 4864) in
       let dec = rn == 16 ? me_ckp_decode(mem, cbuf, mem + 26624) : (0 - 1) in
       let _ = buf_set_u64(ack, 0, dec < 0 ? 99 : 0) in
-      let _ = sys_write(f5, ack, 8) in
-      let _ = sys_close(f5) in
+      let _rc1126 = sys_write(f5, ack, 8) in
+      let _rc1127 = sys_close(f5) in
       dec < 0 ? 1 : 0
     ) in
     (n2 == 1 && n3 == 1 && n3b == 1 && n4 == 1 && n5 == 1) ? 1 : 0
   ) in
   let ok_cat = (ok1 == 1 && ok_neg == 1) ? me_follower_catchup(mem, lfd_fol, fdst, node_id) : 0 in
-  let _ = sys_close(lfd_fol) in
+  let _rc1133 = sys_close(lfd_fol) in
   sys_exit((ok1 == 1 && ok_neg == 1 && ok_cat == 1) ? 0 : 1);
 
 /// Implements me leader send to.
@@ -1149,21 +1149,21 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
     let rn0 = me_read_exact(fd1, ack, 8, mem + 4864) in
     let nonce = rn0 == 8 ? buf_u64(ack, 0) : 0 in
     let _ = buf_set_u64(ack, 0, me_auth_mac(nonce, k1)) in
-    let _ = sys_write(fd1, ack, 8) in
+    let _rc1152 = sys_write(fd1, ack, 8) in
     // Encrypted CKP1 + trailer (term=1, epoch=1)
     let _ = me_xcrypt(mem, cbuf, enc, clen, k1, 1) in
     let _ = buf_set_u64(trl, 0, 1) in
     let _ = buf_set_u64(trl, 8, me_chunk_mac(enc, clen, 1, k1)) in
-    let _ = sys_write(fd1, enc, clen) in
-    let _ = sys_write(fd1, trl, 16) in
+    let _rc1157 = sys_write(fd1, enc, clen) in
+    let _rc1158 = sys_write(fd1, trl, 16) in
     let r1 = me_read_exact(fd1, ack, 8, mem + 4864) in
     let a1 = r1 == 8 ? buf_u64(ack, 0) : 99 in
     // Encrypted WAL1 tail + trailer (term=1, epoch=1)
     let _ = me_xcrypt(mem, tbuf, enc, 480, k1, 1) in
     let _ = buf_set_u64(trl, 0, 1) in
     let _ = buf_set_u64(trl, 8, me_chunk_mac(enc, 480, 1, k1)) in
-    let _ = sys_write(fd1, enc, 480) in
-    let _ = sys_write(fd1, trl, 16) in
+    let _rc1165 = sys_write(fd1, enc, 480) in
+    let _rc1166 = sys_write(fd1, trl, 16) in
     let r2 = me_read_exact(fd1, ack, 16, mem + 4864) in
     let st2 = r2 == 16 ? buf_u64(ack, 0) : 99 in
     let th2 = r2 == 16 ? buf_u64(ack, 8) : 0 in
@@ -1180,8 +1180,8 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
     let _ = me_xcrypt(mem, req, enc, 24, k2, 2) in
     let _ = buf_set_u64(trl, 0, 2) in
     let _ = buf_set_u64(trl, 8, me_chunk_mac(enc, 24, 2, k2)) in
-    let _ = sys_write(fd1, enc, 24) in
-    let _ = sys_write(fd1, trl, 16) in
+    let _rc1183 = sys_write(fd1, enc, 24) in
+    let _rc1184 = sys_write(fd1, trl, 16) in
     let r3 = me_read_exact(fd1, ack, 16, mem + 4864) in
     let st3 = r3 == 16 ? buf_u64(ack, 0) : 99 in
     let th3 = r3 == 16 ? buf_u64(ack, 8) : 0 in
@@ -1205,7 +1205,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
   let p1 = c2 != 0 ? 0 : (
     let _ = me_read_exact(f2, ack, 8, mem + 4864) in
     let _ = buf_set_u64(ack, 0, 12345) in
-    let _ = sys_write(f2, ack, 8) in
+    let _rc1208 = sys_write(f2, ack, 8) in
     let r = me_read_exact(f2, ack, 8, mem + 4864) in
     (r == 8 && buf_u64(ack, 0) == 95) ? 1 : 0
   ) in
@@ -1216,7 +1216,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
   let p2 = c3 != 0 ? 0 : (
     let _ = buf_set_u64(trl, 0, 1) in
     let _ = buf_set_u64(trl, 8, 0) in
-    let _ = sys_write(f3, trl, 16) in
+    let _rc1219 = sys_write(f3, trl, 16) in
     let r = me_read_exact(f3, ack, 8, mem + 4864) in
     (r == 8 && buf_u64(ack, 0) == 94) ? 1 : 0
   ) in
@@ -1229,8 +1229,8 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = me_xcrypt(mem, req, enc, 24, k1, 2) in
     let _ = buf_set_u64(trl, 0, 2) in
     let _ = buf_set_u64(trl, 8, me_chunk_mac(enc, 24, 2, k1)) in
-    let _ = sys_write(f3b, enc, 24) in
-    let _ = sys_write(f3b, trl, 16) in
+    let _rc1232 = sys_write(f3b, enc, 24) in
+    let _rc1233 = sys_write(f3b, trl, 16) in
     let r = me_read_exact(f3b, ack, 8, mem + 4864) in
     (r == 8 && buf_u64(ack, 0) == 93) ? 1 : 0
   ) in
@@ -1245,8 +1245,8 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = buf_set_byte(enc, 16, orig_b ^ 1) in
     let _ = buf_set_u64(trl, 0, 2) in
     let _ = buf_set_u64(trl, 8, orig_mac) in
-    let _ = sys_write(f4, enc, clen) in
-    let _ = sys_write(f4, trl, 16) in
+    let _rc1248 = sys_write(f4, enc, clen) in
+    let _rc1249 = sys_write(f4, trl, 16) in
     let r = me_read_exact(f4, ack, 8, mem + 4864) in
     (r == 8 && buf_u64(ack, 0) == 96) ? 1 : 0
   ) in
@@ -1260,7 +1260,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = buf_set_byte(req, 1, 65) in
     let _ = buf_set_byte(req, 2, 68) in
     let _ = buf_set_byte(req, 3, 33) in
-    let _ = sys_write(f5, req, 16) in
+    let _rc1263 = sys_write(f5, req, 16) in
     let r = me_read_exact(f5, ack, 8, mem + 4864) in
     (r == 8 && buf_u64(ack, 0) == 99) ? 1 : 0
   ) in
@@ -1290,11 +1290,11 @@ fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int, th_part_
     let _ = l2 >= 0 ? sys_close(l2) : 0 in 0
   ) : (
     let pid1 = sys_fork() in
-    pid1 == 0 ? (let _ = sys_close(l2) in me_follower_run(mem, l1, clen, 2, 1)) : (
+    pid1 == 0 ? (let _rc1293 = sys_close(l2) in me_follower_run(mem, l1, clen, 2, 1)) : (
       let pid2 = sys_fork() in
-      pid2 == 0 ? (let _ = sys_close(l1) in me_follower_run(mem, l2, clen, 3, 0)) : (
-        let _ = sys_close(l1) in
-        let _ = sys_close(l2) in
+      pid2 == 0 ? (let _rc1295 = sys_close(l1) in me_follower_run(mem, l2, clen, 3, 0)) : (
+        let _rc1296 = sys_close(l1) in
+        let _rc1297 = sys_close(l2) in
         let q1 = me_leader_send_to(mem, sa1, clen, th_exp, th_post_exp) in
         let q2 = me_leader_send_to(mem, sa2, clen, th_exp, th_post_exp) in
         let neg = me_send_neg_probes(mem, sa1, clen) in
@@ -1394,8 +1394,7 @@ fn me_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   );
 
 /// CLI entry point.
-effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, time, proc, exit_group)
-fn main(x:int) -> int =
+effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, time, proc, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(131072) in
   let sa_p0 = mem + 2048 in
   let sa_bk = mem + 2064 in
@@ -1414,7 +1413,7 @@ fn main(x:int) -> int =
   let gr1 = lr1 == 0 ? sys_getsockname(lfd_bk, sa_bk, alen) : (0 - 1) in
   let wp = mem + 6400 in
   let _ = me_wal_path_init(wp) in
-  let _ = sys_unlinkat(0 - 100, wp, 0) in
+  let _rc1416 = sys_unlinkat(0 - 100, wp, 0) in
   let wfd = gr1 == 0 ? sys_openat(0 - 100, wp, 655937, 420) : (0 - 1) in
   let _ = buf_set_u64(mem, 1640, wfd) in
   let ep = (gr1 == 0 && wfd >= 0) ? sys_epoll_create1(0) : (0 - 1) in
@@ -1448,8 +1447,8 @@ fn main(x:int) -> int =
       let _ = buf_set_u64(mem + 4608, 8, p1) in
       let _ = buf_set_u64(mem + 4608, 16, p2) in
       let _ = buf_set_u64(mem + 4608, 24, p3) in
-      let _ = sys_close(pp_w) in
-      let _ = sys_close(pb_w) in
+      let _rc1450 = sys_close(pp_w) in
+      let _rc1451 = sys_close(pb_w) in
       let ctx = mem + 4736 in
       let _ = buf_set_u64(ctx, 0, mem) in
       let _ = buf_set_u64(ctx, 8, ep) in
@@ -1462,17 +1461,17 @@ fn main(x:int) -> int =
       let bk_lats = mem + 9472 in
       let rp0 = me_read_exact(pp_r, p0_lats, 80 * 8, mem + 4864) in
       let rbk = me_read_exact(pb_r, bk_lats, 80 * 8, mem + 4864) in
-      let _ = sys_close(pp_r) in
-      let _ = sys_close(pb_r) in
+      let _rc1464 = sys_close(pp_r) in
+      let _rc1465 = sys_close(pb_r) in
       let _ = me_sort_u64(p0_lats, 80, mem + 4800) in
       let _ = me_sort_u64(bk_lats, 80, mem + 4800) in
       let th_before = buf_u64(mem, 1536) in
       let _ = buf_set_u64(ctx, 32, 164) in
       let cpid = sys_fork() in
       let ctrl_ok = cpid == 0 ? (
-        let _ = sys_close(lfd_p0) in
-        let _ = sys_close(lfd_bk) in
-        let _ = sys_close(ep) in
+        let _rc1472 = sys_close(lfd_p0) in
+        let _rc1473 = sys_close(lfd_bk) in
+        let _rc1474 = sys_close(ep) in
         let cfd = sys_socket(2, 1, 0) in
         let cr = cfd >= 0 ? sys_connect(cfd, sa_p0, 16) : (0 - 1) in
         let b = cr == 0 ? me_send_ctrl(mem, cfd, 7, 1) : (0 - 1) in
@@ -1487,10 +1486,10 @@ fn main(x:int) -> int =
         let st = bslice_get_u32_le(mem + 4672, 0) in
         (wr == cpid && st == 0) ? 1 : 0
       ) in
-      let _ = sys_close(ep) in
-      let _ = sys_close(lfd_p0) in
-      let _ = sys_close(lfd_bk) in
-      let _ = sys_close(wfd) in
+      let _rc1489 = sys_close(ep) in
+      let _rc1490 = sys_close(lfd_p0) in
+      let _rc1491 = sys_close(lfd_bk) in
+      let _rc1492 = sys_close(wfd) in
       let _ = me_st_inc(mem, 1568) + me_st_inc(mem, 1568) + me_st_inc(mem, 1568) + me_st_inc(mem, 1568) in
       // Cold-restart WAL1 replay from zeroed shard arena
       let wal_cnt = buf_u64(mem, 1648) in
@@ -1499,7 +1498,7 @@ fn main(x:int) -> int =
       // Compact CKP1 checkpoint (first 20 commits) + WAL1 tail truncation (20 tail records = 480 B)
       let cp = mem + 23552 in
       let _ = me_ckp_path_init(cp) in
-      let _ = sys_unlinkat(0 - 100, cp, 0) in
+      let _rc1501 = sys_unlinkat(0 - 100, cp, 0) in
       let clen = me_checkpoint_and_truncate(mem, wp, cp) in
       let ckp_nz = buf_u64(mem, 1680) in
       // Cold-restart recovery from CKP1 + truncated WAL1 tail into zeroed shard arena
@@ -1523,7 +1522,7 @@ fn main(x:int) -> int =
         let _ = buf_set_byte(mem + 6464, 1, 65) in
         let _ = buf_set_byte(mem + 6464, 2, 68) in
         let _ = buf_set_byte(mem + 6464, 3, 33) in
-        let _ = sys_write(cbfd, mem + 6464, 24) in
+        let _rc1525 = sys_write(cbfd, mem + 6464, 24) in
         sys_close(cbfd)
       ) : (0 - 1) in
       let bad_ckp_rc = cbw >= 0 ? me_ckp_load_disk(mem, cp, rdst) : 0 in
@@ -1534,12 +1533,12 @@ fn main(x:int) -> int =
         let _ = buf_set_byte(mem + 6464, 1, 65) in
         let _ = buf_set_byte(mem + 6464, 2, 68) in
         let _ = buf_set_byte(mem + 6464, 3, 33) in
-        let _ = sys_write(bfd, mem + 6464, 24) in
+        let _rc1536 = sys_write(bfd, mem + 6464, 24) in
         sys_close(bfd)
       ) : (0 - 1) in
       let bad_rc = bw >= 0 ? me_wal_replay(mem, wp) : 0 in
-      let _ = sys_unlinkat(0 - 100, wp, 0) in
-      let _ = sys_unlinkat(0 - 100, cp, 0) in
+      let _rc1540 = sys_unlinkat(0 - 100, wp, 0) in
+      let _rc1541 = sys_unlinkat(0 - 100, cp, 0) in
       let fdo = buf_u64(mem, 1560) in
       let fdc = buf_u64(mem, 1568) in
       let p0_p50 = buf_u64(p0_lats, 40 * 8) in
