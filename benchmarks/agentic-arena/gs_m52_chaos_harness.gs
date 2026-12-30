@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // benchmarks/agentic-arena/gs_m52_chaos_harness.gs
 // Pure-GS Zero-Libc Mission 5.2 Blind Agent Arena & 1,000-Agent Chaos Harness Gate
 // (DET=2/2, zero_libc=1)

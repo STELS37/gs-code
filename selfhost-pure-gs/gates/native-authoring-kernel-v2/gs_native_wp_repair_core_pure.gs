@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.c
 // Built with: gs_driver_p3.elf --det-compile gs_native_wp_repair_core_pure.gs gs_native_wp_repair_core.elf --cli --no-isolate --regions 0 --scalars 0
 
@@ -1304,7 +1306,8 @@ fn render_op_let(g:int, rst:int, sp_p:int, a:int, depth:int) -> int =
   (_p1 + _p2 + _p3 + _p4 + _p5 + _p6) & 0;
 
 /// AST/expression renderer helper: op bin.
-fn render_op_bin(g:int, rst:int, sp_p:int, a:int, op:int, na:int, pp:int, depth:int) -> int =
+fn render_op_bin(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
+  let op = nd_op(g, a) in let na = nd_na(g, a) in
   let lhs = nd_a(g, a, 0) in let rhs = nd_a(g, a, 1) in
   ((op == 16 || op == 15) && na == 2 && lhs >= 0 && nd_op(g, lhs) == 9 && nd_na(g, lhs) == 2 && rhs >= 0 && nd_op(g, rhs) == 1 && nd_iv(g, rhs) == 0) ? (
     let _p0 = (pp > 3) ? rs_push(rst, sp_p, 0, 41, 0) : 0 in
@@ -1326,7 +1329,8 @@ fn render_op_bin(g:int, rst:int, sp_p:int, a:int, op:int, na:int, pp:int, depth:
   );
 
 /// AST/expression renderer helper: node step.
-fn render_node_step(g:int, buf:int, cap:int, pos_p:int, rst:int, sp_p:int, a:int, b:int) -> int =
+fn render_node_step(st:int, a:int, b:int) -> int =
+  let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let buf = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let cap = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let pos_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let sp_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in let rst = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40) in
   let pp = b / 256 in let depth = b % 256 in
   (a < 0 || depth > 48) ? b_put(buf, cap, pos_p, (nwrc_g_sp(g) + 112), 4, nwrc_g_scr(g) + 2048) :
   let op = nd_op(g, a) in let na = nd_na(g, a) in
@@ -1338,7 +1342,7 @@ fn render_node_step(g:int, buf:int, cap:int, pos_p:int, rst:int, sp_p:int, a:int
   (op == 19) ? render_op_if(g, rst, sp_p, a, pp, depth) :
   (op == 20) ? render_op_call(g, rst, sp_p, a, na, depth) :
   (op == 5) ? render_op_let(g, rst, sp_p, a, depth) :
-  render_op_bin(g, rst, sp_p, a, op, na, pp, depth);
+  render_op_bin(g, rst, sp_p, a, pp, depth);
 
 /// AST/expression renderer helper: step.
 fn render_step(st:int, _k:int) -> int =
@@ -1356,7 +1360,7 @@ fn render_step(st:int, _k:int) -> int =
            (kind == 2) ? b_put(buf, cap, pos_p, a, b, nwrc_g_scr(g) + 2048) :
            (kind == 3) ? b_put_i64(buf, cap, pos_p, a, nwrc_g_scr(g) + 2048) :
            (kind == 4) ? b_put(buf, cap, pos_p, g_pool(g) + a, b, nwrc_g_scr(g) + 2048) :
-           render_node_step(g, buf, cap, pos_p, rst, sp_p, a, b) in
+           render_node_step(st, a, b) in
   st + ((_us + _x) & 0);
 
 /// WP-repair core helper: buf id pass.
@@ -1491,7 +1495,8 @@ fn parse_ident(p:int, out:int, cap:int, out_len_p:int, scr:int) -> int =
 //  40: cur_val
 //  48: depth
 /// Parser state helper: push.
-fn ps_push(g:int, ps:int, kind:int, a1:int, a2:int, a3:int, depth:int) -> int =
+fn ps_push(g:int, ps:int, kd:int, a1:int, a2:int, a3:int) -> int =
+  let kind = kd & 65535 in let depth = kd >> 16 in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 16) in
   (sp >= 256) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) :
   (let ep = g_stk(g) + sp * 48 in
@@ -1544,7 +1549,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
    (let c = bslice_ub(s, pos) in
     (c == 40) ? (
       let _u = p_set(p, pos + 1) in
-      let _pu = ps_push(g, ps + (_u & 0), 11, 0, 0, 0, depth) in
+      let _pu = ps_push(g, ps + (_u & 0), (11) + ((depth) << 16), 0, 0, 0) in
       ps_call(ps + (_pu & 0), 0, depth + 1)) :
     (c == 34) ? (
       let _u = p_set(p, pos + 1) in
@@ -1563,7 +1568,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
     (match_kw(p, (nwrc_g_sp(g) + 112), 4, scr) != 0) ? ps_ret(ps, make_bool(g, 1)) :
     (match_kw(p, (nwrc_g_sp(g) + 120), 5, scr) != 0) ? ps_ret(ps, make_bool(g, 0)) :
     (match_kw(p, (nwrc_g_sp(g) + 128), 2, scr) != 0) ? (
-      let _pu = ps_push(g, ps, 12, 0, 0, 0, depth) in
+      let _pu = ps_push(g, ps, (12) + ((depth) << 16), 0, 0, 0) in
       ps_call(ps + (_pu & 0), 0, depth + 1)) :
     (match_kw(p, (nwrc_g_sp(g) + 152), 3, scr) != 0) ? (
       let idb = g_work(g) + 3968 in let nlp = scr + 64 in
@@ -1571,7 +1576,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
       ((match_sym(p, (nwrc_g_sp(g) + 240), 1, scr) == 0) ? ps_err(g, ps) :
        (let nl = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nlp, 0) in
         let off = pool_add(g, idb, nl) in
-        let _pu = ps_push(g, ps, 15, off, nl, 0, depth) in
+        let _pu = ps_push(g, ps, (15) + ((depth) << 16), off, nl, 0) in
         ps_call(ps + (_pu & 0), 0, depth + 1)))) :
     (bslice_is_alpha_us(c) != 0) ? (
       let idb = g_work(g) + 3968 in let nlp = scr + 64 in
@@ -1589,7 +1594,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
          let _ws2 = skip_ws_comments(p, scr) in
          let p3 = p_pos(p + ((_u + _w0 + _w1 + _ws2) & 0)) in
          (p3 < len && bslice_ub(s, p3) != 41) ? (
-           let _pu = ps_push(g, ps, 17, id, 0, 0, depth) in
+           let _pu = ps_push(g, ps, (17) + ((depth) << 16), id, 0, 0) in
            ps_call(ps + (_pu & 0), 0, depth + 1)
          ) : (
            let _m = match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) in
@@ -1606,22 +1611,22 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
 /// WP-repair core helper: pe want.
 fn pe_want(g:int, ps:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 8) in let entry = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 32) in let d = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 48) in let scr = nwrc_g_scr(g) in
-  (entry == 0) ? (let _pu = ps_push(g, ps, 3, 0, 0, 0, d) in ps_call(ps + (_pu & 0), 1, d + 1)) :
-  (entry == 1) ? (let _pu = ps_push(g, ps, 4, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 2, d + 1)) :
-  (entry == 2) ? (let _pu = ps_push(g, ps, 5, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 3, d + 1)) :
-  (entry == 3) ? (let _pu = ps_push(g, ps, 6, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 4, d + 1)) :
-  (entry == 4) ? (let _pu = ps_push(g, ps, 7, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 5, d + 1)) :
-  (entry == 5) ? (let _pu = ps_push(g, ps, 8, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 6, d + 1)) :
+  (entry == 0) ? (let _pu = ps_push(g, ps, (3) + ((d) << 16), 0, 0, 0) in ps_call(ps + (_pu & 0), 1, d + 1)) :
+  (entry == 1) ? (let _pu = ps_push(g, ps, (4) + ((d) << 16), 0 - 1, 0, 0) in ps_call(ps + (_pu & 0), 2, d + 1)) :
+  (entry == 2) ? (let _pu = ps_push(g, ps, (5) + ((d) << 16), 0 - 1, 0, 0) in ps_call(ps + (_pu & 0), 3, d + 1)) :
+  (entry == 3) ? (let _pu = ps_push(g, ps, (6) + ((d) << 16), 0 - 1, 0, 0) in ps_call(ps + (_pu & 0), 4, d + 1)) :
+  (entry == 4) ? (let _pu = ps_push(g, ps, (7) + ((d) << 16), 0 - 1, 0, 0) in ps_call(ps + (_pu & 0), 5, d + 1)) :
+  (entry == 5) ? (let _pu = ps_push(g, ps, (8) + ((d) << 16), 0 - 1, 0, 0) in ps_call(ps + (_pu & 0), 6, d + 1)) :
   (entry == 6) ? (
     let _w = skip_ws_comments(p, scr) in
     let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
     (pos < len && bslice_ub(s, pos) == 33 && (pos + 1 >= len || bslice_ub(s, pos + 1) != 61)) ? (
       let _u = p_set(p, pos + 1) in
-      let _pu = ps_push(g, ps + (_u & 0), 9, 0, 0, 0, d) in
+      let _pu = ps_push(g, ps + (_u & 0), (9) + ((d) << 16), 0, 0, 0) in
       ps_call(ps + (_pu & 0), 6, d + 1)) :
     (pos < len && bslice_ub(s, pos) == 45) ? (
       let _u = p_set(p, pos + 1) in
-      let _pu = ps_push(g, ps + (_u & 0), 10, 0, 0, 0, d) in
+      let _pu = ps_push(g, ps + (_u & 0), (10) + ((d) << 16), 0, 0, 0) in
       ps_call(ps + (_pu & 0), 6, d + 1)) :
     ps_call(ps, 7, d + 1)) :
   pe_want_primary(g, ps, p, d);
@@ -1650,47 +1655,47 @@ fn pe_have(g:int, ps:int) -> int =
    let val = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 40) in
    (kind == 3) ? ( // EXPR_COND
      (match_sym(p, (nwrc_g_sp(g) + 248), 1, scr) != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 1, val, 0, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (1) + ((d) << 16), val, 0, 0) in
        ps_call(ps + (_pu & 0), 0, d + 1)) :
      ps_ret(ps + (_us & 0), val)) :
    (kind == 1) ? ( // EXPR_T
      (match_sym(p, (nwrc_g_sp(g) + 224), 1, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
-     (let _pu = ps_push(g, ps + (_us & 0), 2, a1, val, 0, d) in
+     (let _pu = ps_push(g, ps + (_us & 0), (2) + ((d) << 16), a1, val, 0) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 2) ? ps_ret(ps + (_us & 0), make_if(g, a1, a2, val)) :
    (kind == 4) ? ( // OR_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, 18, a1, val) in
      (match_sym(p, (nwrc_g_sp(g) + 344), 2, scr) != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 4, lhs, 0, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (4) + ((d) << 16), lhs, 0, 0) in
        ps_call(ps + (_pu & 0), 2, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 5) ? ( // AND_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, 17, a1, val) in
      (match_sym(p, (nwrc_g_sp(g) + 336), 2, scr) != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 5, lhs, 0, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (5) + ((d) << 16), lhs, 0, 0) in
        ps_call(ps + (_pu & 0), 3, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 6) ? ( // CMP_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, a2, a1, val) in
      let op = match_cmp_op(g, p, scr) in
      (op != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 6, lhs, op, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (6) + ((d) << 16), lhs, op, 0) in
        ps_call(ps + (_pu & 0), 4, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 7) ? ( // ADD_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, a2, a1, val) in
      let _w = skip_ws_comments(p, scr) in
      (match_sym(p + (_w & 0), (nwrc_g_sp(g) + 264), 1, scr) != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 7, lhs, 8, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (7) + ((d) << 16), lhs, 8, 0) in
        ps_call(ps + (_pu & 0), 5, d + 1)) :
      (match_sym(p, (nwrc_g_sp(g) + 272), 1, scr) != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 7, lhs, 9, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (7) + ((d) << 16), lhs, 9, 0) in
        ps_call(ps + (_pu & 0), 5, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 8) ? ( // MUL_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, a2, a1, val) in
      (match_sym(p, (nwrc_g_sp(g) + 280), 1, scr) != 0) ? (
-       let _pu = ps_push(g, ps + (_us & 0), 8, lhs, 10, 0, d) in
+       let _pu = ps_push(g, ps + (_us & 0), (8) + ((d) << 16), lhs, 10, 0) in
        ps_call(ps + (_pu & 0), 6, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 9) ? ps_ret(ps + (_us & 0), make_unary(g, 7, val)) :
@@ -1703,16 +1708,16 @@ fn pe_have(g:int, ps:int) -> int =
      ps_ret(ps + ((_us + _m + _e) & 0), val)) :
    (kind == 12) ? (
      (match_kw(p, (nwrc_g_sp(g) + 136), 4, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
-     (let _pu = ps_push(g, ps + (_us & 0), 13, val, 0, 0, d) in
+     (let _pu = ps_push(g, ps + (_us & 0), (13) + ((d) << 16), val, 0, 0) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 13) ? (
      (match_kw(p, (nwrc_g_sp(g) + 144), 4, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
-     (let _pu = ps_push(g, ps + (_us & 0), 14, a1, val, 0, d) in
+     (let _pu = ps_push(g, ps + (_us & 0), (14) + ((d) << 16), a1, val, 0) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 14) ? ps_ret(ps + (_us & 0), make_if(g, a1, a2, val)) :
    (kind == 15) ? (
      (match_kw(p, (nwrc_g_sp(g) + 160), 2, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
-     (let _pu = ps_push(g, ps + (_us & 0), 16, a1, a2, val, d) in
+     (let _pu = ps_push(g, ps + (_us & 0), (16) + ((d) << 16), a1, a2, val) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 16) ? (
      let id = node_alloc(g, 5) in
@@ -1728,7 +1733,7 @@ fn pe_have(g:int, ps:int) -> int =
      let _wa = (na < 16) ? (let _x = w22_gs_native_wp_repair_core_pure_11c496_wr64le(np, 48 + na * 8, val) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(np, 8, na + 1) + (_x & 0)) : 0 in
      let _w = skip_ws_comments(p, scr) in
      (match_sym(p + ((_us + _wa + _w) & 0), (nwrc_g_sp(g) + 216), 1, scr) != 0) ? (
-       let _pu = ps_push(g, ps, 17, a1, 0, 0, d) in
+       let _pu = ps_push(g, ps, (17) + ((d) << 16), a1, 0, 0) in
        ps_call(ps + (_pu & 0), 0, d + 1)) :
      (let _m = match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) in
       let _e = (_m == 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) : 0 in
@@ -2272,13 +2277,14 @@ fn scw_fold_step(st:int, _k:int) -> int =
    let nc = simplify_pure_expr(g, make_bin(g, 18, w22_gs_native_wp_repair_core_pure_11c496_rd64le(pfx, k * 8), cand)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, k - 1), 24, nc));
 /// WP-repair core helper: scw push.
-fn scw_push(stk:int, sp_p:int, expr:int, depth:int, pfx_src:int, plen:int, extra:int, scr:int) -> int =
+fn scw_push(stk:int, sp_p:int, expr:int, dp:int, pfx_src:int, extra:int) -> int =
+  let depth = dp >> 16 in let plen = dp & 65535 in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp >= 256) ? 0 :
   (let ep = stk + sp * 96 in
    let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 0, expr) in
    let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 8, depth) in
-   let _cp = (plen > 0) ? (bslice_copy_n(ep + 24, 0, pfx_src, 0, plen * 8) + (scr & 0)) : 0 in
+   let _cp = (plen > 0) ? (bslice_copy_n(ep + 24, 0, pfx_src, 0, plen * 8) + (sp_p & 0)) : 0 in
    let _ex = (extra >= 0 && plen < 8) ? (let _x = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep + 24 + (_cp & 0), plen * 8, extra) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, plen + 1) + (_x & 0)) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, plen) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _cp + _ex) & 0));
 /// WP-repair core helper: scw step.
@@ -2301,28 +2307,28 @@ fn scw_step(st:int, _k:int) -> int =
      st + ((_wo + _wc) & 0)) :
    (let op = nd_op(g, s) in let na = nd_na(g, s) in
     (op == 17 && na == 2) ? (
-      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 1), depth, ptmp, plen, 0 - 1, nwrc_g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 0), depth, ptmp, plen, 0 - 1, nwrc_g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 1), ((depth) << 16) + (plen), ptmp, 0 - 1) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 0), ((depth) << 16) + (plen), ptmp, 0 - 1) in
       st + ((_p1 + _p2) & 0)) :
     (op == 19 && na == 3) ? (
       let cnd = nd_a(g, s, 0) in
       let neg_c = simplify_pure_expr(g, make_unary(g, 7, cnd)) in
-      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 2), depth - 1, ptmp, plen, cnd, nwrc_g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 1), depth - 1, ptmp, plen, neg_c, nwrc_g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 2), ((depth - 1) << 16) + (plen), ptmp, cnd) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 1), ((depth - 1) << 16) + (plen), ptmp, neg_c) in
       st + ((_p1 + _p2) & 0)) :
     (is_cmp_op(op) != 0 && na == 2 && nd_a(g, s, 0) >= 0 && nd_op(g, nd_a(g, s, 0)) == 19 && nd_na(g, nd_a(g, s, 0)) == 3) ? (
       let lhs = nd_a(g, s, 0) in let rhs = nd_a(g, s, 1) in
       let cnd = nd_a(g, lhs, 0) in
       let neg_c = simplify_pure_expr(g, make_unary(g, 7, cnd)) in
-      let _p1 = scw_push(stk, sp_p, make_bin(g, op, nd_a(g, lhs, 2), rhs), depth - 1, ptmp, plen, cnd, nwrc_g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, nd_a(g, lhs, 1), rhs), depth - 1, ptmp, plen, neg_c, nwrc_g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, make_bin(g, op, nd_a(g, lhs, 2), rhs), ((depth - 1) << 16) + (plen), ptmp, cnd) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, nd_a(g, lhs, 1), rhs), ((depth - 1) << 16) + (plen), ptmp, neg_c) in
       st + ((_p1 + _p2) & 0)) :
     (is_cmp_op(op) != 0 && na == 2 && nd_a(g, s, 1) >= 0 && nd_op(g, nd_a(g, s, 1)) == 19 && nd_na(g, nd_a(g, s, 1)) == 3) ? (
       let lhs = nd_a(g, s, 0) in let rhs = nd_a(g, s, 1) in
       let cnd = nd_a(g, rhs, 0) in
       let neg_c = simplify_pure_expr(g, make_unary(g, 7, cnd)) in
-      let _p1 = scw_push(stk, sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 2)), depth - 1, ptmp, plen, cnd, nwrc_g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 1)), depth - 1, ptmp, plen, neg_c, nwrc_g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 2)), ((depth - 1) << 16) + (plen), ptmp, cnd) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 1)), ((depth - 1) << 16) + (plen), ptmp, neg_c) in
       st + ((_p1 + _p2) & 0)) :
     (let c = w22_gs_native_wp_repair_core_pure_11c496_rd64le(cnt_p, 0) in
      let fc = (plen > 0) ? w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(scw_fold_step, plen, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, plen - 1), 8, g), 16, ptmp), 24, s)), 24) : s in
@@ -2341,12 +2347,13 @@ fn split_conditional_wp(g:int, expr:int, depth:int, out:int, cnt_p:int, cap:int)
 
 // ---------- collect_call_sites (iterative DFS stack in g_stk+131072, entry 88 B: [id, depth, pcnt, pc[8]]) ----------
 /// WP-repair core helper: ccs push.
-fn ccs_push(stk:int, sp_p:int, id:int, depth:int, pc_src:int, pcnt:int, extra:int, scr:int) -> int =
+fn ccs_push(stk:int, sp_p:int, id:int, dp:int, pc_src:int, extra:int) -> int =
+  let depth = dp >> 16 in let pcnt = dp & 65535 in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp >= 256) ? 0 :
   (let ep = stk + sp * 88 in
    let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 0, id) in let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 8, depth) in
-   let _cp = (pcnt > 0) ? (bslice_copy_n(ep + 24, 0, pc_src, 0, pcnt * 8) + (scr & 0)) : 0 in
+   let _cp = (pcnt > 0) ? (bslice_copy_n(ep + 24, 0, pc_src, 0, pcnt * 8) + (sp_p & 0)) : 0 in
    let _ex = (extra >= 0 && pcnt < 8) ? (let _x = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep + 24 + (_cp & 0), pcnt * 8, extra) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, pcnt + 1) + (_x & 0)) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, pcnt) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _cp + _ex) & 0));
 /// WP-repair core helper: ccs push children step.
@@ -2355,7 +2362,7 @@ fn ccs_push_children_step(st:int, _k:int) -> int =
   (i < 0) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let id = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let depth = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
    let stk = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in let sp_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40) in
-   let _p = ccs_push(stk, sp_p, nd_a(g, id, i), depth + 1, w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 48), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 56), 0 - 1, nwrc_g_scr(g) + 2048) in
+   let _p = ccs_push(stk, sp_p, nd_a(g, id, i), ((depth + 1) << 16) + (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 56)), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 48), 0 - 1) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i - 1) + (_p & 0));
 
 /// WP-repair core helper: ccs step.
@@ -2383,17 +2390,17 @@ fn ccs_step(st:int, _k:int) -> int =
       let _pu = (na > 0) ? iterate(ccs_push_children_step, na, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, na - 1), 8, g + (_rec & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
       st + ((_rec + _pu) & 0)) :
     (op == 19 && na == 3) ? (
-      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 2), depth + 1, ptmp, pcnt, make_unary(g, 7, nd_a(g, id, 0)), nwrc_g_scr(g) + 2048) in
-      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, nd_a(g, id, 0), nwrc_g_scr(g) + 2048) in
-      let _p3 = ccs_push(stk + (_p2 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, nwrc_g_scr(g) + 2048) in
+      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 2), ((depth + 1) << 16) + (pcnt), ptmp, make_unary(g, 7, nd_a(g, id, 0))) in
+      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 1), ((depth + 1) << 16) + (pcnt), ptmp, nd_a(g, id, 0)) in
+      let _p3 = ccs_push(stk + (_p2 & 0), sp_p, nd_a(g, id, 0), ((depth + 1) << 16) + (pcnt), ptmp, 0 - 1) in
       st + ((_p1 + _p2 + _p3) & 0)) :
     (op == 17 && na == 2) ? (
-      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, nd_a(g, id, 0), nwrc_g_scr(g) + 2048) in
-      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, nwrc_g_scr(g) + 2048) in
+      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), ((depth + 1) << 16) + (pcnt), ptmp, nd_a(g, id, 0)) in
+      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), ((depth + 1) << 16) + (pcnt), ptmp, 0 - 1) in
       st + ((_p1 + _p2) & 0)) :
     (op == 18 && na == 2) ? (
-      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, make_unary(g, 7, nd_a(g, id, 0)), nwrc_g_scr(g) + 2048) in
-      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, nwrc_g_scr(g) + 2048) in
+      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), ((depth + 1) << 16) + (pcnt), ptmp, make_unary(g, 7, nd_a(g, id, 0))) in
+      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), ((depth + 1) << 16) + (pcnt), ptmp, 0 - 1) in
       st + ((_p1 + _p2) & 0)) :
     (let _pu = (na > 0) ? iterate(ccs_push_children_step, na, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, na - 1), 8, g + ((_us + _pt) & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
      st + (_pu & 0))));
@@ -2909,7 +2916,8 @@ fn inj_find_step(st:int, _k:int) -> int =
        w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1), 40, p_pos(p + (_rt & 0))))))));
 
 /// Inject synthesized requires guard clauses into a target function body.
-fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, flen:int, g_cnt:int, dst:int) -> int =
+fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, g_cnt:int, dst:int) -> int =
+  let flen = w22_gs_native_wp_repair_core_pure_11c496_rd64le(fname, 64) in
   (g_cnt == 0) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (nwrc_g_scr(g) & 0)) in slen + (_c & 0)) :
   (let p = nwrc_g_scr(g) + 3584 in
    let _p0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 0, src) in let _p1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 8, slen) in let _p2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 16, 0) in
@@ -2971,7 +2979,7 @@ fn recon_fn_step(st:int, _k:int) -> int =
    let gc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(gg, 24) in
    (gc > 0) ? (
      let cur = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let nxt = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let clen = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
-     let nlen = inject_requires_into_fn(g, cur, clen, fn_p(g, fi), w22_gs_native_wp_repair_core_pure_11c496_rd64le(fn_p(g, fi), 64), gc, nxt) in
+     let nlen = inject_requires_into_fn(g, cur, clen, fn_p(g, fi), gc, nxt) in
      w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, fi + 1), 16, nxt), 24, cur), 32, nlen)
    ) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, fi + 1));
 

@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.c
 // Built with: gs_driver_p3.elf --det-compile gs_native_authoring_core_pure.gs gs_native_authoring_core.elf --cli --no-isolate --regions 0 --scalars 0
 
@@ -2298,7 +2300,8 @@ fn ce_append_cstr(dst:int, cap:int, pos_p:int, s:int, scr:int) -> int =
   let _c = (cp > 0) ? (bslice_copy_n(dst + p, 0, s, 0, cp) + (scr & 0)) : 0 in
   wr64le(pos_p, 0, p + cp) + (_c & 0);
 /// Format a diagnostic message into a single-line compact error string.
-fn format_ce1line(dst:int, fn_s:int, args_s:int, act_s:int, cl_s:int, raw:int, sp:int, scr:int) -> int =
+fn format_ce1line(dst:int, act_s:int, cl_s:int, raw:int, sp:int, scr:int) -> int =
+  let fn_s = rd64le(scr + 200, 0) in let args_s = rd64le(scr + 208, 0) in
   let pp = scr + 192 in
   let _p0 = wr64le(pp, 0, 0) in
   let _a1 = ce_append_cstr(raw, 512, pp + (_p0 & 0), fn_s, scr) in
@@ -2443,7 +2446,7 @@ fn nac_run_selftest(g:int, ce_buf:int, ce_raw:int) -> int =
   let _a5 = nac_run_autofix(g + (_l5 & 0), 40) in
   let t5_ok = (check_residual_error(g + (_a5 & 0)) != 0) ? 1 : 0 in
   // T6
-  let cel = format_ce1line(ce_buf, sp + 1784, sp + 1800, sp + 1816, sp + 1824, ce_raw, sp, scr) in
+  let _fc0 = wr64le(scr + 200, 0, sp + 1784) in let _fc1 = wr64le(scr + 208, 0, sp + 1800) in let cel = format_ce1line(ce_buf, sp + 1816, sp + 1824, ce_raw, sp, scr + ((_fc0 + _fc1) & 0)) in
   let t6_ok = (cel == 160 && bslice_ub(ce_buf, 96) == 46 && bslice_ub(ce_buf, 97) == 46 && bslice_ub(ce_buf, 98) == 46) ? 1 : 0 in
   let passed = t1_ok + t2_ok + t3_ok + t4_ok + t5_ok + t6_ok in
   let _o0 = nacp18_out_reset(g) in
@@ -2531,7 +2534,7 @@ fn main() -> int =
    (rd64le(af, 32) != 0) ? sys_exit(nac_run_selftest(g, ce_buf, ce_raw)) :
    (rd64le(af, 88) != 0) ?
      (let ci = rd64le(af, 96) in
-      let cel = format_ce1line(ce_buf, cli_argv_ptr(ci + 1), cli_argv_ptr(ci + 2), cli_argv_ptr(ci + 3), cli_argv_ptr(ci + 4), ce_raw, sp, scr) in
+      let _fc0 = wr64le(scr + 200, 0, cli_argv_ptr(ci + 1)) in let _fc1 = wr64le(scr + 208, 0, cli_argv_ptr(ci + 2)) in let cel = format_ce1line(ce_buf, cli_argv_ptr(ci + 3), cli_argv_ptr(ci + 4), ce_raw, sp, scr + ((_fc0 + _fc1) & 0)) in
       let _cw = (rd64le(af, 48) != 0) ?
         (let _r0 = nacp18_out_reset(g) in
          let _0 = nac_out_put(g, sp + 1136, 133) in

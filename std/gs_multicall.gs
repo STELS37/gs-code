@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // std/gs_multicall.gs — Contour 3 multicall CLI + `gs mcp` JSON-RPC 2.0 server.
 // Compose: cat std/gmc_core.gs std/gmc_oracle.gs std/gmc_mcp.gs std/gs_multicall.gs
 /// Multicall binary dispatcher: gmc emit cmd ok. params: (st:int, cmd_ptr:int, slot:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -511,8 +513,10 @@ let r = iterate(gmc_nl_scan_line_step, 4096, 0, c4) in
 
 /// Multicall binary dispatcher: gmc nl run pipe. params: (bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
-/// [gs multicall] gmc nl run pipe. Params: (bin_ptr, in_ptr, in_len, out_ptr, out_cap, st, ctx). Returns: int (negative/non-zero signals contract error).
-fn gmc_nl_run_pipe(bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int) -> int =
+/// [gs multicall] gmc nl run pipe. Params: (bin_ptr, in_ptr, lens=(in_len<<32)|out_cap, out_ptr, st, ctx). Returns: int (negative/non-zero signals contract error).
+fn gmc_nl_run_pipe(bin_ptr:int, in_ptr:int, lens:int, out_ptr:int, st:int, ctx:int) -> int =
+let in_len = (lens >> 32) & 4294967295 in
+let out_cap = lens & 4294967295 in
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
 let av1 = gmc_wr64(av0, 140520, 0) in
 let ep0 = gmc_wr64(av1, 140608, 0) in
@@ -567,7 +571,7 @@ let h0 = gmc_wr64(b2, 65504, slen) in
 let h1 = gmc_wr64(h0, 65512, ord) in
 let h2 = gmc_wr64(h1, 65520, 0 - 1) in
 let h3 = gmc_wr64(h2, 65528, 1) in
-let code_len = gmc_nl_run_pipe(h3, h3 + 65504, 32 + slen, h3 + 262144, 65536, st, ctx) in
+let code_len = gmc_nl_run_pipe(h3, h3 + 65504, ((32 + slen) << 32) | 65536, h3 + 262144, st, ctx) in
 code_len <= 0 ? (let e = gmc_emit_nl_err(st, 13) in gmc_finish(e, 2, 2)) :
 let cw = (code_len + 3) >> 2 in
 let cap = 10 + ((code_len + 4096 + 3) >> 2) in
@@ -578,7 +582,7 @@ let l3 = gmc_wr64(l2, 262112, arity) in
 let l4 = gmc_wr64(l3, 262120, code_len) in
 let l5 = gmc_wr64(l4, 262128, 0) in
 let l6 = gmc_wr64(l5, 262136, 0) in
-let elf_len = gmc_nl_run_pipe(l6 + 256, l6 + 262088, 56 + (cw * 4), l6 + 393216, 65536, st, ctx) in
+let elf_len = gmc_nl_run_pipe(l6 + 256, l6 + 262088, ((56 + (cw * 4)) << 32) | 65536, l6 + 393216, st, ctx) in
 (elf_len < 64 || bslice_ub(l6, 393216) != 127 || bslice_ub(l6, 393217) != 69 || bslice_ub(l6, 393218) != 76 || bslice_ub(l6, 393219) != 70) ? (let e = gmc_emit_nl_err(st, 14) in gmc_finish(e, 2, 2)) :
 let ofd = gmc_fx_openat(0 - 100, out_path, 131649, 493) in
 ofd < 0 ? (let e = gmc_emit_nl_err(st, 15) in gmc_finish(e, 2, 2)) :
@@ -733,26 +737,26 @@ effect(fs_rw)
 /// [gs multicall] POSIX chmod wrapper for compiled cas-run binaries. Params: (p, mode). Returns: int (0 on success, negative errno on contract error).
 fn gmc_cr_chmod(p:int, mode:int) -> int = sys_chmod(p, mode);
 
-/// [gs multicall] Compare NUL-terminated C string against up to 8 literal bytes. Params: (a, b0..b7, len). Returns: int (1 if exact match, 0 otherwise).
-fn gmc_cr_eq_str(a:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int, len:int) -> int =
-(len >= 1 && bslice_ub(a, 0) != b0) ? 0 :
-(len >= 2 && bslice_ub(a, 1) != b1) ? 0 :
-(len >= 3 && bslice_ub(a, 2) != b2) ? 0 :
-(len >= 4 && bslice_ub(a, 3) != b3) ? 0 :
-(len >= 5 && bslice_ub(a, 4) != b4) ? 0 :
-(len >= 6 && bslice_ub(a, 5) != b5) ? 0 :
-(len >= 7 && bslice_ub(a, 6) != b6) ? 0 :
-(len >= 8 && bslice_ub(a, 7) != b7) ? 0 :
+/// [gs multicall] Compare NUL-terminated C string against up to 8 packed literal bytes. Params: (a, w0, w1, len). Returns: int (1 if exact match, 0 otherwise).
+fn gmc_cr_eq_str(a:int, w0:int, w1:int, len:int) -> int =
+(len >= 1 && bslice_ub(a, 0) != (w0 & 255)) ? 0 :
+(len >= 2 && bslice_ub(a, 1) != ((w0 >> 8) & 255)) ? 0 :
+(len >= 3 && bslice_ub(a, 2) != ((w0 >> 16) & 255)) ? 0 :
+(len >= 4 && bslice_ub(a, 3) != ((w0 >> 24) & 255)) ? 0 :
+(len >= 5 && bslice_ub(a, 4) != (w1 & 255)) ? 0 :
+(len >= 6 && bslice_ub(a, 5) != ((w1 >> 8) & 255)) ? 0 :
+(len >= 7 && bslice_ub(a, 6) != ((w1 >> 16) & 255)) ? 0 :
+(len >= 8 && bslice_ub(a, 7) != ((w1 >> 24) & 255)) ? 0 :
 (bslice_ub(a, len) == 0 ? 1 : 0);
 
 /// [gs multicall] Check whether argv token equals "--atomic". Params: (p). Returns: int (1 if "--atomic", 0 otherwise).
-fn gmc_cr_is_atomic(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 97, 116, 111, 109, 105, 99, 8);
+fn gmc_cr_is_atomic(p:int) -> int = gmc_cr_eq_str(p, 1952525613, 1667853679, 8);
 /// [gs multicall] Check whether argv token equals "--cmp". Params: (p). Returns: int (1 if "--cmp", 0 otherwise).
-fn gmc_cr_is_cmp(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 99, 109, 112, 0, 0, 0, 5);
+fn gmc_cr_is_cmp(p:int) -> int = gmc_cr_eq_str(p, 1835216173, 112, 5);
 /// [gs multicall] Check whether argv token equals "--grep". Params: (p). Returns: int (1 if "--grep", 0 otherwise).
-fn gmc_cr_is_grep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 103, 114, 101, 112, 0, 0, 6);
+fn gmc_cr_is_grep(p:int) -> int = gmc_cr_eq_str(p, 1919364397, 28773, 6);
 /// Check whether argv pointer equals "--dep".
-fn gmc_cr_is_dep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 100, 101, 112, 0, 0, 0, 5);
+fn gmc_cr_is_dep(p:int) -> int = gmc_cr_eq_str(p, 1701063981, 112, 5);
 /// Write "--dep" flag string into compiler argv buffer.
 fn gmc_cr_put_str_dep(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
@@ -777,16 +781,16 @@ let dst_off = gmc_get(st, 61) in
 let s1 = gmc_wr_b(st, dst_off + i, bslice_ub(src, i)) in
 acc + (s1 & 0);
 
-/// [gs multicall] Build derived NUL-terminated path with up to 4-byte suffix. Params: (st, dst_off, src_ptr, c0..c3, sfx_len). Returns: int (updated state pointer).
-fn gmc_cr_mkpath(st:int, dst_off:int, src_ptr:int, c0:int, c1:int, c2:int, c3:int, sfx_len:int) -> int =
+/// [gs multicall] Build derived NUL-terminated path with up to 4-byte packed suffix. Params: (st, dst_off, src_ptr, sfx, sfx_len). Returns: int (updated state pointer).
+fn gmc_cr_mkpath(st:int, dst_off:int, src_ptr:int, sfx:int, sfx_len:int) -> int =
 let sl = gmc_cr_slen(src_ptr) in
 let s1 = gmc_set(st, 60, src_ptr) in
 let s2 = gmc_set(s1, 61, dst_off) in
 let xw = iterate(gmc_cr_copy_step, sl, 0, s2) in
-let p0 = sfx_len >= 1 ? gmc_wr_b(s2 + (xw & 0), dst_off + sl, c0) : (s2 + (xw & 0)) in
-let p1 = sfx_len >= 2 ? gmc_wr_b(p0, dst_off + sl + 1, c1) : p0 in
-let p2 = sfx_len >= 3 ? gmc_wr_b(p1, dst_off + sl + 2, c2) : p1 in
-let p3 = sfx_len >= 4 ? gmc_wr_b(p2, dst_off + sl + 3, c3) : p2 in
+let p0 = sfx_len >= 1 ? gmc_wr_b(s2 + (xw & 0), dst_off + sl, sfx & 255) : (s2 + (xw & 0)) in
+let p1 = sfx_len >= 2 ? gmc_wr_b(p0, dst_off + sl + 1, (sfx >> 8) & 255) : p0 in
+let p2 = sfx_len >= 3 ? gmc_wr_b(p1, dst_off + sl + 2, (sfx >> 16) & 255) : p1 in
+let p3 = sfx_len >= 4 ? gmc_wr_b(p2, dst_off + sl + 3, (sfx >> 24) & 255) : p2 in
 gmc_wr_b(p3, dst_off + sl + sfx_len, 0);
 
 /// [gs multicall] Byte-equality step comparing 4 KiB scratch buffers. Params: (acc, i, st). Returns: int (1 if equal so far, 0 on mismatch).
@@ -908,15 +912,15 @@ let stale = gmc_cr_is_stale(s1, src_ptr, cas_ptr) in
 stale == 2 ? gmc_fx_exit(3) :
 let build_ok = (stale == 0 && is_cmp == 0) ? 0 :
   (is_cmp == 1 ?
-    (let pa = gmc_cr_mkpath(s1, 142592, cas_ptr, 46, 97, 0, 0, 2) in
-     let pb = gmc_cr_mkpath(pa, 143104, cas_ptr, 46, 98, 0, 0, 2) in
+    (let pa = gmc_cr_mkpath(s1, 142592, cas_ptr, 24878, 2) in
+     let pb = gmc_cr_mkpath(pa, 143104, cas_ptr, 25134, 2) in
      let c1 = gmc_cr_compile(pb, src_ptr, pb + 142592) in
      let c2 = c1 == 0 ? gmc_cr_compile(pb, src_ptr, pb + 143104) : 1 in
      (c1 != 0 || c2 != 0) ? 3 :
      gmc_cr_files_eq(pb, pb + 142592, pb + 143104) == 1 ?
        (let xcm = gmc_cr_chmod(pb + 142592, 493) in let rn = gmc_cr_rename(pb + 142592 + (xcm & 0), cas_ptr) in rn == 0 ? 0 : 3) : 5) :
    is_atom == 1 ?
-    (let pt = gmc_cr_mkpath(s1, 142592, cas_ptr, 46, 116, 109, 112, 4) in
+    (let pt = gmc_cr_mkpath(s1, 142592, cas_ptr, 1886221358, 4) in
      let c1 = gmc_cr_compile(pt, src_ptr, pt + 142592) in
      c1 != 0 ? 3 :
      (let xcm = gmc_cr_chmod(pt + 142592, 493) in let rn = gmc_cr_rename(pt + 142592 + (xcm & 0), cas_ptr) in rn == 0 ? 0 : 3)) :

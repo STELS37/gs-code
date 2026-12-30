@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Standalone pure-GS zero-libc gate replacing scripts/verify-all-prod-frame-sessions.py
 // (GS-NATIVE-SUPERVISOR-V5-FAST-SHA256-AND-DELETE-VERIFY-ALL-PY).
 //

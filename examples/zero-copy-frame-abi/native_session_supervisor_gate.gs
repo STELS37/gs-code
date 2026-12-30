@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Standalone pure-GS zero-libc contract gate for session_pool_supervisor.elf
 // (GS-NATIVE-SUPERVISOR-V4-ZERO-SPIN-MAIN-AND-PURE-GS-GATE).
 //
