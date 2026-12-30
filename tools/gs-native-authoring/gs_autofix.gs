@@ -179,7 +179,7 @@ fn w22_gs_autofix_283134_O_devnull() -> int = 8;       // "/dev/null"
 /// Helper function O_sh handling O sh.
 fn O_sh() -> int = 24;           // "/bin/sh"
 /// Apply autofix transformation for gs autofix 283134 O tmp pfx.
-fn w22_gs_autofix_283134_O_tmp_pfx() -> int = 40;      // "/tmp/gs-af-"
+fn w22_gs_autofix_283134_O_tmp_pfx() -> int = 40;      // "./.gs-af-"
 /// Helper function O_tmp_in handling O tmp in.
 fn O_tmp_in() -> int = 64;       // ".in.gs"
 /// Helper function O_tmp_kin handling O tmp kin.
@@ -273,7 +273,7 @@ fn init_strs_a(s:int) -> int =
   w22_gs_autofix_283134_ps1(s, O_dash(), 45) +
   w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_devnull(), ((47) & 255) | (((100) & 255) << 8) | (((101) & 255) << 16) | (((118) & 255) << 24), ((47) & 255) | (((110) & 255) << 8) | (((117) & 255) << 16) | (((108) & 255) << 24)) + w22_gs_autofix_283134_ps1(s, w22_gs_autofix_283134_O_devnull() + 8, 108) +
   w22_gs_autofix_283134_ps8(s, O_sh(), ((47) & 255) | (((98) & 255) << 8) | (((105) & 255) << 16) | (((110) & 255) << 24), ((47) & 255) | (((115) & 255) << 8) | (((104) & 255) << 16) | (((0) & 255) << 24)) +
-  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_tmp_pfx(), ((47) & 255) | (((116) & 255) << 8) | (((109) & 255) << 16) | (((112) & 255) << 24), ((47) & 255) | (((103) & 255) << 8) | (((115) & 255) << 16) | (((45) & 255) << 24)) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_tmp_pfx() + 8, 97, 102, 45, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_tmp_pfx(), 1731079982, 1717644659) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_tmp_pfx() + 8, 45, 0, 0, 0) +
   w22_gs_autofix_283134_ps4(s, O_tmp_in(), 46, 105, 110, 46) + w22_gs_autofix_283134_ps4(s, O_tmp_in() + 4, 103, 115, 0, 0) +
   w22_gs_autofix_283134_ps4(s, O_tmp_kin(), 46, 107, 46, 105) + w22_gs_autofix_283134_ps1(s, O_tmp_kin() + 4, 110) +
   w22_gs_autofix_283134_ps4(s, O_tmp_kout(), 46, 107, 46, 111) + w22_gs_autofix_283134_ps4(s, O_tmp_kout() + 4, 117, 116, 0, 0) +

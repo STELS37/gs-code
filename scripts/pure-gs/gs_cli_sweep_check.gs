@@ -219,7 +219,7 @@ fn O_glob_gs() -> int = 96;      // "*.gs"
 /// O ext elf -> int.
 fn O_ext_elf() -> int = 104;     // ".elf"
 /// W22 gs cli sweep check 9c27ee O tmp pfx -> int.
-fn w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() -> int = 112;     // "/tmp/gs-swp-"
+fn w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() -> int = 112;     // "./.gs-swp-"
 /// O s list -> int.
 fn O_s_list() -> int = 136;      // ".list"
 /// O s cand -> int.
@@ -317,7 +317,7 @@ fn init_s1(s:int) -> int =
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_name(), 1835101741, 101) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_glob_gs(), 42, 46, 103, 115) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_ext_elf(), 46, 101, 108, 102) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx(), 1886221359, 762537775) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() + 8, 115, 119, 112, 45) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx(), 1731079982, 2004036979) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() + 8, 112, 45, 0, 0) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_list(), 1936288814, 116) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_cand(), 1851876142, 1818570340) + bslice_wr_b(s, O_s_cand() + 8, 102) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_s_err(), 46, 101, 114, 114) +
