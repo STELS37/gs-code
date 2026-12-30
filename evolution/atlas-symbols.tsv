@@ -24889,6 +24889,70 @@ tools/gs-atlas/gs_fed_transport.gs:3143	fdt_cli_file_chunk_step	(acc:int, i:int,
 tools/gs-atlas/gs_fed_transport.gs:3166	fdt_cmd_send	(a:int) -> int	buf, fs_ro, net	CLI client command (--send): stream --file, compute SHA-256, connect to --host:--port, send remaining chunks, wait for verified FT_OK.
 tools/gs-atlas/gs_fed_transport.gs:3237	fdt_parse_args_step	(acc:int, i:int, a:int, argc:int) -> int	buf	Parse one argv token step into fdt_off_cli_cfg() and path buffers.
 tools/gs-atlas/gs_fed_transport.gs:3307	main	() -> int	mmap, fs_ro, fs_rw, net	Entry point: allocate single 4 MiB anonymous mmap arena and dispatch --selftest, --listen, --serve, or --send.
+tools/gs-atlas/gs_gate_cache.gs:7	gc_rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
+tools/gs-atlas/gs_gate_cache.gs:11	gc_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64.
+tools/gs-atlas/gs_gate_cache.gs:17	gc_copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i].
+tools/gs-atlas/gs_gate_cache.gs:28	gc_copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated CLI argument idx into arena[dst .. dst+maxn].
+tools/gs-atlas/gs_gate_cache.gs:35	gc_fnv_step	(b: int, i: int) -> int	buf	Mix one byte of slice starting at slot 1048 into 64-bit FNV-1a hash in slot 1056.
+tools/gs-atlas/gs_gate_cache.gs:42	gc_fnv1a_slice	(b: int, off: int, slen: int) -> int	buf	Compute 64-bit FNV-1a hash of arena[off .. off + slen).
+tools/gs-atlas/gs_gate_cache.gs:49	gc_find_nl_step	(b: int, i: int) -> int	buf	Find newline (10) from slot 1088 within maxn bytes.
+tools/gs-atlas/gs_gate_cache.gs:55	gc_span_until_nl	(b: int, off: int, maxn: int) -> int	buf	Return length until newline (or maxn) starting at off.
+tools/gs-atlas/gs_gate_cache.gs:63	gc_find_eq_step	(b: int, i: int) -> int	buf	Find '=' (61) from slot 1064 within maxn bytes.
+tools/gs-atlas/gs_gate_cache.gs:69	gc_span_until_eq	(b: int, off: int, maxn: int) -> int	buf	Return length until '=' (or maxn) starting at off.
+tools/gs-atlas/gs_gate_cache.gs:77	gc_is_lhex	(ch: int) -> int	-	Check byte ch is lowercase hex [0-9a-f].
+tools/gs-atlas/gs_gate_cache.gs:82	gc_hex_chk_step	(b: int, i: int) -> int	buf	Verify all 64 bytes starting at slot 1120 are lowercase hex.
+tools/gs-atlas/gs_gate_cache.gs:87	gc_is_sha256_hex	(b: int, off: int, slen: int) -> int	buf	Return 1 if [off, off+slen) is exactly 64 lowercase hex digits.
+tools/gs-atlas/gs_gate_cache.gs:95	gc_dec_parse_step	(b: int, i: int) -> int	buf	Accumulate decimal integer from [slot 1136, +vlen), setting slot 1152=1 on non-digit.
+tools/gs-atlas/gs_gate_cache.gs:102	gc_parse_uint	(b: int, off: int, slen: int) -> int	buf	Parse unsigned decimal integer at [off, off+slen); stores result in slot 1144, returns 0 on ok.
+tools/gs-atlas/gs_gate_cache.gs:112	gc_is_host_path_at	(b: int, p: int) -> int	buf	Match "/var/lib/gsd" or "/opt/gs-code" (12 B) at arena[p].
+tools/gs-atlas/gs_gate_cache.gs:138	gc_is_host_name_at	(b: int, p: int) -> int	buf	Match "de3-netcup" or "de2-netcup" (10 B) at arena[p].
+tools/gs-atlas/gs_gate_cache.gs:151	gc_scan_leak_step	(b: int, i: int) -> int	buf	Scan manifest byte i for internal host/fleet leaks, setting slot 1368 on hit.
+tools/gs-atlas/gs_gate_cache.gs:161	gc_handle_kv	(b: int, kh: int, voff: int, vlen: int) -> int	buf	Flags bitmask in slot 1240 (must equal 127 = 0b1111111).
+tools/gs-atlas/gs_gate_cache.gs:196	gc_parse_line_step	(b: int, i: int) -> int	buf	Parse one manifest KEY=VALUE line starting at slot 1200 up to slot 1208.
+tools/gs-atlas/gs_gate_cache.gs:214	gc_out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[69632]) using cursor at arena[1400].
+tools/gs-atlas/gs_gate_cache.gs:221	gc_dec_div_step	(b: int, i: int) -> int	buf	Extract decimal digits of arena[1416] in reverse into arena[1432+i], count in arena[1424].
+tools/gs-atlas/gs_gate_cache.gs:230	gc_dec_emit_step	(b: int, i: int) -> int	buf	Emit extracted decimal digits in forward order into stdout buffer.
+tools/gs-atlas/gs_gate_cache.gs:234	gc_out_dec	(b: int, val: int) -> int	buf	Append decimal representation of non-negative integer val to stdout buffer.
+tools/gs-atlas/gs_gate_cache.gs:241	gc_init_key_hashes	(b: int) -> int	buf	Store precomputed FNV-1a-64 hashes of the 7 required manifest keys at slots 1504..1552.
+tools/gs-atlas/gs_gate_cache.gs:252	gc_emit_pass	(b: int) -> int	buf, write	Emit "release_verify=pass elf_count=<N> tar_det=1 python_calls=0 internal_leaks=0 post_uninstall_files=0\n".
+tools/gs-atlas/gs_gate_cache.gs:277	gc_wr_u32	(b:int, off:int, v:int) -> int	buf	Writes a 32-bit little-endian integer v into buffer b at offset off.
+tools/gs-atlas/gs_gate_cache.gs:285	gc_wr_u64	(b:int, off:int, v:int) -> int	buf	Writes a 64-bit little-endian integer v into buffer b at offset off.
+tools/gs-atlas/gs_gate_cache.gs:290	gc_rd_u32	(b:int, off:int) -> int	buf	Reads an unsigned 32-bit little-endian integer from buffer b at offset off.
+tools/gs-atlas/gs_gate_cache.gs:294	gc_rd_be32	(b:int, off:int) -> int	buf	Reads an unsigned 32-bit big-endian integer from buffer b at offset off.
+tools/gs-atlas/gs_gate_cache.gs:298	gc_wr_be32	(b:int, off:int, v:int) -> int	buf	Writes an unsigned 32-bit big-endian integer v into buffer b at offset off.
+tools/gs-atlas/gs_gate_cache.gs:306	gc_rotr32	(x:int, n:int) -> int	-	Returns 32-bit unsigned right rotation of x by n bits.
+tools/gs-atlas/gs_gate_cache.gs:311	gc_sha_init_k	(b:int) -> int	buf	Initializes FIPS 180-4 SHA-256 K[0..63] constants in buffer b at offset 0.
+tools/gs-atlas/gs_gate_cache.gs:347	gc_sha_init_h	(b:int) -> int	buf	Initializes FIPS 180-4 SHA-256 H[0..7] chaining values in buffer b at offset 256.
+tools/gs-atlas/gs_gate_cache.gs:354	gc_sha_load_w_step	(b:int, i:int, _buf:int) -> int	buf	Single step loading message schedule W[i] from padded block offset stored at slot 1024.
+tools/gs-atlas/gs_gate_cache.gs:359	gc_sha_exp_w_step	(b:int, idx:int, _buf:int) -> int	buf	Single step expanding message schedule W[16+i].
+tools/gs-atlas/gs_gate_cache.gs:369	gc_sha_round_step	(b:int, i:int, _buf:int) -> int	buf	Executes one SHA-256 compression round i on working state at offset 288.
+tools/gs-atlas/gs_gate_cache.gs:394	gc_sha_copy_h_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying H[i] into working state a..h.
+tools/gs-atlas/gs_gate_cache.gs:398	gc_sha_add_h_step	(b:int, i:int, _buf:int) -> int	buf	Single step adding working state into H[i].
+tools/gs-atlas/gs_gate_cache.gs:402	gc_sha_block_step	(b:int, blk:int, _buf:int) -> int	buf	Compresses one 64-byte block at moff = base_off + blk * 64.
+tools/gs-atlas/gs_gate_cache.gs:412	gc_zero_step	(b:int, i:int, _buf:int) -> int	buf	Single step zeroing byte at base + i (base stored at slot 1032).
+tools/gs-atlas/gs_gate_cache.gs:418	gc_copy_in_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying byte from b[src_off+i] to b[dst_off+i] (slots 1036, 1040).
+tools/gs-atlas/gs_gate_cache.gs:425	gc_copy_within	(b:int, src_off:int, dst_off:int, len:int) -> int	buf	Copies len bytes within buffer b from src_off to dst_off.
+tools/gs-atlas/gs_gate_cache.gs:431	gc_copy_cstr_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying byte i from C pointer at slot 1076 to b[dst_off+i] (slot 1040).
+tools/gs-atlas/gs_gate_cache.gs:441	gc_sha_store_step	(b:int, i:int, _buf:int) -> int	buf	Single step storing big-endian digest word H[i] to out_off (slot 1044).
+tools/gs-atlas/gs_gate_cache.gs:446	gc_sha256_buf	(b:int, msg_off:int, msg_len:int, out_off:int) -> int	buf	Computes FIPS 180-4 SHA-256 of b[msg_off..msg_off+msg_len) into b[out_off..out_off+32).
+tools/gs-atlas/gs_gate_cache.gs:464	gc_hex_char	(nib:int) -> int	-	Returns ASCII lowercase hex char for nibble 0..15.
+tools/gs-atlas/gs_gate_cache.gs:468	gc_hex_enc_step	(b:int, i:int, _buf:int) -> int	buf	Single step encoding raw byte i from src_off (slot 1048) to hex at dst_off (slot 1052).
+tools/gs-atlas/gs_gate_cache.gs:477	gc_hex_encode_32	(b:int, src_off:int, dst_off:int) -> int	buf	Encodes 32 raw bytes at src_off into 64 lowercase hex ASCII bytes at dst_off.
+tools/gs-atlas/gs_gate_cache.gs:485	gc_rv_read_chunk_step	(b:int, i:int, _u:int) -> int	read, buf	Read up to 64 KiB chunk i of fd (slot 1032) into b[1048576 + total].
+tools/gs-atlas/gs_gate_cache.gs:497	gc_rv_cmp_hex_step	(b:int, i:int) -> int	buf	Compare one hex byte i of computed digest (sb[608+i]) against manifest sha256 (b[voff+i]).
+tools/gs-atlas/gs_gate_cache.gs:505	gc_emit_ok	(b: int) -> int	buf, write	Write ASCII literal "GS_GATE_CACHE_OK=1\n" (19 bytes) to stdout and return 0.
+tools/gs-atlas/gs_gate_cache.gs:530	gc_is_store	(b: int) -> int	buf	Check whether NUL-terminated argv[1] at b+0 matches "--store".
+tools/gs-atlas/gs_gate_cache.gs:541	gc_is_check	(b: int) -> int	buf	Check whether NUL-terminated argv[1] at b+0 matches "--check".
+tools/gs-atlas/gs_gate_cache.gs:552	gc_is_verify	(b: int) -> int	buf	Check whether NUL-terminated argv[1] at b+0 matches "--verify".
+tools/gs-atlas/gs_gate_cache.gs:564	gc_cstr_step	(b: int, i: int) -> int	buf	Copy one byte of NUL-terminated cstr at slot 2048 into dst slot 2056.
+tools/gs-atlas/gs_gate_cache.gs:573	gc_append_cstr	(b: int, src: int, maxn: int) -> int	buf	Append NUL-terminated cstr at b+src onto cursor slot 2056.
+tools/gs-atlas/gs_gate_cache.gs:579	gc_build_receipt_path	(b: int) -> int	buf	Build "<cache_dir>/<sha256>.ok\0" at b+8192 using hex at b+4160.
+tools/gs-atlas/gs_gate_cache.gs:595	gc_cp_hex_step	(b: int, i: int) -> int	buf	Copy one byte of hex digest from sb[608+i] into b[4160+i].
+tools/gs-atlas/gs_gate_cache.gs:601	gc_cmp_step	(b: int, i: int) -> int	buf	Compare one byte of receipt buffer (b+9216) against expected hex (b+4160).
+tools/gs-atlas/gs_gate_cache.gs:606	gc_hash_manifest	(b: int) -> int	mmap, openat, read, close	Read argv[3] manifest into separate 12 MiB sb, compute FIPS 180-4 SHA-256 hex into b+4160, build receipt path.
+tools/gs-atlas/gs_gate_cache.gs:632	gc_run_store	(b: int) -> int	mmap, openat, read, write, close	Execute --store <cache_dir> <manifest_file>: write <sha256>\n receipt atomically.
+tools/gs-atlas/gs_gate_cache.gs:642	gc_run_check	(b: int) -> int	mmap, openat, read, write, close	Execute --check / --verify <cache_dir> <manifest_file>: fail-closed RC=1 on miss or 1-byte tamper.
+tools/gs-atlas/gs_gate_cache.gs:656	main	() -> int	mmap, openat, read, write, close	Entrypoint: dispatch --store, --check, --verify, or zero-probe --help/ok.
 tools/gs-atlas/gs_host_edge_scan.gs:11	hes_rd_u8	(b: int, off: int) -> int	buf	Read unsigned byte at b+off.
 tools/gs-atlas/gs_host_edge_scan.gs:15	hes_wr_u8	(b: int, off: int, val: int) -> int	buf	Write unsigned byte val at b+off, returning b.
 tools/gs-atlas/gs_host_edge_scan.gs:20	hes_copy_argv_step	(b: int, i: int) -> int	buf	Single-byte step copying argv[slot 8] byte i to b+slot 16+i.
