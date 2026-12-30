@@ -35400,251 +35400,251 @@ tools/gs-hygiene/gs_hygiene.gs:2495	gga_is_keep_arg	(p:int) -> int	-	Exact NUL-t
 tools/gs-hygiene/gs_hygiene.gs:2500	gga_sha40_step	(ok:int, i:int, p:int) -> int	buf	Verify next byte of a 40-character lowercase hex SHA-1 digest.
 tools/gs-hygiene/gs_hygiene.gs:2504	gga_is_sha40	(p:int, nlen:int) -> int	buf	True iff name has length 40 and all bytes are [0-9a-f].
 tools/gs-hygiene/gs_hygiene.gs:2508	gga_put_default_dir	(dst:int) -> int	buf	Write default generations dir "/var/tmp/mcp-webagents/control-plane/generations\0".
-tools/gs-hygiene/gs_hygiene.gs:2525	gga_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  dbuf  = base + 8192  (32768 B)
-tools/gs-hygiene/gs_hygiene.gs:2554	gga_check_entry	(base:int, np:int, nl:int, dtype:int) -> int	buf, lstat	Validate one git-gc directory entry for hygiene audit.
-tools/gs-hygiene/gs_hygiene.gs:2574	gga_dirent_step	(off:int, i:int, base:int) -> int	buf, lstat	Process one dirent entry during git-gc audit scan.
-tools/gs-hygiene/gs_hygiene.gs:2587	gga_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, buf, lstat	Read next getdents64 batch during git-gc audit scan.
-tools/gs-hygiene/gs_hygiene.gs:2598	gga_fill_step	(buf:int, i:int, c:int) -> int	buf	Fill buffer byte range with constant character.
-tools/gs-hygiene/gs_hygiene.gs:2602	gga_selftest	(base:int) -> int	write, buf	Run git-gc audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:2623	gga_run	(st:int, argc:int) -> int	openat, close, getdents64, lstat, write, buf	Execute git-gc audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:2674	is_disk_census_preflight	(p:int) -> int	-	Exact NUL-terminated match for --disk-census-preflight flag.
-tools/gs-hygiene/gs_hygiene.gs:2678	dcp_is_policy	(p:int) -> int	-	Exact NUL-terminated match for --policy flag.
-tools/gs-hygiene/gs_hygiene.gs:2682	dcp_is_state	(p:int) -> int	-	Exact NUL-terminated match for --state flag.
-tools/gs-hygiene/gs_hygiene.gs:2686	dcp_is_dry_run	(p:int) -> int	-	Exact NUL-terminated match for --dry-run flag.
-tools/gs-hygiene/gs_hygiene.gs:2690	dcp_is_json	(p:int) -> int	-	Exact NUL-terminated match for --json flag.
-tools/gs-hygiene/gs_hygiene.gs:2695	dcp_is_selftest	(p:int) -> int	-	Exact NUL-terminated match for --selftest flag.
-tools/gs-hygiene/gs_hygiene.gs:2699	dcp_sget	(base:int, off:int) -> int	buf	Read a 64-bit slot from the DCP slots table.
-tools/gs-hygiene/gs_hygiene.gs:2702	dcp_sset	(base:int, off:int, v:int) -> int	buf	Write a 64-bit slot into the DCP slots table.
-tools/gs-hygiene/gs_hygiene.gs:2705	dcp_copy_step	(acc:int, i:int, st:int) -> int	buf	Step helper to copy a bounded byte slice into dst.
-tools/gs-hygiene/gs_hygiene.gs:2711	dcp_copy	(dst:int, src:int, n:int, scr:int) -> int	buf	Copy n bytes from src into dst using a scratch pair at scr.
-tools/gs-hygiene/gs_hygiene.gs:2719	dcp_eq_step	(acc:int, i:int, st:int) -> int	buf	Step helper for bounded byte equality comparison.
-tools/gs-hygiene/gs_hygiene.gs:2724	dcp_eq	(a:int, b:int, n:int, scr:int) -> int	buf	Return 1 when buffers a and b match for n bytes.
-tools/gs-hygiene/gs_hygiene.gs:2730	dcp_is_sp	(c:int) -> int	-	Return 1 if byte is ASCII space or tab.
-tools/gs-hygiene/gs_hygiene.gs:2734	dcp_ltrim_step	(acc:int, i:int, st:int) -> int	buf	Step helper to trim leading spaces/tabs in a slice.
-tools/gs-hygiene/gs_hygiene.gs:2740	dcp_ltrim	(p:int, n:int, scr:int) -> int	buf	Return index of first non-space byte in [p, p+n), or n if all spaces.
-tools/gs-hygiene/gs_hygiene.gs:2746	dcp_rtrim_step	(acc:int, i:int, st:int) -> int	buf	Step helper to trim trailing whitespace and trailing slash from a path slice.
-tools/gs-hygiene/gs_hygiene.gs:2754	dcp_rtrim_slash	(p:int, n:int, scr:int) -> int	buf	Trim trailing whitespace and trailing slash from a path slice.
-tools/gs-hygiene/gs_hygiene.gs:2760	dcp_uint_step	(acc:int, i:int, st:int) -> int	buf	Step helper to parse an unsigned integer from digits starting at p.
-tools/gs-hygiene/gs_hygiene.gs:2770	dcp_parse_uint	(p:int, n:int, scr:int) -> int	buf	Parse a non-negative integer from slice [p, p+n), returning -1 on invalid input.
-tools/gs-hygiene/gs_hygiene.gs:2780	dcp_has_prefix	(p:int, plen:int, q:int, qlen:int, scr:int) -> int	buf	Return 1 when path [p, p+plen) equals prefix [q, q+qlen) or starts with prefix + '/'.
-tools/gs-hygiene/gs_hygiene.gs:2788	dcp_excl_step	(acc:int, i:int, base:int) -> int	buf	Step helper to test a path against all entries in exclude_prefixes table.
-tools/gs-hygiene/gs_hygiene.gs:2800	dcp_is_excluded	(base:int, p:int, plen:int) -> int	buf	Return 1 if path [p, p+plen) matches any configured exclude prefix.
-tools/gs-hygiene/gs_hygiene.gs:2806	dcp_seen_step	(acc:int, i:int, base:int) -> int	buf	Step helper to check whether a path is already in the seen table.
-tools/gs-hygiene/gs_hygiene.gs:2818	dcp_add_seen	(base:int, p:int, plen:int) -> int	buf	Record a unique target path in seen table; return 1 if newly added, 0 if duplicate or full.
-tools/gs-hygiene/gs_hygiene.gs:2834	dcp_store_item	(base:int, sec_id:int, p:int, plen:int) -> int	buf	Store a trimmed path item into one of the policy list tables (fixed/shallow/prio/excl).
-tools/gs-hygiene/gs_hygiene.gs:2850	dcp_eq_dc_hdr	(p:int, n:int) -> int	-	Match literal "disk_census:" at line start.
-tools/gs-hygiene/gs_hygiene.gs:2854	dcp_eq_enabled	(p:int, n:int) -> int	-	Match literal "enabled:" at trimmed line start.
-tools/gs-hygiene/gs_hygiene.gs:2858	dcp_eq_refresh	(p:int, n:int) -> int	-	Match literal "refresh_hours:" at trimmed line start.
-tools/gs-hygiene/gs_hygiene.gs:2862	dcp_eq_fixed	(p:int, n:int) -> int	-	Match literal "fixed_roots:" at trimmed line start.
-tools/gs-hygiene/gs_hygiene.gs:2866	dcp_eq_shallow	(p:int, n:int) -> int	-	Match literal "shallow_roots:" at trimmed line start.
-tools/gs-hygiene/gs_hygiene.gs:2870	dcp_eq_prio	(p:int, n:int) -> int	-	Match literal "priority_roots:" at trimmed line start.
-tools/gs-hygiene/gs_hygiene.gs:2874	dcp_eq_excl	(p:int, n:int) -> int	-	Match literal "exclude_prefixes:" at trimmed line start.
-tools/gs-hygiene/gs_hygiene.gs:2878	dcp_eq_false	(p:int, n:int) -> int	-	Match literal "false" at slice start.
-tools/gs-hygiene/gs_hygiene.gs:2883	dcp_eq_true	(p:int, n:int) -> int	-	Match literal "true" at slice start.
-tools/gs-hygiene/gs_hygiene.gs:2887	dcp_policy_line	(base:int, lp:int, raw_len:int) -> int	buf	Parse one line of policy.yaml inside or entering the disk_census section.
-tools/gs-hygiene/gs_hygiene.gs:2931	dcp_policy_scan_step	(acc:int, i:int, base:int) -> int	buf	Scan policy buffer line by line for disk_census settings.
-tools/gs-hygiene/gs_hygiene.gs:2940	dcp_parse_policy	(base:int, plen:int) -> int	buf	Parse policy.yaml bytes stored at base[0..plen).
-tools/gs-hygiene/gs_hygiene.gs:2948	dcp_find_schema_step	(acc:int, i:int, base:int) -> int	buf	Step helper to locate top-level JSON key '"schema":' and parse its int value.
-tools/gs-hygiene/gs_hygiene.gs:2961	dcp_find_tcnt_step	(acc:int, i:int, base:int) -> int	buf	Step helper to locate top-level JSON key '"target_count":' and parse its int value.
-tools/gs-hygiene/gs_hygiene.gs:2976	dcp_find_records_step	(acc:int, i:int, base:int) -> int	buf	Step helper to find '"records":' in disk-census.json.
-tools/gs-hygiene/gs_hygiene.gs:2985	dcp_count_records_step	(acc:int, i:int, base:int) -> int	buf	Step helper counting direct child objects inside the "records" JSON object (depth 1 -> 2).
-tools/gs-hygiene/gs_hygiene.gs:3008	dcp_parse_state_meta	(base:int, off:int, blen:int) -> int	buf	Parse schema, target_count, and exact records count from state JSON at base+off.
-tools/gs-hygiene/gs_hygiene.gs:3023	dcp_is_real_dir	(p:int) -> int	openat, close	Probe a path as a real non-symlink directory using O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC.
-tools/gs-hygiene/gs_hygiene.gs:3028	dcp_scan_fixed_step	(acc:int, i:int, base:int) -> int	openat, close, buf	Step helper to check fixed_roots entries against filesystem and exclude_prefixes.
-tools/gs-hygiene/gs_hygiene.gs:3045	dcp_scan_prio_step	(acc:int, i:int, base:int) -> int	openat, close, buf	Step helper to check priority_roots entries against filesystem.
-tools/gs-hygiene/gs_hygiene.gs:3055	dcp_shallow_dirent_step	(acc:int, i:int, base:int) -> int	openat, close, buf	Step helper walking one getdents64 chunk of a shallow_root directory.
-tools/gs-hygiene/gs_hygiene.gs:3089	dcp_shallow_gd_loop	(acc:int, i:int, base:int) -> int	getdents64, openat, close, buf	Step helper looping getdents64 chunks for a single shallow_root directory fd.
-tools/gs-hygiene/gs_hygiene.gs:3099	dcp_scan_shallow_step	(acc:int, i:int, base:int) -> int	openat, getdents64, close, buf	Step helper iterating all shallow_roots entries from policy.yaml.
-tools/gs-hygiene/gs_hygiene.gs:3112	dcp_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument for --disk-census-preflight (--policy, --state, --dry-run, --json, --selftest).
-tools/gs-hygiene/gs_hygiene.gs:3134	dcp_read_file_nofollow	(path:int, buf:int, max_bytes:int) -> int	openat, read, close	Read a regular non-symlink file into buf up to max_bytes using O_RDONLY|O_NOFOLLOW.
-tools/gs-hygiene/gs_hygiene.gs:3142	dcp_lit_default_policy	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_default_policy.
-tools/gs-hygiene/gs_hygiene.gs:3148	dcp_lit_default_state	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_default_state.
-tools/gs-hygiene/gs_hygiene.gs:3155	dcp_lit_st_flag_main	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_main.
-tools/gs-hygiene/gs_hygiene.gs:3160	dcp_lit_st_flag_pol	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_pol.
-tools/gs-hygiene/gs_hygiene.gs:3165	dcp_lit_st_flag_pol2	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_pol2.
-tools/gs-hygiene/gs_hygiene.gs:3170	dcp_lit_st_flag_st	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_st.
-tools/gs-hygiene/gs_hygiene.gs:3175	dcp_lit_st_flag_dry	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_dry.
-tools/gs-hygiene/gs_hygiene.gs:3180	dcp_lit_st_flag_js	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_js.
-tools/gs-hygiene/gs_hygiene.gs:3186	dcp_lit_st_flag_selftest	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_selftest.
-tools/gs-hygiene/gs_hygiene.gs:3191	dcp_lit_st_pref	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_pref.
-tools/gs-hygiene/gs_hygiene.gs:3196	dcp_lit_st_pref_in	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_pref_in.
-tools/gs-hygiene/gs_hygiene.gs:3202	dcp_lit_st_pref_out	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_pref_out.
-tools/gs-hygiene/gs_hygiene.gs:3208	dcp_lit_st_yaml	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_yaml.
-tools/gs-hygiene/gs_hygiene.gs:3220	dcp_lit_st_json	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_json.
-tools/gs-hygiene/gs_hygiene.gs:3229	dcp_lit_st_u42	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_u42.
-tools/gs-hygiene/gs_hygiene.gs:3234	dcp_lit_st_uabc	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_uabc.
-tools/gs-hygiene/gs_hygiene.gs:3239	dcp_lit_st_missing	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_missing.
-tools/gs-hygiene/gs_hygiene.gs:3246	dcp_run_selftest	(base:int) -> int	openat, read, close, write, buf	Run 6 deterministic synthetic self-test assertions for --disk-census-preflight.
-tools/gs-hygiene/gs_hygiene.gs:3289	dcp_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Execute read-only --disk-census-preflight mode; returns 0 OK, 64 bad CLI, 65 policy I/O error.
-tools/gs-hygiene/gs_hygiene.gs:3371	gba_is_mode_arg	(p:int) -> int	-	Exact NUL-terminated match for --gc-build-audit flag.
-tools/gs-hygiene/gs_hygiene.gs:3375	gba_is_max_age_arg	(p:int) -> int	-	Exact NUL-terminated match for --max-age-seconds flag.
-tools/gs-hygiene/gs_hygiene.gs:3379	gba_is_dot	(p:int, nl:int) -> int	-	True iff name is "." or "..".
-tools/gs-hygiene/gs_hygiene.gs:3384	gba_is_cargo_target	(p:int, nl:int) -> int	-	True iff name starts with "cargo-target-".
-tools/gs-hygiene/gs_hygiene.gs:3389	gba_put_default_dir	(dst:int) -> int	buf	Write default build dir "/srv/gc-build\0" (13 bytes).
-tools/gs-hygiene/gs_hygiene.gs:3403	gba_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  dbuf  = base + 8192  (32768 B)
-tools/gs-hygiene/gs_hygiene.gs:3432	gba_check_entry	(base:int, np:int, nl:int) -> int	buf, lstat	Validate one backup directory entry for hygiene audit.
-tools/gs-hygiene/gs_hygiene.gs:3454	gba_dirent_step	(off:int, i:int, base:int) -> int	buf, lstat	Process one dirent entry during backup audit scan.
-tools/gs-hygiene/gs_hygiene.gs:3466	gba_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, buf, lstat	Read next getdents64 batch during backup audit scan.
-tools/gs-hygiene/gs_hygiene.gs:3477	gba_selftest	(base:int) -> int	write, buf	Run backup audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:3497	gba_run	(st:int, argc:int) -> int	openat, close, getdents64, lstat, clock_gettime, write, buf	Execute backup audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:3544	wpa_is_mode_arg	(p:int) -> int	-	Exact NUL-terminated match for --workspace-protect-audit flag.
-tools/gs-hygiene/gs_hygiene.gs:3548	wpa_is_ledger_arg	(p:int) -> int	-	Exact NUL-terminated match for --ledger flag.
-tools/gs-hygiene/gs_hygiene.gs:3552	wpa_is_caps_arg	(p:int) -> int	-	Exact NUL-terminated match for --capsules-dir flag.
-tools/gs-hygiene/gs_hygiene.gs:3556	wpa_put_default_ledger	(dst:int) -> int	buf	Write default ledger "/var/lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
-tools/gs-hygiene/gs_hygiene.gs:3567	wpa_put_default_caps	(dst:int) -> int	buf	Write default capsules dir "/var/lib/server-storage-gc/recovery/capsules\0" (44 bytes).
-tools/gs-hygiene/gs_hygiene.gs:3583	wpa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  lbuf        = base + 40960 (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:3614	wpa_skip_ws_fwd	(pos:int, i:int, buf:int) -> int	buf	Advance buffer offset forward past ASCII whitespace.
-tools/gs-hygiene/gs_hygiene.gs:3619	wpa_skip_ws_rev	(pos:int, i:int, buf:int) -> int	buf	Move buffer offset backward past ASCII whitespace.
-tools/gs-hygiene/gs_hygiene.gs:3623	wpa_is_json_obj	(buf:int, n:int) -> int	buf	Check trimmed buffer starts with '{' and ends with '}'.
-tools/gs-hygiene/gs_hygiene.gs:3630	wpa_dirent_step	(off:int, i:int, base:int) -> int	buf	Process one dirent entry during workspace pool audit scan.
-tools/gs-hygiene/gs_hygiene.gs:3642	wpa_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, buf	Read next getdents64 batch during workspace pool audit scan.
-tools/gs-hygiene/gs_hygiene.gs:3653	wpa_selftest	(base:int) -> int	write, buf	Run workspace pool audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:3674	wpa_run	(st:int, argc:int) -> int	openat, read, close, getdents64, write, buf	Execute workspace pool audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:3724	mra_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--mcp-release-audit".
-tools/gs-hygiene/gs_hygiene.gs:3728	mra_is_keep_arg	(p:int) -> int	-	Match exact "\0"-terminated "--keep".
-tools/gs-hygiene/gs_hygiene.gs:3733	mra_put_default_dir	(dst:int) -> int	buf	Write default "/opt/mcp-webagents/releases\0" (27 bytes).
-tools/gs-hygiene/gs_hygiene.gs:3748	mra_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  dbuf       = base + 8192  (32768 B)
-tools/gs-hygiene/gs_hygiene.gs:3780	mra_check_dir_unknown	(base:int, np:int, nl:int) -> int	lstat, buf	Flag unknown directory entry during mirror audit.
-tools/gs-hygiene/gs_hygiene.gs:3792	mra_dirent_step	(off:int, i:int, base:int) -> int	lstat, buf	Process one dirent entry during mirror audit scan.
-tools/gs-hygiene/gs_hygiene.gs:3807	mra_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, lstat, buf	Read next getdents64 batch during mirror audit scan.
-tools/gs-hygiene/gs_hygiene.gs:3818	mra_fill_hex_step	(acc:int, i:int, b:int) -> int	buf	Write repeated hex character into audit scratch buffer.
-tools/gs-hygiene/gs_hygiene.gs:3825	mra_selftest	(base:int) -> int	write, buf	Run mirror audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:3845	mra_run	(st:int, argc:int) -> int	openat, getdents64, lstat, close, write, buf	Execute mirror audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:3887	wbp_cstr_eq_step	(acc:int, i:int, base:int) -> int	buf	Compares one byte of two NUL-terminated C strings for wbp_cstr_eq.
-tools/gs-hygiene/gs_hygiene.gs:3898	wbp_cstr_eq	(base:int, a:int, b:int) -> int	buf	Returns 1 if two NUL-terminated C strings are equal within 128 bytes.
-tools/gs-hygiene/gs_hygiene.gs:3904	wbp_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Scans one byte for the terminating NUL in wbp_cstr_len.
-tools/gs-hygiene/gs_hygiene.gs:3909	wbp_cstr_len	(p:int) -> int	buf	Computes the length of a NUL-terminated C string bounded by 512 bytes.
-tools/gs-hygiene/gs_hygiene.gs:3914	wbp_copy_step	(acc:int, i:int, base:int) -> int	buf	Copies one byte with NUL termination for wbp_copy_cstr.
-tools/gs-hygiene/gs_hygiene.gs:3925	wbp_copy_cstr	(base:int, dst:int, src:int, max_len:int) -> int	buf	Copies a NUL-terminated C string up to max_len bytes or returns -1 on overflow.
-tools/gs-hygiene/gs_hygiene.gs:3931	wbp_uint_step	(acc:int, i:int, base:int) -> int	buf	Parses one decimal digit for wbp_parse_uint with stop sentinel.
-tools/gs-hygiene/gs_hygiene.gs:3943	wbp_parse_uint	(base:int, p:int) -> int	buf	Parses a non-negative bounded decimal integer from a NUL-terminated string.
-tools/gs-hygiene/gs_hygiene.gs:3949	wbp_match_at_step	(acc:int, j:int, base:int) -> int	buf	Compares one byte at offset j for substring matching in wbp_contains_step.
-tools/gs-hygiene/gs_hygiene.gs:3956	wbp_contains_step	(found:int, i:int, base:int) -> int	buf	Tests whether needle matches haystack starting at offset i.
-tools/gs-hygiene/gs_hygiene.gs:3968	wbp_buf_contains	(base:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Returns 1 if byte slice hay[0..hlen) contains byte slice ndl[0..nlen).
-tools/gs-hygiene/gs_hygiene.gs:3975	wbp_lit_dry_run	(dst:int) -> int	buf	Writes "--dry-run" literal into dst buffer.
-tools/gs-hygiene/gs_hygiene.gs:3980	wbp_lit_dir_flag	(dst:int) -> int	buf	Writes "--dir" literal into dst buffer.
-tools/gs-hygiene/gs_hygiene.gs:3986	wbp_lit_max_flag	(dst:int) -> int	buf	Writes "--max" literal into dst buffer.
-tools/gs-hygiene/gs_hygiene.gs:3992	wbp_lit_default_dir	(dst:int) -> int	buf	Writes default workspace-salvage directory path into dst buffer.
-tools/gs-hygiene/gs_hygiene.gs:3999	wbp_lit_meta_suffix	(dst:int) -> int	buf	Writes "/metadata.json" suffix literal into dst buffer.
-tools/gs-hygiene/gs_hygiene.gs:4005	wbp_lit_mode	(dst:int) -> int	buf	Writes "--workspace-branch-preflight" mode flag literal into dst buffer.
-tools/gs-hygiene/gs_hygiene.gs:4011	wbp_lit_missing_path	(dst:int) -> int	buf	Writes nonexistent path literal for selftest O_NOFOLLOW check.
-tools/gs-hygiene/gs_hygiene.gs:4017	wbp_is_mode_arg	(p:int) -> int	-	Checks exact NUL-terminated match against "--workspace-branch-preflight".
-tools/gs-hygiene/gs_hygiene.gs:4020	wbp_is_dot_or_dotdot	(p:int) -> int	buf	Returns 1 if directory entry name is "." or "..".
-tools/gs-hygiene/gs_hygiene.gs:4025	wbp_is_protected_short	(s:int, slen:int) -> int	buf	Returns 1 if a short branch name matches protected exact names or prefixes.
-tools/gs-hygiene/gs_hygiene.gs:4040	wbp_meta_has_required	(base:int, buf:int, blen:int, scr:int) -> int	buf	Checks metadata JSON buffer contains branch_ref, head, and git_common_dir keys.
-tools/gs-hygiene/gs_hygiene.gs:4051	wbp_join_meta	(base:int, dst:int, dir_p:int, dlen:int, ent_p:int, scr:int) -> int	buf	Joins salvage directory, entry name, and "/metadata.json" with bounds checks.
-tools/gs-hygiene/gs_hygiene.gs:4062	wbp_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parses one CLI argument for --workspace-branch-preflight fail-closed.
-tools/gs-hygiene/gs_hygiene.gs:4093	wbp_eval_meta	(base:int, ent_p:int) -> int	openat, read, close, buf	Opens and validates one salvage entry metadata.json with O_NOFOLLOW.
-tools/gs-hygiene/gs_hygiene.gs:4113	wbp_dirent_step	(off:int, i:int, base:int) -> int	openat, read, close, buf	Processes one getdents64 record, skipping non-directories and dot entries.
-tools/gs-hygiene/gs_hygiene.gs:4129	wbp_read_dir_step	(done:int, i:int, base:int) -> int	openat, read, getdents64, close, buf	Reads one chunk of salvage directory entries via getdents64.
-tools/gs-hygiene/gs_hygiene.gs:4139	wbp_selftest	(base:int) -> int	openat, write, buf	Runs 6 built-in unit checks for --workspace-branch-preflight.
-tools/gs-hygiene/gs_hygiene.gs:4174	wbp_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Entry point for read-only zero-libc --workspace-branch-preflight mode.
-tools/gs-hygiene/gs_hygiene.gs:4229	msa_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--myvpn-staging-audit".
-tools/gs-hygiene/gs_hygiene.gs:4233	msa_is_staging_arg	(p:int) -> int	-	Match exact "\0"-terminated "--staging-dir".
-tools/gs-hygiene/gs_hygiene.gs:4237	msa_is_batches_arg	(p:int) -> int	-	Match exact "\0"-terminated "--batches-dir".
-tools/gs-hygiene/gs_hygiene.gs:4241	msa_put_default_staging	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/recovery/staging\0" (43 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4251	msa_put_default_batches	(dst:int) -> int	buf	Write default "/root/.server-storage-gc-recovery-batches\0" (41 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4270	msa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  dbuf         = base + 8192  (32768 B)
-tools/gs-hygiene/gs_hygiene.gs:4303	msa_check_unknown	(base:int, np:int, nl:int, want_ifmt:int) -> int	lstat, buf	Flag unexpected entry type during mail/storage audit.
-tools/gs-hygiene/gs_hygiene.gs:4316	msa_dirent_step	(off:int, i:int, base:int) -> int	lstat, buf	Process one dirent entry during mail/storage audit scan.
-tools/gs-hygiene/gs_hygiene.gs:4333	msa_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, lstat, buf	Read next getdents64 batch during mail/storage audit scan.
-tools/gs-hygiene/gs_hygiene.gs:4344	msa_count_dir	(base:int, dir_off:int, dir_len:int, want_ifmt:int) -> int	openat, getdents64, lstat, close, buf	Count directory entries matching expected d_type/IFMT.
-tools/gs-hygiene/gs_hygiene.gs:4354	msa_selftest	(base:int) -> int	write, buf	Run mail/storage audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:4374	msa_run	(st:int, argc:int) -> int	openat, getdents64, lstat, close, write, mmap	Execute mail/storage audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:4413	roa_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--recovery-orphan-audit".
-tools/gs-hygiene/gs_hygiene.gs:4417	roa_is_state_arg	(p:int) -> int	-	Match exact "\0"-terminated "--state-file".
-tools/gs-hygiene/gs_hygiene.gs:4421	roa_put_default_state	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4442	roa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  sbuf       = base + 40960 (16384 B)
-tools/gs-hygiene/gs_hygiene.gs:4475	roa_selftest	(base:int) -> int	write, buf	Run read-only audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:4497	roa_run	(st:int, argc:int) -> int	openat, read, getdents64, lstat, close, write, mmap	Execute read-only audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:4544	ict_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--io-cache-tuner-audit".
-tools/gs-hygiene/gs_hygiene.gs:4548	ict_is_vfs_arg	(p:int) -> int	-	Match exact "\0"-terminated "--vfs-file".
-tools/gs-hygiene/gs_hygiene.gs:4552	ict_put_default_vfs	(dst:int) -> int	buf	Write default "/proc/sys/vm/vfs_cache_pressure\0" (31 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4560	ict_put_default_state	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4576	ict_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  sbuf       = base + 8192  (16384 B)
-tools/gs-hygiene/gs_hygiene.gs:4607	ict_parse_trimmed_uint	(buf:int, n:int) -> int	buf	Parse trimmed ASCII decimal int from buf[0..n-1]; returns -1 on error.
-tools/gs-hygiene/gs_hygiene.gs:4616	ict_selftest	(base:int) -> int	write, buf	Run integrity check tool self-tests.
-tools/gs-hygiene/gs_hygiene.gs:4636	ict_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute integrity check tool subcommand.
-tools/gs-hygiene/gs_hygiene.gs:4685	gwc_is_mode_arg	(p:int) -> int	-	[hygiene] gwc is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:4689	gwc_is_track_arg	(p:int) -> int	-	[hygiene] gwc is track arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:4693	gwc_is_cache_arg	(p:int) -> int	-	[hygiene] gwc is cache arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:4697	gwc_put_default_state	(dst:int) -> int	buf	Write default state path literal for git-worktree check.
-tools/gs-hygiene/gs_hygiene.gs:4709	gwc_put_default_track	(dst:int) -> int	buf	Write default tracking path literal for git-worktree check.
-tools/gs-hygiene/gs_hygiene.gs:4721	gwc_put_default_cache	(dst:int) -> int	buf	Write default cache path literal for git-worktree check.
-tools/gs-hygiene/gs_hygiene.gs:4740	gwc_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf       = base + 8192 (16384 B)
-tools/gs-hygiene/gs_hygiene.gs:4780	gwc_read_file	(path:int, dst:int) -> int	openat, read, close, buf	Read file contents into destination buffer for git-worktree check.
-tools/gs-hygiene/gs_hygiene.gs:4788	gwc_selftest	(base:int) -> int	write, buf	Run git-worktree check self-tests.
-tools/gs-hygiene/gs_hygiene.gs:4808	gwc_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute git-worktree check subcommand.
-tools/gs-hygiene/gs_hygiene.gs:4878	gso_is_mode_arg	(p:int) -> int	-	[hygiene] gso is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:4883	gso_put_default_state	(dst:int) -> int	buf	Write default state path literal for storage ownership audit.
-tools/gs-hygiene/gs_hygiene.gs:4894	gso_put_default_dir	(dst:int) -> int	buf	Write default directory path literal for storage ownership audit.
-tools/gs-hygiene/gs_hygiene.gs:4912	gso_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  dbuf       = base + 24576 (32768 B)
-tools/gs-hygiene/gs_hygiene.gs:4943	gso_is_dot	(name_p:int) -> int	buf	Return 1 if directory entry name is '.' or '..'.
-tools/gs-hygiene/gs_hygiene.gs:4951	gso_walk_buf_step	(acc:int, _i:int, base:int) -> int	buf	Walk one dirent record in storage ownership buffer.
-tools/gs-hygiene/gs_hygiene.gs:4964	gso_count_batch_step	(acc:int, _i:int, base:int) -> int	getdents64, buf	Process one getdents64 batch during storage ownership count.
-tools/gs-hygiene/gs_hygiene.gs:4973	gso_count_dir	(base:int, path:int) -> int	openat, getdents64, close, buf	Count non-dot entries inside directory for storage ownership audit.
-tools/gs-hygiene/gs_hygiene.gs:4983	gso_selftest	(base:int) -> int	write, buf	Run storage ownership audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5003	gso_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Execute storage ownership audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5053	hca_is_mode_arg	(p:int) -> int	-	[hygiene] hca is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5057	hca_is_policy_arg	(p:int) -> int	-	[hygiene] hca is policy arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5061	hca_is_lock_arg	(p:int) -> int	-	[hygiene] hca is lock arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5065	hca_is_wt_arg	(p:int) -> int	-	[hygiene] hca is wt arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5070	hca_put_default_lock	(dst:int) -> int	buf	Write default lock path literal for hygiene cache audit.
-tools/gs-hygiene/gs_hygiene.gs:5080	hca_put_default_wt	(dst:int) -> int	buf	Write default worktree path literal for hygiene cache audit.
-tools/gs-hygiene/gs_hygiene.gs:5094	hca_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf        = base + 57344 (32768 B)
-tools/gs-hygiene/gs_hygiene.gs:5134	hca_read_policy	(path:int, dst:int) -> int	openat, read, close, buf	Read policy file into buffer for hygiene cache audit.
-tools/gs-hygiene/gs_hygiene.gs:5142	hca_check_lock	(path:int) -> int	openat, close, buf	Check existence and accessibility of hygiene cache lock file.
-tools/gs-hygiene/gs_hygiene.gs:5149	hca_selftest	(base:int) -> int	write, buf	Run hygiene cache audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5170	hca_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Execute hygiene cache audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5226	tra_is_mode_arg	(p:int) -> int	-	[hygiene] tra is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5230	tra_put_default_state	(dst:int) -> int	buf	Write default state path literal for tunnel resilience audit.
-tools/gs-hygiene/gs_hygiene.gs:5244	tra_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf       = base + 4096  (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:5266	tra_read_64k	(path:int, dst:int) -> int	openat, read, close, buf	Read up to 64 KiB from file path into destination buffer.
-tools/gs-hygiene/gs_hygiene.gs:5274	tra_selftest	(base:int) -> int	write, buf	Run tunnel resilience audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5294	tra_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute tunnel resilience audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5333	mdm_is_mode_arg	(p:int) -> int	-	[hygiene] mdm is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5337	mdm_put_default_state	(dst:int) -> int	buf	Write default state path literal for mail daemon monitor audit.
-tools/gs-hygiene/gs_hygiene.gs:5353	mdm_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf       = base + 4096  (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:5375	mdm_selftest	(base:int) -> int	write, buf	Run mail daemon monitor audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5395	mdm_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute mail daemon monitor audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5430	mgs_is_mode_arg	(p:int) -> int	-	[hygiene] mgs is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5434	mgs_put_default_state	(dst:int) -> int	buf	Write default state path literal for mail guard status audit.
-tools/gs-hygiene/gs_hygiene.gs:5449	mgs_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf       = base + 4096  (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:5471	mgs_selftest	(base:int) -> int	write, buf	Run mail guard status audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5491	mgs_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute mail guard status audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5527	wdc_is_mode_arg	(p:int) -> int	-	[hygiene] wdc is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5531	wdc_put_default_state	(dst:int) -> int	buf	Write default state path literal for watchdog check audit.
-tools/gs-hygiene/gs_hygiene.gs:5546	wdc_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf       = base + 4096  (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:5568	wdc_selftest	(base:int) -> int	write, buf	Run watchdog check audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5591	wdc_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute watchdog check audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5627	mrp_is_mode_arg	(p:int) -> int	-	[hygiene] mrp is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5631	mrp_put_default_state	(dst:int) -> int	buf	Write default state path literal for mirror retention policy audit.
-tools/gs-hygiene/gs_hygiene.gs:5647	mrp_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf       = base + 4096  (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:5669	mrp_selftest	(base:int) -> int	write, buf	Run mirror retention policy audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5689	mrp_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute mirror retention policy audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5724	lwa_is_mode_arg	(p:int) -> int	-	[hygiene] lwa is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5728	lwa_is_script_arg	(p:int) -> int	-	[hygiene] lwa is script arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5732	lwa_put_default_script	(dst:int) -> int	buf	Write default script path literal for log watcher audit.
-tools/gs-hygiene/gs_hygiene.gs:5748	lwa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	  fbuf        = base + 4096  (65536 B)
-tools/gs-hygiene/gs_hygiene.gs:5770	lwa_selftest	(base:int) -> int	write, buf	Run log watcher audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5791	lwa_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute log watcher audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5823	mxr_is_mode_arg	(p:int) -> int	-	[hygiene] mxr is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5827	mxr_put_default_script	(dst:int) -> int	buf	Write default script path literal for MEXC runtime audit.
-tools/gs-hygiene/gs_hygiene.gs:5840	mxr_selftest	(base:int) -> int	write, buf	Run MEXC runtime audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5861	mxr_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute MEXC runtime audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5893	mip_is_mode_arg	(p:int) -> int	-	[hygiene] mip is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5897	mip_put_default_script	(dst:int) -> int	buf	Write default script path literal for MEXC idle-park audit.
-tools/gs-hygiene/gs_hygiene.gs:5907	mip_selftest	(base:int) -> int	write, buf	Run MEXC idle-park audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:5927	mip_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute MEXC idle-park audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:5959	dea_is_mode_arg	(p:int) -> int	-	[hygiene] dea is mode arg(p:int) -> int.
-tools/gs-hygiene/gs_hygiene.gs:5963	dea_put_default_script	(dst:int) -> int	buf	Write default script path literal for desktop enroll audit.
-tools/gs-hygiene/gs_hygiene.gs:5986	dea_selftest	(base:int) -> int	write, buf	Run desktop enroll audit self-tests.
-tools/gs-hygiene/gs_hygiene.gs:6006	dea_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute desktop enroll audit subcommand.
-tools/gs-hygiene/gs_hygiene.gs:6038	rcm_is_mode_arg	(p:int) -> int	-	Returns 1 when p equals the \0-terminated --restic-cipher-mirror-audit flag.
-tools/gs-hygiene/gs_hygiene.gs:6042	rcm_put_default_script	(dst:int) -> int	buf	Writes the default de3-restic-cipher-mirror.sh path into dst using u64 packing.
-tools/gs-hygiene/gs_hygiene.gs:6056	rcm_selftest	(base:int) -> int	write, buf	Runs 4/4 in-memory CLI matching selftests for --restic-cipher-mirror-audit.
-tools/gs-hygiene/gs_hygiene.gs:6076	rcm_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Executes read-only O_NOFOLLOW preflight check for de3-restic-cipher-mirror.sh.
-tools/gs-hygiene/gs_hygiene.gs:6105	main	(argc_dummy:int) -> int	openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename	CLI entrypoint dispatching gs_hygiene subcommands.
+tools/gs-hygiene/gs_hygiene.gs:2526	gga_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for gga hygiene mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:2555	gga_check_entry	(base:int, np:int, nl:int, dtype:int) -> int	buf, lstat	Validate one git-gc directory entry for hygiene audit.
+tools/gs-hygiene/gs_hygiene.gs:2575	gga_dirent_step	(off:int, i:int, base:int) -> int	buf, lstat	Process one dirent entry during git-gc audit scan.
+tools/gs-hygiene/gs_hygiene.gs:2588	gga_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, buf, lstat	Read next getdents64 batch during git-gc audit scan.
+tools/gs-hygiene/gs_hygiene.gs:2599	gga_fill_step	(buf:int, i:int, c:int) -> int	buf	Fill buffer byte range with constant character.
+tools/gs-hygiene/gs_hygiene.gs:2603	gga_selftest	(base:int) -> int	write, buf	Run git-gc audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:2624	gga_run	(st:int, argc:int) -> int	openat, close, getdents64, lstat, write, buf	Execute git-gc audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:2675	is_disk_census_preflight	(p:int) -> int	-	Exact NUL-terminated match for --disk-census-preflight flag.
+tools/gs-hygiene/gs_hygiene.gs:2679	dcp_is_policy	(p:int) -> int	-	Exact NUL-terminated match for --policy flag.
+tools/gs-hygiene/gs_hygiene.gs:2683	dcp_is_state	(p:int) -> int	-	Exact NUL-terminated match for --state flag.
+tools/gs-hygiene/gs_hygiene.gs:2687	dcp_is_dry_run	(p:int) -> int	-	Exact NUL-terminated match for --dry-run flag.
+tools/gs-hygiene/gs_hygiene.gs:2691	dcp_is_json	(p:int) -> int	-	Exact NUL-terminated match for --json flag.
+tools/gs-hygiene/gs_hygiene.gs:2696	dcp_is_selftest	(p:int) -> int	-	Exact NUL-terminated match for --selftest flag.
+tools/gs-hygiene/gs_hygiene.gs:2700	dcp_sget	(base:int, off:int) -> int	buf	Read a 64-bit slot from the DCP slots table.
+tools/gs-hygiene/gs_hygiene.gs:2703	dcp_sset	(base:int, off:int, v:int) -> int	buf	Write a 64-bit slot into the DCP slots table.
+tools/gs-hygiene/gs_hygiene.gs:2706	dcp_copy_step	(acc:int, i:int, st:int) -> int	buf	Step helper to copy a bounded byte slice into dst.
+tools/gs-hygiene/gs_hygiene.gs:2712	dcp_copy	(dst:int, src:int, n:int, scr:int) -> int	buf	Copy n bytes from src into dst using a scratch pair at scr.
+tools/gs-hygiene/gs_hygiene.gs:2720	dcp_eq_step	(acc:int, i:int, st:int) -> int	buf	Step helper for bounded byte equality comparison.
+tools/gs-hygiene/gs_hygiene.gs:2725	dcp_eq	(a:int, b:int, n:int, scr:int) -> int	buf	Return 1 when buffers a and b match for n bytes.
+tools/gs-hygiene/gs_hygiene.gs:2731	dcp_is_sp	(c:int) -> int	-	Return 1 if byte is ASCII space or tab.
+tools/gs-hygiene/gs_hygiene.gs:2735	dcp_ltrim_step	(acc:int, i:int, st:int) -> int	buf	Step helper to trim leading spaces/tabs in a slice.
+tools/gs-hygiene/gs_hygiene.gs:2741	dcp_ltrim	(p:int, n:int, scr:int) -> int	buf	Return index of first non-space byte in [p, p+n), or n if all spaces.
+tools/gs-hygiene/gs_hygiene.gs:2747	dcp_rtrim_step	(acc:int, i:int, st:int) -> int	buf	Step helper to trim trailing whitespace and trailing slash from a path slice.
+tools/gs-hygiene/gs_hygiene.gs:2755	dcp_rtrim_slash	(p:int, n:int, scr:int) -> int	buf	Trim trailing whitespace and trailing slash from a path slice.
+tools/gs-hygiene/gs_hygiene.gs:2761	dcp_uint_step	(acc:int, i:int, st:int) -> int	buf	Step helper to parse an unsigned integer from digits starting at p.
+tools/gs-hygiene/gs_hygiene.gs:2771	dcp_parse_uint	(p:int, n:int, scr:int) -> int	buf	Parse a non-negative integer from slice [p, p+n), returning -1 on invalid input.
+tools/gs-hygiene/gs_hygiene.gs:2781	dcp_has_prefix	(p:int, plen:int, q:int, qlen:int, scr:int) -> int	buf	Return 1 when path [p, p+plen) equals prefix [q, q+qlen) or starts with prefix + '/'.
+tools/gs-hygiene/gs_hygiene.gs:2789	dcp_excl_step	(acc:int, i:int, base:int) -> int	buf	Step helper to test a path against all entries in exclude_prefixes table.
+tools/gs-hygiene/gs_hygiene.gs:2801	dcp_is_excluded	(base:int, p:int, plen:int) -> int	buf	Return 1 if path [p, p+plen) matches any configured exclude prefix.
+tools/gs-hygiene/gs_hygiene.gs:2807	dcp_seen_step	(acc:int, i:int, base:int) -> int	buf	Step helper to check whether a path is already in the seen table.
+tools/gs-hygiene/gs_hygiene.gs:2819	dcp_add_seen	(base:int, p:int, plen:int) -> int	buf	Record a unique target path in seen table; return 1 if newly added, 0 if duplicate or full.
+tools/gs-hygiene/gs_hygiene.gs:2835	dcp_store_item	(base:int, sec_id:int, p:int, plen:int) -> int	buf	Store a trimmed path item into one of the policy list tables (fixed/shallow/prio/excl).
+tools/gs-hygiene/gs_hygiene.gs:2851	dcp_eq_dc_hdr	(p:int, n:int) -> int	-	Match literal "disk_census:" at line start.
+tools/gs-hygiene/gs_hygiene.gs:2855	dcp_eq_enabled	(p:int, n:int) -> int	-	Match literal "enabled:" at trimmed line start.
+tools/gs-hygiene/gs_hygiene.gs:2859	dcp_eq_refresh	(p:int, n:int) -> int	-	Match literal "refresh_hours:" at trimmed line start.
+tools/gs-hygiene/gs_hygiene.gs:2863	dcp_eq_fixed	(p:int, n:int) -> int	-	Match literal "fixed_roots:" at trimmed line start.
+tools/gs-hygiene/gs_hygiene.gs:2867	dcp_eq_shallow	(p:int, n:int) -> int	-	Match literal "shallow_roots:" at trimmed line start.
+tools/gs-hygiene/gs_hygiene.gs:2871	dcp_eq_prio	(p:int, n:int) -> int	-	Match literal "priority_roots:" at trimmed line start.
+tools/gs-hygiene/gs_hygiene.gs:2875	dcp_eq_excl	(p:int, n:int) -> int	-	Match literal "exclude_prefixes:" at trimmed line start.
+tools/gs-hygiene/gs_hygiene.gs:2879	dcp_eq_false	(p:int, n:int) -> int	-	Match literal "false" at slice start.
+tools/gs-hygiene/gs_hygiene.gs:2884	dcp_eq_true	(p:int, n:int) -> int	-	Match literal "true" at slice start.
+tools/gs-hygiene/gs_hygiene.gs:2888	dcp_policy_line	(base:int, lp:int, raw_len:int) -> int	buf	Parse one line of policy.yaml inside or entering the disk_census section.
+tools/gs-hygiene/gs_hygiene.gs:2932	dcp_policy_scan_step	(acc:int, i:int, base:int) -> int	buf	Scan policy buffer line by line for disk_census settings.
+tools/gs-hygiene/gs_hygiene.gs:2941	dcp_parse_policy	(base:int, plen:int) -> int	buf	Parse policy.yaml bytes stored at base[0..plen).
+tools/gs-hygiene/gs_hygiene.gs:2949	dcp_find_schema_step	(acc:int, i:int, base:int) -> int	buf	Step helper to locate top-level JSON key '"schema":' and parse its int value.
+tools/gs-hygiene/gs_hygiene.gs:2962	dcp_find_tcnt_step	(acc:int, i:int, base:int) -> int	buf	Step helper to locate top-level JSON key '"target_count":' and parse its int value.
+tools/gs-hygiene/gs_hygiene.gs:2977	dcp_find_records_step	(acc:int, i:int, base:int) -> int	buf	Step helper to find '"records":' in disk-census.json.
+tools/gs-hygiene/gs_hygiene.gs:2986	dcp_count_records_step	(acc:int, i:int, base:int) -> int	buf	Step helper counting direct child objects inside the "records" JSON object (depth 1 -> 2).
+tools/gs-hygiene/gs_hygiene.gs:3009	dcp_parse_state_meta	(base:int, off:int, blen:int) -> int	buf	Parse schema, target_count, and exact records count from state JSON at base+off.
+tools/gs-hygiene/gs_hygiene.gs:3024	dcp_is_real_dir	(p:int) -> int	openat, close	Probe a path as a real non-symlink directory using O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC.
+tools/gs-hygiene/gs_hygiene.gs:3029	dcp_scan_fixed_step	(acc:int, i:int, base:int) -> int	openat, close, buf	Step helper to check fixed_roots entries against filesystem and exclude_prefixes.
+tools/gs-hygiene/gs_hygiene.gs:3046	dcp_scan_prio_step	(acc:int, i:int, base:int) -> int	openat, close, buf	Step helper to check priority_roots entries against filesystem.
+tools/gs-hygiene/gs_hygiene.gs:3056	dcp_shallow_dirent_step	(acc:int, i:int, base:int) -> int	openat, close, buf	Step helper walking one getdents64 chunk of a shallow_root directory.
+tools/gs-hygiene/gs_hygiene.gs:3090	dcp_shallow_gd_loop	(acc:int, i:int, base:int) -> int	getdents64, openat, close, buf	Step helper looping getdents64 chunks for a single shallow_root directory fd.
+tools/gs-hygiene/gs_hygiene.gs:3100	dcp_scan_shallow_step	(acc:int, i:int, base:int) -> int	openat, getdents64, close, buf	Step helper iterating all shallow_roots entries from policy.yaml.
+tools/gs-hygiene/gs_hygiene.gs:3113	dcp_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument for --disk-census-preflight (--policy, --state, --dry-run, --json, --selftest).
+tools/gs-hygiene/gs_hygiene.gs:3135	dcp_read_file_nofollow	(path:int, buf:int, max_bytes:int) -> int	openat, read, close	Read a regular non-symlink file into buf up to max_bytes using O_RDONLY|O_NOFOLLOW.
+tools/gs-hygiene/gs_hygiene.gs:3143	dcp_lit_default_policy	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_default_policy.
+tools/gs-hygiene/gs_hygiene.gs:3149	dcp_lit_default_state	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_default_state.
+tools/gs-hygiene/gs_hygiene.gs:3156	dcp_lit_st_flag_main	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_main.
+tools/gs-hygiene/gs_hygiene.gs:3161	dcp_lit_st_flag_pol	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_pol.
+tools/gs-hygiene/gs_hygiene.gs:3166	dcp_lit_st_flag_pol2	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_pol2.
+tools/gs-hygiene/gs_hygiene.gs:3171	dcp_lit_st_flag_st	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_st.
+tools/gs-hygiene/gs_hygiene.gs:3176	dcp_lit_st_flag_dry	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_dry.
+tools/gs-hygiene/gs_hygiene.gs:3181	dcp_lit_st_flag_js	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_js.
+tools/gs-hygiene/gs_hygiene.gs:3187	dcp_lit_st_flag_selftest	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_flag_selftest.
+tools/gs-hygiene/gs_hygiene.gs:3192	dcp_lit_st_pref	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_pref.
+tools/gs-hygiene/gs_hygiene.gs:3197	dcp_lit_st_pref_in	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_pref_in.
+tools/gs-hygiene/gs_hygiene.gs:3203	dcp_lit_st_pref_out	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_pref_out.
+tools/gs-hygiene/gs_hygiene.gs:3209	dcp_lit_st_yaml	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_yaml.
+tools/gs-hygiene/gs_hygiene.gs:3221	dcp_lit_st_json	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_json.
+tools/gs-hygiene/gs_hygiene.gs:3230	dcp_lit_st_u42	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_u42.
+tools/gs-hygiene/gs_hygiene.gs:3235	dcp_lit_st_uabc	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_uabc.
+tools/gs-hygiene/gs_hygiene.gs:3240	dcp_lit_st_missing	(dst:int) -> int	buf	Populate dst with literal bytes for dcp_lit_st_missing.
+tools/gs-hygiene/gs_hygiene.gs:3247	dcp_run_selftest	(base:int) -> int	openat, read, close, write, buf	Run 6 deterministic synthetic self-test assertions for --disk-census-preflight.
+tools/gs-hygiene/gs_hygiene.gs:3290	dcp_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Execute read-only --disk-census-preflight mode; returns 0 OK, 64 bad CLI, 65 policy I/O error.
+tools/gs-hygiene/gs_hygiene.gs:3372	gba_is_mode_arg	(p:int) -> int	-	Exact NUL-terminated match for --gc-build-audit flag.
+tools/gs-hygiene/gs_hygiene.gs:3376	gba_is_max_age_arg	(p:int) -> int	-	Exact NUL-terminated match for --max-age-seconds flag.
+tools/gs-hygiene/gs_hygiene.gs:3380	gba_is_dot	(p:int, nl:int) -> int	-	True iff name is "." or "..".
+tools/gs-hygiene/gs_hygiene.gs:3385	gba_is_cargo_target	(p:int, nl:int) -> int	-	True iff name starts with "cargo-target-".
+tools/gs-hygiene/gs_hygiene.gs:3390	gba_put_default_dir	(dst:int) -> int	buf	Write default build dir "/srv/gc-build\0" (13 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3405	gba_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for gba build-artifact hygiene mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:3434	gba_check_entry	(base:int, np:int, nl:int) -> int	buf, lstat	Validate one backup directory entry for hygiene audit.
+tools/gs-hygiene/gs_hygiene.gs:3456	gba_dirent_step	(off:int, i:int, base:int) -> int	buf, lstat	Process one dirent entry during backup audit scan.
+tools/gs-hygiene/gs_hygiene.gs:3468	gba_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, buf, lstat	Read next getdents64 batch during backup audit scan.
+tools/gs-hygiene/gs_hygiene.gs:3479	gba_selftest	(base:int) -> int	write, buf	Run backup audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:3499	gba_run	(st:int, argc:int) -> int	openat, close, getdents64, lstat, clock_gettime, write, buf	Execute backup audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:3546	wpa_is_mode_arg	(p:int) -> int	-	Exact NUL-terminated match for --workspace-protect-audit flag.
+tools/gs-hygiene/gs_hygiene.gs:3550	wpa_is_ledger_arg	(p:int) -> int	-	Exact NUL-terminated match for --ledger flag.
+tools/gs-hygiene/gs_hygiene.gs:3554	wpa_is_caps_arg	(p:int) -> int	-	Exact NUL-terminated match for --capsules-dir flag.
+tools/gs-hygiene/gs_hygiene.gs:3558	wpa_put_default_ledger	(dst:int) -> int	buf	Write default ledger "/var/lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3569	wpa_put_default_caps	(dst:int) -> int	buf	Write default capsules dir "/var/lib/server-storage-gc/recovery/capsules\0" (44 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3586	wpa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for wpa workspace-policy audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:3617	wpa_skip_ws_fwd	(pos:int, i:int, buf:int) -> int	buf	Advance buffer offset forward past ASCII whitespace.
+tools/gs-hygiene/gs_hygiene.gs:3622	wpa_skip_ws_rev	(pos:int, i:int, buf:int) -> int	buf	Move buffer offset backward past ASCII whitespace.
+tools/gs-hygiene/gs_hygiene.gs:3626	wpa_is_json_obj	(buf:int, n:int) -> int	buf	Check trimmed buffer starts with '{' and ends with '}'.
+tools/gs-hygiene/gs_hygiene.gs:3633	wpa_dirent_step	(off:int, i:int, base:int) -> int	buf	Process one dirent entry during workspace pool audit scan.
+tools/gs-hygiene/gs_hygiene.gs:3645	wpa_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, buf	Read next getdents64 batch during workspace pool audit scan.
+tools/gs-hygiene/gs_hygiene.gs:3656	wpa_selftest	(base:int) -> int	write, buf	Run workspace pool audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:3677	wpa_run	(st:int, argc:int) -> int	openat, read, close, getdents64, write, buf	Execute workspace pool audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:3727	mra_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--mcp-release-audit".
+tools/gs-hygiene/gs_hygiene.gs:3731	mra_is_keep_arg	(p:int) -> int	-	Match exact "\0"-terminated "--keep".
+tools/gs-hygiene/gs_hygiene.gs:3736	mra_put_default_dir	(dst:int) -> int	buf	Write default "/opt/mcp-webagents/releases\0" (27 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3752	mra_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for mra manifest-retention audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:3784	mra_check_dir_unknown	(base:int, np:int, nl:int) -> int	lstat, buf	Flag unknown directory entry during mirror audit.
+tools/gs-hygiene/gs_hygiene.gs:3796	mra_dirent_step	(off:int, i:int, base:int) -> int	lstat, buf	Process one dirent entry during mirror audit scan.
+tools/gs-hygiene/gs_hygiene.gs:3811	mra_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, lstat, buf	Read next getdents64 batch during mirror audit scan.
+tools/gs-hygiene/gs_hygiene.gs:3822	mra_fill_hex_step	(acc:int, i:int, b:int) -> int	buf	Write repeated hex character into audit scratch buffer.
+tools/gs-hygiene/gs_hygiene.gs:3829	mra_selftest	(base:int) -> int	write, buf	Run mirror audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:3849	mra_run	(st:int, argc:int) -> int	openat, getdents64, lstat, close, write, buf	Execute mirror audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:3891	wbp_cstr_eq_step	(acc:int, i:int, base:int) -> int	buf	Compares one byte of two NUL-terminated C strings for wbp_cstr_eq.
+tools/gs-hygiene/gs_hygiene.gs:3902	wbp_cstr_eq	(base:int, a:int, b:int) -> int	buf	Returns 1 if two NUL-terminated C strings are equal within 128 bytes.
+tools/gs-hygiene/gs_hygiene.gs:3908	wbp_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Scans one byte for the terminating NUL in wbp_cstr_len.
+tools/gs-hygiene/gs_hygiene.gs:3913	wbp_cstr_len	(p:int) -> int	buf	Computes the length of a NUL-terminated C string bounded by 512 bytes.
+tools/gs-hygiene/gs_hygiene.gs:3918	wbp_copy_step	(acc:int, i:int, base:int) -> int	buf	Copies one byte with NUL termination for wbp_copy_cstr.
+tools/gs-hygiene/gs_hygiene.gs:3929	wbp_copy_cstr	(base:int, dst:int, src:int, max_len:int) -> int	buf	Copies a NUL-terminated C string up to max_len bytes or returns -1 on overflow.
+tools/gs-hygiene/gs_hygiene.gs:3935	wbp_uint_step	(acc:int, i:int, base:int) -> int	buf	Parses one decimal digit for wbp_parse_uint with stop sentinel.
+tools/gs-hygiene/gs_hygiene.gs:3947	wbp_parse_uint	(base:int, p:int) -> int	buf	Parses a non-negative bounded decimal integer from a NUL-terminated string.
+tools/gs-hygiene/gs_hygiene.gs:3953	wbp_match_at_step	(acc:int, j:int, base:int) -> int	buf	Compares one byte at offset j for substring matching in wbp_contains_step.
+tools/gs-hygiene/gs_hygiene.gs:3960	wbp_contains_step	(found:int, i:int, base:int) -> int	buf	Tests whether needle matches haystack starting at offset i.
+tools/gs-hygiene/gs_hygiene.gs:3972	wbp_buf_contains	(base:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Returns 1 if byte slice hay[0..hlen) contains byte slice ndl[0..nlen).
+tools/gs-hygiene/gs_hygiene.gs:3979	wbp_lit_dry_run	(dst:int) -> int	buf	Writes "--dry-run" literal into dst buffer.
+tools/gs-hygiene/gs_hygiene.gs:3984	wbp_lit_dir_flag	(dst:int) -> int	buf	Writes "--dir" literal into dst buffer.
+tools/gs-hygiene/gs_hygiene.gs:3990	wbp_lit_max_flag	(dst:int) -> int	buf	Writes "--max" literal into dst buffer.
+tools/gs-hygiene/gs_hygiene.gs:3996	wbp_lit_default_dir	(dst:int) -> int	buf	Writes default workspace-salvage directory path into dst buffer.
+tools/gs-hygiene/gs_hygiene.gs:4003	wbp_lit_meta_suffix	(dst:int) -> int	buf	Writes "/metadata.json" suffix literal into dst buffer.
+tools/gs-hygiene/gs_hygiene.gs:4009	wbp_lit_mode	(dst:int) -> int	buf	Writes "--workspace-branch-preflight" mode flag literal into dst buffer.
+tools/gs-hygiene/gs_hygiene.gs:4015	wbp_lit_missing_path	(dst:int) -> int	buf	Writes nonexistent path literal for selftest O_NOFOLLOW check.
+tools/gs-hygiene/gs_hygiene.gs:4021	wbp_is_mode_arg	(p:int) -> int	-	Checks exact NUL-terminated match against "--workspace-branch-preflight".
+tools/gs-hygiene/gs_hygiene.gs:4024	wbp_is_dot_or_dotdot	(p:int) -> int	buf	Returns 1 if directory entry name is "." or "..".
+tools/gs-hygiene/gs_hygiene.gs:4029	wbp_is_protected_short	(s:int, slen:int) -> int	buf	Returns 1 if a short branch name matches protected exact names or prefixes.
+tools/gs-hygiene/gs_hygiene.gs:4044	wbp_meta_has_required	(base:int, buf:int, blen:int, scr:int) -> int	buf	Checks metadata JSON buffer contains branch_ref, head, and git_common_dir keys.
+tools/gs-hygiene/gs_hygiene.gs:4055	wbp_join_meta	(base:int, dst:int, dir_p:int, dlen:int, ent_p:int, scr:int) -> int	buf	Joins salvage directory, entry name, and "/metadata.json" with bounds checks.
+tools/gs-hygiene/gs_hygiene.gs:4066	wbp_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parses one CLI argument for --workspace-branch-preflight fail-closed.
+tools/gs-hygiene/gs_hygiene.gs:4097	wbp_eval_meta	(base:int, ent_p:int) -> int	openat, read, close, buf	Opens and validates one salvage entry metadata.json with O_NOFOLLOW.
+tools/gs-hygiene/gs_hygiene.gs:4117	wbp_dirent_step	(off:int, i:int, base:int) -> int	openat, read, close, buf	Processes one getdents64 record, skipping non-directories and dot entries.
+tools/gs-hygiene/gs_hygiene.gs:4133	wbp_read_dir_step	(done:int, i:int, base:int) -> int	openat, read, getdents64, close, buf	Reads one chunk of salvage directory entries via getdents64.
+tools/gs-hygiene/gs_hygiene.gs:4143	wbp_selftest	(base:int) -> int	openat, write, buf	Runs 6 built-in unit checks for --workspace-branch-preflight.
+tools/gs-hygiene/gs_hygiene.gs:4178	wbp_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Entry point for read-only zero-libc --workspace-branch-preflight mode.
+tools/gs-hygiene/gs_hygiene.gs:4233	msa_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--myvpn-staging-audit".
+tools/gs-hygiene/gs_hygiene.gs:4237	msa_is_staging_arg	(p:int) -> int	-	Match exact "\0"-terminated "--staging-dir".
+tools/gs-hygiene/gs_hygiene.gs:4241	msa_is_batches_arg	(p:int) -> int	-	Match exact "\0"-terminated "--batches-dir".
+tools/gs-hygiene/gs_hygiene.gs:4245	msa_put_default_staging	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/recovery/staging\0" (43 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4255	msa_put_default_batches	(dst:int) -> int	buf	Write default "/root/.server-storage-gc-recovery-batches\0" (41 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4275	msa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for msa staging/batch audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:4308	msa_check_unknown	(base:int, np:int, nl:int, want_ifmt:int) -> int	lstat, buf	Flag unexpected entry type during mail/storage audit.
+tools/gs-hygiene/gs_hygiene.gs:4321	msa_dirent_step	(off:int, i:int, base:int) -> int	lstat, buf	Process one dirent entry during mail/storage audit scan.
+tools/gs-hygiene/gs_hygiene.gs:4338	msa_read_dir_step	(done:int, i:int, base:int) -> int	getdents64, lstat, buf	Read next getdents64 batch during mail/storage audit scan.
+tools/gs-hygiene/gs_hygiene.gs:4349	msa_count_dir	(base:int, dir_off:int, dir_len:int, want_ifmt:int) -> int	openat, getdents64, lstat, close, buf	Count directory entries matching expected d_type/IFMT.
+tools/gs-hygiene/gs_hygiene.gs:4359	msa_selftest	(base:int) -> int	write, buf	Run mail/storage audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:4379	msa_run	(st:int, argc:int) -> int	openat, getdents64, lstat, close, write, mmap	Execute mail/storage audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:4418	roa_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--recovery-orphan-audit".
+tools/gs-hygiene/gs_hygiene.gs:4422	roa_is_state_arg	(p:int) -> int	-	Match exact "\0"-terminated "--state-file".
+tools/gs-hygiene/gs_hygiene.gs:4426	roa_put_default_state	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4448	roa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for roa capability/state audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:4481	roa_selftest	(base:int) -> int	write, buf	Run read-only audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:4503	roa_run	(st:int, argc:int) -> int	openat, read, getdents64, lstat, close, write, mmap	Execute read-only audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:4550	ict_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--io-cache-tuner-audit".
+tools/gs-hygiene/gs_hygiene.gs:4554	ict_is_vfs_arg	(p:int) -> int	-	Match exact "\0"-terminated "--vfs-file".
+tools/gs-hygiene/gs_hygiene.gs:4558	ict_put_default_vfs	(dst:int) -> int	buf	Write default "/proc/sys/vm/vfs_cache_pressure\0" (31 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4566	ict_put_default_state	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4583	ict_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for ict VFS/state integrity mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:4614	ict_parse_trimmed_uint	(buf:int, n:int) -> int	buf	Parse trimmed ASCII decimal int from buf[0..n-1]; returns -1 on error.
+tools/gs-hygiene/gs_hygiene.gs:4623	ict_selftest	(base:int) -> int	write, buf	Run integrity check tool self-tests.
+tools/gs-hygiene/gs_hygiene.gs:4643	ict_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute integrity check tool subcommand.
+tools/gs-hygiene/gs_hygiene.gs:4692	gwc_is_mode_arg	(p:int) -> int	-	[hygiene] gwc is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:4696	gwc_is_track_arg	(p:int) -> int	-	[hygiene] gwc is track arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:4700	gwc_is_cache_arg	(p:int) -> int	-	[hygiene] gwc is cache arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:4704	gwc_put_default_state	(dst:int) -> int	buf	Write default state path literal for git-worktree check.
+tools/gs-hygiene/gs_hygiene.gs:4716	gwc_put_default_track	(dst:int) -> int	buf	Write default tracking path literal for git-worktree check.
+tools/gs-hygiene/gs_hygiene.gs:4728	gwc_put_default_cache	(dst:int) -> int	buf	Write default cache path literal for git-worktree check.
+tools/gs-hygiene/gs_hygiene.gs:4748	gwc_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for gwc worktree/cache audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:4788	gwc_read_file	(path:int, dst:int) -> int	openat, read, close, buf	Read file contents into destination buffer for git-worktree check.
+tools/gs-hygiene/gs_hygiene.gs:4796	gwc_selftest	(base:int) -> int	write, buf	Run git-worktree check self-tests.
+tools/gs-hygiene/gs_hygiene.gs:4816	gwc_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute git-worktree check subcommand.
+tools/gs-hygiene/gs_hygiene.gs:4886	gso_is_mode_arg	(p:int) -> int	-	[hygiene] gso is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:4891	gso_put_default_state	(dst:int) -> int	buf	Write default state path literal for storage ownership audit.
+tools/gs-hygiene/gs_hygiene.gs:4902	gso_put_default_dir	(dst:int) -> int	buf	Write default directory path literal for storage ownership audit.
+tools/gs-hygiene/gs_hygiene.gs:4921	gso_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for gso state/directory hygiene mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:4952	gso_is_dot	(name_p:int) -> int	buf	Return 1 if directory entry name is '.' or '..'.
+tools/gs-hygiene/gs_hygiene.gs:4960	gso_walk_buf_step	(acc:int, _i:int, base:int) -> int	buf	Walk one dirent record in storage ownership buffer.
+tools/gs-hygiene/gs_hygiene.gs:4973	gso_count_batch_step	(acc:int, _i:int, base:int) -> int	getdents64, buf	Process one getdents64 batch during storage ownership count.
+tools/gs-hygiene/gs_hygiene.gs:4982	gso_count_dir	(base:int, path:int) -> int	openat, getdents64, close, buf	Count non-dot entries inside directory for storage ownership audit.
+tools/gs-hygiene/gs_hygiene.gs:4992	gso_selftest	(base:int) -> int	write, buf	Run storage ownership audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5012	gso_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Execute storage ownership audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5062	hca_is_mode_arg	(p:int) -> int	-	[hygiene] hca is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5066	hca_is_policy_arg	(p:int) -> int	-	[hygiene] hca is policy arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5070	hca_is_lock_arg	(p:int) -> int	-	[hygiene] hca is lock arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5074	hca_is_wt_arg	(p:int) -> int	-	[hygiene] hca is wt arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5079	hca_put_default_lock	(dst:int) -> int	buf	Write default lock path literal for hygiene cache audit.
+tools/gs-hygiene/gs_hygiene.gs:5089	hca_put_default_wt	(dst:int) -> int	buf	Write default worktree path literal for hygiene cache audit.
+tools/gs-hygiene/gs_hygiene.gs:5104	hca_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for hca policy/lock/worktree audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5144	hca_read_policy	(path:int, dst:int) -> int	openat, read, close, buf	Read policy file into buffer for hygiene cache audit.
+tools/gs-hygiene/gs_hygiene.gs:5152	hca_check_lock	(path:int) -> int	openat, close, buf	Check existence and accessibility of hygiene cache lock file.
+tools/gs-hygiene/gs_hygiene.gs:5159	hca_selftest	(base:int) -> int	write, buf	Run hygiene cache audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5180	hca_run	(st:int, argc:int) -> int	openat, read, getdents64, close, write, mmap	Execute hygiene cache audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5236	tra_is_mode_arg	(p:int) -> int	-	[hygiene] tra is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5240	tra_put_default_state	(dst:int) -> int	buf	Write default state path literal for tunnel resilience audit.
+tools/gs-hygiene/gs_hygiene.gs:5255	tra_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for tra state audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5277	tra_read_64k	(path:int, dst:int) -> int	openat, read, close, buf	Read up to 64 KiB from file path into destination buffer.
+tools/gs-hygiene/gs_hygiene.gs:5285	tra_selftest	(base:int) -> int	write, buf	Run tunnel resilience audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5305	tra_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute tunnel resilience audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5344	mdm_is_mode_arg	(p:int) -> int	-	[hygiene] mdm is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5348	mdm_put_default_state	(dst:int) -> int	buf	Write default state path literal for mail daemon monitor audit.
+tools/gs-hygiene/gs_hygiene.gs:5365	mdm_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for mdm state audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5387	mdm_selftest	(base:int) -> int	write, buf	Run mail daemon monitor audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5407	mdm_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute mail daemon monitor audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5442	mgs_is_mode_arg	(p:int) -> int	-	[hygiene] mgs is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5446	mgs_put_default_state	(dst:int) -> int	buf	Write default state path literal for mail guard status audit.
+tools/gs-hygiene/gs_hygiene.gs:5462	mgs_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for mgs state audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5484	mgs_selftest	(base:int) -> int	write, buf	Run mail guard status audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5504	mgs_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute mail guard status audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5540	wdc_is_mode_arg	(p:int) -> int	-	[hygiene] wdc is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5544	wdc_put_default_state	(dst:int) -> int	buf	Write default state path literal for watchdog check audit.
+tools/gs-hygiene/gs_hygiene.gs:5560	wdc_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for wdc state audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5582	wdc_selftest	(base:int) -> int	write, buf	Run watchdog check audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5605	wdc_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute watchdog check audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5641	mrp_is_mode_arg	(p:int) -> int	-	[hygiene] mrp is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5645	mrp_put_default_state	(dst:int) -> int	buf	Write default state path literal for mirror retention policy audit.
+tools/gs-hygiene/gs_hygiene.gs:5662	mrp_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for mrp state audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5684	mrp_selftest	(base:int) -> int	write, buf	Run mirror retention policy audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5704	mrp_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute mirror retention policy audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5739	lwa_is_mode_arg	(p:int) -> int	-	[hygiene] lwa is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5743	lwa_is_script_arg	(p:int) -> int	-	[hygiene] lwa is script arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5747	lwa_put_default_script	(dst:int) -> int	buf	Write default script path literal for log watcher audit.
+tools/gs-hygiene/gs_hygiene.gs:5764	lwa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for lwa script audit mode into base state.
+tools/gs-hygiene/gs_hygiene.gs:5786	lwa_selftest	(base:int) -> int	write, buf	Run log watcher audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5807	lwa_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute log watcher audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5839	mxr_is_mode_arg	(p:int) -> int	-	[hygiene] mxr is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5843	mxr_put_default_script	(dst:int) -> int	buf	Write default script path literal for MEXC runtime audit.
+tools/gs-hygiene/gs_hygiene.gs:5856	mxr_selftest	(base:int) -> int	write, buf	Run MEXC runtime audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5877	mxr_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute MEXC runtime audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5909	mip_is_mode_arg	(p:int) -> int	-	[hygiene] mip is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5913	mip_put_default_script	(dst:int) -> int	buf	Write default script path literal for MEXC idle-park audit.
+tools/gs-hygiene/gs_hygiene.gs:5923	mip_selftest	(base:int) -> int	write, buf	Run MEXC idle-park audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:5943	mip_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute MEXC idle-park audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:5975	dea_is_mode_arg	(p:int) -> int	-	[hygiene] dea is mode arg(p:int) -> int.
+tools/gs-hygiene/gs_hygiene.gs:5979	dea_put_default_script	(dst:int) -> int	buf	Write default script path literal for desktop enroll audit.
+tools/gs-hygiene/gs_hygiene.gs:6002	dea_selftest	(base:int) -> int	write, buf	Run desktop enroll audit self-tests.
+tools/gs-hygiene/gs_hygiene.gs:6022	dea_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Execute desktop enroll audit subcommand.
+tools/gs-hygiene/gs_hygiene.gs:6054	rcm_is_mode_arg	(p:int) -> int	-	Returns 1 when p equals the \0-terminated --restic-cipher-mirror-audit flag.
+tools/gs-hygiene/gs_hygiene.gs:6058	rcm_put_default_script	(dst:int) -> int	buf	Writes the default de3-restic-cipher-mirror.sh path into dst using u64 packing.
+tools/gs-hygiene/gs_hygiene.gs:6072	rcm_selftest	(base:int) -> int	write, buf	Runs 4/4 in-memory CLI matching selftests for --restic-cipher-mirror-audit.
+tools/gs-hygiene/gs_hygiene.gs:6092	rcm_run	(st:int, argc:int) -> int	openat, read, close, write, mmap	Executes read-only O_NOFOLLOW preflight check for de3-restic-cipher-mirror.sh.
+tools/gs-hygiene/gs_hygiene.gs:6121	main	(argc_dummy:int) -> int	openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename	CLI entrypoint dispatching gs_hygiene subcommands.
 tools/gs-law-witness/law_witness_kernel.gs:2	query_attach_verdict	(fn_found: int, law_count: int, witness_count: int, json_mode: int, raw_mode: int, deps_only: int) -> int	-	Compute the verdict for attaching a law witness query under output flags.
 tools/gs-law-witness/law_witness_kernel.gs:8	patch_law_gate_verdict	(has_law_flag: int, law_rc: int, has_manifest_flag: int, manifest_rc: int, snap_sha_ok: int, restore_verified: int) -> int	-	Evaluate patch law gate pass/fail status from flag, manifest, snapshot, and restore checks.
 tools/gs-law-witness/law_witness_kernel.gs:14	rollback_integrity_ok	(pre_len: int, post_len: int, pre_hash_eq_post: int, tmp_cleaned: int, violation_printed: int) -> int	-	Verify rollback preserved byte length, content hash, temp cleanup, and violation reporting.

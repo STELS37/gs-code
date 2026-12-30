@@ -2522,6 +2522,7 @@ effect(mmap) fn gga_put_default_dir(dst:int) -> int =
 //   lbuf  = base + 4096  (256 B)
 //   sc    = base + 4352  (256 B)
 //   dbuf  = base + 8192  (32768 B)
+/// Parse one CLI argument at index (i + 2) for gga hygiene mode into base state.
 effect(mmap) fn gga_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -3400,6 +3401,7 @@ effect(mmap) fn gba_put_default_dir(dst:int) -> int =
 //   sc    = base + 4352  (256 B)
 //   ts    = base + 4608  (64 B)
 //   dbuf  = base + 8192  (32768 B)
+/// Parse one CLI argument at index (i + 2) for gba build-artifact hygiene mode into base state.
 effect(mmap) fn gba_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -3580,6 +3582,7 @@ effect(mmap) fn wpa_put_default_caps(dst:int) -> int =
 //   sc          = base + 3072  (256 B)
 //   dbuf        = base + 4096  (32768 B)
 //   lbuf        = base + 40960 (65536 B)
+/// Parse one CLI argument at index (i + 2) for wpa workspace-policy audit mode into base state.
 effect(mmap) fn wpa_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -3745,6 +3748,7 @@ effect(mmap) fn mra_put_default_dir(dst:int) -> int =
 //   lbuf       = base + 4096  (256 B)
 //   sc         = base + 4352  (256 B)
 //   dbuf       = base + 8192  (32768 B)
+/// Parse one CLI argument at index (i + 2) for mra manifest-retention audit mode into base state.
 effect(mmap) fn mra_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -4267,6 +4271,7 @@ effect(mmap) fn msa_put_default_batches(dst:int) -> int =
 //   lbuf         = base + 5120  (256 B)
 //   sc           = base + 5376  (256 B)
 //   dbuf         = base + 8192  (32768 B)
+/// Parse one CLI argument at index (i + 2) for msa staging/batch audit mode into base state.
 effect(mmap) fn msa_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -4439,6 +4444,7 @@ effect(mmap) fn roa_put_default_state(dst:int) -> int =
 //   sc         = base + 5376  (256 B)
 //   dbuf       = base + 8192  (32768 B)
 //   sbuf       = base + 40960 (16384 B)
+/// Parse one CLI argument at index (i + 2) for roa capability/state audit mode into base state.
 effect(mmap) fn roa_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -4573,6 +4579,7 @@ effect(mmap) fn ict_put_default_state(dst:int) -> int =
 //   sc         = base + 3072  (256 B)
 //   vbuf       = base + 4096  (256 B)
 //   sbuf       = base + 8192  (16384 B)
+/// Parse one CLI argument at index (i + 2) for ict VFS/state integrity mode into base state.
 effect(mmap) fn ict_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -4737,6 +4744,7 @@ effect(mmap) fn gwc_put_default_cache(dst:int) -> int =
 //   cache_path = base + 3072 (1024 B)
 //   sc         = base + 4096 (256 B)
 //   fbuf       = base + 8192 (16384 B)
+/// Parse one CLI argument at index (i + 2) for gwc worktree/cache audit mode into base state.
 effect(mmap) fn gwc_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -4909,6 +4917,7 @@ effect(mmap) fn gso_put_default_dir(dst:int) -> int =
 //   sc         = base + 4096  (256 B)
 //   fbuf       = base + 8192  (16384 B)
 //   dbuf       = base + 24576 (32768 B)
+/// Parse one CLI argument at index (i + 2) for gso state/directory hygiene mode into base state.
 effect(mmap) fn gso_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5091,6 +5100,7 @@ effect(mmap) fn hca_put_default_wt(dst:int) -> int =
 //   sc          = base + 4096  (256 B)
 //   dbuf        = base + 24576 (32768 B)
 //   fbuf        = base + 57344 (32768 B)
+/// Parse one CLI argument at index (i + 2) for hca policy/lock/worktree audit mode into base state.
 effect(mmap) fn hca_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5241,6 +5251,7 @@ effect(mmap) fn tra_put_default_state(dst:int) -> int =
 //   state_path = base + 1024  (1024 B)
 //   sc         = base + 2048  (256 B)
 //   fbuf       = base + 4096  (65536 B)
+/// Parse one CLI argument at index (i + 2) for tra state audit mode into base state.
 effect(mmap) fn tra_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5350,6 +5361,7 @@ effect(mmap) fn mdm_put_default_state(dst:int) -> int =
 //   state_path = base + 1024  (1024 B)
 //   sc         = base + 2048  (256 B)
 //   fbuf       = base + 4096  (65536 B)
+/// Parse one CLI argument at index (i + 2) for mdm state audit mode into base state.
 effect(mmap) fn mdm_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5446,6 +5458,7 @@ effect(mmap) fn mgs_put_default_state(dst:int) -> int =
 //   state_path = base + 1024  (1024 B)
 //   sc         = base + 2048  (256 B)
 //   fbuf       = base + 4096  (65536 B)
+/// Parse one CLI argument at index (i + 2) for mgs state audit mode into base state.
 effect(mmap) fn mgs_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5543,6 +5556,7 @@ effect(mmap) fn wdc_put_default_state(dst:int) -> int =
 //   state_path = base + 1024  (1024 B)
 //   sc         = base + 2048  (256 B)
 //   fbuf       = base + 4096  (65536 B)
+/// Parse one CLI argument at index (i + 2) for wdc state audit mode into base state.
 effect(mmap) fn wdc_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5644,6 +5658,7 @@ effect(mmap) fn mrp_put_default_state(dst:int) -> int =
 //   state_path = base + 1024  (1024 B)
 //   sc         = base + 2048  (256 B)
 //   fbuf       = base + 4096  (65536 B)
+/// Parse one CLI argument at index (i + 2) for mrp state audit mode into base state.
 effect(mmap) fn mrp_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
@@ -5745,6 +5760,7 @@ effect(mmap) fn lwa_put_default_script(dst:int) -> int =
 //   script_path = base + 1024  (1024 B)
 //   sc          = base + 2048  (256 B)
 //   fbuf        = base + 4096  (65536 B)
+/// Parse one CLI argument at index (i + 2) for lwa script audit mode into base state.
 effect(mmap) fn lwa_parse_arg_step(acc:int, i:int, base:int) -> int =
   let skip = buf_u64(base, 8) in
   skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
