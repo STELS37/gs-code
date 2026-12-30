@@ -2933,10 +2933,10 @@ effect(mmap) fn ga_ns_line_step(st:int, i:int, buf:int) -> int =
     )
   );
 
-/// Read first non-comment line from kind (0=goal.txt, 1=evolution/north-star.txt) into out; return length.
+/// Read first non-comment line from kind (0=goal.txt, 1=evolution/north-star.txt, 2=evolution/global-goals.tsv) into out; return length.
 effect(mmap, fs_ro, read, close) fn ga_ns_read_one(kind:int, out:int, sc:int) -> int =
   let path = sc + 576 in
-  let zp = kind == 0 ? (buf_set_u64(path, 0, 8392585648340561767) + buf_set_byte(path, 8, 0)) : (buf_set_u64(path, 0, 8028075858443859557) + buf_set_u64(path, 8, 3271993164129251182) + buf_set_u64(path, 16, 8392585648441226355) + buf_set_byte(path, 24, 0)) in
+  let zp = kind == 0 ? (buf_set_u64(path, 0, 8392585648340561767) + buf_set_byte(path, 8, 0)) : (kind == 2 ? (buf_set_u64(path, 0, 8028075858443859557) + buf_set_u64(path, 8, 7809631459536744302) + buf_set_u64(path, 16, 8371755666656683821) + buf_set_byte(path, 24, 115) + buf_set_byte(path, 25, 118) + buf_set_byte(path, 26, 0)) : (buf_set_u64(path, 0, 8028075858443859557) + buf_set_u64(path, 8, 3271993164129251182) + buf_set_u64(path, 16, 8392585648441226355) + buf_set_byte(path, 24, 0))) in
   let fd = sys_openat(0 - 100, path + (zp & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let rbuf = sc + 640 in
@@ -2951,10 +2951,11 @@ effect(mmap, fs_ro, read, close) fn ga_ns_read_one(kind:int, out:int, sc:int) ->
     )
   );
 
-/// Write active project north star from goal.txt, evolution/north-star.txt, or fallback PROJECT_P0_MILESTONES.
+/// Write active project primary goal from evolution/global-goals.tsv, legacy goal.txt, evolution/north-star.txt, or fallback PROJECT_P0_MILESTONES.
 effect(mmap, fs_ro, read, write, fs_rw, close) fn ga_ns_write_val(fd:int, sc:int) -> int =
   let out = sc + 1216 in
-  let n0 = ga_ns_read_one(0, out, sc) in
+  let ng = ga_ns_read_one(2, out, sc) in
+  let n0 = ng > 0 ? ng : ga_ns_read_one(0, out, sc) in
   let n = n0 > 0 ? n0 : ga_ns_read_one(1, out, sc) in
   n > 0 ? sys_write(fd, out, n) : sys_write(fd, "PROJECT_P0_MILESTONES", 21);
 

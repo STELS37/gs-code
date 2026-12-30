@@ -104,9 +104,13 @@ Verification requirements before landing on `origin/main`:
 
 Standalone executables built with `gs-seed --det-compile` without `--cli` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). Without `--cli`, an effectless (pure) `fn main` compiles as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read (whereas `gs build` passes `--cli --regions 0 --scalars 0` and emits a 1-line stderr warning on effectless `fn main`).
 
-## 8. Canonical North Star Pillars (`GS-AUTO-OPT-P4-ATLAS-CANON`)
+## 8. Canonical `global_goals[]` & North Star Pillars (`GS-AUTO-OPT-P4-ATLAS-CANON`)
 
-All GS Code optimization, automation, gating, and Atlas decisions enforce four canonical North Star pillars:
+GS Code tracks an ordered multi-goal list (`global_goals[]`, read from `evolution/global-goals.tsv` with backward-compatible fallback to legacy single-string `goal.txt` and `evolution/north-star.txt`):
+
+- **Goal #1 (`global_goals[0]`):** Deliver GS Code as a strictly boxed, cross-platform product installable on ANY system (deterministic zero-libc runtime, hermetic packaging, zero host leaks).
+
+All GS Code optimization, automation, gating, and Atlas decisions enforce four supporting pillars:
 
 1. **Maximum runtime speed of compiled programs** — optimize end-to-end latency, throughput, and syscall/memory footprint of zero-libc ELF64 outputs under strict `DET=2/2` determinism.
 2. **Maximum speed and throughput of agents** — eliminate manual optimization loops, redundant rebuilds, and repeated full-repo scans via incremental `.o32` CAS builds, scoped leases (`gs-fn-lease`), and automated gating.
