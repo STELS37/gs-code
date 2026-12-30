@@ -2528,6 +2528,56 @@ fn zcq_flush_git_commit(b:int, nacc:int, ncom:int) -> int =
      let _hl = zcq_put64(b, 1048616, hfin) in
      0)));
 
+/// Compare one byte of two pending shard filenames in scratch slots.
+effect(mmap) fn zcq_name_cmp_step(b:int, k:int) -> int =
+  buf_u64(b, 8248) != 0 ? b :
+  (let la = buf_u64(b, 8232) in
+   let lb = buf_u64(b, 8240) in
+   (k >= la || k >= lb) ?
+     (let _d = zcq_put64(b, 8248, 1) in
+      zcq_put64(b, 8208, la < lb ? 1 : (la > lb ? 2 : 0))) :
+   (let ca = zcq_rd8(b, buf_u64(b, 8216) + k) in
+    let cb = zcq_rd8(b, buf_u64(b, 8224) + k) in
+    ca == cb ? b :
+      (let _d = zcq_put64(b, 8248, 1) in
+       zcq_put64(b, 8208, ca < cb ? 1 : 2))));
+
+/// Swap two collected pending shard filenames and lengths in arena.
+effect(mmap) fn zcq_name_swap(b:int, i:int, j:int) -> int =
+  let oa = 507904 + i * 256 in
+  let ob = 507904 + j * 256 in
+  let la = buf_u64(b, 524288 + i * 8) in
+  let lb = buf_u64(b, 524288 + j * 8) in
+  let _0 = zcq_cpy(b, b + oa, 8256, la) in
+  let _1 = zcq_cpy(b, b + ob, oa, lb) in
+  let _2 = zcq_cpy(b, b + 8256, ob, la) in
+  let _3 = buf_set_u64(b, 524288 + i * 8, lb) in
+  let _4 = buf_set_u64(b, 524288 + j * 8, la) in
+  b;
+
+/// Inner pass of lexicographical bubble sort on collected shard names.
+effect(mmap) fn zcq_sort_inner(b:int, j:int) -> int =
+  let n = buf_u64(b, 507896) in
+  (j + 1 >= n) ? b :
+  (let oa = 507904 + j * 256 in
+   let ob = 507904 + (j + 1) * 256 in
+   let la = buf_u64(b, 524288 + j * 8) in
+   let lb = buf_u64(b, 524288 + (j + 1) * 8) in
+   let _0 = zcq_put64(b, 8216, oa) in
+   let _1 = zcq_put64(b, 8224, ob) in
+   let _2 = zcq_put64(b, 8232, la) in
+   let _3 = zcq_put64(b, 8240, lb) in
+   let _4 = zcq_put64(b, 8208, 0) in
+   let _5 = zcq_put64(b, 8248, 0) in
+   let maxl = (la > lb ? la : lb) + 1 in
+   let _c = iterate(zcq_name_cmp_step, maxl, b) in
+   buf_u64(b, 8208) == 2 ? zcq_name_swap(b, j, j + 1) : b);
+
+/// Outer pass of lexicographical bubble sort on collected shard names.
+effect(mmap) fn zcq_sort_outer(b:int, _i:int) -> int =
+  let n = buf_u64(b, 507896) in
+  n > 1 ? iterate(zcq_sort_inner, n - 1, b) : b;
+
 /// Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
 effect(openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, mmap, proc, pipe2, fork, dup2, execve, wait4, exit_group, chdir)
 fn zcq_cmd_flush(b:int) -> int =
@@ -2572,6 +2622,7 @@ fn zcq_cmd_flush(b:int) -> int =
         let _di = iterate(zcq_collect_chunk, 64, b) in
         let _dc = sys_close(dfd) in b) in
      let nfiles = buf_u64(b, 507896) in
+     let _so = nfiles > 1 ? iterate(zcq_sort_outer, nfiles, b) : b in
      let _fi = iterate(zcq_flush_one, nfiles, b) in
      let nacc = buf_u64(b, 376800) in
      let ncom = buf_u64(b, 376768) in
