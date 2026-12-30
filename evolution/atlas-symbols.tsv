@@ -1129,6 +1129,38 @@ benchmarks/swarm1000_chaos.gs:898	emit_slo_line	(b:int, tag:int, total_ns:int, t
 benchmarks/swarm1000_chaos.gs:916	run_swarm	(b:int, mode:int) -> int	buf, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clock_gettime, exit_group	Orchestrate the requested swarm chaos benchmark mode and emit metrics.
 benchmarks/swarm1000_chaos.gs:961	arg_eq	(p:int, w0:int, w1:int) -> int	buf	Compare a CLI argument string against up to six ASCII character codes.
 benchmarks/swarm1000_chaos.gs:967	main	() -> int	mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clock_gettime, exit_group	Entry point parsing CLI mode flags and running swarm1000_chaos.
+docs/sdk/build_onboard_v5.gs:18	u32	(x: int) -> int	-	Mask value to unsigned 32-bit range.
+docs/sdk/build_onboard_v5.gs:21	rotr32	(x: int, n: int) -> int	-	Rotate a 32-bit unsigned word right by n bits.
+docs/sdk/build_onboard_v5.gs:26	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
+docs/sdk/build_onboard_v5.gs:30	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64.
+docs/sdk/build_onboard_v5.gs:36	rd_be32	(b: int, off: int) -> int	buf	Read a big-endian u32 from arena at byte offset off.
+docs/sdk/build_onboard_v5.gs:40	rd_k	(b: int, idx: int) -> int	buf	Read a SHA-256 K[idx] constant from arena[3072 + idx*4].
+docs/sdk/build_onboard_v5.gs:45	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[idx] into arena at base (slot 512) + i.
+docs/sdk/build_onboard_v5.gs:58	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated CLI argument idx into arena[dst .. dst+maxn].
+docs/sdk/build_onboard_v5.gs:66	crc_bit_step	(acc: int, i: int) -> int	-	Build one byte entry of the reflected CRC32C table (8-bit inner step).
+docs/sdk/build_onboard_v5.gs:70	crc_tbl_step	(b: int, i: int) -> int	buf	Populate CRC32C table entry i into arena[1024 + i*8].
+docs/sdk/build_onboard_v5.gs:76	crc_mix1	(b: int, c: int, raw: int) -> int	buf	Update CRC32C state c by one byte raw using table at arena[1024].
+docs/sdk/build_onboard_v5.gs:81	crc_byte_step	(b: int, i: int) -> int	buf	Hash one byte of slice starting at arena[544] into CRC32C state at arena[552].
+docs/sdk/build_onboard_v5.gs:88	calc_slice_crc32c	(b: int, off: int, slen: int) -> int	buf	Compute CRC32C of arena[off .. off + slen).
+docs/sdk/build_onboard_v5.gs:95	init_sha256_k	(b: int) -> int	buf	Populate all 64 SHA-256 K round constants as 32 packed u64 pairs at arena[3072].
+docs/sdk/build_onboard_v5.gs:131	sha_copy_step	(b: int, i: int) -> int	buf	Copy one byte of capsule body from arena[4096+i] to padded SHA-256 buffer arena[135168+i].
+docs/sdk/build_onboard_v5.gs:135	sha_load_w_step	(b: int, i: int) -> int	buf	Load first 16 big-endian words of current SHA-256 block into W[0..15] at arena[3584].
+docs/sdk/build_onboard_v5.gs:142	sha_expand_w_step	(b: int, idx: int) -> int	buf	Expand SHA-256 message schedule word W[16+i] at arena[3584].
+docs/sdk/build_onboard_v5.gs:154	sha_round_step	(b: int, i: int) -> int	buf	Execute one SHA-256 compression round i using working state a..h at arena[704..760].
+docs/sdk/build_onboard_v5.gs:180	sha_block_step	(b: int, bi: int) -> int	buf	Compress one 64-byte SHA-256 block at arena[135168 + bi*64] into H[0..7] at arena[576..632].
+docs/sdk/build_onboard_v5.gs:204	verify_sha256_trailer	(b: int, body_len: int) -> int	buf	Verify SHA-256 of capsule body [0..body_len) matches 32-byte trailer at [body_len..body_len+32).
+docs/sdk/build_onboard_v5.gs:236	check_sec_step	(b: int, i: int) -> int	buf	Validate one section directory entry i and compute its CRC32C into arena[270336].
+docs/sdk/build_onboard_v5.gs:260	out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[266240]) using cursor at arena[800].
+docs/sdk/build_onboard_v5.gs:267	out_hex8_step	(b: int, i: int) -> int	buf	Append 8 lowercase hex digits of unsigned 32-bit val to stdout buffer.
+docs/sdk/build_onboard_v5.gs:275	dec_div_step	(b: int, i: int) -> int	buf	Extract decimal digits of arena[816] in reverse into arena[832+i], count in arena[824].
+docs/sdk/build_onboard_v5.gs:285	dec_emit_step	(b: int, i: int) -> int	buf	Emit extracted decimal digits in forward order into stdout buffer.
+docs/sdk/build_onboard_v5.gs:290	out_dec	(b: int, val: int) -> int	buf	Append decimal representation of non-negative integer val to stdout buffer.
+docs/sdk/build_onboard_v5.gs:297	out_sec_line	(b: int, i: int) -> int	buf	Append one section summary line "s<idx>_len=<len> crc32c=<hex>\n".
+docs/sdk/build_onboard_v5.gs:312	gg_scan_step	(b: int, i: int) -> int	buf	arena[864]=in_str (1 inside quotes), [872]=esc, [880]=done, [888]=count.
+docs/sdk/build_onboard_v5.gs:327	verify_global_goals	(b: int) -> int	buf	Verify Section 6 starts with {"global_goals":[" and has >= 1 element.
+docs/sdk/build_onboard_v5.gs:342	emit_summary	(b: int) -> int	buf, write	Format and emit concise connect summary via a single sys_write to stdout.
+docs/sdk/build_onboard_v5.gs:369	validate_capsule	(b: int, nread: int) -> int	buf, write	Validate GSONB5 header, all 6 directory entries + CRC32C, global_goals[], and SHA-256 trailer.
+docs/sdk/build_onboard_v5.gs:391	main	() -> int	mmap, openat, read, write, close	Entrypoint: open argv[1] capsule, validate integrity, emit summary on exit 0.
 examples/cross-platform-exam/game_tick_crc_core.gs:11	gtcc_u32	(x: int) -> int	-	Mask integer x to its unsigned 32-bit representation.
 examples/cross-platform-exam/game_tick_crc_core.gs:14	w23_game_tick_crc_core_868f6f_fnv1a_byte	(h: int, b: int) -> int	-	Fold a single byte b into FNV-1a 32-bit hash state h.
 examples/cross-platform-exam/game_tick_crc_core.gs:18	w23_game_tick_crc_core_868f6f_fnv1a_u32	(h: int, v: int) -> int	-	Fold a 32-bit integer v byte-by-byte into FNV-1a hash state h.
