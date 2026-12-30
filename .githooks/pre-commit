@@ -467,31 +467,55 @@ fi
 # PASSPORT_AUTOSYNC_BY_ID: auto-update source_bytes/source_sha256 by exact module path/id for staged .gs files
 _pa_staged_gs="$(git diff --cached --name-only --diff-filter=AM -- '*.gs' 2>/dev/null || true)"
 if [ -n "$_pa_staged_gs" ] && [ -x "$SEED" ] && [ -f "$ROOT/apps/pure-gs/gs.projects.jsonl" ]; then
-  PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; exit 1; }
-  _pa_synced=0
+  _pa_stamp="$ROOT/.gs-cache/passport-autosync.stamp"
+  _pa_all_present=1
+  _pa_hash_inputs=""
   while IFS= read -r _pa_f; do
     [ -z "$_pa_f" ] && continue
-    _pa_rc=0
-    _pa_out="$(cd "$ROOT" && env -i PATH="" "$PI_BIN" --sync-by-id apps/pure-gs/gs.projects.jsonl "$_pa_f" 2>&1)" || _pa_rc=$?
-    if [ "$_pa_rc" -eq 0 ]; then
-      case "$_pa_out" in
-        PASSPORT_SYNC=UPDATED*) _pa_synced=1 ;;
-      esac
-    else
-      case "$_pa_out" in
-        PASSPORT_SYNC_MISSING*) : ;;
-        *) echo "PRE-COMMIT FAIL (PASSPORT_AUTOSYNC_BY_ID: $_pa_f): $_pa_out" >&2; exit 1 ;;
-      esac
+    if [ ! -f "$ROOT/$_pa_f" ]; then
+      _pa_all_present=0
+      break
     fi
+    _pa_hash_inputs="${_pa_hash_inputs:+
+}$_pa_f"
   done <<EOF
 $_pa_staged_gs
 EOF
-  if [ "$_pa_synced" -eq 1 ]; then
-    git add apps/pure-gs/gs.projects.jsonl
-    STAGED_ALL="$(git diff --cached --name-only 2>/dev/null || true)"
-    _pa_shard_dir="${GS_PASSPORT_SHARD_DIR:-$ROOT/.gs-cache/passport-shards}"
-    if [ -d "$_pa_shard_dir" ]; then
-      python3 - "$_pa_shard_dir" "$_pa_staged_gs" << 'PYEOF'
+  _pa_key=""
+  if [ "$_pa_all_present" -eq 1 ] && [ -n "$_pa_hash_inputs" ]; then
+    _pa_key="$( (cd "$ROOT" && {
+      printf '%s\n' apps/pure-gs/gs.projects.jsonl tools/gs-canon/gs_passport_integrity.gs selfhost-pure-gs/src-clusters/shared_sha256_pure.gs
+      printf '%s\n' "$_pa_hash_inputs" | LC_ALL=C sort -u
+    } | xargs sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1) || true )"
+  fi
+  if [ -n "$_pa_key" ] && [ -s "$_pa_stamp" ] && [ "$(cat "$_pa_stamp" 2>/dev/null || true)" = "$_pa_key" ]; then
+    :
+  else
+    PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; exit 1; }
+    _pa_synced=0
+    while IFS= read -r _pa_f; do
+      [ -z "$_pa_f" ] && continue
+      _pa_rc=0
+      _pa_out="$(cd "$ROOT" && env -i PATH="" "$PI_BIN" --sync-by-id apps/pure-gs/gs.projects.jsonl "$_pa_f" 2>&1)" || _pa_rc=$?
+      if [ "$_pa_rc" -eq 0 ]; then
+        case "$_pa_out" in
+          PASSPORT_SYNC=UPDATED*) _pa_synced=1 ;;
+        esac
+      else
+        case "$_pa_out" in
+          PASSPORT_SYNC_MISSING*) : ;;
+          *) echo "PRE-COMMIT FAIL (PASSPORT_AUTOSYNC_BY_ID: $_pa_f): $_pa_out" >&2; exit 1 ;;
+        esac
+      fi
+    done <<EOF
+$_pa_staged_gs
+EOF
+    if [ "$_pa_synced" -eq 1 ]; then
+      git add apps/pure-gs/gs.projects.jsonl
+      STAGED_ALL="$(git diff --cached --name-only 2>/dev/null || true)"
+      _pa_shard_dir="${GS_PASSPORT_SHARD_DIR:-$ROOT/.gs-cache/passport-shards}"
+      if [ -d "$_pa_shard_dir" ]; then
+        python3 - "$_pa_shard_dir" "$_pa_staged_gs" << 'PYEOF'
 import os, sys
 shard_dir, staged = sys.argv[1], sys.argv[2]
 for line in staged.splitlines():
@@ -505,6 +529,16 @@ for line in staged.splitlines():
     if os.path.isfile(sf):
         os.unlink(sf)
 PYEOF
+      fi
+      _pa_key="$( (cd "$ROOT" && {
+        printf '%s\n' apps/pure-gs/gs.projects.jsonl tools/gs-canon/gs_passport_integrity.gs selfhost-pure-gs/src-clusters/shared_sha256_pure.gs
+        printf '%s\n' "$_pa_hash_inputs" | LC_ALL=C sort -u
+      } | xargs sha256sum 2>/dev/null | sha256sum | cut -d' ' -f1) || true )"
+    fi
+    if [ -n "$_pa_key" ]; then
+      mkdir -p "$ROOT/.gs-cache" 2>/dev/null || true
+      _pa_st_tmp=".tmp_$"
+      printf '%s\n' "$_pa_key" > "$_pa_st_tmp" 2>/dev/null && mv -f "$_pa_st_tmp" "$_pa_stamp" 2>/dev/null || rm -f "$_pa_st_tmp" 2>/dev/null || true
     fi
   fi
 fi
