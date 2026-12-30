@@ -1,6 +1,6 @@
 // Paired S3 local-slot-pool regression test (10 let bindings x 24 buf_set_byte ops)
-effect(mmap)
 /// Initialize the positive slot-limit test layout inside buffer b.
+effect(mmap)
 fn init_test(b:int) -> int =
   let z0 = buf_set_u64(b, 0, 506097522914230528) + buf_set_u64(b, 8, 1084818905618843912) + buf_set_u64(b, 16, 1663540288323457296) in
   let z1 = buf_set_u64(b, 24, 2242261671028070680) + buf_set_u64(b, 32, 2820983053732684064) + buf_set_u64(b, 40, 3399704436437297448) in
@@ -13,6 +13,6 @@ fn init_test(b:int) -> int =
   let z8 = buf_set_u64(b, 192, 5208208757389214273) + buf_set_u64(b, 200, 5786930140093827657) + buf_set_u64(b, 208, 6365651522798441041) in
   let z9 = buf_set_u64(b, 216, 6944372905503054425) + buf_set_u64(b, 224, 7523094288207667809) + buf_set_u64(b, 232, 8101815670912281193) in
   b + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0);
-effect(mmap)
 /// Run the positive slot-limit gate verification test.
+effect(mmap)
 fn main(a:int) -> int = let b = sys_mmap_rw(4096) in let r = init_test(b) in r == b ? 0 : 99;

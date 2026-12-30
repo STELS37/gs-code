@@ -765,8 +765,8 @@ fn w22_gs_law_check_c430fb_parse_file_lines_step(acc:int, i:int, st:int) -> int 
   let u3 = nl < 0 ? buf_set_u64(st, 376, 1) : 0 in
   acc + (u0 + u1 + u2 + u3) * 0 + 1;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// Read and parse file (st, fpath_ptr) -> int.
+effect(openat, read, close, write, mmap, exit_group)
 fn read_and_parse_file(st:int, fpath_ptr:int) -> int =
   let flen_path = bslice_cstr_len(fpath_ptr, 4096) in
   let fd = sys_openat(0 - 100, fpath_ptr, 655360, 0) in
@@ -1206,8 +1206,8 @@ fn check_forbid_step(acc:int, i:int, st:int) -> int =
   let u5 = iterate(bfs_loop_step, 512 + (u1 + u2 + u3 + u4) * 0, 0, st) in
   acc + check_forbid_after_bfs(st + u5 * 0, soff, slen, doff, dlen);
 
-effect(write, mmap)
 /// Write json str step (acc, i, st) -> int.
+effect(write, mmap)
 fn write_json_str_step(acc:int, i:int, st:int) -> int =
   let ptr = buf_u64(st, 240) in
   let c = buf_byte(ptr, i) in
@@ -1215,24 +1215,24 @@ fn write_json_str_step(acc:int, i:int, st:int) -> int =
   let w = (c == 34 || c == 92) ? (sys_write(1, st + 250 + u0 * 0, 1) + sys_write(1, ptr + i, 1)) : sys_write(1, ptr + i, 1) in
   acc + w * 0 + 1;
 
-effect(write, mmap)
 /// Write json str (st, ptr, n) -> int.
+effect(write, mmap)
 fn write_json_str(st:int, ptr:int, n:int) -> int =
   let uq = buf_set_byte(st, 251, 34) in
   let u0 = sys_write(1, st + 251 + uq * 0, 1) + buf_set_u64(st, 240, ptr) in
   let u1 = n <= 0 ? 0 : iterate(write_json_str_step, n + u0 * 0, 0, st) in
   sys_write(1, st + 251, 1) + u1 * 0;
 
-effect(write, mmap)
 /// Emit viol plain step (acc, i, st) -> int.
+effect(write, mmap)
 fn emit_viol_plain_step(acc:int, i:int, st:int) -> int =
   let base = st + 483328 + i * 16 in
   let off = buf_u64(base, 0) in
   let len = buf_u64(base, 8) in
   acc + sys_write(1, st + off, len) + sys_write(1, "\n", 1);
 
-effect(write, mmap)
 /// Emit viol json step (acc, i, st) -> int.
+effect(write, mmap)
 fn emit_viol_json_step(acc:int, i:int, st:int) -> int =
   let base = st + 483328 + i * 16 in
   let off = buf_u64(base, 0) in
@@ -1241,8 +1241,8 @@ fn emit_viol_json_step(acc:int, i:int, st:int) -> int =
   let u1 = write_json_str(st, st + off, len) in
   acc + u0 + u1;
 
-effect(write, exit_group, mmap)
 /// W22 gs law check c430fb emit report (st) -> int.
+effect(write, exit_group, mmap)
 fn w22_gs_law_check_c430fb_emit_report(st:int) -> int =
   let jmode = buf_u64(st, 0) in
   let nfiles = buf_u64(st, 8) in
@@ -1279,8 +1279,8 @@ fn w22_gs_law_check_c430fb_emit_report(st:int) -> int =
   let w2 = sys_write(1, " violations=", 12) + sys_write_i64(1, nv) + sys_write(1, "\n", 1) in
   sys_exit(1) + (w0 + w1 + w2) * 0;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// Parse args step (acc, i, st) -> int.
+effect(openat, read, close, write, mmap, exit_group)
 fn parse_args_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let rc = read_and_parse_file(st, cli_argv_ptr(2 + i)) in
@@ -1296,8 +1296,8 @@ fn run_forbids(st:int) -> int =
   let nf = buf_u64(st, 80) in
   nf <= 0 ? 0 : iterate(check_forbid_step, nf, 0, st);
 
-effect(openat, read, close, write, mmap, exit_group)
 /// Entry point for gs_law_check.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? sys_exit(2) :

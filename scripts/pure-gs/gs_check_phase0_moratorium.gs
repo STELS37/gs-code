@@ -20,8 +20,8 @@ fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let src = buf_u64(b, 8) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
-effect(mmap)
 /// Copies a NUL-terminated C string from ptr into buffer b at dst_off.
+effect(mmap)
 fn copy_cstr_ptr(b:int, dst_off:int, src:int, max_len:int) -> int =
   let raw = bslice_cstr_len(src, 1024) in
   let n = raw < max_len ? raw : max_len in
@@ -216,16 +216,16 @@ fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b:int, dst_off:int, v:int) -> i
   let w3 = iterate(fmt_u64_rev_copy, 24, 0, b) in
   n + (w0 + w1 + wv + w2 + w3) * 0;
 
-effect(write)
 /// Prints a moratorium violation line for a blocked path.
+effect(write)
 fn report_block(b:int, off:int, n:int) -> int =
   let w0 = sys_write(2, "MORATORIUM_BLOCK: ", 18) in
   let w1 = sys_write(2, b + off, n) in
   let w2 = sys_write(2, "\n", 1) in
   1 + (w0 + w1 + w2) * 0;
 
-effect(write, mem)
 /// Prints summary failure count of moratorium violations.
+effect(write, mem)
 fn report_fail_count(b:int, bad:int) -> int =
   let w0 = sys_write(2, "PHASE0_MORATORIUM_FAIL count=", 29) in
   let nl = w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b, 3200, bad) in
@@ -233,22 +233,22 @@ fn report_fail_count(b:int, bad:int) -> int =
   let w2 = sys_write(2, "\n", 1) in
   1 + (w0 + w1 + w2) * 0;
 
-effect(write)
 /// Prints phase-0 moratorium PASS summary line.
+effect(write)
 fn report_ok(x:int) -> int =
   let w0 = sys_write(1, "PHASE0_MORATORIUM_OK\n", 21) in
   0 + (w0 + x) * 0;
 
-effect(write, mem)
 /// Evaluates one changed file path line against moratorium rules.
+effect(write, mem)
 fn check_line(b:int, off:int, n:int, bad:int) -> int =
   n <= 0 ? bad :
   let n2 = buf_byte(b, off + n - 1) == 13 ? (n - 1) : n in
   n2 <= 0 ? bad :
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, off, n2) == 1 ? (bad + report_block(b, off, n2)) : bad;
 
-effect(write, mem)
 /// Splits input buffer into newline-delimited path lines and checks each.
+effect(write, mem)
 fn w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step(acc:int, pos:int, b:int) -> int =
   let len = bslice_get_u32_le(b, 64) in
   let start = bslice_get_u32_le(b, 68) in
@@ -263,8 +263,8 @@ fn w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step(acc:int, pos:int, b:int) 
     nacc + w0 * 0
   ) : acc;
 
-effect(read, write, mem)
 /// Reads one chunk from file descriptor into buffer b until EOF or cap.
+effect(read, write, mem)
 fn w22_gs_check_phase0_moratorium_73b8b2_read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let total = acc % 1048576 in
@@ -274,8 +274,8 @@ fn w22_gs_check_phase0_moratorium_73b8b2_read_all_step(acc:int, k:int, b:int) ->
   let r = sys_read(fd, b + 4096 + total, 61440 - total) in
   r <= 0 ? (1048576 + total) : (r > 61440 - total ? (1048576 + total) : (total + r));
 
-effect(read, write, mem)
 /// Reads changed paths from file descriptor fd and verifies moratorium rules.
+effect(read, write, mem)
 fn check_fd(fd:int, b:int) -> int =
   let wf = bslice_put_u32_le(b, 72, fd) in
   let total = (iterate(w22_gs_check_phase0_moratorium_73b8b2_read_all_step, 1024, 0, b)) % 1048576 in
@@ -378,8 +378,8 @@ fn st_evo_ok(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,101)+put_c(b,7,118)+put_c(b,8,111)+put_c(b,9,47)+put_c(b,10,97)+put_c(b,11,46)+put_c(b,12,103)+put_c(b,13,115) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 14) == 0 ? 1 : 0) + d * 0;
 
-effect(write, fs_ro, mem)
 /// Runs all built-in phase-0 moratorium self-test assertions.
+effect(write, fs_ro, mem)
 fn run_self_test(b:int) -> int =
   let pass = st_hdr(b) + st_elim(b) + st_cb(b) + st_sc(b) + st_elf1(b) + st_elf2(b) +
              st_seed(b) + st_seed_sha(b) + st_gitignore(b) + st_self(b) + st_stdio(b) +
@@ -394,26 +394,26 @@ fn run_self_test(b:int) -> int =
   let w4 = sys_write(1, "\n", 1) in
   (fail == 0 ? 0 : 1) + (w0 + w1 + w2 + w3 + w4) * 0;
 
-effect(mmap)
 /// Returns 1 if CLI argument requests --selftest.
+effect(mmap)
 fn w22_gs_check_phase0_moratorium_73b8b2_is_selftest_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 11 &&
   buf_u64(p, 0) == 8371459898096168237 && buf_u64(p, 3) == 8391162080373664869 ? 1 : 0;
 
-effect(mmap)
 /// Returns 1 if CLI argument requests checklist mode.
+effect(mmap)
 fn is_checklist_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 12 &&
   buf_u64(p, 0) == 3272818841408974125 && buf_u64(p, 4) == 8391166444060762981 ? 1 : 0;
 
-effect(mmap)
 /// Returns 1 if CLI argument specifies a --base git reference.
+effect(mmap)
 fn is_base_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 6 &&
   (buf_u64(p, 0) & 281474976710655) == 111546229468461 ? 1 : 0;
 
-effect(proc, read, write, close, mem)
 /// Runs git diff against base ref and validates every changed path.
+effect(proc, read, write, close, mem)
 fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
   let gp = sys_pipe2(b + 3144, 0) in
   let rfd = bslice_get_u32_le(b, 3144) in
@@ -451,8 +451,8 @@ fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
     rc + (gp + cw + cr + wt) * 0
   );
 
-effect(write, read, close, proc, mmap, exit_group)
 /// Entrypoint dispatching --selftest, stdin check, or git-diff moratorium gate.
+effect(write, read, close, proc, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(69632) in
   let ip = init_patterns(b) in

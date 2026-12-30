@@ -46,8 +46,8 @@ fn or_u32(b:int, a:int, c:int) -> int =
 
 
 
-effect(write, mmap)
 /// Writes NUL-terminated string at pointer p to file descriptor fd.
+effect(write, mmap)
 fn w22_gs_impact_197516_wr_cstr(fd:int, p:int) -> int =
   sys_write(fd, p, bslice_cstr_len(p, 65536));
 
@@ -525,21 +525,21 @@ fn collect_teff_step(acc:int, ei:int, b:int) -> int =
   ((mask / w22_gs_impact_197516_pow2(ei)) % 2) == 1 ? add_unique_u16(b, 59520, 492, ei) : acc;
 
 // Write [len, bytes...] entry
-effect(write)
 /// Writes the name string of table entry ent to stdout.
+effect(write)
 fn wr_entry(b:int, ent:int) -> int =
   sys_write(1, b + ent + 1, buf_byte(b, ent));
 
-effect(write, mmap)
 /// Writes formatted effect entry i in impact output.
+effect(write, mmap)
 fn wr_eff_list_step(acc:int, i:int, b:int) -> int =
   let ei = bslice_get_u16_le(b, 59520 + i * 2) in
   let w0 = i > 0 ? sys_write(1, ",", 1) : 0 in
   let w1 = wr_entry(b, 1024 + ei * 64) in
   acc + w0 + w1;
 
-effect(write, mmap)
 /// Writes plain-text impact list entry i to stdout.
+effect(write, mmap)
 fn wr_list_txt_step(acc:int, i:int, b:int) -> int =
   let arr = bslice_get_u32_le(b, 456) in
   let tbl = bslice_get_u32_le(b, 460) in
@@ -548,8 +548,8 @@ fn wr_list_txt_step(acc:int, i:int, b:int) -> int =
   let w1 = wr_entry(b, tbl + idx * 64) in
   acc + w0 + w1;
 
-effect(write, mmap)
 /// Writes JSON-formatted impact list entry i to stdout.
+effect(write, mmap)
 fn wr_list_json_step(acc:int, i:int, b:int) -> int =
   let arr = bslice_get_u32_le(b, 456) in
   let tbl = bslice_get_u32_le(b, 460) in
@@ -559,8 +559,8 @@ fn wr_list_json_step(acc:int, i:int, b:int) -> int =
   let w2 = sys_write(1, "\"", 1) in
   acc + w0 + w1 + w2;
 
-effect(write, exit_group, mmap)
 /// Emits symbol-not-found diagnostic for sym_p in file_p.
+effect(write, exit_group, mmap)
 fn emit_not_found(file_p:int, sym_p:int) -> int =
   let w0 = sys_write(2, "GS_IMPACT=FAIL reason=symbol_not_found symbol=", 46) in
   let w1 = w22_gs_impact_197516_wr_cstr(2, sym_p) in
@@ -605,8 +605,8 @@ fn wr_json_byte_step(acc:int, i:int, p:int) -> int =
 fn wr_json_slice(p:int, len:int) -> int =
   len <= 0 ? 0 : iterate(wr_json_byte_step, len, 0, p);
 
-effect(write, exit_group, mmap)
 /// Writes full impact analysis report for target function ti as JSON.
+effect(write, exit_group, mmap)
 fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let nc = bslice_get_u32_le(b, 480) in
   let ne = bslice_get_u32_le(b, 484) in
@@ -639,8 +639,8 @@ fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let ai = sys_write(1, "]}\n", 3) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa + ab + ac + ad + ae + af + ag + ah + ai) > 0 ? 0 : 1);
 
-effect(write, exit_group, mmap)
 /// Writes full impact analysis report for target function ti as plain text.
+effect(write, exit_group, mmap)
 fn emit_text(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let nc = bslice_get_u32_le(b, 480) in
   let ne = bslice_get_u32_le(b, 484) in
@@ -681,8 +681,8 @@ fn copy_sym_step(acc:int, k:int, b:int) -> int =
   let w = buf_set_byte(b, 3200 + k, c) in
   acc + 1 + w * 0;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Loads file_p, builds call/effect/law graphs, and emits impact report for sym_p.
+effect(openat, read, write, close, mmap, exit_group)
 fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
   let fd = sys_openat(0 - 100, file_p, 655360, 0) in
   fd < 0 ? sys_exit(1) :
@@ -717,8 +717,8 @@ fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
   let so3 = sort_u16_by_tbl(b, 59520, bslice_get_u32_le(b, 492) + so2 * 0, 1024) in
   is_json == 1 ? emit_json(b, file_p, sym_p, ti + so3 * 0) : emit_text(b, file_p, sym_p, ti + so3 * 0);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entrypoint parsing CLI arguments and running gs_impact analysis.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let ac = cli_argc() in
   (ac != 3 && ac != 4) ? sys_exit(2) :

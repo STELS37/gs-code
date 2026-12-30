@@ -7,8 +7,8 @@ import "std/slice.gs"
 
 
 
-effect(mmap)
 /// Copy bounded C-string from ptr.
+effect(mmap)
 fn w22_gs_doctor_24cd7f_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = bslice_cstr_len(src_ptr, 4096) in
   let cn = n > max_len ? max_len : n in
@@ -46,8 +46,8 @@ fn is_cores_bundle(b:int, off:int, len:int) -> int =
 fn is_elim_w_gs(b:int, off:int, len:int) -> int =
   (len >= 23 && buf_u64(b, off) == 6874026228985066343 && buf_u64(b, off + 8) == 7810754065154077811 && (buf_u64(b, off + 16) & 4294967295) == 2002742633 && w22_gs_doctor_24cd7f_ends_with_gs(b, off, len) == 1) ? 1 : 0;
 
-effect(openat, read, close, mem)
 /// Stat file size at dirfd.
+effect(openat, read, close, mem)
 fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
   let fd = sys_openat(dirfd, name_ptr, 655360, 0) in
   fd < 0 ? 0 : (
@@ -56,8 +56,8 @@ fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
     sr == 0 ? (buf_u64(st_buf, 48) + cl * 0) : (0 + cl * 0)
   );
 
-effect(openat, read, close, mmap, mem)
 /// Accumulate dir entry stats.
+effect(openat, read, close, mmap, mem)
 fn scan_dir_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let pos = acc % 1048576 in
@@ -82,8 +82,8 @@ fn scan_dir_step(acc:int, k:int, b:int) -> int =
     pos + reclen + (cu + su) * 0
   );
 
-effect(openat, read, close, mem)
 /// Count files and bytes in dir.
+effect(openat, read, close, mem)
 fn scan_dir_count(b:int, dir_ptr:int, mode:int, init_cnt:int, init_bytes:int) -> int =
   let dfd = sys_openat(0 - 100, dir_ptr, 720896, 0) in
   dfd < 0 ? 0 : (
@@ -105,8 +105,8 @@ fn put_sha256sum_path(b:int, o:int) -> int =
   let w2 = bslice_put_u32_le(b, o + 16, 28021) in
   18 + (w0 + w1 + w2) * 0;
 
-effect(proc, read, write, close, exit_group, mem)
 /// Run sha256sum on file.
+effect(proc, read, write, close, exit_group, mem)
 fn run_sha256sum(b:int, file_ptr:int, dst_off:int) -> int =
   let pr = sys_pipe2(b + 512, 0) in
   pr != 0 ? 0 : (
@@ -180,8 +180,8 @@ fn put_src(b:int, o:int) -> int =
   let w1 = buf_set_byte(b, o + 4, 0) in
   4 + (w0 + w1) * 0;
 
-effect(write, mem)
 /// Run doctor self-test.
+effect(write, mem)
 fn w22_gs_doctor_24cd7f_do_selftest(b:int) -> int =
   let u0 = bslice_put_u32_le(b, 6000, 1818570337) in
   let u1 = buf_set_byte(b, 6004, 102) in
@@ -193,8 +193,8 @@ fn w22_gs_doctor_24cd7f_do_selftest(b:int) -> int =
   let w = ok == 1 ? sys_write(1, "GS_DOCTOR_SELFTEST=PASS\n", 24) : sys_write(1, "GS_DOCTOR_SELFTEST=FAIL\n", 24) in
   ok + (u0 + u1 + u2 + u3 + u4 + u5 + w) * 0;
 
-effect(openat, read, write, close, mmap, proc, mem)
 /// Check bootstrap seed inventory.
+effect(openat, read, write, close, mmap, proc, mem)
 fn check_seed_inv(b:int, rlen:int) -> int =
   let c0 = bslice_copy_n(b, 2048, b, 1024, rlen) in
   let bl = put_bootstrap(b, 2048 + rlen) in
@@ -213,8 +213,8 @@ fn check_seed_inv(b:int, rlen:int) -> int =
   let p5 = ok == 1 ? sys_write(1, "\nGS_SEED_INVARIANT=PASS\n", 24) : sys_write(1, "\nGS_SEED_INVARIANT=FAIL\n", 24) in
   ok + (c0 + sl + p1 + p2 + p3 + p4 + p5) * 0;
 
-effect(openat, read, write, close, proc, exit_group, mmap, mem)
 /// Verify bootstrap seed sha256.
+effect(openat, read, write, close, proc, exit_group, mmap, mem)
 fn check_seed_sha(b:int, rlen:int) -> int =
   let c1 = bslice_copy_n(b, 3072, b, 1024, rlen) in
   let bl = put_bootstrap(b, 3072 + rlen) in
@@ -238,8 +238,8 @@ fn check_seed_sha(b:int, rlen:int) -> int =
   ) : sys_write(1, "GS_SEED_SHA256=FAIL\n", 20) in
   ok + (c1 + c2 + shl + ps) * 0;
 
-effect(openat, read, write, close, mmap, proc, mem)
 /// Check CAS and kill-switch state.
+effect(openat, read, write, close, mmap, proc, mem)
 fn check_cas_and_kill(b:int, rlen:int) -> int =
   let c0 = bslice_copy_n(b, 2048, b, 1024, rlen) in
   let lc = put_cas(b, 2048 + rlen) in
@@ -259,8 +259,8 @@ fn check_cas_and_kill(b:int, rlen:int) -> int =
   let pk = ok == 1 ? sys_write(1, "GS_KILL_LIST=PASS (cores-bundle=0 elim_w=0)\n", 44) : sys_write(1, "GS_KILL_LIST=FAIL\n", 18) in
   ok + (c0 + lc + p0 + p1 + p2 + c1 + lss + pk) * 0;
 
-effect(mmap)
 /// Check --selftest arg.
+effect(mmap)
 fn w22_gs_doctor_24cd7f_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = w22_gs_doctor_24cd7f_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
@@ -268,8 +268,8 @@ fn w22_gs_doctor_24cd7f_is_selftest_arg(b:int, ac:int) -> int =
   );
 
 
-effect(openat, read, write, close, mmap, proc, exit_group, mem)
 /// Run repository doctor diagnostics.
+effect(openat, read, write, close, mmap, proc, exit_group, mem)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   let ac = cli_argc() in

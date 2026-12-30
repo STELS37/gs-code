@@ -240,16 +240,16 @@ effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   let w = ok == 1 ? sys_write(1, "GS_BUILD_PURE_GS_SELFTEST=PASS\n", 31) : sys_write(2, "GS_BUILD_PURE_GS_SELFTEST=FAIL\n", 31) in
   sys_exit((ok == 1 && w >= 0) ? 0 : 1);
 
-effect(write, exit_group)
 /// Print usage text and exit.
+effect(write, exit_group)
 fn print_usage_exit(b:int, a0len:int) -> int =
   let w0 = sys_write(2, "Usage: ", 7) in
   let w1 = sys_write(2, b + 6000, a0len) in
   let w2 = sys_write(2, " <input.gs> <output.elf> [extra gs_launcher_p2 flags...]\n", 57) in
   sys_exit((w0 >= 0 && w1 >= 0 && w2 >= 0) ? 2 : 2);
 
-effect(mmap, openat, read, write, close, execve, exit_group)
 /// Run pure-GS build orchestrator CLI.
+effect(mmap, openat, read, write, close, execve, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   let ac = cli_argc() in

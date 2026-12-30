@@ -179,8 +179,8 @@ fn cp_copy_argv2_step(b:int, i:int) -> int =
     _u != 999999999 ? b : b
   );
 
-effect(openat, read, close, write, mmap)
 /// Scan a .gs source file for unsafe buf_set_u64 pointer-return bugs (0=PASS, 1=FAIL, 2=IO_ERR).
+effect(openat, read, close, write, mmap)
 fn cmd_check_ptr_ret(b:int) -> int =
   let _z0 = buf_set_u64(b, 152, 0) in
   let _cp = _z0 != 999999999 ? iterate(cp_copy_argv2_step, 511, b) : b in
@@ -229,8 +229,8 @@ fn step_chk_path(b:int, i:int) -> int =
 fn counts_ok(checked:int, sha_fail:int, run_fail:int) -> int =
   (checked > 0 && sha_fail == 0 && run_fail == 0) ? 1 : 0;
 
-effect(write, mmap)
 /// Validate single contract line.
+effect(write, mmap)
 fn cmd_verify_line(b:int) -> int =
   let z0 = buf_set_u64(b, 16, 0) in
   let z1 = z0 != 999999999 ? iterate(step_chk_sha, 65, b) : 0 in
@@ -246,8 +246,8 @@ fn cmd_verify_line(b:int) -> int =
     )
   );
 
-effect(write, mmap)
 /// Validate contract summary counts.
+effect(write, mmap)
 fn cmd_check_counts(b:int) -> int =
   let checked = bslice_cli_parse_nn(b, 2) in
   let sfail = bslice_cli_parse_nn(b, 3) in
@@ -287,8 +287,8 @@ fn cp_selftest_ptr_ret(b:int) -> int =
   let r8 = _w8 != 999999999 ? cp_check_line(b, p, 0, 71) : 1 in
   (r1 == 0 && r2 == 1 && r3 == 0 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 0 && r8 == 0) ? 1 : 0;
 
-effect(write, mmap)
 /// Run contract policy self-tests.
+effect(write, mmap)
 fn w22_gs_contracts_policy_f8ff03_cmd_selftest(b:int) -> int =
   let t = (w22_gs_contracts_policy_f8ff03_is_lhex(48) == 1 && w22_gs_contracts_policy_f8ff03_is_lhex(57) == 1 && w22_gs_contracts_policy_f8ff03_is_lhex(97) == 1 && w22_gs_contracts_policy_f8ff03_is_lhex(102) == 1
         && w22_gs_contracts_policy_f8ff03_is_lhex(65) == 0 && w22_gs_contracts_policy_f8ff03_is_lhex(103) == 0 && w22_gs_contracts_policy_f8ff03_is_lhex(47) == 0
@@ -298,14 +298,14 @@ fn w22_gs_contracts_policy_f8ff03_cmd_selftest(b:int) -> int =
         && cp_selftest_ptr_ret(b) == 1) ? 1 : 0 in
   t == 1 ? (let _w = fx_write(1, b + 4096, 49) in _w >= 0 ? 0 : 1) : 1;
 
-effect(write)
 /// Write CLI usage message.
+effect(write)
 fn w22_gs_contracts_policy_f8ff03_wr_usage(b:int) -> int =
   let _w = fx_write(2, b + 4256, 115) in
   _w >= 0 ? 2 : 2;
 
-effect(openat, read, close, write, mmap)
 /// Dispatch contract policy command.
+effect(openat, read, close, write, mmap)
 fn w22_gs_contracts_policy_f8ff03_dispatch(b:int, argc:int) -> int =
   argc < 2 ? w22_gs_contracts_policy_f8ff03_wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in
@@ -317,8 +317,8 @@ fn w22_gs_contracts_policy_f8ff03_dispatch(b:int, argc:int) -> int =
     r3 >= 0 ? r3 : w22_gs_contracts_policy_f8ff03_wr_usage(b)
   );
 
-effect(openat, read, close, mmap, write)
 /// Run contracts policy evaluator CLI.
+effect(openat, read, close, mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w22_gs_contracts_policy_f8ff03_init_strings(b) in

@@ -321,8 +321,8 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_series(ctx:int, lbl:int, in_b:int, in_l:
   let w14 = bslice_emit_cstr(1, pool + 1511 + w13 * 0) in
   0 + w14 * 0;
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entrypoint executing the zero-libc MCP benchmark harness.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(1048576) in
   let pool = mem + 0 in
