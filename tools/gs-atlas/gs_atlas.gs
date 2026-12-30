@@ -281,9 +281,9 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
   let fd = do_chk == 1 ? sys_openat(0 - 100, tbuf, 131072, 0) : 0 in let bad = (do_chk == 1 && fd < 0) ? 1 : 0 in
   let u_cl = (do_chk == 1 && fd >= 0) ? sys_close(fd) : 0 in
   let u_err = bad == 1 ? (
-    let e0 = sys_write(2, "E_ATLAS_DANGLING_REF\n  WHAT: Missing roadmap target path ", 57) in
+    let e0 = (let _edc_m1 = "E_ATLAS_DANGLING_REF\n  WHAT: Missing roadmap target path " in sys_write(2, _edc_m1, 57)) in
     let e1 = sys_write(2, tbuf, ntlen) in
-    let e2 = sys_write(2, "\n  WHY:  Code-bound roadmap targets must exist on disk (Invariant #2/#3).\n  FIX:  Create/restore the path or update evolution/atlas-roadmap.tsv.\n", 145) in
+    let e2 = (let _edc_f2 = "\n  WHY:  Code-bound roadmap targets must exist on disk (Invariant #2/#3).\n  FIX:  Create/restore the path or update evolution/atlas-roadmap.tsv.\n" in sys_write(2, _edc_f2, 145)) in
     (e0 + e1 + e2) & 0
   ) : 0 in
   let nl = c == 10 ? 1 : 0 in
@@ -306,7 +306,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_freshness(mem:int, require_fp:int) -> int
   let ffd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 131072, 0) in
   ffd < 0 ? (
     require_fp == 1 ? (
-      let w = sys_write(2, "E_ATLAS_STALE\n  WHAT: Missing .gs-cache/gs-atlas-sync.fp freshness fingerprint.\n  WHY:  Strict freshness check (--fresh) requires a synced snapshot fingerprint.\n  FIX:  Run gs-atlas sync to atomically rebuild evolution/atlas-*.\n", 228) in
+      let w = (let _edc_m3 = "E_ATLAS_STALE\n  WHAT: Missing .gs-cache/gs-atlas-sync.fp freshness fingerprint.\n  WHY:  Strict freshness check (--fresh) requires a synced snapshot fingerprint.\n  FIX:  Run gs-atlas sync to atomically rebuild evolution/atlas-*.\n" in sys_write(2, _edc_m3, 228)) in
       1 + (w & 0)
     ) : 0
   ) : (
@@ -330,7 +330,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_freshness(mem:int, require_fp:int) -> int
               buf_u64(rbuf, 16) == buf_u64(st, 384) &&
               buf_u64(rbuf, 24) == buf_u64(st, 392)) ? 1 : 0 in
     ok == 1 ? 0 : (
-      let w = sys_write(2, "E_ATLAS_STALE\n  WHAT: Live .gs tree fingerprint does not match .gs-cache/gs-atlas-sync.fp.\n  WHY:  Atlas must stay fresh across add/edit/rename/delete changes (no stale/ghost symbols).\n  FIX:  Run gs-atlas sync to atomically rebuild evolution/atlas-*.\n", 252) in
+      let w = (let _edc_m4 = "E_ATLAS_STALE\n  WHAT: Live .gs tree fingerprint does not match .gs-cache/gs-atlas-sync.fp.\n  WHY:  Atlas must stay fresh across add/edit/rename/delete changes (no stale/ghost symbols).\n  FIX:  Run gs-atlas sync to atomically rebuild evolution/atlas-*.\n" in sys_write(2, _edc_m4, 252)) in
       1 + (w & 0)
     )
   );
@@ -352,13 +352,13 @@ effect(mmap, fs_rw) fn ga_doc_report(dctx:int, lno:int, is_banner:int) -> int =
     let cp = buf_u64(dctx, 0) in let cpl = buf_u64(dctx, 8) in let sc = buf_u64(dctx, 88) in
     let u0 = ga_put64(dctx, 104, shown + 1) in
     let w = is_banner == 1 ? (
-      sys_write(2, "E_ATLAS_DOC_BANNER_ONLY ", 24) + sys_write(2, cp, cpl) +
-      sys_write(2, ":", 1) + ga_write_u64(2, lno, sc) +
-      sys_write(2, " (banner at :", 13) + ga_write_u64(2, buf_u64(dctx, 56), sc) +
-      sys_write(2, ")\n", 2)
+      (let _edc_m5 = "E_ATLAS_DOC_BANNER_ONLY " in sys_write(2, _edc_m5, 24)) + sys_write(2, cp, cpl) +
+      (let _edc_f6 = ":" in sys_write(2, _edc_f6, 1)) + ga_write_u64(2, lno, sc) +
+      (let _edc_f7 = " (banner at :" in sys_write(2, _edc_f7, 13)) + ga_write_u64(2, buf_u64(dctx, 56), sc) +
+      (let _edc_f8 = ")\n" in sys_write(2, _edc_f8, 2))
     ) : (
-      sys_write(2, "E_ATLAS_DOC_MISSING ", 20) + sys_write(2, cp, cpl) +
-      sys_write(2, ":", 1) + ga_write_u64(2, lno, sc) + sys_write(2, "\n", 1)
+      (let _edc_m9 = "E_ATLAS_DOC_MISSING " in sys_write(2, _edc_m9, 20)) + sys_write(2, cp, cpl) +
+      (let _edc_f10 = ":" in sys_write(2, _edc_f10, 1)) + ga_write_u64(2, lno, sc) + (let _edc_f11 = "\n" in sys_write(2, _edc_f11, 1))
     ) in
     (u0 + w) & 0
   );
@@ -474,10 +474,10 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_doc_cov(mem:int) -> int =
   let undoc = buf_u64(res, 64) in let banners = buf_u64(res, 72) in let syms = buf_u64(res, 80) in
   let sc = buf_u64(res, 88) in
   (undoc == 0 && banners == 0) ? 0 : (
-    let w = sys_write(2, "E_ATLAS_DOC_COVERAGE symbols=", 29) + ga_write_u64(2, syms, sc) +
-            sys_write(2, " undocumented=", 14) + ga_write_u64(2, undoc, sc) +
-            sys_write(2, " banner_only=", 13) + ga_write_u64(2, banners, sc) +
-            sys_write(2, "\n  WHAT: One or more fn / effect(...) fn declarations lack a grounded /// docstring or have only a /// --- banner.\n  WHY:  Atlas enforces 100.0% grounded doc coverage (Invariant #2/#3).\n  FIX:  Add a real /// docstring line directly above each flagged function.\n", 262) in
+    let w = (let _edc_m12 = "E_ATLAS_DOC_COVERAGE symbols=" in sys_write(2, _edc_m12, 29)) + ga_write_u64(2, syms, sc) +
+            (let _edc_f13 = " undocumented=" in sys_write(2, _edc_f13, 14)) + ga_write_u64(2, undoc, sc) +
+            (let _edc_f14 = " banner_only=" in sys_write(2, _edc_f14, 13)) + ga_write_u64(2, banners, sc) +
+            (let _edc_f15 = "\n  WHAT: One or more fn / effect(...) fn declarations lack a grounded /// docstring or have only a /// --- banner.\n  WHY:  Atlas enforces 100.0% grounded doc coverage (Invariant #2/#3).\n  FIX:  Add a real /// docstring line directly above each flagged function.\n" in sys_write(2, _edc_f15, 262)) in
     1 + (w & 0)
   );
 
@@ -487,10 +487,10 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
   let e1 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 2), 131072, 0)) in
   let e2 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 3), 131072, 0)) in
   let e3 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 4), 131072, 0)) in let fd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in
-  fd < 0 ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n", 220) in 1 + (w & 0)) : (
+  fd < 0 ? (let w = (let _edc_m16 = "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n" in sys_write(2, _edc_m16, 220)) in 1 + (w & 0)) : (
     let n = sys_read(fd, buf, 65535) in let cl = sys_close(fd) in
     let miss = e0 + e1 + e2 + e3 in
-    (n <= 0 || miss > 0) ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n", 220) in 1 + ((cl + w) & 0)) : (
+    (n <= 0 || miss > 0) ? (let w = (let _edc_m17 = "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n" in sys_write(2, _edc_m17, 220)) in 1 + ((cl + w) & 0)) : (
       let st = mem + 512 in let tbuf = mem + 768 in
       let u0 = ga_put64(st, 0, n) + ga_put64(st, 8, 0) + ga_put64(st, 16, 0) + ga_put64(st, 24, 0) in
       let u1 = ga_put64(st, 32, 0) + ga_put64(st, 40, 1) + ga_put64(st, 48, tbuf) + ga_put64(st, 56, 0) in
@@ -639,7 +639,7 @@ effect(mmap, fs_ro, fs_rw, read) fn ga_find_read_step(st:int, i:int, fd:int) -> 
 
 /// Search evolution/atlas-symbols.tsv for matching functions, signatures, effects, or docs.
 effect(mmap, fs_ro, fs_rw) fn ga_do_find(ac:int, mem:int, buf:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas find <substr>\n", 30) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas find <substr>\n", 30) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
       let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) in
@@ -3426,7 +3426,7 @@ effect(mmap) fn ga_refine_mmap_effects(mem:int, wctx:int) -> int =
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
   ga_cwd_has_git(mem + 2048) == 0 ? (
-    let w = sys_write(2, "E_ATLAS_NOT_REPO\n  WHAT: Current directory has no .git repository.\n  WHY:  gs-atlas sync never creates evolution/ outside a git repo (CWD=/ guard).\n  FIX:  cd to the repo root (e.g. $GS_REPO_ROOT) before running gs-atlas sync.\n", 227) in
+    let w = (let _edc_m19 = "E_ATLAS_NOT_REPO\n  WHAT: Current directory has no .git repository.\n  WHY:  gs-atlas sync never creates evolution/ outside a git repo (CWD=/ guard).\n  FIX:  cd to the repo root (e.g. $GS_REPO_ROOT) before running gs-atlas sync.\n" in sys_write(2, _edc_m19, 227)) in
     1 + (w & 0)
   ) : (
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
@@ -3502,7 +3502,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in let wboot = ga_emit_boot(uctx + (urs & 0), rdone, ropen, dang, rm_buf, rn) in
     let wout = ga_print_sync_or_gc(is_gc, wctx, fctx, uctx, dang, sc) in let ovf = buf_u64(uctx, 584) in
     let uov_msg = ovf != 0 ? (
-      sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n  WHAT: One or more gs-atlas sync arena buffers overflowed.\n  WHY:  fail-closed overflow guard prevents silently truncated atlas indexes.\n  FIX:  Check mask bits or expand the corresponding arena buffer in gs_atlas.gs.\n", 220)
+      sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + (let _edc_f20 = "\n  WHAT: One or more gs-atlas sync arena buffers overflowed.\n  WHY:  fail-closed overflow guard prevents silently truncated atlas indexes.\n  FIX:  Check mask bits or expand the corresponding arena buffer in gs_atlas.gs.\n" in sys_write(2, _edc_f20, 220))
     ) : 0 in
     let cguard = ga_check_callers_guard(wctx, fctx, sc) in
     let stage_err = ws + wc + wu + wsum + wdebt + wboot + (ovf != 0 ? 1 : 0) + cguard in
@@ -3525,8 +3525,8 @@ effect(mmap, fs_rw) fn ga_check_callers_guard(wctx:int, fctx:int, sc:int) -> int
   let syms = buf_u64(wctx, 48) in let callers = buf_u64(fctx, 432) in
   (syms >= 1000 && callers < 1000) ? (
     let m = sys_write(2, "ERR GS_ATLAS_EMPTY_CALLERS WHAT: callers=", 41) + ga_write_u64(2, callers, sc) +
-            sys_write(2, " with symbols=", 14) + ga_write_u64(2, syms, sc) +
-            sys_write(2, " | WHY: non-trivial GS repo (>=1000 symbols) must emit >=1000 call edges (Invariant #3/#4, guards rst/raw_rec_cnt overlap) | FIX: inspect ga_do_sync_mode ctx offsets and re-run gs-atlas sync --full\n", 198) in
+            (let _edc_f21 = " with symbols=" in sys_write(2, _edc_f21, 14)) + ga_write_u64(2, syms, sc) +
+            (let _edc_f22 = " | WHY: non-trivial GS repo (>=1000 symbols) must emit >=1000 call edges (Invariant #3/#4, guards rst/raw_rec_cnt overlap) | FIX: inspect ga_do_sync_mode ctx offsets and re-run gs-atlas sync --full\n" in sys_write(2, _edc_f22, 198)) in
     1 + (m & 0)
   ) : 0;
 
@@ -3827,14 +3827,14 @@ effect(mmap, fs_ro, fs_rw, read, close) fn ga_og_load_registry(buf:int, cap:int,
 
 /// Fail-closed guard verifying a .gs script has a valid project passport and atlas entry.
 effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = (let _edc_f23 = "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n" in sys_write(2, _edc_f23, 210)) in 2 + (w & 0)) : (
     let tptr = cli_argv_ptr(2) in
     let tlen = ga_strlen(tptr, 257, mem + 131072) in
-    (tlen <= 0 || tlen > 256 || buf_byte(tptr, tlen) != 0) ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
+    (tlen <= 0 || tlen > 256 || buf_byte(tptr, tlen) != 0) ? (let w = (let _edc_f24 = "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n" in sys_write(2, _edc_f24, 210)) in 2 + (w & 0)) : (
       let pbuf = mem + 270336 in let sc = mem + 262144 in let st = mem + 266240 in
       let jbuf = mem + 1048576 in let abuf = mem + 5242880 in
       let jlen = ga_og_load_registry(jbuf, 4194304, pbuf, st) in
-      jlen < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read passport registry (shards or apps/pure-gs/gs.projects.jsonl)\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root with complete shards or monolithic registry\n", 244) in 1 + (w & 0)) : (
+      jlen < 0 ? (let w = (let _edc_f25 = "ORPHAN_GUARD FAIL\n  WHAT: cannot read passport registry (shards or apps/pure-gs/gs.projects.jsonl)\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root with complete shards or monolithic registry\n" in sys_write(2, _edc_f25, 244)) in 1 + (w & 0)) : (
         let ik = ga_og_init_keys(sc) in
         let u0 = ga_put64(st, 0, 0) in let u1 = ga_put64(st, 8, jlen) in
         let u2 = ga_put64(st, 16, 1) in let u3 = ga_put64(st, 24, tptr) in
@@ -3843,9 +3843,9 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, 
         let u8 = ga_put64(st, 64, 0) in
         let sr = iterate(ga_og_scan_step, 16384, st + ((ik + u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0), jbuf) in
         let jrv = buf_u64(sr, 16) in
-        jrv == 1 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n", 258) in 1 + (w & 0)) : (
-          jrv == 2 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
-            jrv == 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
+        jrv == 1 ? (let w = (let _edc_f26 = "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n" in sys_write(2, _edc_f26, 258)) in 1 + (w & 0)) : (
+          jrv == 2 ? (let w = (let _edc_f27 = "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n" in sys_write(2, _edc_f27, 224)) in 1 + (w & 0)) : (
+            jrv == 3 ? (let w = (let _edc_f28 = "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n" in sys_write(2, _edc_f28, 224)) in 1 + (w & 0)) : (
               let sfd = sys_openat(0 - 100, ga_og_p_sym(pbuf), 131072, 0) in
               let slen = sfd < 0 ? 0 : ga_og_read_all(sfd, abuf, 16777216, st) in
               let in_sym = slen > 0 ? (ga_og_find(abuf, slen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
@@ -3853,7 +3853,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, 
                 let yfd = sys_openat(0 - 100, ga_og_p_sum(pbuf), 131072, 0) in
                 let ylen = yfd < 0 ? 0 : ga_og_read_all(yfd, abuf, 16777216, st) in
                 let in_sum = ylen > 0 ? (ga_og_find(abuf, ylen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
-                in_sum == 1 ? 0 : (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n", 220) in 1 + (w & 0))
+                in_sum == 1 ? 0 : (let w = (let _edc_f29 = "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n" in sys_write(2, _edc_f29, 220)) in 1 + (w & 0))
               )
             )
           )
@@ -3870,7 +3870,7 @@ effect(mmap) fn ga_og_is_check_orphans_batch(p:int) -> int =
 /// Check a single script path against already-loaded passport/atlas mmap buffers (zero extra I/O).
 effect(mmap, write) fn ga_og_check_one_loaded(mem:int, tptr:int, slen:int, ylen:int) -> int =
   let tlen = ga_strlen(tptr, 257, mem + 131072) in
-  (tlen <= 0 || tlen > 256 || buf_byte(tptr, tlen) != 0) ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
+  (tlen <= 0 || tlen > 256 || buf_byte(tptr, tlen) != 0) ? (let w = (let _edc_f30 = "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n" in sys_write(2, _edc_f30, 210)) in 2 + (w & 0)) : (
     let sc = mem + 262144 in
     let st = mem + 266240 in
     let jbuf = mem + 1048576 in
@@ -3884,13 +3884,13 @@ effect(mmap, write) fn ga_og_check_one_loaded(mem:int, tptr:int, slen:int, ylen:
     let u8 = ga_put64(st, 64, 0) in
     let sr = iterate(ga_og_scan_step, 16384, st + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0), jbuf) in
     let jrv = buf_u64(sr, 16) in
-    jrv == 1 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n", 258) in 1 + (w & 0)) : (
-      jrv == 2 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
-        jrv == 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
+    jrv == 1 ? (let w = (let _edc_f31 = "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n" in sys_write(2, _edc_f31, 258)) in 1 + (w & 0)) : (
+      jrv == 2 ? (let w = (let _edc_f32 = "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n" in sys_write(2, _edc_f32, 224)) in 1 + (w & 0)) : (
+        jrv == 3 ? (let w = (let _edc_f33 = "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n" in sys_write(2, _edc_f33, 224)) in 1 + (w & 0)) : (
           let in_sym = slen > 0 ? (ga_og_find(abuf, slen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
           in_sym == 1 ? 0 : (
             let in_sum = ylen > 0 ? (ga_og_find(ybuf, ylen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
-            in_sum == 1 ? 0 : (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n", 220) in 1 + (w & 0))
+            in_sum == 1 ? 0 : (let w = (let _edc_f34 = "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n" in sys_write(2, _edc_f34, 220)) in 1 + (w & 0))
           )
         )
       )
@@ -3908,9 +3908,9 @@ effect(mmap, write) fn ga_og_batch_step(mem:int, i:int, ac:int) -> int =
     let rc = ga_og_check_one_loaded(mem, tptr, slen, ylen) in
     rc == 0 ? mem : (
       let tlen = ga_strlen(tptr, 257, mem + 131072) in
-      let w1 = sys_write(2, "PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD: ", 38) in
+      let w1 = (let _edc_f35 = "PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD: " in sys_write(2, _edc_f35, 38)) in
       let w2 = (tlen > 0 && tlen <= 256) ? sys_write(2, tptr, tlen) : 0 in
-      let w3 = sys_write(2, ")\n", 2) in
+      let w3 = (let _edc_f36 = ")\n" in sys_write(2, _edc_f36, 2)) in
       let prev = buf_u64(bst, 24) in
       let u = prev == 0 ? ga_put64(bst, 24, rc) : 0 in
       mem + ((w1 + w2 + w3 + u) & 0)
@@ -3919,11 +3919,11 @@ effect(mmap, write) fn ga_og_batch_step(mem:int, i:int, ac:int) -> int =
 
 /// Batched fail-closed orphan guard: loads registry and atlas TSVs once, validates all argv script paths.
 effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphans_batch(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing script path arguments\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphans-batch <rel_path.gs> [...]\n", 190) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = (let _edc_f37 = "ORPHAN_GUARD FAIL\n  WHAT: missing script path arguments\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphans-batch <rel_path.gs> [...]\n" in sys_write(2, _edc_f37, 190)) in 2 + (w & 0)) : (
     let pbuf = mem + 270336 in let sc = mem + 262144 in let st = mem + 266240 in
     let jbuf = mem + 1048576 in let abuf = mem + 5242880 in let ybuf = mem + 22020096 in
     let jlen = ga_og_load_registry(jbuf, 4194304, pbuf, st) in
-    jlen < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read passport registry (shards or apps/pure-gs/gs.projects.jsonl)\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root with complete shards or monolithic registry\n", 244) in 1 + (w & 0)) : (
+    jlen < 0 ? (let w = (let _edc_f38 = "ORPHAN_GUARD FAIL\n  WHAT: cannot read passport registry (shards or apps/pure-gs/gs.projects.jsonl)\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root with complete shards or monolithic registry\n" in sys_write(2, _edc_f38, 244)) in 1 + (w & 0)) : (
       let ik = ga_og_init_keys(sc) in
       let sfd = sys_openat(0 - 100, ga_og_p_sym(pbuf), 131072, 0) in
       let slen = sfd < 0 ? 0 : ga_og_read_all(sfd, abuf, 16777216, st) in
@@ -4035,12 +4035,12 @@ effect(mmap) fn ga_rm_split_step(st:int, i:int, buf:int) -> int =
 
 /// Print standard 3-part ROADMAP_CONVERGENCE_GUARD_FAIL trailer.
 effect(write) fn ga_rm_fail_tail() -> int =
-  let w0 = sys_write(2, "\n  WHY:  evolution/atlas-roadmap.tsv must follow the 10-col schema with unique IDs, valid statuses, and real DONE evidence (Invariant #2/#3/#9).\n  FIX:  Update evolution/atlas-roadmap.tsv and evolution/atlas-boot.txt to match, then git add and re-commit.\n", 255) in
+  let w0 = (let _edc_f39 = "\n  WHY:  evolution/atlas-roadmap.tsv must follow the 10-col schema with unique IDs, valid statuses, and real DONE evidence (Invariant #2/#3/#9).\n  FIX:  Update evolution/atlas-roadmap.tsv and evolution/atlas-boot.txt to match, then git add and re-commit.\n" in sys_write(2, _edc_f39, 255)) in
   1 + (w0 & 0);
 
 /// Print error when header fails 10-col schema check.
 effect(write) fn ga_rm_err_hdr() -> int =
-  let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Invalid 10-column header in evolution/atlas-roadmap.tsv", 94) in
+  let w0 = (let _edc_m40 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Invalid 10-column header in evolution/atlas-roadmap.tsv" in sys_write(2, _edc_m40, 94)) in
   ga_rm_fail_tail() + (w0 & 0);
 
 /// Check if roadmap id already exists in seen table (up to seen_cnt).
@@ -4096,11 +4096,11 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbu
       (w >= 0 && exc == 0) ? 0 : (
         let sfd = sys_openat(0 - 100, tmp + 192, 131072, 0) in
         let is_sh = sfd >= 0 ? (let c0 = sys_close(sfd) in 1 + (c0 & 0)) : 0 in
-        let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage ", 45) in
+        let w0 = (let _edc_m41 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage " in sys_write(2, _edc_m41, 45)) in
         let w1 = sys_write(2, rbuf + idoff, idlen) in
         let w2 = is_sh == 1 ?
-          (sys_write(2, " evidence_sha=", 14) + sys_write(2, rbuf + soff, slen) + sys_write(2, " is unreachable in this shallow clone\n  WHY:  Fail-closed guard cannot verify commit reachability without enough history (Invariant #3/#6).\n  FIX:  Run git fetch --deepen=200 origin main (or --unshallow); only replace it if missing on full history.\n", 249)) :
-          (sys_write(2, " has invalid/unreachable evidence_sha=", 38) + sys_write(2, rbuf + soff, slen) + sys_write(2, "\n  WHY:  Every non-empty evidence_sha in evolution/atlas-roadmap.tsv must resolve to a reachable git commit (Invariant #3/#6).\n  FIX:  Replace it with a reachable commit SHA on origin/main (verify via git cat-file -e <sha>^{commit}).\n", 234)) in
+          ((let _edc_f42 = " evidence_sha=" in sys_write(2, _edc_f42, 14)) + sys_write(2, rbuf + soff, slen) + (let _edc_f43 = " is unreachable in this shallow clone\n  WHY:  Fail-closed guard cannot verify commit reachability without enough history (Invariant #3/#6).\n  FIX:  Run git fetch --deepen=200 origin main (or --unshallow); only replace it if missing on full history.\n" in sys_write(2, _edc_f43, 249))) :
+          ((let _edc_f44 = " has invalid/unreachable evidence_sha=" in sys_write(2, _edc_f44, 38)) + sys_write(2, rbuf + soff, slen) + (let _edc_f45 = "\n  WHY:  Every non-empty evidence_sha in evolution/atlas-roadmap.tsv must resolve to a reachable git commit (Invariant #3/#6).\n  FIX:  Replace it with a reachable commit SHA on origin/main (verify via git cat-file -e <sha>^{commit}).\n" in sys_write(2, _edc_f45, 234))) in
         1 + ((w0 + w1 + w2) & 0)
       )
     )
@@ -4109,9 +4109,9 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbu
 /// Check target_path existence using O_NOFOLLOW (tolerating -ELOOP symlink existence).
 effect(mmap, fs_ro, write, close) fn ga_rm_check_target(rbuf:int, toff:int, tlen:int, idoff:int, idlen:int, tmp:int) -> int =
   tlen >= 510 ? (
-    let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage ", 45) in
+    let w0 = (let _edc_m46 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage " in sys_write(2, _edc_m46, 45)) in
     let w1 = sys_write(2, rbuf + idoff, idlen) in
-    let w2 = sys_write(2, " target_path exceeds 510 bytes\n  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3).\n  FIX:  Shorten target_path or prefix planned paths with FUTURE:.\n", 194) in
+    let w2 = (let _edc_f47 = " target_path exceeds 510 bytes\n  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3).\n  FIX:  Shorten target_path or prefix planned paths with FUTURE:.\n" in sys_write(2, _edc_f47, 194)) in
     1 + ((w0 + w1 + w2) & 0)
   ) : (
     let tp = tmp + 256 in
@@ -4119,11 +4119,11 @@ effect(mmap, fs_ro, write, close) fn ga_rm_check_target(rbuf:int, toff:int, tlen
     let fd = sys_openat(0 - 100, tp + (u0 & 0), 131072, 0) in
     (fd >= 0) ? (let cl = sys_close(fd) in 0 + (cl & 0)) :
     (fd == (0 - 40)) ? 0 : (
-      let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage ", 45) in
+      let w0 = (let _edc_m48 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Stage " in sys_write(2, _edc_m48, 45)) in
       let w1 = sys_write(2, rbuf + idoff, idlen) in
-      let w2 = sys_write(2, " references missing target_path=", 32) in
+      let w2 = (let _edc_f49 = " references missing target_path=" in sys_write(2, _edc_f49, 32)) in
       let w3 = sys_write(2, tp, tlen) in
-      let w4 = sys_write(2, "\n  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3).\n  FIX:  Point target_path to an existing repo path or prefix planned paths with FUTURE:.\n", 187) in
+      let w4 = (let _edc_f50 = "\n  WHY:  Every roadmap row must bind to an existing path or use FUTURE: prefix (Invariant #2/#3).\n  FIX:  Point target_path to an existing repo path or prefix planned paths with FUTURE:.\n" in sys_write(2, _edc_f50, 187)) in
       1 + ((w0 + w1 + w2 + w3 + w4) & 0)
     )
   );
@@ -4178,15 +4178,15 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_line_step(st:
         buf_u64(br, 8) == 1 ? (st + ((adv + uf) & 0)) : (
           let ur = ga_put64(st, 72, buf_u64(st, 72) + 1) in
           nf != 10 ? (
-            let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Row ", 43) in
+            let w0 = (let _edc_m51 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Row " in sys_write(2, _edc_m51, 43)) in
             let l0 = tmp + 2368 in let ul = ga_put64(l0, 0, 0) in
             let fa = ga_rm_app_u(tmp + 2400, l0, 32, nr, tmp) in
             let w1 = sys_write(2, tmp + 2400, buf_u64(l0, 0)) in
-            let w2 = sys_write(2, " has ", 5) in
+            let w2 = (let _edc_f52 = " has " in sys_write(2, _edc_f52, 5)) in
             let ul2 = ga_put64(l0, 0, 0) in
             let fa2 = ga_rm_app_u(tmp + 2400, l0, 32, nf, tmp) in
             let w3 = sys_write(2, tmp + 2400, buf_u64(l0, 0)) in
-            let w4 = sys_write(2, " columns (expected 10)", 22) in
+            let w4 = (let _edc_f53 = " columns (expected 10)" in sys_write(2, _edc_f53, 22)) in
             let ft = ga_rm_fail_tail() in
             let uerr = ga_put64(st, 80, 1) in
             st + ((adv + uf + ur + w0 + ul + fa + w1 + w2 + ul2 + fa2 + w3 + w4 + ft + uerr) & 0)
@@ -4202,14 +4202,14 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_line_step(st:
                       ga_put64(ss, 24, tmp + 1920) + ga_put64(ss, 32, 0) in
             let ssr = scnt > 0 ? iterate(ga_rm_seen_step, scnt, ss + (uss & 0), rbuf) : ss in
             buf_u64(ssr, 32) == 1 ? (
-              let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Duplicate roadmap id: ", 61) in
+              let w0 = (let _edc_m54 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Duplicate roadmap id: " in sys_write(2, _edc_m54, 61)) in
               let w1 = sys_write(2, rbuf + idoff, idlen) in
               let ft = ga_rm_fail_tail() in
               let uerr = ga_put64(st, 80, 1) in
               st + ((adv + uf + ur + w0 + w1 + ft + uerr) & 0)
             ) : (
               scnt >= 2048 ? (
-                let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Duplicate index cap 2048 exceeded", 72) in
+                let w0 = (let _edc_m55 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Duplicate index cap 2048 exceeded" in sys_write(2, _edc_m55, 72)) in
                 let ft = ga_rm_fail_tail() in
                 let uerr = ga_put64(st, 80, 1) in
                 st + ((adv + uf + ur + w0 + ft + uerr) & 0)
@@ -4221,11 +4221,11 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_line_step(st:
               let is_blk  = ((stlen) == 7 && buf_byte(rbuf, (stoff) + 0) == 66 && buf_byte(rbuf, (stoff) + 1) == 76 && buf_byte(rbuf, (stoff) + 2) == 79 && buf_byte(rbuf, (stoff) + 3) == 67 && buf_byte(rbuf, (stoff) + 4) == 75 && buf_byte(rbuf, (stoff) + 5) == 69 && buf_byte(rbuf, (stoff) + 6) == 68) ? 1 : 0 in
               let is_opn  = ((stlen) == 4 && buf_byte(rbuf, (stoff) + 0) == 79 && buf_byte(rbuf, (stoff) + 1) == 80 && buf_byte(rbuf, (stoff) + 2) == 69 && buf_byte(rbuf, (stoff) + 3) == 78) ? 1 : 0 in
               (is_done + is_inp + is_rev + is_blk + is_opn) == 0 ? (
-                let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Invalid status ", 54) in
+                let w0 = (let _edc_m56 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Invalid status " in sys_write(2, _edc_m56, 54)) in
                 let w1 = sys_write(2, rbuf + stoff, stlen) in
-                let w2 = sys_write(2, " on row ", 8) in
+                let w2 = (let _edc_f57 = " on row " in sys_write(2, _edc_f57, 8)) in
                 let w3 = sys_write(2, rbuf + idoff, idlen) in
-                let w4 = sys_write(2, " (allowed: DONE|IN_PROGRESS|REVIEW|BLOCKED|OPEN)", 48) in
+                let w4 = (let _edc_f58 = " (allowed: DONE|IN_PROGRESS|REVIEW|BLOCKED|OPEN)" in sys_write(2, _edc_f58, 48)) in
                 let ft = ga_rm_fail_tail() in
                 let uerr = ga_put64(st, 80, 1) in
                 st + ((adv + uf + ur + useen + w0 + w1 + w2 + w3 + w4 + ft + uerr) & 0)
@@ -4239,17 +4239,17 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_line_step(st:
                 let bad_done_sha = (is_done == 1 && no_sha == 1) ? 1 : 0 in
                 let bad_done_vr = (is_done == 1 && bad_done_sha == 0 && ga_rm_bad_vref(rbuf, vroff, vrlen) == 1) ? 1 : 0 in
                 bad_done_sha == 1 ? (
-                  let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: DONE stage ", 50) in
+                  let w0 = (let _edc_m59 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: DONE stage " in sys_write(2, _edc_m59, 50)) in
                   let w1 = sys_write(2, rbuf + idoff, idlen) in
-                  let w2 = sys_write(2, " missing required evidence_sha", 30) in
+                  let w2 = (let _edc_f60 = " missing required evidence_sha" in sys_write(2, _edc_f60, 30)) in
                   let ft = ga_rm_fail_tail() in
                   let uerr = ga_put64(st, 80, 1) in
                   st + ((adv + uf + ur + useen + uc + w0 + w1 + w2 + ft + uerr) & 0)
                 ) :
                 bad_done_vr == 1 ? (
-                  let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: DONE stage ", 50) in
+                  let w0 = (let _edc_m61 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: DONE stage " in sys_write(2, _edc_m61, 50)) in
                   let w1 = sys_write(2, rbuf + idoff, idlen) in
-                  let w2 = sys_write(2, " uses generic/empty verify_ref=", 31) in
+                  let w2 = (let _edc_f62 = " uses generic/empty verify_ref=" in sys_write(2, _edc_f62, 31)) in
                   let w3 = sys_write(2, rbuf + vroff, vrlen) in
                   let ft = ga_rm_fail_tail() in
                   let uerr = ga_put64(st, 80, 1) in
@@ -4290,7 +4290,7 @@ effect(mmap) fn ga_rm_build_counts(dst:int, lptr:int, cap:int, st:int, tmp:int) 
 /// Fail-closed pure-GS ROADMAP_CONVERGENCE_GUARD verifying schema, IDs, targets, SHAs, and boot parity.
 effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_convergence_guard(ac:int, mem:int) -> int =
   ac != 2 ? (
-    let w = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: unexpected extra argument(s)\n  WHY:  --roadmap-convergence-guard accepts no additional flags.\n  FIX:  run gs-atlas --roadmap-convergence-guard from repository root.\n", 204) in
+    let w = (let _edc_m63 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: unexpected extra argument(s)\n  WHY:  --roadmap-convergence-guard accepts no additional flags.\n  FIX:  run gs-atlas --roadmap-convergence-guard from repository root.\n" in sys_write(2, _edc_m63, 204)) in
     64 + (w & 0)
   ) : (
     let tmp = mem + 307200 in
@@ -4312,7 +4312,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
         let sr = iterate(ga_rm_line_step, 4096, st + (ust & 0), rbuf) in
         buf_u64(sr, 80) == 1 ? 1 : (
           buf_u64(sr, 0) < rlen ? (
-            let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Roadmap line iteration cap 4096 exceeded before EOF", 90) in
+            let w0 = (let _edc_m64 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Roadmap line iteration cap 4096 exceeded before EOF" in sys_write(2, _edc_m64, 90)) in
             ga_rm_fail_tail() + (w0 & 0)
           ) : (
           buf_u64(sr, 128) == 0 ? ga_rm_err_hdr() : (
@@ -4321,9 +4321,9 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
             let clen = buf_u64(clp, 0) in
             let found = blen > 0 ? (ga_og_find(bbuf, blen, cbuf, clen, tmp + 2688) >= 0 ? 1 : 0) : 0 in
             found == 0 ? (
-              let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Boot counter drift in evolution/atlas-boot.txt (expected ", 96) in
+              let w0 = (let _edc_m65 = "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Boot counter drift in evolution/atlas-boot.txt (expected " in sys_write(2, _edc_m65, 96)) in
               let w1 = sys_write(2, cbuf, clen) in
-              let w2 = sys_write(2, ")\n  WHY:  Honest separate counters must match evolution/atlas-roadmap.tsv exactly (Invariant #2/#6).\n  FIX:  Update the snapshot line in evolution/atlas-boot.txt to match.\n", 172) in
+              let w2 = (let _edc_f66 = ")\n  WHY:  Honest separate counters must match evolution/atlas-roadmap.tsv exactly (Invariant #2/#6).\n  FIX:  Update the snapshot line in evolution/atlas-boot.txt to match.\n" in sys_write(2, _edc_f66, 172)) in
               1 + ((ub + w0 + w1 + w2) & 0)
             ) : (
               let obuf = tmp + 2752 in let olp = tmp + 2624 in
@@ -4403,13 +4403,13 @@ effect(mmap) fn ga_eh_app_hex16(obuf:int, olp:int, cap:int, h:int) -> int =
 /// Read-only executable-code hash (O_RDONLY|O_NOFOLLOW=131072, 0 writes, skips // comments outside strings).
 effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int =
   ac < 3 ? (
-    let w = sys_write(2, "usage: gs-atlas exec-hash <path.gs>\n", 36) in
+    let w = sys_write(2, "Usage: gs-atlas exec-hash <path.gs>\n", 36) in
     2 + (w & 0)
   ) : (
     let path = cli_argv_ptr(2) in
     let fd = sys_openat(0 - 100, path, 131072, 0) in
     fd < 0 ? (
-      let w = sys_write(2, "EXEC_HASH=FAIL reason=open_nofollow\n  WHAT: Cannot open target path without following symlinks.\n  WHY:  exec-hash enforces O_RDONLY|O_NOFOLLOW to prevent symlink redirection.\n  FIX:  Pass a regular readable .gs file path instead of a symlink or missing file.\n", 259) in
+      let w = (let _edc_m68 = "EXEC_HASH=FAIL reason=open_nofollow\n  WHAT: Cannot open target path without following symlinks.\n  WHY:  exec-hash enforces O_RDONLY|O_NOFOLLOW to prevent symlink redirection.\n  FIX:  Pass a regular readable .gs file path instead of a symlink or missing file.\n" in sys_write(2, _edc_m68, 259)) in
       2 + (w & 0)
     ) : (
       let cap = 67108864 in
@@ -4418,7 +4418,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int 
       let n = ga_og_read_all(fd, fbuf, cap, st) in
       let _cl = sys_close(fd) in
       (n < 0 || n >= cap) ? (
-        let w = sys_write(2, "EXEC_HASH=FAIL reason=read_or_size\n  WHAT: Failed reading target file or file exceeds 64 MiB limit.\n  WHY:  exec-hash uses a bounded 64 MiB read buffer and fails closed on truncation.\n  FIX:  Verify file readability and keep target source file below 64 MiB.\n", 258) in
+        let w = (let _edc_m69 = "EXEC_HASH=FAIL reason=read_or_size\n  WHAT: Failed reading target file or file exceeds 64 MiB limit.\n  WHY:  exec-hash uses a bounded 64 MiB read buffer and fails closed on truncation.\n  FIX:  Verify file readability and keep target source file below 64 MiB.\n" in sys_write(2, _edc_m69, 258)) in
         2 + ((w + _cl) & 0)
       ) : (
         let z0 = ga_put64(st, 0, n) + ga_put64(st, 8, 6625525030059213605) + ga_put64(st, 16, 0) in
@@ -4682,12 +4682,12 @@ effect(mmap) fn ga_z_callers_step(st:int, i:int, fbuf:int) -> int =
 
 /// Execute `gs-atlas callers <symbol>` returning compact exact caller list.
 effect(mmap, fs_ro, read, write, close) fn ga_do_callers(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas callers <symbol>\n", 33) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas callers <symbol>\n", 33) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
       let fd = ga_z_open_callers(mem) in
       fd < 0 ? (
-        let w = sys_write(2, "CALLERS=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  callers requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 204) in
+        let w = (let _edc_m71 = "CALLERS=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  callers requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n" in sys_write(2, _edc_m71, 204)) in
         1 + (w & 0)
       ) : (
         let fbuf = mem + 1048576 in let st = mem + 8192 in
@@ -4782,14 +4782,14 @@ effect(mmap) fn ga_imp_impact_p2_node_step(st:int, i:int, _u:int) -> int =
 
 /// Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
 effect(mmap, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat) fn ga_do_impact(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas impact <symbol>\n", 32) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas impact <symbol>\n", 32) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
       let fd0 = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
       let use_gsd = fd0 < 0 ? 1 : 0 in
       let fd = fd0 >= 0 ? fd0 : (let sp = ga_z_state_dir_path(mem + 2112, 5) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_callers_path(mem + 2112), 131072, 0)) in
       fd < 0 ? (
-        let w = sys_write(2, "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 202) in
+        let w = (let _edc_m73 = "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n" in sys_write(2, _edc_m73, 202)) in
         1 + (w & 0)
       ) : (
         let cbuf = mem + 8392704 in let cn = sys_read(fd, cbuf, 16777000) in let fst_ok = sys_fstat(fd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(fd) in
@@ -4873,12 +4873,12 @@ effect(mmap) fn ga_z_contract_step(st:int, i:int, fbuf:int) -> int =
 
 /// Execute `gs-atlas contract <symbol>` returning compact signature, effect, and doc.
 effect(mmap, fs_ro, read, write, close) fn ga_do_contract(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas contract <symbol>\n", 34) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas contract <symbol>\n", 34) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
       let fd = ga_z_open_symbols(mem) in
       fd < 0 ? (
-        let w = sys_write(2, "CONTRACT=FAIL\n  WHAT: Missing atlas-symbols.tsv.\n  WHY:  contract requires evolution/atlas-symbols.tsv.\n  FIX:  Run gs-atlas sync.\n", 131) in
+        let w = (let _edc_m75 = "CONTRACT=FAIL\n  WHAT: Missing atlas-symbols.tsv.\n  WHY:  contract requires evolution/atlas-symbols.tsv.\n  FIX:  Run gs-atlas sync.\n" in sys_write(2, _edc_m75, 131)) in
         1 + (w & 0)
       ) : (
         let fbuf = mem + 1048576 in let st = mem + 8192 in
@@ -4945,7 +4945,7 @@ effect(mmap) fn ga_z_et_sym_step(st:int, i:int, sbuf:int) -> int =
 
 /// Execute `gs-atlas edit-target <path>` returning safety verdict from unused.tsv + symbol count.
 effect(mmap, fs_ro, read, write, close) fn ga_do_edit_target(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas edit-target <path>\n", 35) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas edit-target <path>\n", 35) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 240, mem + 256) in
     qlen <= 0 ? 2 : (
       let ubuf = mem + 1048576 in let sbuf = mem + 68157440 in
@@ -5860,7 +5860,7 @@ effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try(mem:int, sym:in
 
 /// Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
 effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat) fn ga_do_query(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas query <symbol>\n", 31) in 2 + (w & 0)) : (
     let sym = cli_argv_ptr(2) in let slen = ga_strlen(sym, 128, mem + 256) in
     slen <= 0 ? 2 : (
       ga_q_ipc_try(mem, sym, slen) == 1 ? 0 : (
@@ -5879,7 +5879,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, un
           let sr = rem_s > 0 ? iterate(ga_q_sym_tail_step, rem_s, sr0, sbuf) : sr0 in
           let fs = buf_u64(sr, 32) in let fe = buf_u64(sr, 40) in
           fs < 0 ? (
-            let w = sys_write(2, "NOT_FOUND ", 10) + sys_write(2, sym, slen) + sys_write(2, "\n", 1) in
+            let w = sys_write(2, "ERR_NOT_FOUND ", 14) + sys_write(2, sym, slen) + (let _edc_f79 = "\n" in sys_write(2, _edc_f79, 1)) in
             1 + ((w + scl) & 0)
           ) : (
             let t1 = ga_imp_fch(sbuf, fs, fe, 9, sc) in
@@ -6079,7 +6079,7 @@ effect(mmap, write) fn ga_lc_print_result(code:int, digest:int, mem:int) -> int 
 
 /// CLI handler for: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_key> [prev_idem] [prev_digest]
 effect(mmap, write) fn ga_do_lifecycle_check(ac:int, mem:int) -> int =
-  ac < 11 ? (let w = sys_write(2, "usage: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_key> [prev_idem] [prev_digest]\n", 160) in 2 + (w & 0)) : (
+  ac < 11 ? (let w = sys_write(2, "Usage: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_key> [prev_idem] [prev_digest]\n", 160) in 2 + (w & 0)) : (
     let fp = cli_argv_ptr(2) in let fl = ga_lc_len(fp, 64) in
     let tp = cli_argv_ptr(3) in let tl = ga_lc_len(tp, 64) in
     let ep = cli_argv_ptr(4) in let el = ga_lc_len(ep, 256) in
@@ -6607,7 +6607,7 @@ effect(mmap, fs_ro, close) fn ga_nx_probe_artifacts(kt:int, q:int, abuf:int, alp
 
 /// Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
 effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "WHAT: missing project name\nWHY: canonical project-entry dispatch requires a project name\nFIX: gs-atlas next <project> [identity]\n", 129) in 2 + (w & 0)) : (
+  ac < 3 ? (let w = sys_write(2, "GS_ATLAS_ERR\n  WHAT: missing project name\nWHY: canonical project-entry dispatch requires a project name\nFIX: gs-atlas next <project> [identity]\n", 144) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let sc = mem + 33280 in
     let qlen = ga_strlen(q, 128, sc) in
     qlen <= 0 ? 2 : (
@@ -6677,10 +6677,10 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let has_pass = buf_u64(rp, 32) in
       let pass_off = buf_u64(rp, 64) in let pass_len = buf_u64(rp, 72) in
       (rfd < 0 && has_pass == 0) ? (
-        let w = sys_write(2, "WHAT: atlas roadmap not found\nWHY: neither evolution/atlas-roadmap.tsv nor $GS_STATE_DIR/atlas-roadmap.tsv is readable\nFIX: run from repo root or run gs-atlas sync to refresh $GS_STATE_DIR/atlas-roadmap.tsv\n", 207) in
+        let w = sys_write(2, "GS_ATLAS_ERR\n  WHAT: atlas roadmap not found\nWHY: neither evolution/atlas-roadmap.tsv nor $GS_STATE_DIR/atlas-roadmap.tsv is readable\nFIX: run from repo root or run gs-atlas sync to refresh $GS_STATE_DIR/atlas-roadmap.tsv\n", 222) in
         1 + (w & 0)
       ) : (m_tot == 0 && has_pass == 0) ? (
-        let w = sys_write(2, "WHAT: project not found in atlas roadmap or passports\nWHY: zero fabricated statuses (Atlas Addendum §1)\nFIX: pass a valid project/task/path id or '*' for repo scope\n", 166) in
+        let w = sys_write(2, "GS_ATLAS_ERR\n  WHAT: project not found in atlas roadmap or passports\nWHY: zero fabricated statuses (Atlas Addendum §1)\nFIX: pass a valid project/task/path id or '*' for repo scope\n", 181) in
         1 + (w & 0)
       ) : (
         let p_vs = (has_task == 0 && has_pass == 1) ? ga_og_json_val_s(pbuf + pass_off, pass_len, ks, 6, sc + 448) : (0 - 1) in
@@ -6829,7 +6829,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_ipc_send_print(mem
 
 /// CLI: gs-atlas claim <holder_id> [ttl_s] -> ATLAS_CLAIM <holder_id>[ <ttl_s>]\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_claim(ac:int, mem:int) -> int =
-  (ac != 3 && ac != 4) ? (let w = sys_write(2, "usage: gs-atlas claim <holder_id> [ttl_s]\n", 42) in 2 + (w & 0)) : (
+  (ac != 3 && ac != 4) ? (let w = sys_write(2, "Usage: gs-atlas claim <holder_id> [ttl_s]\n", 42) in 2 + (w & 0)) : (
     let hp = cli_argv_ptr(2) in let hl = ga_lc_len(hp, 128) in
     let tl = ac == 4 ? ga_lc_len(cli_argv_ptr(3), 128) : 0 in
     (hl <= 0 || hl >= 128 || (ac == 4 && (tl <= 0 || tl >= 128))) ? (let w = sys_write(2, "ERR bad_arg\n", 12) in 2 + (w & 0)) : (
@@ -6844,7 +6844,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_claim(ac:int, m
 
 /// CLI: gs-atlas resume <holder_id> <task_id> [ttl_s] -> ATLAS_RESUME <holder_id> <task_id>[ <ttl_s>]\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_resume(ac:int, mem:int) -> int =
-  (ac != 4 && ac != 5) ? (let w = sys_write(2, "usage: gs-atlas resume <holder_id> <task_id> [ttl_s]\n", 53) in 2 + (w & 0)) : (
+  (ac != 4 && ac != 5) ? (let w = sys_write(2, "Usage: gs-atlas resume <holder_id> <task_id> [ttl_s]\n", 53) in 2 + (w & 0)) : (
     let hp = cli_argv_ptr(2) in let hl = ga_lc_len(hp, 128) in
     let tp = cli_argv_ptr(3) in let tl = ga_lc_len(tp, 128) in
     let xl = ac == 5 ? ga_lc_len(cli_argv_ptr(4), 128) : 0 in
@@ -6862,7 +6862,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_resume(ac:int, 
 
 /// CLI: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s] -> ATLAS_RENEW <holder_id> <task_id> <req_ep>[ <ttl_s>]\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_renew(ac:int, mem:int) -> int =
-  (ac != 5 && ac != 6) ? (let w = sys_write(2, "usage: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s]\n", 61) in 2 + (w & 0)) : (
+  (ac != 5 && ac != 6) ? (let w = sys_write(2, "Usage: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s]\n", 61) in 2 + (w & 0)) : (
     let hp = cli_argv_ptr(2) in let hl = ga_lc_len(hp, 128) in
     let tp = cli_argv_ptr(3) in let tl = ga_lc_len(tp, 128) in
     let ep = cli_argv_ptr(4) in let el = ga_lc_len(ep, 128) in
@@ -6881,7 +6881,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_renew(ac:int, m
 
 /// CLI: gs-atlas confirm <task_id> <req_epoch> <new_state> -> ATLAS_CONFIRM <task_id> <req_epoch> <new_state>\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_confirm(ac:int, mem:int) -> int =
-  ac != 5 ? (let w = sys_write(2, "usage: gs-atlas confirm <task_id> <req_epoch> <new_state>\n", 58) in 2 + (w & 0)) : (
+  ac != 5 ? (let w = sys_write(2, "Usage: gs-atlas confirm <task_id> <req_epoch> <new_state>\n", 58) in 2 + (w & 0)) : (
     let tp = cli_argv_ptr(2) in let tl = ga_lc_len(tp, 128) in
     let ep = cli_argv_ptr(3) in let el = ga_lc_len(ep, 128) in
     let sp = cli_argv_ptr(4) in let sl = ga_lc_len(sp, 128) in
@@ -6900,7 +6900,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_confirm(ac:int,
 
 /// CLI: gs-atlas leases -> ATLAS_LEASE_LIST\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_leases(ac:int, mem:int) -> int =
-  ac != 2 ? (let w = sys_write(2, "usage: gs-atlas leases\n", 23) in 2 + (w & 0)) : (
+  ac != 2 ? (let w = sys_write(2, "Usage: gs-atlas leases\n", 23) in 2 + (w & 0)) : (
     let req = mem + 3584 in
     let u = buf_set_u64(req, 0, 4993470898029483073) + buf_set_u64(req, 8, 6076280914617652033) + buf_set_byte(req, 16, 10) in
     ga_ipc_send_print(mem + (u & 0), req, 17)
@@ -6908,7 +6908,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_leases(ac:int, 
 
 /// CLI: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_accept(ac:int, mem:int) -> int =
-  (ac != 9 && ac != 10) ? (let w = sys_write(2, "usage: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]\n", 119) in 2 + (w & 0)) : (
+  (ac != 9 && ac != 10) ? (let w = sys_write(2, "Usage: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]\n", 119) in 2 + (w & 0)) : (
     let tp = cli_argv_ptr(2) in let tl = ga_lc_len(tp, 128) in
     let ep = cli_argv_ptr(3) in let el = ga_lc_len(ep, 128) in
     let sp = cli_argv_ptr(4) in let sl = ga_lc_len(sp, 128) in
@@ -6937,7 +6937,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_accept(ac:int, 
 
 /// CLI: gs-atlas accept-status -> ATLAS_ACCEPT_LIST\n.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_accept_status(ac:int, mem:int) -> int =
-  ac != 2 ? (let w = sys_write(2, "usage: gs-atlas accept-status\n", 30) in 2 + (w & 0)) : (
+  ac != 2 ? (let w = sys_write(2, "Usage: gs-atlas accept-status\n", 30) in 2 + (w & 0)) : (
     let req = mem + 3584 in
     let u = buf_set_u64(req, 0, 4846259485209809985) + buf_set_u64(req, 8, 6001411950768047427) + buf_set_byte(req, 16, 84) + buf_set_byte(req, 17, 10) in
     ga_ipc_send_print(mem + (u & 0), req, 18)
@@ -7245,7 +7245,7 @@ effect(write) fn ga_zf_emit_critic(target_p:int, target_n:int, sum_p:int, sum_n:
 
 /// CLI: gs-atlas critic propose <target> <summary> (or --role=critic propose <target> <summary>).
 effect(mmap, write) fn ga_do_critic(ac:int, mem:int) -> int =
-  ac != 5 ? (let w = sys_write(2, "usage: gs-atlas critic propose <target> <summary>\n", 50) in 2 + (w & 0)) : (
+  ac != 5 ? (let w = sys_write(2, "Usage: gs-atlas critic propose <target> <summary>\n", 50) in 2 + (w & 0)) : (
     let sub = cli_argv_ptr(2) in
     ga_zf_is_propose(sub) == 0 ? (let w = sys_write(2, "ERR critic_subcmd\n", 18) in 2 + (w & 0)) : (
       let tp = cli_argv_ptr(3) in let tn = ga_zf_tok_ok(tp, 128) in
@@ -7265,7 +7265,7 @@ effect(mmap, write) fn ga_zf_emit_loop(hp:int, hn:int, tp:int, tn:int, ep:int, e
 
 /// CLI: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s] (bounded dry-run executor contract).
 effect(mmap, write) fn ga_do_zf_loop(ac:int, mem:int) -> int =
-  (ac != 5 && ac != 6) ? (let w = sys_write(2, "usage: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s]\n", 62) in 2 + (w & 0)) : (
+  (ac != 5 && ac != 6) ? (let w = sys_write(2, "Usage: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s]\n", 62) in 2 + (w & 0)) : (
     let hp = cli_argv_ptr(2) in let hn = ga_zf_tok_ok(hp, 128) in
     let tp = cli_argv_ptr(3) in let tn = ga_zf_tok_ok(tp, 128) in
     let ep = cli_argv_ptr(4) in let en = ga_zf_tok_ok(ep, 64) in
@@ -7289,7 +7289,7 @@ effect(mmap, write) fn ga_do_zf_selftest(mem:int) -> int =
   let ok = (c1 == 1 && c2 == 1 && c_bad == 0 && l1 == 1 && t_ok == 1 && t_bad == 1) ? 1 : 0 in
   let w = ok == 1 ?
     sys_write(1, "ZF_SELFTEST=PASS critic=2/2 loop=3/3\n", 37) :
-    sys_write(2, "ZF_SELFTEST=FAIL\n", 17) in
+    (let _edc_m93 = "ZF_SELFTEST=FAIL\n" in sys_write(2, _edc_m93, 17)) in
   (ok == 1 ? 0 : 1) + (w & 0);
 
 /// Execute "gs-atlas project [--root dir] init <id>".
@@ -7505,7 +7505,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_pj_cmd_resolve(mem:int, rlen:int, 
 
 /// CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
 effect(mmap, fs_ro, fs_rw, read, write, fsync, rename, close) fn ga_do_project(ac:int, mem:int) -> int =
-  ac < 3 ? (let w = sys_write(2, "usage: gs-atlas project [--root <dir>] {init <id>|register <id> <path>|list|dep <from> <to>|resolve <id>}\n", 106) in 2 + (w & 0)) :
+  ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas project [--root <dir>] {init <id>|register <id> <path>|list|dep <from> <to>|resolve <id>}\n", 106) in 2 + (w & 0)) :
   let has_root = ga_pj_is_root_flag(cli_argv_ptr(2)) in
   let sidx = has_root == 1 ? 4 : 2 in
   (has_root == 1 && ac < 5) ? (let w = sys_write(2, "ERR PROJECT_BAD_ROOT\n", 21) in 2 + (w & 0)) :
@@ -7522,7 +7522,7 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, rename, close) fn ga_do_project(a
   sub == 3 ? (ac != sidx + 1 ? 2 : ga_pj_cmd_list(mem, rlen)) :
   sub == 4 ? (ac != sidx + 3 ? 2 : ga_pj_cmd_dep(mem, rlen, cli_argv_ptr(sidx + 1), cli_argv_ptr(sidx + 2))) :
   sub == 5 ? (ac != sidx + 2 ? 2 : ga_pj_cmd_resolve(mem, rlen, cli_argv_ptr(sidx + 1))) :
-  (let w = sys_write(2, "usage: gs-atlas project [--root <dir>] {init <id>|register <id> <path>|list|dep <from> <to>|resolve <id>}\n", 106) in 2 + (w & 0));
+  (let w = sys_write(2, "Usage: gs-atlas project [--root <dir>] {init <id>|register <id> <path>|list|dep <from> <to>|resolve <id>}\n", 106) in 2 + (w & 0));
 
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn main() -> int =
@@ -7567,5 +7567,5 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fs
     cmd == 29 ? ga_do_zf_loop(ac, mem) :
     cmd == 30 ? ga_do_zf_selftest(mem) :
     cmd == 31 ? ga_check_orphans_batch(ac, mem) :
-    (let w = sys_write(2, "usage: gs-atlas {", 17) + ga_write_cmd_surface(2) + sys_write(2, "}\n", 2) in 2 + (w & 0)) in
+    (let w = sys_write(2, "Usage: gs-atlas {", 17) + ga_write_cmd_surface(2) + (let _edc_f97 = "}\n" in sys_write(2, _edc_f97, 2)) in 2 + (w & 0)) in
   sys_exit(rc);
