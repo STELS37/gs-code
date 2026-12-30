@@ -4,7 +4,7 @@
 ///   (1) fn params <= 6 (fn_gt6)
 ///   (2) iterate() nargs <= 6 (iter_gt6)
 ///   (3) doc comment (///) presence on top-level fn (nodoc)
-///   (4) zero hardcoded host paths: /opt/gs-code-live, /var/lib/gsd, /var/tmp, /tmp (boxed)
+///   (4) zero hardcoded host paths (env-relative roots only)
 ///   (5) zero foreign extensions: input path must end with .gs (foreign)
 /// Exit: 0 = CANON_OK, 1 = CANON_FAIL or invalid args/IO.
 /// Zero .rodata, zero libc, zero python, fn params <= 6, iterate() nargs <= 6.
