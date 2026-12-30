@@ -16,6 +16,7 @@ fn eb7_3_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
   confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
 
 /// Run all GS-IR-DIAG-PINNED-RECEIPT contract checks.
+effect(pure)
 fn main() -> int =
   eb7_3_valid(1, 0, 5) != 1 ? 1 :
   eb7_3_valid(0, 2, 5) != 0 ? 2 :

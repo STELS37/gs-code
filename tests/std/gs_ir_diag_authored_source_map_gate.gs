@@ -16,6 +16,7 @@ fn eb4_2_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
   confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
 
 /// Run all GS-IR-DIAG-AUTHORED-SOURCE-MAP contract checks.
+effect(pure)
 fn main() -> int =
   eb4_2_valid(1, 0, 4) != 1 ? 1 :
   eb4_2_valid(0, 1, 4) != 0 ? 2 :

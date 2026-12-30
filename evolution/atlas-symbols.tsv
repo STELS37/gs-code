@@ -22142,23 +22142,23 @@ tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:19	main	() -> int	pure	Run all 
 tests/std/gs_ir_callabi_target_profile_gate.gs:5	eb7_4_valid	(confirmed: int, prof_id: int, max_prof: int) -> int	-	Validate explicit confirmation and bounded target call-ABI profile index.
 tests/std/gs_ir_callabi_target_profile_gate.gs:11	eb7_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic target call-ABI epoch progression.
 tests/std/gs_ir_callabi_target_profile_gate.gs:15	eb7_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched target call-ABI profile digests.
-tests/std/gs_ir_callabi_target_profile_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-TARGET-PROFILE contract checks.
+tests/std/gs_ir_callabi_target_profile_gate.gs:20	main	() -> int	pure	Run all GS-IR-CALLABI-TARGET-PROFILE contract checks.
 tests/std/gs_ir_diag_authored_source_map_gate.gs:5	eb4_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_diag_authored_source_map_gate.gs:11	eb4_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_diag_authored_source_map_gate.gs:15	eb4_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_diag_authored_source_map_gate.gs:19	main	() -> int	-	Run all GS-IR-DIAG-AUTHORED-SOURCE-MAP contract checks.
+tests/std/gs_ir_diag_authored_source_map_gate.gs:20	main	() -> int	pure	Run all GS-IR-DIAG-AUTHORED-SOURCE-MAP contract checks.
 tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:5	eb9_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:11	eb9_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:15	eb9_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:19	main	() -> int	-	Run all GS-IR-DIAG-CANONICAL-IDENTITY-RENDERING contract checks.
+tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:20	main	() -> int	pure	Run all GS-IR-DIAG-CANONICAL-IDENTITY-RENDERING contract checks.
 tests/std/gs_ir_diag_import_macro_provenance_gate.gs:5	eb6_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_diag_import_macro_provenance_gate.gs:11	eb6_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_diag_import_macro_provenance_gate.gs:15	eb6_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_diag_import_macro_provenance_gate.gs:19	main	() -> int	-	Run all GS-IR-DIAG-IMPORT-MACRO-PROVENANCE contract checks.
+tests/std/gs_ir_diag_import_macro_provenance_gate.gs:20	main	() -> int	pure	Run all GS-IR-DIAG-IMPORT-MACRO-PROVENANCE contract checks.
 tests/std/gs_ir_diag_pinned_receipt_gate.gs:5	eb7_3_valid	(confirmed: int, rcpt_id: int, max_rcpt: int) -> int	-	Validate explicit confirmation and bounded diagnostic receipt index.
 tests/std/gs_ir_diag_pinned_receipt_gate.gs:11	eb7_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic diagnostic provenance revision progression.
 tests/std/gs_ir_diag_pinned_receipt_gate.gs:15	eb7_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or forged pinned diagnostic provenance digests.
-tests/std/gs_ir_diag_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-DIAG-PINNED-RECEIPT contract checks.
+tests/std/gs_ir_diag_pinned_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-DIAG-PINNED-RECEIPT contract checks.
 tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:5	irdrc_span_ok	(start_b: int, end_b: int, src_len: int) -> int	-	Validate raw byte span bounds against total source length.
 tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:11	irdrc_policy_ok	(encoding_id: int, policy_confirmed: int) -> int	-	Require explicit encoding policy id before accepting diagnostic coords.
 tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:15	irdrc_inverse_ok	(raw_off: int, mapped_off: int, inverse_off: int) -> int	-	Validate round-trip inverse offset mapping equals original raw byte offset.
