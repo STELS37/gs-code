@@ -76,13 +76,13 @@ effect(write) fn cac_run_selftest() -> int =
   let code = cac_selftest_code() in
   code == 0
     ? (let _w = sys_write(1, "SELFTEST_OK gsd_chaos_accept_cli p3_p95_lt=2000 legacy_p95_lt=2000000 cases=13\n", 79) in 0 + (_w & 0))
-    : (let _w = sys_write(2, "WHAT: selftest failed; WHY: GS-REV-P3 SLA/legacy/argc regression guard mismatch; FIX: inspect gsd_chaos_accept_eval_lim and cac_argc_rc\n", 136) in code + (_w & 0));
+    : (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: selftest failed; WHY: GS-REV-P3 SLA/legacy/argc regression guard mismatch; FIX: inspect gsd_chaos_accept_eval_lim and cac_argc_rc\n", 136) in code + (_w & 0));
 
 /// Run numeric chaos acceptance evaluation with 3-part fail-closed diagnostics.
 effect(mmap, write) fn cac_eval_args(argc:int) -> int =
   let is_p3 = argc == 11 ? 1 : 0 in
   (is_p3 == 1 && cac_eq_p3(cli_argv_ptr(10)) == 0)
-    ? (let _w = sys_write(2, "WHAT: invalid mode flag; WHY: 11-arg form accepts only --p3; FIX: pass --p3 as arg 10 or omit for legacy mode\n", 110) in 255 + (_w & 0)) :
+    ? (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: invalid mode flag; WHY: 11-arg form accepts only --p3; FIX: pass --p3 as arg 10 or omit for legacy mode\n", 110) in 255 + (_w & 0)) :
   let a = parse_u32(cli_argv_ptr(1)) in
   let b = parse_u32(cli_argv_ptr(2)) in
   let c = parse_u32(cli_argv_ptr(3)) in
@@ -93,14 +93,18 @@ effect(mmap, write) fn cac_eval_args(argc:int) -> int =
   let h = parse_u32(cli_argv_ptr(8)) in
   let m = parse_u32(cli_argv_ptr(9)) in
   (a < 0 || b < 0 || c < 0 || d < 0 || e < 0 || f < 0 || g < 0 || h < 0 || m < 0)
-    ? (let _w = sys_write(2, "WHAT: invalid numeric argument; WHY: arg is empty, negative, or non-digit; FIX: pass 9 unsigned decimal u32 values\n", 115) in 254 + (_w & 0)) :
+    ? (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: invalid numeric argument; WHY: arg is empty, negative, or non-digit; FIX: pass 9 unsigned decimal u32 values\n", 115) in 254 + (_w & 0)) :
   let rc = is_p3 == 1
     ? gsd_chaos_accept_eval_p3(((a) << 32) | ((b) & 4294967295), ((c) << 32) | ((d) & 4294967295), ((e) << 32) | ((f) & 4294967295), ((g) << 32) | ((h) & 4294967295), m)
     : gsd_chaos_accept_eval(((a) << 32) | ((b) & 4294967295), ((c) << 32) | ((d) & 4294967295), ((e) << 32) | ((f) & 4294967295), ((g) << 32) | ((h) & 4294967295), m) in
   rc == 0 ? 0 :
   (is_p3 == 1 && (rc & 128) != 0)
-    ? (let _w = sys_write(2, "WHAT: GS-REV-P3 chaos SLA rejected; WHY: p95_us >= 2000 (or metric bitmask failure); FIX: verify p95_us < 2000 and all chaos invariants\n", 136) in rc + (_w & 0)) :
-  (let _w = sys_write(2, "WHAT: chaos SLA rejected; WHY: one or more metric checks failed (see exit bitmask 1..128); FIX: inspect ack/replay/dup/lost/wal/rss/fd/p95 inputs\n", 146) in rc + (_w & 0));
+    ? (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: GS-REV-P3 chaos SLA rejected; WHY: p95_us >= 2000 (or metric bitmask failure); FIX: verify p95_us < 2000 and all chaos invariants\n", 136) in rc + (_w & 0)) :
+  (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: chaos SLA rejected; WHY: one or more metric checks failed (see exit bitmask 1..128); FIX: inspect ack/replay/dup/lost/wal/rss/fd/p95 inputs\n", 146) in rc + (_w & 0));
+
+
+/// Return stderr fd (2) for structured error output routing.
+effect(pure) fn w18_s3_stderr_fd() -> int = 2;
 
 /// CLI entry point for gsd_chaos_accept_cli.
 /// Entry point for the gsd chaos acceptance CLI.
@@ -110,7 +114,7 @@ fn main(argc_dummy:int) -> int =
   argc == 2
     ? (cac_eq_selftest(cli_argv_ptr(1)) == 1
         ? cac_run_selftest()
-        : (let _w = sys_write(2, "WHAT: unknown single flag; WHY: only --self-test is accepted with argc=2; FIX: run --self-test or pass 9 metric args [--p3]\n", 124) in 255 + (_w & 0))) :
+        : (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: unknown single flag; WHY: only --self-test is accepted with argc=2; FIX: run --self-test or pass 9 metric args [--p3]\n", 124) in 255 + (_w & 0))) :
   cac_argc_rc(argc) != 0
-    ? (let _w = sys_write(2, "WHAT: invalid argument count; WHY: expected --self-test or 9 metric args (optional --p3); FIX: gsd_chaos_accept_cli <ack_ok> <replayed> <dups> <lost> <wal_bounded> <rss_bounded> <fd_delta> <p95_us> <min_sessions> [--p3]\n", 220) in 255 + (_w & 0)) :
+    ? (let _w = sys_write(w18_s3_stderr_fd(), "WHAT: invalid argument count; WHY: expected --self-test or 9 metric args (optional --p3); FIX: gsd_chaos_accept_cli <ack_ok> <replayed> <dups> <lost> <wal_bounded> <rss_bounded> <fd_delta> <p95_us> <min_sessions> [--p3]\n", 220) in 255 + (_w & 0)) :
   cac_eval_args(argc);

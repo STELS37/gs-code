@@ -35443,7 +35443,8 @@ tools/gs-fleet-watchdog/actions_runner_wrapper.gs:69	ar_w_script	(d:int) -> int	
 tools/gs-fleet-watchdog/actions_runner_wrapper.gs:76	ar_w_path_prefix	(d:int) -> int	buf	Writes the PATH= environment key prefix into buffer d.
 tools/gs-fleet-watchdog/actions_runner_wrapper.gs:79	ar_run_selftest	(mem:int) -> int	buf, openat, read, write, close, fs_ro, proc, execve, exit_group	Runs self-test checks on runner wrapper path and environment helpers.
 tools/gs-fleet-watchdog/actions_runner_wrapper.gs:92	ar_run_exec	(mem:int, cfg:int) -> int	buf, openat, read, write, close, fs_ro, proc, execve, exit_group	Prepares sanitized environment and invokes execve for the Actions runner.
-tools/gs-fleet-watchdog/actions_runner_wrapper.gs:138	main	() -> int	mmap, openat, read, write, close, fs_ro, proc, execve, exit_group	CLI entry point dispatching self-test or wrapped Actions runner execution.
+tools/gs-fleet-watchdog/actions_runner_wrapper.gs:139	w18_s0_stderr_fd	() -> int	pure	Return stderr fd (2) for structured error output routing.
+tools/gs-fleet-watchdog/actions_runner_wrapper.gs:142	main	() -> int	mmap, openat, read, write, close, fs_ro, proc, execve, exit_group	CLI entry point dispatching self-test or wrapped Actions runner execution.
 tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs:12	oc_b64u_ch	(x:int) -> int	-	Map a 6-bit value to its URL-safe base64 character code.
 tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs:19	oc_b64u_step	(acc:int, i:int, cfg:int) -> int	buf	Iteration step encoding 3 input bytes into 4 base64url chars.
 tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs:34	oc_b64u_48	(src:int, dst:int, cfg:int) -> int	buf	Encode 48 raw random bytes into a 64-byte base64url token.
@@ -35512,7 +35513,8 @@ tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:334	mb_pick_bin	(b0:int, b1:int,
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:345	mb_fill_argv	(argv:int, abuf:int, bin:int) -> int	buf, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Populates the execve argv array for headless Chromium launch.
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:363	mb_exec_chromium	(mem:int, cfg:int, bin:int) -> int	buf, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Invokes execve to launch Chromium with the prepared argv.
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:385	mb_run_exec	(mem:int, cfg:int) -> int	buf, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Checks port state and runs or skips Chromium exec.
-tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:414	main	() -> int	mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Entry point for mexc_browser_wrapper CLI.
+tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:415	w18_s1_stderr_fd	() -> int	pure	Return stderr fd (2) for structured error output routing.
+tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:418	main	() -> int	mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Entry point for mexc_browser_wrapper CLI.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:27	zmask	(v:int) -> int	-	Combine a write return value as a zero-mask dependency guard.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:30	rb	(b:int, off:int) -> int	-	Read a single unsigned byte from memory at base + off.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:33	wb	(b:int, off:int, v:int) -> int	-	Write a single byte to memory at base + off, returning masked 0.
@@ -39990,7 +39992,8 @@ tools/gs-sugar/gs_sugar.gs:204	sg_expand_cstr	(mem:int, op:int, arg_s:int, arg_l
 tools/gs-sugar/gs_sugar.gs:215	sg_trim_end	(inb:int, s:int, e:int) -> int	buf	Trims trailing ASCII whitespace from a source slice.
 tools/gs-sugar/gs_sugar.gs:219	sg_trim_start	(inb:int, s:int, e:int) -> int	buf	Trims leading ASCII whitespace from a source slice.
 tools/gs-sugar/gs_sugar.gs:223	sg_step	(st:int, k:int, mem:int) -> int	buf	Processes one line or token of input source during desugaring.
-tools/gs-sugar/gs_sugar.gs:279	main	() -> int	mmap, fs_ro, fs_rw, read, write, close, exit_group	Entry point for the gs-sugar syntax lowering tool.
+tools/gs-sugar/gs_sugar.gs:279	w18_s2_stderr_fd	() -> int	pure	Return stderr fd (2) for structured error output routing.
+tools/gs-sugar/gs_sugar.gs:283	main	() -> int	mmap, fs_ro, fs_rw, read, write, close, exit_group	Entry point for the gs-sugar syntax lowering tool.
 tools/gs-swarm-commit/gs_batch_epoch_coord.gs:6	bec_b	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer at offset.
 tools/gs-swarm-commit/gs_batch_epoch_coord.gs:8	bec_sb	(b:int, o:int, v:int) -> int	buf	Writes a single byte to buffer at offset.
 tools/gs-swarm-commit/gs_batch_epoch_coord.gs:10	bec_put64	(b:int, o:int, v:int) -> int	buf	Writes a 64-bit little-endian integer to buffer at offset.
@@ -40604,7 +40607,8 @@ tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:55	cac_argc_rc	(argc:int) -> int	-
 tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:59	cac_selftest_code	() -> int	-	Pure self-test regression guard: returns 0 if all 13 checks pass, else 1..13.
 tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:75	cac_run_selftest	() -> int	write	Run permanent --self-test regression guard with 3-part failure diagnostic.
 tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:82	cac_eval_args	(argc:int) -> int	buf, write	Run numeric chaos acceptance evaluation with 3-part fail-closed diagnostics.
-tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:108	main	(argc_dummy:int) -> int	mmap, write	Entry point for the gsd chaos acceptance CLI.
+tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:107	w18_s3_stderr_fd	() -> int	pure	Return stderr fd (2) for structured error output routing.
+tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs:112	main	(argc_dummy:int) -> int	mmap, write	Entry point for the gsd chaos acceptance CLI.
 tools/gs-swarm-daemon/gsd_cli_common.gs:4	c_ub	(p:int, i:int) -> int	-	Reads an unsigned byte from pointer p at index i.
 tools/gs-swarm-daemon/gsd_cli_common.gs:8	parse_u32_step	(acc:int, i:int, p:int) -> int	-	Consumes one ASCII digit byte while parsing an unsigned 32-bit integer.
 tools/gs-swarm-daemon/gsd_cli_common.gs:17	parse_u32	(p:int) -> int	-	Parses an unsigned 32-bit decimal integer from string pointer p.
@@ -41902,7 +41906,7 @@ tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstor
 tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:16	n10_04_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:20	n10_04_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:25	n10_04_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:32	main	() -> int	-	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:32	main	() -> int	pure	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:5	eb19_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION verification.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:9	eb19_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:16	eb19_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION inputs.

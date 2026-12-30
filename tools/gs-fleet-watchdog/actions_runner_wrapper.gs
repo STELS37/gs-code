@@ -131,8 +131,12 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
   let a1 = fw_put64(argv, 8, script) in
   let a2 = fw_put64(argv, 16, 0) in
   let ex = sys_execve(node + ((app + pend + wn + ws + a0 + a1 + a2) & 0), argv, envp) in
-  let ew = sys_write(2, "actions_runner_wrapper: execve node failed\n", 43) in
+  let ew = sys_write(w18_s0_stderr_fd(), "actions_runner_wrapper: execve node failed\n", 43) in
   sys_exit(ex != 0 ? 127 + (ew & 0) : 0);
+
+
+/// Return stderr fd (2) for structured error output routing.
+effect(pure) fn w18_s0_stderr_fd() -> int = 2;
 
 /// CLI entry point dispatching self-test or wrapped Actions runner execution.
 effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn main() -> int =

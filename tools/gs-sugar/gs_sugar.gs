@@ -274,12 +274,16 @@ effect(mmap) fn sg_step(st:int, k:int, mem:int) -> int =
     )
   );
 
+
+/// Return stderr fd (2) for structured error output routing.
+effect(pure) fn w18_s2_stderr_fd() -> int = 2;
+
 /// Entry point for the gs-sugar syntax lowering tool.
 effect(mmap, fs_ro, fs_rw, read, write, close, exit_group)
 fn main() -> int =
   let ac = cli_argc() in
   ac < 3 ? (
-    let w = sys_write(2, "usage: gs-sugar <in.gsx> <out.gs>\n", 34) in
+    let w = sys_write(w18_s2_stderr_fd(), "usage: gs-sugar <in.gsx> <out.gs>\n", 34) in
     sys_exit(1 + (w & 0))
   ) : (
     let mem = sys_mmap_rw(4194304) in

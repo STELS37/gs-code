@@ -29,7 +29,7 @@ fn n10_04_count_ok(req_n: int, got_n: int, rejected_n: int) -> int =
   got_n == req_n ? 1 : 0;
 
 /// Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY deterministic contract and negative-control checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   n10_04_valid(1, 0, 5) != 1 ? 1 :
   n10_04_valid(0, 1, 5) != 0 ? 2 :
   n10_04_valid(1, 6, 5) != 0 ? 3 :

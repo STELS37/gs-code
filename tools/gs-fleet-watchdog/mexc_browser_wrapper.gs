@@ -394,7 +394,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let occ4 = mb_check_proc_tcp(tcp4 + ((mk + wt4) & 0), tbuf, cfg) in
   let occ6 = occ4 == 1 ? 1 : mb_check_proc_tcp(tcp6 + (wt6 & 0), tbuf, cfg) in
   occ6 == 1 ? (
-    let ew = sys_write(2, "MEXC CDP port 19224 is already occupied; refusing ambiguous browser start\n", 74) in
+    let ew = sys_write(w18_s1_stderr_fd(), "MEXC CDP port 19224 is already occupied; refusing ambiguous browser start\n", 74) in
     sys_exit(98 + (ew & 0))
   ) : (
     let b0 = mem + 640 in
@@ -405,10 +405,14 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
     let wb2 = mb_w_b2(b2) in
     let bin = mb_pick_bin(b0 + (wb0 & 0), b1 + (wb1 & 0), b2 + (wb2 & 0)) in
     bin == 0 ? (
-      let ew = sys_write(2, "Chromium executable not found\n", 30) in
+      let ew = sys_write(w18_s1_stderr_fd(), "Chromium executable not found\n", 30) in
       sys_exit(3 + (ew & 0))
     ) : mb_exec_chromium(mem, cfg, bin)
   );
+
+
+/// Return stderr fd (2) for structured error output routing.
+effect(pure) fn w18_s1_stderr_fd() -> int = 2;
 
 /// Entry point for mexc_browser_wrapper CLI.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn main() -> int =
