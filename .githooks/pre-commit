@@ -145,7 +145,11 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.pro
     if [ -n "$_misses" ]; then
       printf '%s\n' "$_misses" | while IFS="$(printf '\t')" read -r _tag _sha _cmd; do
         (cd "$ROOT" && /usr/bin/timeout 45 /bin/sh -c "$_cmd") || { echo "PRE-COMMIT FAIL (affected check $_sha)" >&2; exit 1; }
-        : > "$_pc_cache/$_sha.ok"
+        case "$_sha" in
+      */*|*[[:space:]]*|"") _pc_key=$(printf '%s' "$_sha" | sha256sum | awk '{print $1}') ;;
+      *) _pc_key="$_sha" ;;
+    esac
+    : > "$_pc_cache/$_pc_key.ok"
       done || exit 1
     fi
   fi

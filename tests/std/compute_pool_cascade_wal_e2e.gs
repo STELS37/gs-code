@@ -10,8 +10,8 @@
 import "std/arena.gs"
 import "std/compute_pool_cpk1_wire.gs"
 
-effect(mmap)
 /// Derive the FNV-1a generation key for cascade WAL receipt signing.
+effect(mmap)
 fn ccw_gen_key(gen:int) -> int = cw_fnv_u32(2166136261, gen ^ 2654435761);
 
 /// Compute a chained receipt signature for generation, task, worker, delta, and lease.
@@ -24,8 +24,8 @@ fn ccw_sign_receipt(gen:int, prev_r:int, task_h:int, wid:int, delta_h:int, lease
   cw_fnv_u32(h4, lease_id);
 
 
-effect(mmap)
 /// Zero-initialize the idempotency tracking table.
+effect(mmap)
 fn ccw_idem_zero(tbl:int) -> int =
   let _0 = k_put_u64_le(tbl, 0, 0) in
   let _1 = k_put_u64_le(tbl, 8, 0) in
@@ -33,8 +33,8 @@ fn ccw_idem_zero(tbl:int) -> int =
   let _3 = k_put_u64_le(tbl, 24, 0) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
 /// Verify a replayed WAL receipt against the verification context and idempotency table.
+effect(mmap)
 fn ccw_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   let gen = k_get_u32_le(vctx, 0) in
   let min_gen = k_get_u32_le(vctx, 4) in
@@ -52,8 +52,8 @@ fn ccw_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   exp_d != got_d ? 422 :
   ccw_sign_receipt(gen, exp_p, task_h, wid, got_d, lid) != got_m ? 401 : 0;
 
-effect(mmap)
 /// Replay one indexed WAL entry into the cascade recovery context.
+effect(mmap)
 fn ccw_wal_replay_step(count:int, i:int, rctx:int) -> int =
   let err = k_get_u32_le(rctx, 24) in
   let off = k_get_u32_le(rctx, 12) in
@@ -85,8 +85,8 @@ fn ccw_wal_replay_step(count:int, i:int, rctx:int) -> int =
   let _nr = k_put_u32_le(rctx, 28, rec_root) in
   (count + 1) + ((_im + _mg + _no + _nr) & 0);
 
-effect(mmap)
 /// Replay all cascade WAL records from buffer wal into recovery and idempotency state.
+effect(mmap)
 fn ccw_wal_replay(wal:int, sz:int, rctx:int, fctx:int, idem:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal) in
   let _1 = buf_set_u64(rctx, 8, (sz & 4294967295) | 0) in
@@ -96,8 +96,8 @@ fn ccw_wal_replay(wal:int, sz:int, rctx:int, fctx:int, idem:int) -> int =
   let _7 = k_put_u32_le(rctx, 40, 0) in
   iterate(ccw_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _3 + _4 + _6 + _7) & 0);
 
-effect(mmap, net_tcp, write, read, close)
 /// Execute one worker task step during the cascade WAL E2E scenario.
+effect(mmap, net_tcp, write, read, close)
 fn ccw_worker_step(acc:int, i:int, wctx:int) -> int =
   let stop = k_get_u32_le(wctx, 8) in
   let err = k_get_u32_le(wctx, 12) in
@@ -157,9 +157,9 @@ fn ccw_child_run(f012:int, wl:int, buf:int, ioctx:int, wctx:int) -> int =
   let ex = sys_exit(rc) in
   ex + ((_0 + _2 + _4 + _5 + _6 + _n + _c0 + _c1 + _c2) & 0);
 
+/// Persist and cold-reload the cascade WAL buffer for roundtrip verification.
 effect(mmap)
 effect(mmap, openat, write, read, fsync, close, unlinkat)
-/// Persist and cold-reload the cascade WAL buffer for roundtrip verification.
 fn ccw_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 655937, 420) in
@@ -172,8 +172,8 @@ fn ccw_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_cascade_wal.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
 
-effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// Run the compute pool cascade WAL end-to-end verification test.
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
