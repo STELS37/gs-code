@@ -60952,6 +60952,9 @@ gcra_selftest	tests/std/gcra_admission_selftest.gs:5	main
 eb11_3_valid	tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:19	main
 eb11_3_step_ok	tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:19	main
 eb11_3_match_ok	tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:19	main
+prlp_norm_depth	tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:22	main
+prlp_root_boundary_ok	tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:22	main
+prlp_parity_ok	tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:22	main
 eb16_1_bounded	tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:23	main
 eb16_1_match	tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:23	main
 eb16_1_sep_ok	tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:23	main
@@ -61232,6 +61235,9 @@ qldcc_recipe_ok	tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:12	qldcc_p
 qldcc_reject_omission	tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:16	qldcc_neg_step
 qldcc_reject_omission	tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:20	qldcc_check
 qldcc_check	tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:27	main
+qldp_exec_mode_ok	tests/std/gs_qa_local_direct_prototype_gate.gs:21	main
+qldp_exit_ok	tests/std/gs_qa_local_direct_prototype_gate.gs:21	main
+qldp_digest_ok	tests/std/gs_qa_local_direct_prototype_gate.gs:21	main
 wb05_step	tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:9	wb05_check_ok
 wb05_check_ok	tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:20	main
 wb05_step	tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:20	main

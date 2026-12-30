@@ -21872,6 +21872,10 @@ tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:5	eb11_3_valid	
 tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:11	eb11_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
 tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:15	eb11_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
 tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:19	main	() -> int	-	Run all GS-DEP-RESOLVER-PARENT-RELATIVE-IMPORT-CLOSURE contract checks.
+tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:6	prlp_norm_depth	(base_depth: int, up_steps: int, down_steps: int) -> int	-	Normalize bounded parent-relative depth without escaping the workspace root.
+tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:12	prlp_root_boundary_ok	(in_root: int, symlink_escape: int, abs_override: int) -> int	-	Reject symlink or canonical-path escapes across the workspace root boundary.
+tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:18	prlp_parity_ok	(cold_rc: int, warm_rc: int, digest_eq: int) -> int	-	Require deterministic Linux pilot digest parity across cold and warm resolutions.
+tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:22	main	() -> int	-	Run all GS-DEP-RESOLVER-PARENT-RELATIVE-LINUX-PILOT contract and negative checks.
 tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:5	eb16_1_bounded	(depth: int, max_depth: int, has_parent_esc: int) -> int	-	Return 1 when normalized lexical path identity is bounded and canonical.
 tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:11	eb16_1_match	(a_hash: int, b_hash: int, case_folded: int) -> int	-	Return 1 when two normalized lexical importer identities match portably.
 tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:17	eb16_1_sep_ok	(raw_len: int, norm_len: int) -> int	-	Return 1 when separator canonicalization produces a valid portable key.
@@ -22182,6 +22186,10 @@ tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:12	qldcc_pos_step	(acc:int
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:16	qldcc_neg_step	(acc:int, i:int, total:int) -> int	-	Accumulate negative checks confirming omitted recipes fail closed.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:20	qldcc_check	(total:int) -> int	-	Verify exact catalog coverage and zero silent omissions across all entries.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:27	main	() -> int	-	Entry point executing gs-qa-local-direct-catalog-coverage-gate and returning 0 on pass.
+tests/std/gs_qa_local_direct_prototype_gate.gs:6	qldp_exec_mode_ok	(direct_elf: int, shell_wrap: int, recipe_present: int) -> int	-	Require direct ELF execution with zero shell wrapper and non-empty target recipe.
+tests/std/gs_qa_local_direct_prototype_gate.gs:12	qldp_exit_ok	(expected_rc: int, actual_rc: int, omitted: int) -> int	-	Propagate exact exit code and reject silent omission of failing checks.
+tests/std/gs_qa_local_direct_prototype_gate.gs:17	qldp_digest_ok	(run1_ok: int, run2_ok: int, eq: int) -> int	-	Enforce deterministic prototype receipt digest matching across repeated runs.
+tests/std/gs_qa_local_direct_prototype_gate.gs:21	main	() -> int	-	Run all GS-QA-LOCAL-DIRECT-PROTOTYPE contract and negative checks.
 tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:5	wb05_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE verification.
 tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:9	wb05_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:16	wb05_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE inputs.
