@@ -14,7 +14,7 @@ fn eb14_3_rev_ok(base_rev: int, next_rev: int) -> int =
   base_rev >= 0 && next_rev > base_rev ? 1 : 0;
 
 /// Run all GS-SWARM-COMPOSE-IMMUTABLE-BATCH-DETERMINISM contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb14_3_slot_ok(0, 15) != 1 ? 1 :
   eb14_3_slot_ok(15, 15) != 0 ? 2 :
   eb14_3_det_ok(99, 99, 1) != 1 ? 3 :

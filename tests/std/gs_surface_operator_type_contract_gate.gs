@@ -9,7 +9,7 @@ fn sotc_result_type(op_kind: int, lhs_ty: int, rhs_ty: int) -> int =
   0;
 
 /// Verify arithmetic, comparison, and logical operators preserve strict bool/int typing.
-fn main() -> int =
+effect(pure) fn main() -> int =
   sotc_result_type(1, 1, 1) != 1 ? 1 :
   sotc_result_type(1, 1, 2) != 0 ? 2 :
   sotc_result_type(2, 1, 1) != 2 ? 3 :

@@ -22367,21 +22367,21 @@ tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:19	main	() -> int	
 tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:5	wb01_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY verification.
 tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:9	wb01_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY.
 tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:16	wb01_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY inputs.
-tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:20	main	() -> int	-	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY contract checks.
+tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:20	main	() -> int	pure	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY contract checks.
 tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:5	eb11_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded index.
 tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:11	eb11_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
 tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:15	eb11_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
-tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:19	main	() -> int	-	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY contract checks.
+tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:19	main	() -> int	pure	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY contract checks.
 tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:5	eb11_2_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded index.
 tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:11	eb11_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
 tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:15	eb11_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
-tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:19	main	() -> int	-	Run all GS-SURFACE-OPERATOR-PROFILE-V2-BOOL-OCCURRENCE contract checks.
+tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:19	main	() -> int	pure	Run all GS-SURFACE-OPERATOR-PROFILE-V2-BOOL-OCCURRENCE contract checks.
 tests/std/gs_surface_operator_type_contract_gate.gs:5	sotc_result_type	(op_kind: int, lhs_ty: int, rhs_ty: int) -> int	-	Return output type tag (1=int, 2=bool, 0=reject) for operator kind and operand types.
-tests/std/gs_surface_operator_type_contract_gate.gs:12	main	() -> int	-	Verify arithmetic, comparison, and logical operators preserve strict bool/int typing.
+tests/std/gs_surface_operator_type_contract_gate.gs:12	main	() -> int	pure	Verify arithmetic, comparison, and logical operators preserve strict bool/int typing.
 tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:5	eb14_3_slot_ok	(slot: int, max_slot: int) -> int	-	Validate immutable batch slot bounds.
 tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:9	eb14_3_det_ok	(digest_a: int, digest_b: int, sealed: int) -> int	-	Verify two compositions match identically when sealed.
 tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:13	eb14_3_rev_ok	(base_rev: int, next_rev: int) -> int	-	Reject non-monotonic revision progression.
-tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:17	main	() -> int	-	Run all GS-SWARM-COMPOSE-IMMUTABLE-BATCH-DETERMINISM contract checks.
+tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:17	main	() -> int	pure	Run all GS-SWARM-COMPOSE-IMMUTABLE-BATCH-DETERMINISM contract checks.
 tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:5	eb14_4_min_id	(a: int, b: int) -> int	-	Choose canonical smaller witness identifier.
 tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:9	eb14_4_size_ok	(sz: int, cap: int) -> int	-	Verify witness size is strictly positive and bounded.
 tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:13	eb14_4_ord_ok	(w_first: int, w_second: int) -> int	-	Verify canonical ordering is preserved.

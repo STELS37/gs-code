@@ -17,7 +17,7 @@ fn wb01_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 1) % 1000000007;
 
 /// Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   wb01_check_ok(2001, 19, 7) != 1 ? 1 :
   wb01_check_ok(2065, 97, 11) != 1 ? 2 :
   wb01_step(5, 10) != 5 ? 3 :
