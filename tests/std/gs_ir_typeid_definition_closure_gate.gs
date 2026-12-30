@@ -15,6 +15,7 @@ fn eb8_1_closure_ok(ref_id: int, def_id: int, lay_id: int) -> int =
   eb8_1_mix(ref_id, 1, def_id) == eb8_1_mix(lay_id, 3, ref_id) ? 0 : 1;
 
 /// Run all GS-IR-TYPEID-DEFINITION-CLOSURE contract checks.
+effect(pure)
 fn main() -> int =
   eb8_1_closure_ok(11, 23, 37) != 1 ? 1 :
   eb8_1_closure_ok(101, 211, 307) != 1 ? 2 :

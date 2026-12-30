@@ -30,6 +30,7 @@ fn irsps_test_explicit_authority() -> int =
   0;
 
 /// Run all GS-IR-SPEC-PROOF-STATUS gate checks.
+effect(pure)
 fn main() -> int =
   let r1 = irsps_test_no_implicit_proof();
   r1 != 0 ? r1 :

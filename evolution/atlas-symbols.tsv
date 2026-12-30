@@ -22305,23 +22305,23 @@ tests/std/gs_ir_region_ownership_lifetime_gate.gs:19	main	() -> int	pure	Run all
 tests/std/gs_ir_region_pinned_receipt_gate.gs:5	eb12_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_region_pinned_receipt_gate.gs:11	eb12_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_region_pinned_receipt_gate.gs:15	eb12_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_region_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-REGION-PINNED-RECEIPT contract checks.
+tests/std/gs_ir_region_pinned_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-REGION-PINNED-RECEIPT contract checks.
 tests/std/gs_ir_region_range_alias_check_gate.gs:5	eb12_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_region_range_alias_check_gate.gs:11	eb12_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_region_range_alias_check_gate.gs:15	eb12_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_region_range_alias_check_gate.gs:19	main	() -> int	-	Run all GS-IR-REGION-RANGE-ALIAS-CHECK contract checks.
+tests/std/gs_ir_region_range_alias_check_gate.gs:20	main	() -> int	pure	Run all GS-IR-REGION-RANGE-ALIAS-CHECK contract checks.
 tests/std/gs_ir_spec_proof_status_gate.gs:5	irsps_effective_status	(declared_ok: int, parsed: int, checked: int, proven: int) -> int	-	Classify proof evidence status: 0=UNPROVEN, 1=PARSED, 2=CHECKED, 3=PROVEN.
 tests/std/gs_ir_spec_proof_status_gate.gs:12	irsps_promote_ok	(declared_ok: int, proof_auth: int, checked: int) -> int	-	Reject promotion of false-declared or unchecked contract to PROVEN.
 tests/std/gs_ir_spec_proof_status_gate.gs:16	irsps_test_no_implicit_proof	() -> int	-	Verify typed compilation success alone never grants PROVEN status.
 tests/std/gs_ir_spec_proof_status_gate.gs:24	irsps_test_explicit_authority	() -> int	-	Verify explicit proof authority and verified promotion invariants.
-tests/std/gs_ir_spec_proof_status_gate.gs:33	main	() -> int	-	Run all GS-IR-SPEC-PROOF-STATUS gate checks.
+tests/std/gs_ir_spec_proof_status_gate.gs:34	main	() -> int	pure	Run all GS-IR-SPEC-PROOF-STATUS gate checks.
 tests/std/gs_ir_typeid_definition_closure_gate.gs:5	eb8_1_mix	(a: int, b: int, c: int) -> int	-	Compute a deterministic closure digest tag separating role, ref, and target IDs.
 tests/std/gs_ir_typeid_definition_closure_gate.gs:9	eb8_1_closure_ok	(ref_id: int, def_id: int, lay_id: int) -> int	-	Verify nominal reference IDs stay separate from definition and layout closures.
-tests/std/gs_ir_typeid_definition_closure_gate.gs:18	main	() -> int	-	Run all GS-IR-TYPEID-DEFINITION-CLOSURE contract checks.
+tests/std/gs_ir_typeid_definition_closure_gate.gs:19	main	() -> int	pure	Run all GS-IR-TYPEID-DEFINITION-CLOSURE contract checks.
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:5	eb4_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:11	eb4_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:15	eb4_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_typeid_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-TYPEID-PINNED-RECEIPT contract checks.
+tests/std/gs_ir_typeid_pinned_receipt_gate.gs:20	main	() -> int	pure	Run all GS-IR-TYPEID-PINNED-RECEIPT contract checks.
 tests/std/gs_ir_typeid_recursive_scc_gate.gs:5	eb3_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_typeid_recursive_scc_gate.gs:11	eb3_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_typeid_recursive_scc_gate.gs:15	main	() -> int	-	Run all GS-IR-TYPEID-RECURSIVE-SCC contract checks.

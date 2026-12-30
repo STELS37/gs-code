@@ -16,6 +16,7 @@ fn eb12_2_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
   confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
 
 /// Run all GS-IR-REGION-RANGE-ALIAS-CHECK contract checks.
+effect(pure)
 fn main() -> int =
   eb12_2_valid(1, 0, 4) != 1 ? 1 :
   eb12_2_valid(0, 1, 4) != 0 ? 2 :
