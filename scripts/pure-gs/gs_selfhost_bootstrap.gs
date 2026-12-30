@@ -267,8 +267,8 @@ effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   let w = ok == 1 ? sys_write(1, "GS_SELFHOST_BOOTSTRAP_SELFTEST=PASS\n", 36) : sys_write(2, "GS_SELFHOST_BOOTSTRAP_SELFTEST=FAIL\n", 36) in
   sys_exit((ok == 1 && w >= 0) ? 0 : 1);
 
-effect(mmap, openat, read, write, close, execve, exit_group)
 /// Run self-host bootstrap CLI.
+effect(mmap, openat, read, write, close, execve, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   let ac = cli_argc() in

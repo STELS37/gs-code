@@ -273,8 +273,8 @@ effect(mmap) fn init_g_5(p:int) -> int = init_w_80(p) + init_w_81(p) + init_w_82
 effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p) + init_g_4(p) + init_g_5(p);
 /// Populates the embedded test-harness script pool buffer at address p.
 effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Run full cap runtime suite.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in

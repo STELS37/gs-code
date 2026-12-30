@@ -108,8 +108,8 @@ effect(mmap) fn init_g_2(p:int) -> int = init_w_32(p) + init_w_33(p) + init_w_34
 effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p);
 /// Populates the full embedded script pool buffer by invoking init_t_0.
 effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Run semantic export CLI.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(65536) in
   let ip = init_pool(mem) in

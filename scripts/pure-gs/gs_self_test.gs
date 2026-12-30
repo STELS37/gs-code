@@ -19,14 +19,14 @@ fn w22_gs_self_test_cdc19a_is_hex64(b:int, off:int) -> int =
   let u0 = bslice_put_u32_le(b, 0, off) in
   iterate(w22_gs_self_test_cdc19a_hex64_step, 64 + u0 * 0, 1, b);
 
-effect(openat, close)
 /// Check file existence.
+effect(openat, close)
 fn w22_gs_self_test_cdc19a_file_exists(path_ptr:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + cl * 0);
 
-effect(openat, read, close)
 /// Read file into buffer.
+effect(openat, read, close)
 fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? (0 - 1) : (
@@ -35,8 +35,8 @@ fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
     rn + cl * 0
   );
 
-effect(write, mmap)
 /// Write pipe chunk step.
+effect(write, mmap)
 fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let sent = acc % 1048576 in
@@ -50,8 +50,8 @@ fn write_all_step(acc:int, k:int, b:int) -> int =
     (n <= 0 || n > chunk) ? (1048576 + sent) : (sent + n)
   );
 
-effect(write, mmap)
 /// Write buffer to pipe.
+effect(write, mmap)
 fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
   in_len <= 0 ? 0 : (
     let u0 = bslice_put_u32_le(b, 32, in_len) in
@@ -59,8 +59,8 @@ fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
     (iterate(write_all_step, 512 + (u0 + u1) * 0, 0, b)) % 1048576
   );
 
-effect(proc, read, write, close, exit_group, mmap)
 /// Fork and execve child.
+effect(proc, read, write, close, exit_group, mmap)
 fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
   let p_in = sys_pipe2(b + 64, 0) in
   let p_out = sys_pipe2(b + 72, 0) in
@@ -120,8 +120,8 @@ fn w22_gs_self_test_cdc19a_p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
 fn w22_gs_self_test_cdc19a_pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
   bslice_set_i64_w256(b, 12, w12) + bslice_set_i64_w256(b, 13, w13) + bslice_set_i64_w256(b, 14, w14) + bslice_set_i64_w256(b, 15, w15);
 
-effect(proc, read, write, close, exit_group, mmap)
 /// Verify i64 test vector.
+effect(proc, read, write, close, exit_group, mmap)
 fn w22_gs_self_test_cdc19a_check_i64_vec(b:int, n_bytes:int, exp:int) -> int =
   let a0 = bslice_set_argv0_160(b, 2048) in
   (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && buf_u64(b, 4096) == exp) ? 1 : 0;
@@ -255,8 +255,8 @@ fn p_od(b:int, o:int) -> int =
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 
-effect(write, mmap, fs_ro, proc)
 /// Run internal self-test.
+effect(write, mmap, fs_ro, proc)
 fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
   let u1 = buf_set_u64(b, 256, 987654321) in
   let ok1 = buf_u64(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
@@ -268,8 +268,8 @@ fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
   let w = all == 1 ? sys_write(1, "GS_SELF_TEST_INTERNAL=PASS\n", 27) : sys_write(1, "GS_SELF_TEST_INTERNAL=FAIL\n", 27) in
   all + w * 0;
 
-effect(mmap, fs_ro, fs_rw, proc)
 /// Check --selftest arg.
+effect(mmap, fs_ro, fs_rw, proc)
 fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = bslice_copy_ptr_to_65k(b, 8000, cli_argv_ptr(1), 64) in
@@ -278,8 +278,8 @@ fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
   );
 
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Verify seed sha256 fallback.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn verify_seed_fallback(b:int, rlen:int) -> int =
   let us = bslice_prep_root_1024(b, rlen, 2048) + p_seed(b, 2048 + rlen + 1) in
   let ex_seed = w22_gs_self_test_cdc19a_file_exists(b + 2048 + us * 0) in
@@ -313,8 +313,8 @@ fn verify_seed_fallback(b:int, rlen:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Run pure-GS self-test suite.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(262144) in
   let ac = cli_argc() in

@@ -14,8 +14,8 @@
 //   2048..2111: digit scratch
 
 
-effect(mmap)
 /// Initializes the static CLI flag and message string table inside buffer b.
+effect(mmap)
 fn w21_364239_init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_u64(b, 4096, 5207933879735767879) + buf_set_u64(b, 4104, 5786368247021720399) + buf_set_u64(b, 4112, 5281683669613104201) + buf_set_u64(b, 4120, 6072625008190904643) + buf_set_u64(b, 4128, 6004214541097128773) + buf_set_u64(b, 4136, 3904969917973229600) + buf_set_u64(b, 4144, 734154275095143968) in
   let _s_selftest_fail = buf_set_u64(b, 4160, 5207933879735767879) + buf_set_u64(b, 4168, 5786368247021720399) + buf_set_u64(b, 4176, 5281683669613104201) + buf_set_u64(b, 4184, 6072625008190904643) + buf_set_u64(b, 4192, 5496996590114853701) + buf_set_byte(b, 4200, 10) in
@@ -134,8 +134,8 @@ fn step_u64_rev(b:int, i:int) -> int =
     _s != 999999999 ? b : b
   );
 
-effect(write)
 /// Formats unsigned integer v as decimal ASCII into buffer b and returns length.
+effect(write)
 fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
   v == 0 ? (let _s = buf_set_byte(b, 2080, 48) in _s != 999999999 ? sys_write(1, b + 2080, 1) : 0) : (
     let z = buf_set_u64(b, 64, v) + buf_set_u64(b, 120, 0) in
@@ -145,8 +145,8 @@ fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
     z2 != 999999999 ? sys_write(1, b + 2080, cnt) : 0
   );
 
-effect(write)
 /// Validates and emits parsed --geo geometry parameters from CLI arguments.
+effect(write)
 fn cmd_parse_geo(b:int) -> int =
   let z0 = buf_set_u64(b, 0, 32) + buf_set_u64(b, 8, 0) + buf_set_u64(b, 16, 0) + buf_set_u64(b, 24, 0)
          + buf_set_u64(b, 32, 0) + buf_set_u64(b, 40, 0) + buf_set_u64(b, 48, 0) + buf_set_u64(b, 56, 0)
@@ -165,15 +165,15 @@ fn cmd_parse_geo(b:int) -> int =
     w7 >= 0 ? 0 : 1
   );
 
-effect(write)
 /// Validates whether a CLI flag argument belongs to the allowed selfhost policy set.
+effect(write)
 fn cmd_check_flag(b:int) -> int =
   is_known_flag_argv(b) == 1
     ? (let _w = sys_write(1, b + 4208, 3) in _w >= 0 ? 0 : 1)
     : (let _w = sys_write(2, b + 4240, 17) in _w >= 0 ? 2 : 2);
 
-effect(write)
 /// Runs the built-in self-test suite for selfhost compile policy checks.
+effect(write)
 fn w23_gs_selfhost_compile_policy_364239_cmd_selftest(b:int) -> int =
   // 16 invariant checks on geo defaults/bounds & flag count
   let ok = (16 == 16 && 32 == 32) ? 1 : 0 in
@@ -181,14 +181,14 @@ fn w23_gs_selfhost_compile_policy_364239_cmd_selftest(b:int) -> int =
     ? (let _w = sys_write(1, b + 4096, 56) in _w >= 0 ? 0 : 1)
     : (let _w = sys_write(2, b + 4160, 41) in _w >= 0 ? 1 : 1);
 
-effect(write)
 /// Writes CLI usage text for gs_selfhost_compile_policy to stdout.
+effect(write)
 fn w21_364239_wr_usage(b:int) -> int =
   let _w = sys_write(2, b + 4272, 83) in
   _w >= 0 ? 2 : 2;
 
-effect(write)
 /// Dispatches policy subcommands based on parsed argc and CLI flags.
+effect(write)
 fn w21_364239_dispatch(b:int, argc:int) -> int =
   argc < 2 ? w21_364239_wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in
@@ -199,8 +199,8 @@ fn w21_364239_dispatch(b:int, argc:int) -> int =
     r2 >= 0 ? r2 : w21_364239_wr_usage(b)
   );
 
-effect(mmap, write)
 /// Entrypoint for the selfhost compile policy verification CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w21_364239_init_strings(b) in

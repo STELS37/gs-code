@@ -9,8 +9,8 @@ effect(proc, fs_ro, mmap)
 effect(fs_rw, mmap)
 /// Writes failure message msg to stdout/stderr and returns exit code rc.
 
-effect(fs_ro, proc, mmap)
 /// Stores byte value v at offset off inside static test pool buffer p.
+effect(fs_ro, proc, mmap)
 fn gsic_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded script pool byte chunk 0 inside buffer p.
 fn gsic_init_c_0(p:int) -> int = (buf_set_u64(p, 0, 8314034342958031407) & 0) + (buf_set_u64(p, 8, 6071221735266254952) & 0) + (buf_set_u64(p, 16, 7795575320214453576) & 0) + (buf_set_u64(p, 24, 7593758569219056495) & 0);
@@ -173,8 +173,8 @@ fn gsic_init_g_4(p:int) -> int = gsic_init_c_64(p) + gsic_init_c_65(p) + gsic_in
 /// Populates the complete embedded shell script pool inside buffer p.
 fn gsic_init_pool(p:int) -> int = gsic_init_g_0(p) + gsic_init_g_1(p) + gsic_init_g_2(p) + gsic_init_g_3(p) + gsic_init_g_4(p);
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entrypoint executing the incremental cache end-to-end verification harness.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in

@@ -9,9 +9,9 @@ effect(proc, fs_ro, mmap)
 effect(fs_rw, mmap)
 /// Prints failure message msg and returns non-zero exit code rc.
 
-effect(fs_ro, proc, mmap)
 /// Stores byte value v at offset off inside static test pool buffer p.
 /// Initializes embedded capability I/O script pool chunk 0 in buffer p.
+effect(fs_ro, proc, mmap)
 fn w21_4ae60d_init_c_0(p:int) -> int = buf_set_u64(p, 0, 8314034342958031407) + buf_set_u64(p, 8, 6071221735266254952) + buf_set_u64(p, 16, 7795575320214453576) + buf_set_u64(p, 24, 7593758569219056495);
 /// Initializes embedded capability I/O script pool chunk 1 in buffer p.
 fn w21_4ae60d_init_c_1(p:int) -> int = buf_set_u64(p, 32, 7795575320214452846) + buf_set_u64(p, 40, 7955998172547998575) + buf_set_u64(p, 48, 7094066006648500026) + buf_set_u64(p, 56, 3418922014268354153);
@@ -146,8 +146,8 @@ fn w21_4ae60d_init_g_3(p:int) -> int = w22_gs_test_cap_io_e2e_4ae60d_init_c_48(p
 /// Populates the complete embedded capability I/O test script pool in buffer p.
 fn w21_4ae60d_init_pool(p:int) -> int = w21_4ae60d_init_g_0(p) + w21_4ae60d_init_g_1(p) + w21_4ae60d_init_g_2(p) + w21_4ae60d_init_g_3(p);
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entrypoint running the capability I/O end-to-end verification harness.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in

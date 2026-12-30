@@ -43,8 +43,8 @@ fn gb_copy_step(dst:int, i:int, src:int) -> int =
   let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
   dst + (_w & 0);
 
-effect(mmap)
 /// Copy 8-byte word step.
+effect(mmap)
 effect(mmap)
 fn gb_copy_u64_step(dst:int, i:int, src:int) -> int =
   let o = i * 8 in

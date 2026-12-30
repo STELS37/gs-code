@@ -9,8 +9,8 @@ effect(proc, fs_ro, mmap)
 effect(fs_rw, mmap)
 /// Cior fail msg (msg, rc) -> int.
 
-effect(fs_ro, proc, mmap)
 /// Cior set b (p, off, v) -> int.
+effect(fs_ro, proc, mmap)
 fn cior_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Cior init c 0 (p) -> int.
 fn cior_init_c_0(p:int) -> int = (buf_set_u64(p, 0, 8314034342958031407) & 0) + (buf_set_u64(p, 8, 6071221735266254952) & 0) + (buf_set_u64(p, 16, 7795575320214453576) & 0) + (buf_set_u64(p, 24, 7593758569219056495) & 0);
@@ -189,8 +189,8 @@ fn cior_init_g_5(p:int) -> int = w22_gs_test_cap_io_runtime_061ca0_init_c_80(p);
 /// Cior init pool (p) -> int.
 fn cior_init_pool(p:int) -> int = cior_init_g_0(p) + cior_init_g_1(p) + cior_init_g_2(p) + cior_init_g_3(p) + cior_init_g_4(p) + cior_init_g_5(p);
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entry point for gs_test_cap_io_runtime.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in

@@ -26,8 +26,8 @@ effect(mmap) fn check_elf_hdr(buf:int, got:int) -> int =
   let flags = iterate(ph_step, phnum, 0, buf) in
   (flags == 1) ? 1 : 0;
 
-effect(openat, read, close, mmap)
 /// Validate ELF header from fd.
+effect(openat, read, close, mmap)
 fn check_elf_fd(fd:int, buf:int) -> int =
   fd < 0 ? 0 :
   let fst = sys_fstat(fd, buf) in
@@ -40,8 +40,8 @@ fn check_elf_fd(fd:int, buf:int) -> int =
   (is_reg == 0 || got < want || cl != 0) ? 0 :
   check_elf_hdr(buf, got);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Check single candidate path.
+effect(openat, read, write, close, mmap, exit_group)
 fn do_check_one(path:int, buf:int) -> int =
   let zok = check_elf_fd(sys_openat(0 - 100, path, 655360, 0), buf) in
   let w = zok == 1
@@ -106,8 +106,8 @@ effect(mmap) fn line_step(acc:int, i:int, b:int) -> int =
   let nfound = m == 1 ? ord : found in
   next_bol + (ord + 1) * 2 + ncnt * 131072 + nfound * 33554432;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Emit resolved ordinal line.
+effect(openat, read, write, close, mmap, exit_group)
 fn emit_resolve(cnt:int, found:int, ord:int) -> int =
   cnt == 1 ? (
     let w0 = sys_write_i64(1, found) in
@@ -126,8 +126,8 @@ fn emit_resolve(cnt:int, found:int, ord:int) -> int =
     sys_exit((w0 + w1 + w2) >= 0 ? 1 : 1)
   );
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Resolve ordinal across candidates.
+effect(openat, read, write, close, mmap, exit_group)
 fn run_resolve(path:int, tptr:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (
@@ -155,14 +155,14 @@ fn run_resolve(path:int, tptr:int, b:int) -> int =
   let found = res / 33554432 in
   emit_resolve(cnt, found, ord);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Report invalid CLI args.
+effect(openat, read, write, close, mmap, exit_group)
 fn w23_gs_resolve_ordinal_94bf74_bad_args(x:int) -> int =
   let w = sys_write(2, "Usage: gs_resolve_ordinal.elf <file.gs> <fn_name>\n", 50) in
   sys_exit(w >= 0 ? 2 : 2);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Dispatch ordinal resolution mode.
+effect(openat, read, write, close, mmap, exit_group)
 fn w23_gs_resolve_ordinal_94bf74_dispatch(ac:int, b:int) -> int =
   ac != 3 ? w23_gs_resolve_ordinal_94bf74_bad_args(0) :
   let p1 = cli_argv_ptr(1) in
@@ -171,8 +171,8 @@ fn w23_gs_resolve_ordinal_94bf74_dispatch(ac:int, b:int) -> int =
   is_chk == 1 ? do_check_one(p2, b) :
   run_resolve(p1, p2, b);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Run ordinal resolver CLI.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(540672) in
   b <= 0 ? sys_exit(1) :

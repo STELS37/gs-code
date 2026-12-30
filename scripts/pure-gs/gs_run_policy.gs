@@ -1,7 +1,7 @@
 // Pure-GS zero-libc policy core for scripts/pure-gs/gs_run_cli.gs
 import "std/slice.gs"
-effect(write)
 /// Write n bytes to fd.
+effect(write)
 fn w22_gs_run_policy_bf7201_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 /// Compare CLI arg prefix step.
@@ -24,8 +24,8 @@ fn pref_arg(b:int, arg_idx:int, soff:int) -> int =
   let z4 = iterate(step_pref_str, 64, z3) in
   (z4 != 999999999 && buf_u64(b, 16) == 0 && buf_u64(b, 8) == 1) ? 1 : 0;
 
-effect(write)
 /// Write message slice and return rc.
+effect(write)
 fn w22_gs_run_policy_bf7201_emit_str(b:int, off:int, n:int, rc:int) -> int =
   let _w = w22_gs_run_policy_bf7201_fx_write(1, b + off, n) in
   _w >= 0 ? rc : 1;
@@ -73,8 +73,8 @@ fn w30_run_policy_5_run_selftest() -> int =
   (bench_ok(0 - 100) == 0 ? 1 : 0) +
   (bench_ok(42) == 1 ? 1 : 0);
 
-effect(mmap)
 /// Check allowed gs-run flag.
+effect(mmap)
 fn is_run_flag(b:int) -> int =
   (bslice_cli_eq_arg(b, 2, 4368) == 1 ||
    bslice_cli_eq_arg(b, 2, 4384) == 1 ||
@@ -89,16 +89,16 @@ fn is_run_app(b:int) -> int =
    bslice_cli_eq_arg(b, 2, 4496) == 1 ||
    bslice_cli_eq_arg(b, 2, 4512) == 1) ? 1 : 0;
 
-effect(write, mmap)
 /// Run benchmark policy check.
+effect(write, mmap)
 fn run_bench_chk(b:int) -> int =
   let n = bslice_cli_parse_nn(b, 2) in
   n < 0 ? w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2)
         : (bench_ok(n) == 1 ? w22_gs_run_policy_bf7201_emit_str(b, 4144, 3, 0)
                             : w22_gs_run_policy_bf7201_emit_str(b, 4224, 16, 1));
 
-effect(write, mmap)
 /// Dispatch selftest or policy mode.
+effect(write, mmap)
 fn w22_gs_run_policy_bf7201_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2) : (
     bslice_cli_eq_arg(b, 1, 4288) == 1
@@ -112,8 +112,8 @@ fn w22_gs_run_policy_bf7201_dispatch(b:int, ac:int) -> int =
             : w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2))))
   );
 
-effect(mmap, write)
 /// Run gs-run policy evaluator CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w22_gs_run_policy_bf7201_init_strings(b) in

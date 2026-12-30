@@ -255,8 +255,8 @@ fn sse2e_init_g_7(p:int) -> int = sse2e_init_w_112(p) + sse2e_init_w_113(p);
 fn sse2e_init_t_0(p:int) -> int = sse2e_init_g_0(p) + sse2e_init_g_1(p) + sse2e_init_g_2(p) + sse2e_init_g_3(p) + sse2e_init_g_4(p) + sse2e_init_g_5(p) + sse2e_init_g_6(p) + sse2e_init_g_7(p);
 /// Sse2e init pool (p) -> int.
 fn sse2e_init_pool(p:int) -> int = sse2e_init_t_0(p);
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entry point for gs_test_gs_symstore_e2e.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in

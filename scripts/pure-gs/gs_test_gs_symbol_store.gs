@@ -270,8 +270,8 @@ fn ssst_init_g_7(p:int) -> int = init_c_112(p) + init_c_113(p) + init_c_114(p) +
 /// Ssst init pool (p) -> int.
 fn ssst_init_pool(p:int) -> int = ssst_init_g_0(p) + ssst_init_g_1(p) + ssst_init_g_2(p) + ssst_init_g_3(p) + ssst_init_g_4(p) + ssst_init_g_5(p) + ssst_init_g_6(p) + ssst_init_g_7(p);
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entry point for gs_test_gs_symbol_store.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in
