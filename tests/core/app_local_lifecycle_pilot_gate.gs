@@ -25,7 +25,7 @@ fn lp_check_schema_lifecycle(versions: i64, source_preserved: i64, unknown_rejec
 }
 
 /// Entry point returning 0 when all GS-APP-LOCAL-LIFECYCLE-PILOT contract checks pass.
-fn main() -> i64 {
+effect(pure) fn main() -> i64 {
     if lp_check_topology(11, 8, 2) != 1 { return 10; }
     if lp_check_topology(3, 8, 2) != 0 { return 11; }
     if lp_check_cases(2, 12, 8) != 1 { return 12; }

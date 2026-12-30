@@ -37,6 +37,6 @@ fn prk_check_tampers() -> int =
     (t7 != 0) ? t7 : ((prc_verify_proof(99, 100, 1, prc_sig_valid(tag, tag ^ 2)) == prc_err_sig_tag()) ? 0 : 8);
 
 /// [proof receipt 11k] Run 11,008 valid receipts + 8 tamper checks; return 0 on exact PASS.
-fn main() -> int =
+effect(pure) fn main() -> int =
     let passed = iterate(prk_batch_step, 11008, 0, 0) in
     (passed != 11008) ? 1 : prk_check_tampers();

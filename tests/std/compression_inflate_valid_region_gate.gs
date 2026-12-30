@@ -17,4 +17,4 @@ fn civ_check_tables()->int =
   df_zlib_mod(30,15)!=30 ? 23 :
   0;
 /// Gate: main entry exercising table parity on native O32 ELF.
-fn main()->int = civ_check_tables();
+effect(pure) fn main()->int = civ_check_tables();
