@@ -24,7 +24,7 @@ fn ttcr_verify_pin_ref(proj_pin:int, obs_pin:int, ref_h:int, obs_h:int, offline_
   (ref_h == 0 || ref_h != obs_h) ? -42 : 0;
 
 /// Runs all positive and fail-closed negative checks for GS-TOOLCHAIN-TARGET-COMPATIBILITY-RECEIPT.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p_axes = ttcr_six_axes_ok(1, 2, 3, 4, 5, 6) in
   let p_decl = ttcr_classify_obs(1, 1, 0, 0) in
   let p_exec = ttcr_classify_obs(2, 1, 1, 0) in

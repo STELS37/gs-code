@@ -238,4 +238,4 @@ fn symstore_selftest(seed:int) -> int =
   t1 | t2 | t3 | t4 | t5 | t6 | t7 | t8 | t9 | t10 | t11 | t12 | t13 | t14;
 
 /// CAS symbol store: main. params: (x:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn main(x:int) -> int = symstore_selftest(x);
+effect(pure) fn main(x:int) -> int = symstore_selftest(x);

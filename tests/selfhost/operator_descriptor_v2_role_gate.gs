@@ -37,7 +37,7 @@ fn opdesc_v2_shr_mode_role(backend_id:int) -> int
   = backend_id==1 ? 1 : backend_id==2 ? 2 : 0;
 
 /// Entrypoint returning 0 iff all v2 operator descriptor role invariants pass under O32.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let ok_cnt = (opdesc_v2_total_rules() == 21 && opdesc_v2_canonical_rules() == 16 && opdesc_v2_missing_rules() == 5) in
   let ok_prec = (
     opdesc_v2_o32_prec(0) == 0 && opdesc_v2_o32_prec(1) == 1 &&

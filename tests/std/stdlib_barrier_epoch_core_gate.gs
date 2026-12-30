@@ -47,7 +47,7 @@ fn be_check_unknown() -> int =
     (r23 != 0) ? r23 : be_expect(24, entry(98, 1, 2, 3, 1, 0), 0);
 
 /// [barrier epoch gate] Run all 24 contract checks and return 0 iff 24/24 pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
     let a = be_check_ident() in
     let b = (a != 0) ? a : be_check_adv_a() in
     let c = (b != 0) ? b : be_check_adv_b() in

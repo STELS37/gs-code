@@ -26,7 +26,7 @@ fn vdm_migrate_record(src_ver:int, dst_ver:int, kind_src:int, kind_dst:int, malf
   (opt_mode != 1 && opt_mode != 2) ? -47 : 0;
 
 /// Runs positive and fail-closed negative checks for GS-VERSIONED-DATA-MIGRATION-CONTRACT.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p_read_v1 = vdm_migrate_record(1, 1, 7, 7, 0, 1) in
   let p_mig_12 = vdm_migrate_record(1, 2, 7, 7, 0, 2) in
   let p_idem_2 = vdm_migrate_record(2, 2, 7, 7, 0, 2) in
