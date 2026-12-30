@@ -297,16 +297,15 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bo
   (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; echo "  WHAT: apps/pure-gs/gs.projects.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN apps/pure-gs/gs.projects.jsonl to see drifted entries and re-sync." >&2; exit 1; }
 fi
 
-# ORPHAN_SCRIPT_GUARD: fail-closed A/R/C ratchet requiring project passport + context + atlas entry
-_oa_new_gs="$(git diff --cached --name-only --diff-filter=ARC -- '*.gs' 2>/dev/null || true)"
+# ORPHAN_SCRIPT_GUARD: fail-closed parallel batched A/R/C ratchet (deterministic sorted output)
+_oa_new_gs="$(git diff --cached --name-only --diff-filter=ARC -- '*.gs' 2>/dev/null | LC_ALL=C sort || true)"
 if [ -n "$_oa_new_gs" ] && [ -x "$SEED" ]; then
   OA_BIN="$(gs_cached_bin "$ROOT/tools/gs-atlas/gs_atlas.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD compile)" >&2; echo "  WHAT: Failed to compile tools/gs-atlas/gs_atlas.gs" >&2; echo "  WHY:  Orphan-script guard must compile cleanly." >&2; echo "  FIX:  Compile tools/gs-atlas/gs_atlas.gs with --det-compile to inspect the error." >&2; exit 1; }
-  while IFS= read -r _oa_f; do
-    [ -z "$_oa_f" ] && continue
-    (cd "$ROOT" && env -i PATH="" "$OA_BIN" --check-orphan "$_oa_f") || { echo "PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD: $_oa_f)" >&2; exit 1; }
-  done <<EOF
-$_oa_new_gs
-EOF
+  _oa_jobs="${GS_ORPHAN_JOBS:-$(nproc 2>/dev/null || echo 16)}"
+  _oa_err="$(cd "$ROOT" && printf '%s\n' "$_oa_new_gs" | xargs -r -d '\n' -n 1 -P "$_oa_jobs" env -i PATH="" "$OA_BIN" --check-orphans-batch 2>&1)" || {
+    printf '%s\n' "$_oa_err" | grep '^PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD:' | LC_ALL=C sort >&2 || printf '%s\n' "$_oa_err" >&2
+    exit 1
+  }
 fi
 
 # LAUNCHER_P2_FRESHNESS_GUARD: fail-closed parity check between gs_launcher_p2.gs, staged ELF, and SHA256SUMS

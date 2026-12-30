@@ -4036,69 +4036,6 @@ effect(mmap) fn ga_rm_bad_vref(buf:int, off:int, ln:int) -> int =
 effect(mmap) fn ga_rm_is_future(buf:int, off:int, ln:int) -> int =
   (ln >= 7 && (buf_u64(buf, off) & 72057594037927935) == 16401768570443078) ? 1 : 0;
 
-/// Check whether NUL-terminated environ entry at [s, e) starts with "GIT_DIR=".
-effect(mmap) fn ga_rm_is_git_dir(raw:int, s:int, e:int) -> int =
-  (e - s) > 8 && buf_u64(raw, s) == 4418674742409840967 ? 1 : 0;
-
-/// Check whether NUL-terminated environ entry at [s, e) starts with "GIT_WORK_TREE=".
-effect(mmap) fn ga_rm_is_git_wt(raw:int, s:int, e:int) -> int =
-  (e - s) > 14 &&
-  buf_byte(raw, s + 0) == 71 && buf_byte(raw, s + 1) == 73 &&
-  buf_byte(raw, s + 2) == 84 && buf_byte(raw, s + 3) == 95 &&
-  buf_byte(raw, s + 4) == 87 && buf_byte(raw, s + 5) == 79 &&
-  buf_byte(raw, s + 6) == 82 && buf_byte(raw, s + 7) == 75 &&
-  buf_byte(raw, s + 8) == 95 && buf_byte(raw, s + 9) == 84 &&
-  buf_byte(raw, s + 10) == 82 && buf_byte(raw, s + 11) == 69 &&
-  buf_byte(raw, s + 12) == 69 && buf_byte(raw, s + 13) == 61 ? 1 : 0;
-
-/// Scan one byte of /proc/self/environ and copy allowlisted GIT_DIR/GIT_WORK_TREE entries.
-effect(mmap) fn ga_rm_env_step(st:int, i:int, raw:int) -> int =
-  let c = buf_byte(raw, i) in
-  c != 0 ? st : (
-    let s = buf_u64(st, 0) in
-    let ln = i - s in
-    let tmp = buf_u64(st, 8) in
-    let ep = tmp + 1088 in
-    let cnt = buf_u64(st, 16) in
-    let gd_seen = buf_u64(st, 24) in
-    let wt_seen = buf_u64(st, 32) in
-    let is_gd = (gd_seen == 0 && ln < 1020 && ga_rm_is_git_dir(raw, s, i) == 1) ? 1 : 0 in
-    let is_wt = (wt_seen == 0 && ln < 1020 && ga_rm_is_git_wt(raw, s, i) == 1) ? 1 : 0 in
-    let ug = is_gd == 1 ? (
-      ga_memcpy(tmp + 4224, raw + s, ln) + buf_set_byte(tmp + 4224, ln, 0) +
-      ga_put64(ep, cnt * 8, tmp + 4224) + ga_put64(st, 16, cnt + 1) + ga_put64(st, 24, 1)
-    ) : 0 in
-    let uw = is_wt == 1 ? (
-      ga_memcpy(tmp + 5248, raw + s, ln) + buf_set_byte(tmp + 5248, ln, 0) +
-      ga_put64(ep, cnt * 8, tmp + 5248) + ga_put64(st, 16, cnt + 1) + ga_put64(st, 32, 1)
-    ) : 0 in
-    let us = ga_put64(st, 0, i + 1) in
-    st + ((ug + uw + us) & 0)
-  );
-
-/// Load allowlisted GIT_DIR and GIT_WORK_TREE from /proc/self/environ into tmp+1088 envp.
-effect(mmap, fs_ro, read, close) fn ga_rm_load_git_env(tmp:int) -> int =
-  let ep = tmp + 1088 in
-  let u0 = ga_put64(ep, 0, 0) + ga_put64(ep, 8, 0) + ga_put64(ep, 16, 0) in
-  let p = tmp + 4096 in
-  let up = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 112) + buf_set_byte(p, 2, 114) + buf_set_byte(p, 3, 111) +
-           buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 47) + buf_set_byte(p, 6, 115) + buf_set_byte(p, 7, 101) +
-           buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 102) + buf_set_byte(p, 10, 47) + buf_set_byte(p, 11, 101) +
-           buf_set_byte(p, 12, 110) + buf_set_byte(p, 13, 118) + buf_set_byte(p, 14, 105) + buf_set_byte(p, 15, 114) +
-           buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 110) + buf_set_byte(p, 18, 0) in
-  let fd = sys_openat(0 - 100, p + ((u0 + up) & 0), 131072, 0) in
-  fd < 0 ? 0 : (
-    let raw = tmp + 8192 in
-    let n = ga_og_read_all(fd, raw, 65536, tmp + 4160) in
-    n <= 0 ? 0 : (
-      let est = tmp + 6304 in
-      let ues = ga_put64(est, 0, 0) + ga_put64(est, 8, tmp) + ga_put64(est, 16, 0) + ga_put64(est, 24, 0) + ga_put64(est, 32, 0) in
-      let sr = iterate(ga_rm_env_step, n, est + (ues & 0), raw) in
-      let cnt = buf_u64(sr, 16) in
-      ga_put64(ep, cnt * 8, 0) & 0
-    )
-  );
-
 /// Verify git commit reachability via /usr/bin/git cat-file -e <sha>^{commit}.
 effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbuf:int, soff:int, slen:int, idoff:int, idlen:int, tmp:int) -> int =
   (slen <= 0 || slen > 80) ? 1 : (
@@ -4115,7 +4052,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbu
       let av = tmp + 1024 in let ep = tmp + 1088 in
       let ua = ga_put64(av, 0, tmp + 128) + ga_put64(av, 8, tmp + 160) +
                ga_put64(av, 16, tmp + 176) + ga_put64(av, 24, sbuf) +
-               ga_put64(av, 32, 0) in
+               ga_put64(av, 32, 0) + ga_put64(ep, 0, 0) in
       let ex = sys_execve(tmp + 128, av, ep + ((u0 + u1 + d1 + d2 + cl + ua) & 0)) in
       sys_exit(127 + (ex & 0))
     ) : (
@@ -4324,7 +4261,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
     64 + (w & 0)
   ) : (
     let tmp = mem + 307200 in
-    let uinit = ga_rm_init_strs(tmp) + ga_rm_load_git_env(tmp) in
+    let uinit = ga_rm_init_strs(tmp) in
     let rfd = sys_openat(0 - 100, tmp + uinit, 131072, 0) in
     rfd < 0 ? 0 : (
       let bfd = sys_openat(0 - 100, tmp + 64, 131072, 0) in
