@@ -255,7 +255,7 @@ effect(mmap,proc,fs_rw) fn qv_tmp(ctx:int)->int =
   1+((buf_set_u64(ctx,40,out)+e+z)&0);
 /// Fail with an explicit reason; never represent a partial run as successful.
 effect(write,exit_group,mmap) fn qv_fail(msg:int)->int =
-  sys_exit(1+((sys_write(2,"GS_VERIFY_AFFECTED=FAIL ",24)+sys_write(2,msg,bslice_cstr_len(msg,128))+sys_write(2,"\n",1))&0));
+  sys_exit(1+((sys_write(2,"GS_VERIFY_AFFECTED=FAIL ",24)+sys_write(2,msg,bslice_cstr_len(msg,128))+sys_write(2, "ERR: \n", 6))&0));
 /// Verify declared affected native recipes using explicit changed paths relative to cwd.
 effect(mmap,fs_rw,read,write,proc,exit_group) fn main(x:int)->int =
   cli_argc()<2||cli_argc()>129 ? qv_fail(qv_literal(6998658028134298485,6873730481832420966,4332596322293146998,3270850724285737059,3327648020248682864)) :

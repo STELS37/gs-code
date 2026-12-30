@@ -712,13 +712,13 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
   let plen = st_get(b, 5976) in
   (okp == 0 || path_safe(b, plen) == 0) ? (
     let _m = st_inc(b, 5964) in
-    let _w = sys_write(2, "PASSPORT_MISSING\n", 17) in
+    let _w = sys_write(2, "ERR: PASSPORT_MISSING\n", 22) in
     1 + ((_ne + _sk + _m + _w) & 0)
   ) :
   let fd = sys_openat(0 - 100, b + 4352, 131072, 0) in
   fd < 0 ? (
     let _m = st_inc(b, 5964) in
-    let _w = sys_write(2, "PASSPORT_MISSING ", 17) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
+    let _w = sys_write(2, "ERR: PASSPORT_MISSING ", 22) + sys_write(2, b + 4352, plen) + sys_write(2, "ERR: \n", 6) in
     1 + ((_ne + _sk + _m + _w) & 0)
   ) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -736,7 +736,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     let ab = sum_mp_dir(b, is_dir) in
     (ab < 0 || ab != exp_b) ? (
       let _d = st_inc(b, 5968) in
-      let _w = sys_write(2, "PASSPORT_DRIFT_MP ", 18) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
+      let _w = sys_write(2, "ERR: PASSPORT_DRIFT_MP ", 23) + sys_write(2, b + 4352, plen) + sys_write(2, "ERR: \n", 6) in
       1 + ((_cm + _d + _w + _cl0 + _eb) & 0)
     ) : ((_cm + _cl0 + _eb) & 0)
   ) : (
@@ -751,10 +751,10 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     let hex_ok = sc_hit == 1 ? 1 : (ab >= 0 ? iterate(eq_hex64_step, 64, 1, b) : 0) in
     let exp_sh = st_get(b, 3211268) in
     let sh_bad = (exp_sh < 256 && shard_of_path(b, plen) != exp_sh) ? 1 : 0 in
-    let _sm = sh_bad == 1 ? (st_inc(b, 3211264) + sys_write(2, "PASSPORT_SHARD_MISMATCH ", 24) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1)) : 0 in
+    let _sm = sh_bad == 1 ? (st_inc(b, 3211264) + sys_write(2, "ERR: PASSPORT_SHARD_MISMATCH ", 29) + sys_write(2, b + 4352, plen) + sys_write(2, "ERR: \n", 6)) : 0 in
     (ab < 0 || ab != exp_b || hex_ok == 0) ? (
       let _d = st_inc(b, 5968) in
-      let _w = sys_write(2, "PASSPORT_DRIFT ", 15) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
+      let _w = sys_write(2, "ERR: PASSPORT_DRIFT ", 20) + sys_write(2, b + 4352, plen) + sys_write(2, "ERR: \n", 6) in
       1 + ((_cs + _shc + _d + _w + _cl0 + _eb + _es + _sm) & 0)
     ) : (
       let _st = (sc_hit == 0 && sh_bad == 0) ? sc_store(b, plen, exp_b) : 0 in
@@ -902,7 +902,7 @@ fn passport_passes(n:int, m:int, d:int, desc_n:int, ctx_n:int, dup_ctx:int) -> i
 effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap) fn run_verify_passport(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (
-    let _w = sys_write(2, "PASSPORT_OPEN_FAIL\n", 19) in
+    let _w = sys_write(2, "ERR: PASSPORT_OPEN_FAIL\n", 24) in
     1 + (_w & 0)
   ) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -911,7 +911,7 @@ effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mma
   let got = ok == 1 ? sys_read(fd, b + 73728, sz) : (0 - 1) in
   let _cl = sys_close(fd) in
   (ok == 0 || got != sz) ? (
-    let _w = sys_write(2, "PASSPORT_READ_FAIL\n", 19) in
+    let _w = sys_write(2, "ERR: PASSPORT_READ_FAIL\n", 24) in
     1 + ((_cl + _w) & 0)
   ) :
   let _z0 = st_set(b, 5952, 0) in
@@ -1209,12 +1209,12 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   let tlen = cstr_len(b, tpath, 505) in
   let _tl = st_set(b, 7976, tlen) in
   (tlen <= 0 || tlen >= 500 || buf_byte(tpath, 0) == 47) ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_BAD_PATH\n", 23) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_BAD_PATH\n", 28) in
     1 + ((_jp + _tp + _tl + _w) & 0)
   ) :
   let fd = sys_openat(0 - 100, jpath, 131072, 0) in
   fd < 0 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_OPEN_FAIL\n", 24) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_OPEN_FAIL\n", 29) in
     1 + ((_jp + _tp + _tl + _w) & 0)
   ) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -1223,7 +1223,7 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   let got = ok == 1 ? sys_read(fd, b + 73728, sz) : (0 - 1) in
   let _cl = sys_close(fd) in
   (ok == 0 || got != sz) ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_READ_FAIL\n", 24) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_READ_FAIL\n", 29) in
     1 + ((_cl + _w) & 0)
   ) :
   let _z0 = st_set(b, 7936, 0) in
@@ -1235,28 +1235,28 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   let _sc = iterate(sync_scan_step, 4096, 0, b) in
   let dup_ctx = st_get(b, 8016) in
   dup_ctx > 0 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_DUP_CTX\n", 22) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_DUP_CTX\n", 27) in
     1 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _sc + _w) & 0)
   ) :
   let mc = st_get(b, 7936) in
   mc == 0 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_MISSING\n", 22) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_MISSING\n", 27) in
     1 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _sc + _w) & 0)
   ) :
   mc > 1 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_AMBIGUOUS\n", 24) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_AMBIGUOUS\n", 29) in
     1 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _sc + _w) & 0)
   ) :
   st_get(b, 7952) == 1 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_MULTIPART_UNSUPPORTED\n", 36) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_MULTIPART_UNSUPPORTED\n", 41) in
     1 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _sc + _w) & 0)
   ) :
   st_get(b, 7956) == 0 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_NO_DESC\n", 22) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_NO_DESC\n", 27) in
     1 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _sc + _w) & 0)
   ) :
   (st_get(b, 8008) == 0 || st_get(b, 8012) == 0) ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_NO_FIELDS\n", 24) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_NO_FIELDS\n", 29) in
     1 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _sc + _w) & 0)
   ) :
   let mls = st_get(b, 7940) in
@@ -1265,7 +1265,7 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   let sbp = find_lit(b, mls, mle, b + 6272, 15) in
   let shp = find_lit(b, mls, mle, b + 6288, 17) in
   (sbp < 0 || shp < 0) ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_NO_FIELDS\n", 24) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_NO_FIELDS\n", 29) in
     1 + (_w & 0)
   ) :
   let sb_vs = sbp + 15 in
@@ -1275,12 +1275,12 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   let sb_ve = sb_vs + sb_len in
   let sh_vs = shp + 17 in
   (sb_len <= 0 || sh_vs + 64 > mle) ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_BAD_FIELDS\n", 25) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_BAD_FIELDS\n", 30) in
     1 + ((_sp + _sd + _w) & 0)
   ) :
   let ab = hash_single_file(b, b + 6912) in
   ab < 0 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_TARGET_OPEN_FAIL\n", 31) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_TARGET_OPEN_FAIL\n", 36) in
     1 + ((_sp + _sd + _w) & 0)
   ) :
   let _nb = st_set(b, 7980, ab) in
@@ -1295,7 +1295,7 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   ) :
   let wr = write_sync_file(b, got, sb_vs, sb_ve, sh_vs) in
   wr != 0 ? (
-    let _w = sys_write(2, "PASSPORT_SYNC_WRITE_FAIL\n", 25) in
+    let _w = sys_write(2, "ERR: PASSPORT_SYNC_WRITE_FAIL\n", 30) in
     1 + ((_nb + _w) & 0)
   ) : (
     let _h = sys_write(1, "PASSPORT_SYNC=UPDATED ", 22) in
@@ -1352,13 +1352,13 @@ effect(openat, write, fsync, close, rename, unlink, mmap) fn mig_shard_step(acc:
 /// gs_passport_integrity: split monolithic jsonl into 16 deterministic shards [effect(openat, read, write, fsync, close, mkdir, rename, unlink, mmap)] (b, mono_path, out_dir) -> int =.
 effect(openat, read, write, fsync, close, mkdir, rename, unlink, mmap) fn run_shard_migrate(b:int, mono_path:int, out_dir:int) -> int =
   let fd = sys_openat(0 - 100, mono_path, 131072, 0) in
-  fd < 0 ? (sys_write(2, "PASSPORT_OPEN_FAIL\n", 19) & 0) + 1 :
+  fd < 0 ? (sys_write(2, "ERR: PASSPORT_OPEN_FAIL\n", 24) & 0) + 1 :
   let fst = sys_fstat(fd, b + 4096) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let ok = (fst == 0 && sz > 0 && sz <= 1048576) ? 1 : 0 in
   let got = ok == 1 ? sys_read(fd, b + 73728, sz) : (0 - 1) in
   let _cl = sys_close(fd) in
-  (ok == 0 || got != sz) ? (sys_write(2, "PASSPORT_READ_FAIL\n", 19) & 0) + 1 :
+  (ok == 0 || got != sz) ? (sys_write(2, "ERR: PASSPORT_READ_FAIL\n", 24) & 0) + 1 :
   let _mk = sys_mkdir(out_dir, 493) in
   let _dp = wr_u64_le(b, 3211328, out_dir) in
   let _dl = st_set(b, 3211336, cstr_len(b, out_dir, 510)) in
@@ -1366,7 +1366,7 @@ effect(openat, read, write, fsync, close, mkdir, rename, unlink, mmap) fn run_sh
   let _me = st_set(b, 3211296, 0) in
   let res = iterate(mig_shard_step, 16, 0, b) in
   let entries = st_get(b, 3211296) in
-  res < 0 ? (sys_write(2, "PASSPORT_SHARD_MIGRATE=FAIL\n", 28) & 0) + 1 :
+  res < 0 ? (sys_write(2, "ERR: PASSPORT_SHARD_MIGRATE=FAIL\n", 33) & 0) + 1 :
   let _h = sys_write(1, "PASSPORT_SHARD_MIGRATE=PASS entries=", 36) in
   let _w1 = write_u64(b, entries) in
   let _s = sys_write(1, " shards=16\n", 11) in
@@ -1378,7 +1378,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_shard_step(acc:in
   let dlen = st_get(b, 3211336) in
   let _sp = build_shard_path(b, dptr, dlen, sh) in
   let fd = sys_openat(0 - 100, b + 3211392 + (_sp & 0), 131072, 0) in
-  fd < 0 ? (let _sm = st_inc(b, 3211264) in let _w1 = sys_write(2, "PASSPORT_SHARD_MISSING ", 23) in let _w2 = sys_write(2, b + 3211392 + (_sp & 0), _sp) in let _w3 = sys_write(2, "\n", 1) in acc + 1 + ((_sm + _w1 + _w2 + _w3) & 0)) :
+  fd < 0 ? (let _sm = st_inc(b, 3211264) in let _w1 = sys_write(2, "ERR: PASSPORT_SHARD_MISSING ", 28) in let _w2 = sys_write(2, b + 3211392 + (_sp & 0), _sp) in let _w3 = sys_write(2, "ERR: \n", 6) in acc + 1 + ((_sm + _w1 + _w2 + _w3) & 0)) :
   let fst = sys_fstat(fd, b + 4096) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let ok = (fst == 0 && sz >= 0 && sz <= 1048576) ? 1 : 0 in
@@ -1618,7 +1618,7 @@ effect(mmap) fn resync_line_step(acc:int, iter:int, b:int) -> int =
 /// gs_passport_integrity: resync exact module path inside file or owning shard [effect(openat, read, write, fsync, close, rename, unlink, mmap)] (b, reg_path, target_path) -> int =.
 effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_resync(b:int, reg_path:int, target_path:int) -> int =
   let tlen = cstr_len(b, target_path, 510) in
-  (tlen <= 0 || tlen >= 500) ? (sys_write(2, "PASSPORT_RESYNC=BAD_TARGET\n", 27) & 0) + 1 :
+  (tlen <= 0 || tlen >= 500) ? (sys_write(2, "ERR: PASSPORT_RESYNC=BAD_TARGET\n", 32) & 0) + 1 :
   let _ct = copy_ptr(b, 3212416, target_path, tlen) in
   let _tz = buf_set_byte(b, 3212416 + tlen, 0) in
   let _cp = copy_ptr(b, 4352, target_path, tlen) in
@@ -1626,30 +1626,30 @@ effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_resync(b:
   let _tl = st_set(b, 3211280, tlen) in
   let sh = shard_of_path(b, tlen) in
   let is_dir = path_is_dir(b, reg_path) in
-  is_dir < 0 ? (sys_write(2, "PASSPORT_RESYNC=OPEN_FAIL\n", 26) & 0) + 1 :
+  is_dir < 0 ? (sys_write(2, "ERR: PASSPORT_RESYNC=OPEN_FAIL\n", 31) & 0) + 1 :
   let dlen = cstr_len(b, reg_path, 510) in
   let p_len = is_dir == 1 ? build_shard_path(b, reg_path, dlen, sh) : (copy_ptr(b, 3211392, reg_path, dlen) + (buf_set_byte(b, 3211392 + dlen, 0) & 0)) in
   let new_sz = hash_single_file(b, b + 4352) in
-  new_sz < 0 ? (sys_write(2, "PASSPORT_RESYNC=TARGET_FAIL\n", 28) & 0) + 1 :
+  new_sz < 0 ? (sys_write(2, "ERR: PASSPORT_RESYNC=TARGET_FAIL\n", 33) & 0) + 1 :
   let _nsz = wr_u64_le(b, 3211328, new_sz) in
   let fd = sys_openat(0 - 100, b + 3211392 + ((_ct + _tz + _cp + _cz + _tl + p_len + _nsz) & 0), 131072, 0) in
-  fd < 0 ? (sys_write(2, "PASSPORT_RESYNC=REG_OPEN_FAIL\n", 30) & 0) + 1 :
+  fd < 0 ? (sys_write(2, "ERR: PASSPORT_RESYNC=REG_OPEN_FAIL\n", 35) & 0) + 1 :
   let fst = sys_fstat(fd, b + 4096) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let ok = (fst == 0 && sz > 0 && sz <= 1048576) ? 1 : 0 in
   let got = ok == 1 ? sys_read(fd, b + 73728, sz) : (0 - 1) in
   let _cl = sys_close(fd) in
-  (ok == 0 || got != sz) ? (sys_write(2, "PASSPORT_RESYNC=REG_READ_FAIL\n", 30) & 0) + 1 :
+  (ok == 0 || got != sz) ? (sys_write(2, "ERR: PASSPORT_RESYNC=REG_READ_FAIL\n", 35) & 0) + 1 :
   let _f0 = st_set(b, 3211272, 0) in
   let _o0 = st_set(b, 3211276, 0) in
   let _p0 = st_set(b, 6092, 0) in
   let _t0 = st_set(b, 6096, got) in
   let _d0 = st_set(b, 6100, 0) in
   let _sc = iterate(resync_line_step, 4096, 0, b) in
-  st_get(b, 3211272) == 0 ? (sys_write(2, "PASSPORT_RESYNC=MISS\n", 21) & 0) + 1 :
+  st_get(b, 3211272) == 0 ? (sys_write(2, "ERR: PASSPORT_RESYNC=MISS\n", 26) & 0) + 1 :
   let out_len = st_get(b, 3211276) in
   let aw = atomic_write_buf(b, b + 3211392, 2162688, out_len) in
-  aw != 0 ? (sys_write(2, "PASSPORT_RESYNC=WRITE_FAIL\n", 27) & 0) + 1 :
+  aw != 0 ? (sys_write(2, "ERR: PASSPORT_RESYNC=WRITE_FAIL\n", 32) & 0) + 1 :
   let _h = sys_write(1, "PASSPORT_RESYNC=PASS path=", 26) in
   let _wp = sys_write(1, b + 3212416, tlen) in
   let _sb = sys_write(1, " bytes=", 7) in
@@ -1717,16 +1717,16 @@ effect(mmap) fn upsert_line_step(acc:int, iter:int, b:int) -> int =
 /// gs_passport_integrity: atomic single-shard upsert preserving compact json and invalidating stat cache [effect(openat, read, write, fsync, close, rename, unlink, mmap)] (b, dir_ptr, key_ptr, row_ptr) -> int =.
 effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_shard_upsert(b:int, dir_ptr:int, key_ptr:int, row_ptr:int) -> int =
   let tlen = cstr_len(b, key_ptr, 510) in
-  (tlen <= 0 || tlen >= 500) ? (sys_write(2, "PASSPORT_SHARD_UPSERT=BAD_KEY\n", 30) & 0) + 1 :
+  (tlen <= 0 || tlen >= 500) ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=BAD_KEY\n", 35) & 0) + 1 :
   let rlen = cstr_len(b, row_ptr, 65500) in
-  (rlen < 2 || rlen >= 65490) ? (sys_write(2, "PASSPORT_SHARD_UPSERT=BAD_ROW\n", 30) & 0) + 1 :
+  (rlen < 2 || rlen >= 65490) ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=BAD_ROW\n", 35) & 0) + 1 :
   let _cr = copy_ptr(b, 3213056, row_ptr, rlen) in
   let _rn = buf_set_byte(b, 3213056 + rlen, 10) in
   let _rz = buf_set_byte(b, 3213056 + rlen + 1, 0) in
   let b0 = buf_byte(b, 3213056) in
   let b1 = buf_byte(b, 3213056 + rlen - 1) in
   let has_nl = iterate(row_has_nl_step, rlen, 0, b) in
-  (b0 != 123 || b1 != 125 || has_nl == 1) ? (sys_write(2, "PASSPORT_SHARD_UPSERT=MALFORMED_ROW\n", 36) & 0) + 1 :
+  (b0 != 123 || b1 != 125 || has_nl == 1) ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=MALFORMED_ROW\n", 41) & 0) + 1 :
   let _ct = copy_ptr(b, 3212416, key_ptr, tlen) in
   let _tz = buf_set_byte(b, 3212416 + tlen, 0) in
   let _tl = st_set(b, 3211280, tlen) in
@@ -1734,7 +1734,7 @@ effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_shard_ups
   let rep = extract_path(b, 3213056, 3213056 + rlen) in
   let rplen = st_get(b, 5976) in
   let req = (rep == 1 && rplen == tlen) ? iterate(eq_target_step, tlen, 1, b) : 0 in
-  req != 1 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=ROW_KEY_MISMATCH\n", 39) & 0) + 1 :
+  req != 1 ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=ROW_KEY_MISMATCH\n", 44) & 0) + 1 :
   let sh = shard_of_path(b, tlen) in
   let dlen = cstr_len(b, dir_ptr, 510) in
   let _sp = build_shard_path(b, dir_ptr, dlen, sh) in
@@ -1747,7 +1747,7 @@ effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_shard_ups
     let _cl = sys_close(fd) in
     (ok == 0 || rd != sz) ? ((0 - 1) + (_cl & 0)) : (rd + (_cl & 0))
   ) in
-  got < 0 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=READ_FAIL\n", 32) & 0) + 1 :
+  got < 0 ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=READ_FAIL\n", 37) & 0) + 1 :
   let _f0 = st_set(b, 3211272, 0) in
   let _o0 = st_set(b, 3211276, 0) in
   let _p0 = st_set(b, 6092, 0) in
@@ -1755,11 +1755,11 @@ effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_shard_ups
   let _d0 = st_set(b, 6100, 0) in
   let _sc = got > 0 ? iterate(upsert_line_step, 4096, 0, b) : 0 in
   let mc = st_get(b, 3211272) in
-  mc > 1 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=DUP_ID\n", 29) & 0) + 1 :
+  mc > 1 ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=DUP_ID\n", 34) & 0) + 1 :
   let _ins = mc == 0 ? (rw_append(b, 3213056, rlen + 1)) : 0 in
   let out_len = st_get(b, 3211276) in
   let aw = atomic_write_buf(b, b + 3211392, 2162688, out_len) in
-  aw != 0 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=WRITE_FAIL\n", 33) & 0) + 1 :
+  aw != 0 ? (sys_write(2, "ERR: PASSPORT_SHARD_UPSERT=WRITE_FAIL\n", 38) & 0) + 1 :
   let _ip = sc_init_path(b) in
   let _inv = sys_unlink(b + 3604544 + (_ip & 0)) in
   let _h = sys_write(1, "PASSPORT_SHARD_UPSERT=PASS mode=", 32) in

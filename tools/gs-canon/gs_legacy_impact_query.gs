@@ -558,9 +558,9 @@ effect(write) fn liq_wr_list_json_step(acc:int, i:int, b:int) -> int =
 effect(write, exit_group) fn liq_emit_not_found(file_p:int, sym_p:int) -> int =
   let w0 = sys_write(2, "GS_IMPACT=FAIL reason=symbol_not_found symbol=", 46) in
   let w1 = liq_wr_cstr(2, sym_p) in
-  let w2 = sys_write(2, " file=", 6) in
+  let w2 = sys_write(2, "ERR:  file=", 11) in
   let w3 = liq_wr_cstr(2, file_p) in
-  let w4 = sys_write(2, "\n", 1) in
+  let w4 = sys_write(2, "ERR: \n", 6) in
   sys_exit((w0 + w1 + w2 + w3 + w4) >= 0 ? 1 : 1);
 
 /// Historical impact query: emit json.

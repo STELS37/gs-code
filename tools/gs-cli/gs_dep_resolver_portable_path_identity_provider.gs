@@ -17,7 +17,7 @@ fn eb23_3_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 3) % 1000000007;
 
 /// Run all GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER contract checks.
-fn main() -> int =
+effect(mmap) fn main() -> int =
   eb23_3_check_ok(2300 + 3, 31, 7) != 1 ? 1 :
   eb23_3_check_ok(89 + 3, 97, 17) != 1 ? 2 :
   eb23_3_step(5, 10) != 5 ? 3 :

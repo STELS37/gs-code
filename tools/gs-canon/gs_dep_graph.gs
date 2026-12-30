@@ -32,12 +32,12 @@ effect(mmap) fn dg_find(p:int,a:int,b:int,c:int)->int = b>a?iterate(dg_find_step
 /// Print an exact structured failure; no stdout is emitted before validation.
 effect(write,exit_group) fn dg_fail(code:int,a:int,an:int,b:int,bn:int)->int =
   let w=sys_write(2,"GS_DEP_GRAPH_ERROR|",19) in
-  let z=code==1?sys_write(2,"IMPORT_MISSING|",15):code==2?sys_write(2,"IMPORT_CYCLE|",13):
-    code==3?sys_write(2,"IMPORT_SYNTAX|",14):code==4?sys_write(2,"IMPORT_ESCAPE|",14):
-    code==5?sys_write(2,"IMPORT_UNREADABLE|",18):code==6?sys_write(2,"BOUND_EXCEEDED|",15):
-    code==7?sys_write(2,"MANIFEST_INVALID|",17):sys_write(2,"ENTRY_MISSING|",14) in
-  let a1=an>0?sys_write(2,a,an):0 in let sep=sys_write(2,"|",1) in
-  let b1=bn>0?sys_write(2,b,bn):0 in let n=sys_write(2,"\n",1) in
+  let z=code==1?sys_write(2, "ERR: IMPORT_MISSING|", 20):code==2?sys_write(2, "ERR: IMPORT_CYCLE|", 18):
+    code==3?sys_write(2, "ERR: IMPORT_SYNTAX|", 19):code==4?sys_write(2, "ERR: IMPORT_ESCAPE|", 19):
+    code==5?sys_write(2, "ERR: IMPORT_UNREADABLE|", 23):code==6?sys_write(2, "ERR: BOUND_EXCEEDED|", 20):
+    code==7?sys_write(2, "ERR: MANIFEST_INVALID|", 22):sys_write(2, "ERR: ENTRY_MISSING|", 19) in
+  let a1=an>0?sys_write(2,a,an):0 in let sep=sys_write(2, "ERR: |", 6) in
+  let b1=bn>0?sys_write(2,b,bn):0 in let n=sys_write(2, "ERR: \n", 6) in
   sys_exit(1+((w+z+a1+sep+b1+n)&0));
 /// Limit path components to unambiguous source-path bytes.
 effect(mmap) fn dg_chars_step(ok:int,i:int,p:int)->int =

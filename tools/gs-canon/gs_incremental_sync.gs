@@ -822,7 +822,7 @@ effect(openat, read, write, fsync, close, rename, unlink, mmap, exit_group) fn m
   let b = sys_mmap_rw(3309568) in
   b <= 0 ? sys_exit(202) :
   let _is = gis_init_strs(b) in
-  ac < 2 ? sys_exit((sys_write(2, "USAGE: gs_incremental_sync --selftest | --schema-trigger <rel> | --check <passport> <file> | --apply <passport> <file>\n", 119) & 0) + 2) :
+  ac < 2 ? sys_exit((sys_write(2, "ERR: USAGE: gs_incremental_sync --selftest | --schema-trigger <rel> | --check <passport> <file> | --apply <passport> <file>\n", 124) & 0) + 2) :
   let a1 = cli_argv_ptr(1) in
   gis_cstr_eq(b, a1, b + 6576, 10) == 1 ? sys_exit(gis_run_selftest(b) + (_is & 0)) :
   (gis_cstr_eq(b, a1, b + 6608, 16) == 1 && ac >= 3) ? sys_exit(gis_run_schema_trigger(b, cli_argv_ptr(2)) + (_is & 0)) :

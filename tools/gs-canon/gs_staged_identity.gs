@@ -249,7 +249,7 @@ effect(mmap) fn ix_find(st:int,p:int,n:int)->int=
 /// Precise mismatch diagnostic with identity path, no contents.
 effect(write) fn ix_mismatch(p:int,n:int,kind:int)->int=
   let a=sys_write(2,"GS_QA_STAGED_IDENTITY_MISMATCH|",31) in let b=sys_write(2,p,n) in
-  let c=kind==1?sys_write(2,"|MISSING_INDEX_PATH\n",20):kind==2?sys_write(2,"|WORKTREE_CONTENT_OR_MODE\n",26):sys_write(2,"|STAGED_BLOB_CONTENT\n",21) in 13+((a+b+c)&0);
+  let c=kind==1?sys_write(2, "ERR: |MISSING_INDEX_PATH\n", 25):kind==2?sys_write(2, "ERR: |WORKTREE_CONTENT_OR_MODE\n", 31):sys_write(2, "ERR: |STAGED_BLOB_CONTENT\n", 26) in 13+((a+b+c)&0);
 /// Add one required plan identity by exact staged index path; globals may dedup PATH.
 effect(mmap,write) fn ix_add_req(st:int,p:int,n:int,sha:int,from_path:int)->int=
   ix_hex(sha,64,64)!=1||ix_path_valid(p,n)!=1?10:
@@ -451,5 +451,5 @@ effect(mmap,openat,read,close,fstat,write,exit_group) fn main(x:int)->int=
   mode==0||ow==0||(mode==1&&ac!=7)||(mode==2&&ac!=8)?sys_exit(201):
   let s=ix_s(st,0,ow) in let rc=ix_run(st+(s&0),mode) in
   rc==0?sys_exit(0):
-  let m=sys_write(2,"GS_QA_STAGED_IDENTITY_FAIL rc=",30) in let n=sys_write_i64(2,rc) in let e=sys_write(2,"\n",1) in
+  let m=sys_write(2,"GS_QA_STAGED_IDENTITY_FAIL rc=",30) in let n=sys_write_i64(2,rc) in let e=sys_write(2, "ERR: \n", 6) in
   sys_exit(rc+((m+n+e)&0));

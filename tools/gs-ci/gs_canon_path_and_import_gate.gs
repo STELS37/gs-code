@@ -221,7 +221,7 @@ effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
            (rc == 2 ? sys_write(2, "FAIL E_BAD_EFFECT_CLI_ARGS ", 27) :
                       sys_write(2, "FAIL E_MISSING_IMPORT ", 22)) in
   let u3 = sys_write(2, pbuf, flen) in
-  let u4 = sys_write(2, "\n", 1) in
+  let u4 = sys_write(2, "ERR: \n", 6) in
   (u1 + u2 + u3 + u4) & 0;
 
 /// Fold step that splits a source buffer into lines and scans each one.
@@ -246,7 +246,7 @@ effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int)
   let st = mem + 32768 in
   let fbuf = mem + 262144 in
   let fd = bslice_open_ro_nf(pbuf) in
-  fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + sys_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
+  fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + sys_write(2, pbuf, file_len) + sys_write(2, "ERR: \n", 6) in 1 + (u & 0)) :
   let n = sys_read(fd, fbuf, 524280) in
   let uc = sys_close(fd) in
   let uf = w27_cpi_st_inc(st, 0) + w27_cpi_st_set(st, 24, n) + w27_cpi_st_set(st, 32, file_len) + w27_cpi_st_set(st, 48, 0) in
@@ -281,7 +281,7 @@ effect(openat, write, close, mmap) fn emit_db_issue(mem:int, kind:int, tok:int, 
            (kind == 5 ? sys_write(2, "FAIL E_DB_SIBLING_SHADOW ", 25) :
                         sys_write(2, "FAIL E_DB_BAD_ROW ", 18)))) in
   let u3 = tlen > 0 ? sys_write(2, tok, tlen) : 0 in
-  let u4 = sys_write(2, "\n", 1) in
+  let u4 = sys_write(2, "ERR: \n", 6) in
   (u1 + u2 + u3 + u4) & 0;
 
 /// Returns nonzero when the .gs source file at path declares a main function.
@@ -538,7 +538,7 @@ effect(openat, read, write, close, mmap) fn do_check_seed_bundle(mem:int) -> int
   rc == 3 ? (let u = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_SUMS_MISSING salt=131521\n", 67) in 2 + (u & 0)) :
   let u1 = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_STAGE_MISSING idx=", 60) in
   let u2 = w27_cpi_write_u64(2, rc - 4, mem + 33024, mem + 33280) in
-  let u3 = sys_write(2, " salt=131521\n", 13) in
+  let u3 = sys_write(2, "ERR:  salt=131521\n", 18) in
   2 + ((u1 + u2 + u3) & 0);
 
 
@@ -854,7 +854,7 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_prefli
   brc != 0 ? (
     let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_BUNDLE_INCOMPLETE code=", 60) in
     let u2 = w27_cpi_write_u64(2, brc, mem + 33024, mem + 33280) in
-    let u3 = sys_write(2, " salt=131831\n", 13) in
+    let u3 = sys_write(2, "ERR:  salt=131831\n", 18) in
     2 + ((u1 + u2 + u3) & 0)
   ) :
   // Read expected SHA-256 from <dir>/gs-seed.x86_64.elf.sha256
@@ -877,7 +877,7 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_prefli
   crc != 0 ? (
     let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_COMPILE_FAIL rc=", 61) in
     let u2 = w27_cpi_write_u64(2, crc, mem + 33024, mem + 33280) in
-    let u3 = sys_write(2, " salt=131831\n", 13) in
+    let u3 = sys_write(2, "ERR:  salt=131831\n", 18) in
     2 + ((u1 + u2 + u3) & 0)
   ) :
   pf_check_elf_magic(mem + 53248, mem + 33024) == 0 ? (

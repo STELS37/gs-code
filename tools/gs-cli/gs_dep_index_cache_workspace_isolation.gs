@@ -17,7 +17,7 @@ fn eb23_5_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 5) % 1000000007;
 
 /// Run all GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION contract checks.
-fn main() -> int =
+effect(mmap) fn main() -> int =
   eb23_5_check_ok(2300 + 5, 31, 7) != 1 ? 1 :
   eb23_5_check_ok(89 + 5, 97, 17) != 1 ? 2 :
   eb23_5_step(5, 10) != 5 ? 3 :

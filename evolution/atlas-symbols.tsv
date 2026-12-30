@@ -29782,7 +29782,7 @@ tools/gs-cli/gs_aux.gs:1553	main	(_argc0:int) -> int	mmap, fs_rw, read, write, c
 tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:5	eb23_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION verification.
 tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:9	eb23_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION.
 tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:16	eb23_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION inputs.
-tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:20	main	() -> int	-	Run all GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION contract checks.
+tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:20	main	() -> int	mmap	Run all GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION contract checks.
 tools/gs-cli/gs_dep_resolver.gs:9	dr_ub	(b:int, o:int) -> int	buf	Helper function dr_ub handling ub.
 tools/gs-cli/gs_dep_resolver.gs:11	dr_sb	(b:int, o:int, v:int) -> int	buf	Helper function dr_sb handling sb.
 tools/gs-cli/gs_dep_resolver.gs:13	dr_hex_d	(d:int) -> int	buf	Helper function dr_hex_d handling hex d.
@@ -29881,7 +29881,7 @@ tools/gs-cli/gs_dep_resolver.gs:1243	main	() -> int	mmap, fs_ro, fs_rw, openat, 
 tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:5	eb23_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER verification.
 tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:9	eb23_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER.
 tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:16	eb23_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER inputs.
-tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:20	main	() -> int	-	Run all GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER contract checks.
+tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:20	main	() -> int	mmap	Run all GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER contract checks.
 tools/gs-cli/gs_devcheck.gs:9	dc_put4	(buf:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int	buf	Write 4-byte ASCII literal word into buf at offset off.
 tools/gs-cli/gs_devcheck.gs:17	dc_init_strs	(mem:int) -> int	buf	Initialize NUL-terminated constant path strings in arena mem[6144..7168].
 tools/gs-cli/gs_devcheck.gs:63	dc_cstr_copy_step	(len:int, i:int, dst:int, src:int) -> int	buf	Copy one byte during NUL-terminated string copy loop.
