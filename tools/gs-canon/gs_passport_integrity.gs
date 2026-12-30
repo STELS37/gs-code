@@ -1283,7 +1283,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_shard_step(acc:in
   let dlen = st_get(b, 3211336) in
   let _sp = build_shard_path(b, dptr, dlen, sh) in
   let fd = sys_openat(0 - 100, b + 3211392 + (_sp & 0), 131072, 0) in
-  fd < 0 ? acc :
+  fd < 0 ? (let _sm = st_inc(b, 3211264) in let _w1 = sys_write(2, "PASSPORT_SHARD_MISSING ", 23) in let _w2 = sys_write(2, b + 3211392 + (_sp & 0), _sp) in let _w3 = sys_write(2, "\n", 1) in acc + 1 + ((_sm + _w1 + _w2 + _w3) & 0)) :
   let fst = sys_fstat(fd, b + 4096) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let ok = (fst == 0 && sz >= 0 && sz <= 1048576) ? 1 : 0 in
@@ -1298,8 +1298,71 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_shard_step(acc:in
   let _sc = iterate(scan_line_step, 4096, 0, b) in
   acc + ((_cl + _es + _p0 + _t0 + _d0 + _sc) & 0);
 
-/// gs_passport_integrity: verify all 16 shards in dir [effect(openat, read, close, getdents64, write, mmap)] (b, dir_ptr) -> int =.
-effect(openat, read, close, getdents64, write, mmap) fn run_shard_verify(b:int, dir_ptr:int) -> int =
+/// gs_passport_integrity: fold one shard stat metadata into fingerprint [effect(openat, close, mmap)] (ok, sh, b) -> int =.
+effect(openat, close, mmap) fn sc_sh_fp_step(ok:int, sh:int, b:int) -> int =
+  ok == 0 ? 0 :
+  let dptr = rd_u64_le(b, 3211328) in
+  let dlen = st_get(b, 3211336) in
+  let _sp = build_shard_path(b, dptr, dlen, sh) in
+  let fd = sys_openat(0 - 100, b + 3211392 + (_sp & 0), 131072, 0) in
+  fd < 0 ? 0 :
+  let fst = sys_fstat(fd, b + 4096) in
+  let _cl = sys_close(fd) in
+  fst != 0 ? (0 + (_cl & 0)) :
+  let sz = rd_u64_le(b, 4096 + 48) in
+  let ms = rd_u64_le(b, 4096 + 88) in
+  let mn = rd_u64_le(b, 4096 + 96) in
+  let h1 = rd_u64_le(b, 3604608) in
+  let h2 = rd_u64_le(b, 3604616) in
+  let ts = rd_u64_le(b, 3604624) in
+  let nh1 = ((h1 * 131 + sz + ms * 17 + mn + sh + 1) & 4503599627370495) in
+  let nh2 = ((h2 * 65599 + sz * 3 + ms + mn * 7 + sh + 5) & 4503599627370495) in
+  let _w1 = wr_u64_le(b, 3604608, nh1) in
+  let _w2 = wr_u64_le(b, 3604616, nh2) in
+  let _w3 = wr_u64_le(b, 3604624, ts + sz) in
+  1 + ((_cl + _w1 + _w2 + _w3) & 0);
+
+/// gs_passport_integrity: load stat cache for 16-shard dir using GSPCSS01 header [effect(openat, read, close, mmap)] (b) -> int =.
+effect(openat, read, close, mmap) fn sc_load_shard(b:int) -> int =
+  let _ip = sc_init_path(b) in
+  let _z0 = st_set(b, 3604516, 0) in
+  let _z1 = st_set(b, 3604520, 0) in
+  let _z2 = st_set(b, 3604524, 0) in
+  let _i1 = wr_u64_le(b, 3604608, 1469598103) in
+  let _i2 = wr_u64_le(b, 3604616, 2166136261) in
+  let _i3 = wr_u64_le(b, 3604624, 0) in
+  let fp_ok = iterate(sc_sh_fp_step, 16, 1, b) in
+  fp_ok != 1 ? (0 + ((_ip + _z0 + _z1 + _z2 + _i1 + _i2 + _i3) & 0)) :
+  let mh1 = rd_u64_le(b, 3604608) in
+  let mh2 = rd_u64_le(b, 3604616) in
+  let tot_sz = rd_u64_le(b, 3604624) in
+  let fd = sys_openat(0 - 100, b + 3604544 + (_ip & 0), 131072, 0) in
+  let ok_rd = fd < 0 ? 0 : (
+    let fst = sys_fstat(fd, b + 4096) in
+    let csz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
+    let got = csz == 262176 ? sys_read(fd, b + 3342336, 262176) : (0 - 1) in
+    let _cl = sys_close(fd) in
+    got == 262176 ? 1 + (_cl & 0) : 0 + (_cl & 0)
+  ) in
+  let hdr_ok = (ok_rd == 1
+    && rd_u64_le(b, 3342336) == 3544424523817308999
+    && rd_u64_le(b, 3342336 + 8) == tot_sz
+    && rd_u64_le(b, 3342336 + 16) == mh1
+    && rd_u64_le(b, 3342336 + 24) == mh2) ? 1 : 0 in
+  hdr_ok == 1 ? (
+    let _sl = st_set(b, 3604516, 1) in
+    1 + ((_z0 + _z1 + _z2 + _i1 + _i2 + _i3 + _sl) & 0)
+  ) : (
+    let _zr = iterate(sc_zero_step, 32772, 0, b) in
+    let _wh0 = wr_u64_le(b, 3342336, 3544424523817308999) in
+    let _wh1 = wr_u64_le(b, 3342336 + 8, tot_sz) in
+    let _wh2 = wr_u64_le(b, 3342336 + 16, mh1) in
+    let _wh3 = wr_u64_le(b, 3342336 + 24, mh2) in
+    0 + ((_z0 + _z1 + _z2 + _i1 + _i2 + _i3 + _zr + _wh0 + _wh1 + _wh2 + _wh3) & 0)
+  );
+
+/// gs_passport_integrity: verify all 16 shards in dir [effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap)] (b, dir_ptr) -> int =.
+effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap) fn run_shard_verify(b:int, dir_ptr:int) -> int =
   let _z0 = st_set(b, 5952, 0) in
   let _z1 = st_set(b, 5956, 0) in
   let _z2 = st_set(b, 5960, 0) in
@@ -1312,7 +1375,10 @@ effect(openat, read, close, getdents64, write, mmap) fn run_shard_verify(b:int, 
   let _z9 = st_set(b, 3211264, 0) in
   let _dp = wr_u64_le(b, 3211328, dir_ptr) in
   let _dl = st_set(b, 3211336, cstr_len(b, dir_ptr, 510)) in
+  let _sce = st_set(b, 3604512, 1) in
+  let _scl = sc_load_shard(b) in
   let errs = iterate(verify_shard_step, 16, 0, b) in
+  let _scd = st_set(b, 3604512, 0) in
   let n = st_get(b, 5952) in
   let cs = st_get(b, 5956) in
   let cm = st_get(b, 5960) in
@@ -1344,7 +1410,7 @@ effect(openat, read, close, getdents64, write, mmap) fn run_shard_verify(b:int, 
   let _s8 = sys_write(1, " shard_mismatch=", 16) in
   let _w9 = write_u64(b, sm) in
   let _nl = sys_write(1, "\n", 1) in
-  pass == 1 ? (0 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _z6 + _z7 + _z8 + _z9 + _dp + _dl + _h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _s8 + _w9 + _nl) & 0)) : 1;
+  pass == 1 ? (let _scs = sc_save(b) in 0 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _z6 + _z7 + _z8 + _z9 + _dp + _dl + _sce + _scl + _scd + _scs + _h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _s8 + _w9 + _nl) & 0)) : (1 + ((_sce + _scl + _scd) & 0));
 
 /// gs_passport_integrity: append byte range b+src..src+n into rewrite buffer b+2162688 [effect(mmap)] (b, src, n) -> int =.
 effect(mmap) fn rw_append_step(acc:int, i:int, b:int) -> int =
