@@ -25,10 +25,12 @@ fn wp_degree_step(d:int,i:int,s:ints,b:int)->int=wp_get(s,b+i)==0?d:i;
 /// Runs iteration for word-polynomial wp degree.
 fn wp_degree(s:ints,b:int)->int=iterate(wp_degree_step,34,0,s,b);
 /// Runs iteration for word-polynomial wp eval step.
-fn wp_eval_step(y:int,i:int,s:ints,b:int,d:int,x:int)->int
-  = let k=d-i in u32_add(wp_get(s,b+k),u32_mul(y,u32_sub(x,k)));
+fn wp_eval_step(y:int,i:int,s:ints,bd:int,x:int)->int
+  = let b=u32_shr(bd,6) in
+    let d=u32_and(bd,63) in
+    let k=d-i in u32_add(wp_get(s,b+k),u32_mul(y,u32_sub(x,k)));
 /// Runs iteration for word-polynomial wp eval.
-fn wp_eval(s:ints,b:int,d:int,x:int)->int=iterate(wp_eval_step,d+1,0,s,b,d,x);
+fn wp_eval(s:ints,b:int,d:int,x:int)->int=iterate(wp_eval_step,d+1,0,s,b*64+d,x);
 /// Computes word-polynomial wp value.
 fn wp_value(s:ints,x:int)->int=wp_eval(s,0,wp_degree(s,0),x);
 
@@ -71,11 +73,15 @@ fn wp_publish(s:ints,d:int)->ints=wp_get(s,170)==1?wp_copy(s,d,136):s;
 /// Updates state for word-polynomial wp canonical.
 fn wp_canonical(s:ints)->ints=wp_publish(wp_normal(wp_copy(s,68,0)),0);
 /// Updates state for word-polynomial wp sample.
-fn wp_sample(s:ints,i:int,a:int,b:int,da:int,db:int)->ints
-  = ints_set(s,68+i,wp_eval(s,a,da,wp_eval(s,b,db,i)));
+fn wp_sample(s:ints,i:int,ada:int,bdb:int)->ints
+  = let a=u32_shr(ada,6) in
+    let da=u32_and(ada,63) in
+    let b=u32_shr(bdb,6) in
+    let db=u32_and(bdb,63) in
+    ints_set(s,68+i,wp_eval(s,a,da,wp_eval(s,b,db,i)));
 /// Computes updated state for word-polynomial wp compose at.
 fn wp_compose_at(s:ints,a:int,b:int,d:int)->ints
-  = wp_publish(wp_normal(iterate(wp_sample,34,s,a,b,wp_degree(s,a),wp_degree(s,b))),d);
+  = wp_publish(wp_normal(iterate(wp_sample,34,s,a*64+wp_degree(s,a),b*64+wp_degree(s,b))),d);
 /// Computes updated state for word-polynomial wp compose.
 fn wp_compose(s:ints)->ints=wp_compose_at(s,0,34,0);
 

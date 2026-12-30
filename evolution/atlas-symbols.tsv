@@ -13970,15 +13970,17 @@ src/selfhost/compiler-command.gs:7	cc_name_base	(n:int)->int ensures result	-	Re
 src/selfhost/compiler-command.gs:9	cc_name_words	(n:int)->int ensures result	-	Returns total word count required to encode a command name of length n.
 src/selfhost/compiler-command.gs:11	cc_unit_equal	(ok:int,i:int,units:ints,name:ints,start:int)->int	-	Compares a single unit at start+i against the encoded command name word.
 src/selfhost/compiler-command.gs:14	cc_name_equal	(units:ints,name:ints,start:int,end:int)->bool	-	Checks whether unit slice [start, end) matches the encoded command name.
-src/selfhost/compiler-command.gs:19	cc_select_step	(work:ints,i:int,module:ints,tokens:ints,units:ints,name:ints)->ints	-	Processes one token during compiler command selection and updates selection state.
-src/selfhost/compiler-command.gs:27	cc_select_finish	(work:ints)->ints	-	Finalizes compiler command selection status code into work slot 0.
-src/selfhost/compiler-command.gs:31	cc_select	(work:ints,module:ints,tokens:ints,units:ints,name:ints)->ints	-	Selects matching compiler command entry from module tokens and unit buffer.
-src/selfhost/compiler-command.gs:41	cc_diag_json_byte	(i:int)->int	-	Returns the ASCII byte of literal flag --diag=json at index i.
-src/selfhost/compiler-command.gs:45	cc_diag_match_step	(ok:int,i:int,units:ints,start:int)->int	-	Checks one byte of unit slice against --diag=json during flag matching.
-src/selfhost/compiler-command.gs:48	cc_is_diag_json	(units:ints,start:int,end:int)->bool	-	Returns true when unit slice [start, end) equals --diag=json.
-src/selfhost/compiler-command.gs:52	cc_diag_json_mode	(diag_flag:int)->int	-	Normalizes diagnostic JSON flag into binary mode 1 or 0.
-src/selfhost/compiler-command.gs:54	cc_diag_json_schema_ver	()->int	-	Returns the JSON diagnostic schema version number.
-src/selfhost/compiler-command.gs:56	cc_diag_json_sev_code	(sev:int)->int	-	Maps diagnostic severity index to ASCII code for info, warn, or error.
+src/selfhost/compiler-command.gs:19	cc_unit_equal_packed	(ok:int,i:int,un:ints,start:int)->int	-	Compares a single unit against packed [ulen, units..., name...] payload.
+src/selfhost/compiler-command.gs:23	cc_name_equal_packed	(un:ints,start:int,end:int)->bool	-	Checks whether unit slice [start, end) matches encoded command name inside packed buffer.
+src/selfhost/compiler-command.gs:28	cc_select_step	(work:ints,i:int,module:ints,tokens:ints,un:ints)->ints	-	Processes one token during compiler command selection and updates selection state.
+src/selfhost/compiler-command.gs:36	cc_select_finish	(work:ints)->ints	-	Finalizes compiler command selection status code into work slot 0.
+src/selfhost/compiler-command.gs:40	cc_select	(work:ints,module:ints,tokens:ints,units:ints,name:ints)->ints	-	Selects matching compiler command entry from module tokens and unit buffer.
+src/selfhost/compiler-command.gs:51	cc_diag_json_byte	(i:int)->int	-	Returns the ASCII byte of literal flag --diag=json at index i.
+src/selfhost/compiler-command.gs:55	cc_diag_match_step	(ok:int,i:int,units:ints,start:int)->int	-	Checks one byte of unit slice against --diag=json during flag matching.
+src/selfhost/compiler-command.gs:58	cc_is_diag_json	(units:ints,start:int,end:int)->bool	-	Returns true when unit slice [start, end) equals --diag=json.
+src/selfhost/compiler-command.gs:62	cc_diag_json_mode	(diag_flag:int)->int	-	Normalizes diagnostic JSON flag into binary mode 1 or 0.
+src/selfhost/compiler-command.gs:64	cc_diag_json_schema_ver	()->int	-	Returns the JSON diagnostic schema version number.
+src/selfhost/compiler-command.gs:66	cc_diag_json_sev_code	(sev:int)->int	-	Maps diagnostic severity index to ASCII code for info, warn, or error.
 src/selfhost/compiler-input.gs:4	ci_header_words	()->int ensures result	-	runtime, per-byte expansion or intermediate process is required.
 src/selfhost/compiler-input.gs:6	ci_work_words	(n:int)->int ensures result	-	Return working buffer word count required for n input units.
 src/selfhost/compiler-input.gs:8	ci_packed_base	(n:int)->int ensures result	-	Return base word offset of packed region for n input units.
@@ -14162,17 +14164,17 @@ src/selfhost/graph.gs:22	graph_valid_reference	(index:int,limit:int) -> bool	-	R
 src/selfhost/graph.gs:27	graph_row_size	(offsets:ints,node:int) -> int	-	Return out-degree (edge count) of given CSR graph node.
 src/selfhost/graph.gs:34	graph_child	(offsets:ints,edges:ints,node:int,index:int) -> int	-	Return index-th neighbor node ID of given CSR graph node.
 src/selfhost/index-search.gs:6	index_word_order	(a:int,b:int)->int	-	All 256 key bits participate, including for a one-row candidate.
-src/selfhost/index-search.gs:12	index_compare_step	(state:int,i:int,rows:ints,requests:ints,at:int,query:int)->int	-	Compare one key element between index row and request.
+src/selfhost/index-search.gs:12	index_compare_step	(state:int,rows:ints,requests:ints,at:int,query:int)->int	-	Compare one key element between index row and request.
 src/selfhost/index-search.gs:15	index_compare	(rows:ints,requests:ints,at:int,query:int)->int	-	Compare full index row key against query request.
-src/selfhost/index-search.gs:18	index_bound_step	(state:int,i:int,rows:ints,requests:ints,stride:int,query:int,base:int)->int	-	Execute one binary-search bound step over index rows.
-src/selfhost/index-search.gs:26	index_equal	(rows:ints,requests:ints,at:int,query:int)->bool	-	Return true if index row key equals query request key.
-src/selfhost/index-search.gs:37	index_wide_step	(at:int,i:int,rows:ints,requests:ints,stride:int,query:int,hi:int)->int	-	intervals. It needs no packed pair or general integer division.
-src/selfhost/index-search.gs:41	index_lookup	(rows:ints,requests:ints,stride:int,query:int,lo:int,hi:int)->int	-	Binary-search sorted index rows within [lo, hi) for query.
-src/selfhost/index-search.gs:50	index_lookup_step	(s:ints,i:int,rows:ints,stride:int)->ints	-	Execute one lookup request in batch index search.
-src/selfhost/index-search.gs:54	index_lookup_batch	(requests:ints,rows:ints,stride:int,count:int)->ints	-	Resolve a batch of index lookup requests.
-src/selfhost/index-search.gs:60	index_original_ordinal	(rows:ints,stride:int,found:int)->int	-	physical row. This is the same key proof and immutable row layout.
-src/selfhost/index-search.gs:66	index_compact_step	(s:ints,i:int,rows:ints,stride:int)->ints	-	The first three words describe the existing checked byte-span ABI.
-src/selfhost/index-search.gs:71	index_lookup_ordinal_compact	(requests:ints,rows:ints,stride:int,count:int)->ints	-	Resolve batch index lookups returning compact ordinal indices.
+src/selfhost/index-search.gs:25	index_bound_step	(state:int,i:int,rows:ints,requests:ints,ctx:int)->int	-	Execute one binary-search bound step over index rows.
+src/selfhost/index-search.gs:37	index_equal	(rows:ints,requests:ints,at:int,query:int)->bool	-	Return true if index row key equals query request key.
+src/selfhost/index-search.gs:48	index_wide_step	(at:int,i:int,rows:ints,requests:ints,ctx:int)->int	-	intervals. It needs no packed pair or general integer division.
+src/selfhost/index-search.gs:56	index_lookup	(rows:ints,requests:ints,stride:int,query:int,lo:int,hi:int)->int	-	Binary-search sorted index rows within [lo, hi) for query.
+src/selfhost/index-search.gs:65	index_lookup_step	(s:ints,i:int,rows:ints,stride:int)->ints	-	Execute one lookup request in batch index search.
+src/selfhost/index-search.gs:69	index_lookup_batch	(requests:ints,rows:ints,stride:int,count:int)->ints	-	Resolve a batch of index lookup requests.
+src/selfhost/index-search.gs:75	index_original_ordinal	(rows:ints,stride:int,found:int)->int	-	physical row. This is the same key proof and immutable row layout.
+src/selfhost/index-search.gs:81	index_compact_step	(s:ints,i:int,rows:ints,stride:int)->ints	-	The first three words describe the existing checked byte-span ABI.
+src/selfhost/index-search.gs:86	index_lookup_ordinal_compact	(requests:ints,rows:ints,stride:int,count:int)->ints	-	Resolve batch index lookups returning compact ordinal indices.
 src/selfhost/integer-limbs.gs:7	bi_pack2	(x:int,y:int)->int	-	Pack two non-negative coordinates (< 1048576) into one integer word.
 src/selfhost/integer-limbs.gs:9	bi_pack3	(x:int,y:int,z:int)->int	-	Pack three non-negative coordinates (< 1048576) into one integer word.
 src/selfhost/integer-limbs.gs:11	bi_lane0	(v:int)->int	-	Extract lane 0 (bits 0..19) from a packed coordinate word.
@@ -16461,31 +16463,31 @@ src/selfhost/word-polynomial.gs:20	wp_copy	(s:ints,d:int,b:int)->ints	-	Computes
 src/selfhost/word-polynomial.gs:22	wp_zero	(s:ints,b:int)->ints	-	Computes updated state for word-polynomial wp zero.
 src/selfhost/word-polynomial.gs:24	wp_degree_step	(d:int,i:int,s:ints,b:int)->int	-	Runs iteration for word-polynomial wp degree step.
 src/selfhost/word-polynomial.gs:26	wp_degree	(s:ints,b:int)->int	-	Runs iteration for word-polynomial wp degree.
-src/selfhost/word-polynomial.gs:28	wp_eval_step	(y:int,i:int,s:ints,b:int,d:int,x:int)->int	-	Runs iteration for word-polynomial wp eval step.
-src/selfhost/word-polynomial.gs:31	wp_eval	(s:ints,b:int,d:int,x:int)->int	-	Runs iteration for word-polynomial wp eval.
-src/selfhost/word-polynomial.gs:33	wp_value	(s:ints,x:int)->int	-	Computes word-polynomial wp value.
-src/selfhost/word-polynomial.gs:38	wp_valuation	(k:int)->int	-	Computes word-polynomial wp valuation.
-src/selfhost/word-polynomial.gs:41	wp_strip_step	(x:int,i:int)->int	-	Runs iteration for word-polynomial wp strip step.
-src/selfhost/word-polynomial.gs:43	wp_odd	(k:int)->int	-	Runs iteration for word-polynomial wp odd.
-src/selfhost/word-polynomial.gs:45	wp_inv_step	(x:int,i:int,a:int)->int	-	Runs iteration for word-polynomial wp inv step.
-src/selfhost/word-polynomial.gs:47	wp_inverse	(a:int)->int	-	Runs iteration for word-polynomial wp inverse.
-src/selfhost/word-polynomial.gs:49	wp_difference	(s:ints,i:int)->ints	-	Updates state for word-polynomial wp difference.
-src/selfhost/word-polynomial.gs:51	wp_normal_step	(s:ints,k:int)->ints	-	Computes updated state for word-polynomial wp normal step.
-src/selfhost/word-polynomial.gs:62	wp_verify_step	(s:ints,i:int,d:int)->ints	-	Updates state for word-polynomial wp verify step.
-src/selfhost/word-polynomial.gs:65	wp_verify	(s:ints)->ints	-	Updates state for word-polynomial wp verify.
-src/selfhost/word-polynomial.gs:67	wp_normal	(s:ints)->ints	-	Updates state for word-polynomial wp normal.
-src/selfhost/word-polynomial.gs:70	wp_publish	(s:ints,d:int)->ints	-	Computes updated state for word-polynomial wp publish.
-src/selfhost/word-polynomial.gs:72	wp_canonical	(s:ints)->ints	-	Updates state for word-polynomial wp canonical.
-src/selfhost/word-polynomial.gs:74	wp_sample	(s:ints,i:int,a:int,b:int,da:int,db:int)->ints	-	Updates state for word-polynomial wp sample.
-src/selfhost/word-polynomial.gs:77	wp_compose_at	(s:ints,a:int,b:int,d:int)->ints	-	Computes updated state for word-polynomial wp compose at.
-src/selfhost/word-polynomial.gs:80	wp_compose	(s:ints)->ints	-	Computes updated state for word-polynomial wp compose.
-src/selfhost/word-polynomial.gs:85	wp_power_next	(s:ints,r:int)->ints	-	Computes updated state for word-polynomial wp power next.
-src/selfhost/word-polynomial.gs:88	wp_power_bit	(s:ints,i:int,n:int)->ints	-	Computes updated state for word-polynomial wp power bit.
-src/selfhost/word-polynomial.gs:93	wp_power	(s:ints,n:int)->ints	-	Updates state for word-polynomial wp power.
-src/selfhost/word-polynomial.gs:99	wp_apply_step	(s:ints,i:int,d:int)->ints	-	Updates state for word-polynomial wp apply step.
-src/selfhost/word-polynomial.gs:102	wp_apply	(s:ints)->ints	-	Computes updated state for word-polynomial wp apply.
-src/selfhost/word-polynomial.gs:104	wp_apply_valid	(s:ints)->ints	-	Computes updated state for word-polynomial wp apply valid.
-src/selfhost/word-polynomial.gs:106	wp_transform	(s:ints,n:int)->ints	-	Computes updated state for word-polynomial wp transform.
+src/selfhost/word-polynomial.gs:28	wp_eval_step	(y:int,i:int,s:ints,bd:int,x:int)->int	-	Runs iteration for word-polynomial wp eval step.
+src/selfhost/word-polynomial.gs:33	wp_eval	(s:ints,b:int,d:int,x:int)->int	-	Runs iteration for word-polynomial wp eval.
+src/selfhost/word-polynomial.gs:35	wp_value	(s:ints,x:int)->int	-	Computes word-polynomial wp value.
+src/selfhost/word-polynomial.gs:40	wp_valuation	(k:int)->int	-	Computes word-polynomial wp valuation.
+src/selfhost/word-polynomial.gs:43	wp_strip_step	(x:int,i:int)->int	-	Runs iteration for word-polynomial wp strip step.
+src/selfhost/word-polynomial.gs:45	wp_odd	(k:int)->int	-	Runs iteration for word-polynomial wp odd.
+src/selfhost/word-polynomial.gs:47	wp_inv_step	(x:int,i:int,a:int)->int	-	Runs iteration for word-polynomial wp inv step.
+src/selfhost/word-polynomial.gs:49	wp_inverse	(a:int)->int	-	Runs iteration for word-polynomial wp inverse.
+src/selfhost/word-polynomial.gs:51	wp_difference	(s:ints,i:int)->ints	-	Updates state for word-polynomial wp difference.
+src/selfhost/word-polynomial.gs:53	wp_normal_step	(s:ints,k:int)->ints	-	Computes updated state for word-polynomial wp normal step.
+src/selfhost/word-polynomial.gs:64	wp_verify_step	(s:ints,i:int,d:int)->ints	-	Updates state for word-polynomial wp verify step.
+src/selfhost/word-polynomial.gs:67	wp_verify	(s:ints)->ints	-	Updates state for word-polynomial wp verify.
+src/selfhost/word-polynomial.gs:69	wp_normal	(s:ints)->ints	-	Updates state for word-polynomial wp normal.
+src/selfhost/word-polynomial.gs:72	wp_publish	(s:ints,d:int)->ints	-	Computes updated state for word-polynomial wp publish.
+src/selfhost/word-polynomial.gs:74	wp_canonical	(s:ints)->ints	-	Updates state for word-polynomial wp canonical.
+src/selfhost/word-polynomial.gs:76	wp_sample	(s:ints,i:int,ada:int,bdb:int)->ints	-	Updates state for word-polynomial wp sample.
+src/selfhost/word-polynomial.gs:83	wp_compose_at	(s:ints,a:int,b:int,d:int)->ints	-	Computes updated state for word-polynomial wp compose at.
+src/selfhost/word-polynomial.gs:86	wp_compose	(s:ints)->ints	-	Computes updated state for word-polynomial wp compose.
+src/selfhost/word-polynomial.gs:91	wp_power_next	(s:ints,r:int)->ints	-	Computes updated state for word-polynomial wp power next.
+src/selfhost/word-polynomial.gs:94	wp_power_bit	(s:ints,i:int,n:int)->ints	-	Computes updated state for word-polynomial wp power bit.
+src/selfhost/word-polynomial.gs:99	wp_power	(s:ints,n:int)->ints	-	Updates state for word-polynomial wp power.
+src/selfhost/word-polynomial.gs:105	wp_apply_step	(s:ints,i:int,d:int)->ints	-	Updates state for word-polynomial wp apply step.
+src/selfhost/word-polynomial.gs:108	wp_apply	(s:ints)->ints	-	Computes updated state for word-polynomial wp apply.
+src/selfhost/word-polynomial.gs:110	wp_apply_valid	(s:ints)->ints	-	Computes updated state for word-polynomial wp apply valid.
+src/selfhost/word-polynomial.gs:112	wp_transform	(s:ints,n:int)->ints	-	Computes updated state for word-polynomial wp transform.
 src/selfhost/x86-codegen.gs:20	xc_capacity	(n:int) -> int ensures result	-	Computes x86-codegen capacity.
 src/selfhost/x86-codegen.gs:22	xc_base	(n:int) -> int ensures result	-	Computes x86-codegen base offset.
 src/selfhost/x86-codegen.gs:26	xc_scalar_capacity	(n:int) -> int ensures result	-	Computes x86-codegen scalar capacity.
