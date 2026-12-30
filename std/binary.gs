@@ -21,23 +21,23 @@ fn std_binary_blocks_total(n:int) -> int =
 fn std_binary_physical_bytes(n:int) -> int =
   std_binary_header_bytes() + std_binary_blocks(n) * (std_binary_block_bytes() + 16);
 
-effect(mmap)
 /// [binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
+effect(mmap)
 fn std_bin_get_u16_le(b:int, o:int) -> int =
   let r = o & 7 in
   r <= 6 ? ((buf_u64(b, o & -8) >> (r << 3)) & 65535) :
   ((buf_byte(b, o) & 255) | ((buf_byte(b, o + 1) & 255) << 8));
 
-effect(mmap)
 /// [binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
+effect(mmap)
 fn std_bin_get_u32_le(b:int, o:int) -> int =
   let r = o & 7 in
   r <= 4 ? ((buf_u64(b, o & -8) >> (r << 3)) & 4294967295) :
   ((buf_byte(b, o) & 255) | ((buf_byte(b, o + 1) & 255) << 8) |
    ((buf_byte(b, o + 2) & 255) << 16) | ((buf_byte(b, o + 3) & 255) << 24));
 
-effect(mmap)
 /// [binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
+effect(mmap)
 fn std_bin_put_u32_le(b:int, o:int, v:int) -> int =
   let r = o & 7 in
   r <= 4 ? (
@@ -57,24 +57,24 @@ fn std_bin_put_u32_le(b:int, o:int, v:int) -> int =
 fn std_bin_bswap32(x:int) -> int =
   ((x & 255) << 24) | ((x & 65280) << 8) | ((x >> 8) & 65280) | ((x >> 24) & 255);
 
-effect(mmap)
 /// [binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
+effect(mmap)
 fn std_bin_get_u32_be(b:int, o:int) -> int =
   std_bin_bswap32(std_bin_get_u32_le(b, o));
 
-effect(mmap)
 /// [binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
+effect(mmap)
 fn std_bin_put_u32_be(b:int, o:int, v:int) -> int =
   std_bin_put_u32_le(b, o, std_bin_bswap32(v));
 
-effect(mmap)
 /// [binary] std bin get u16 be. Params: (b, o). Returns: int (unsigned 16-bit BE value).
+effect(mmap)
 fn std_bin_get_u16_be(b:int, o:int) -> int =
   let w = std_bin_get_u16_le(b, o) in
   ((w & 255) << 8) | ((w >> 8) & 255);
 
-effect(mmap)
 /// [binary] std bin put u16 le. Params: (b, o, v). Returns: int (0).
+effect(mmap)
 fn std_bin_put_u16_le(b:int, o:int, v:int) -> int =
   let r = o & 7 in
   r <= 6 ? (
@@ -88,30 +88,30 @@ fn std_bin_put_u16_le(b:int, o:int, v:int) -> int =
     (_0 + _1) & 0
   );
 
-effect(mmap)
 /// [binary] std bin put u16 be. Params: (b, o, v). Returns: int (0).
+effect(mmap)
 fn std_bin_put_u16_be(b:int, o:int, v:int) -> int =
   let bsw = ((v & 255) << 8) | ((v >> 8) & 255) in
   std_bin_put_u16_le(b, o, bsw);
 
-effect(mmap)
 /// [binary] std bin get u64 le. Params: (b, o). Returns: int (64-bit LE word).
+effect(mmap)
 fn std_bin_get_u64_le(b:int, o:int) -> int =
   buf_u64(b, o);
 
-effect(mmap)
 /// [binary] std bin put u64 le. Params: (b, o, v). Returns: int (0).
+effect(mmap)
 fn std_bin_put_u64_le(b:int, o:int, v:int) -> int =
   buf_set_u64(b, o, v) & 0;
 
-effect(mmap)
 /// [binary] std bin get u64 be. Params: (b, o). Returns: int (64-bit BE word).
+effect(mmap)
 fn std_bin_get_u64_be(b:int, o:int) -> int =
   let w = buf_u64(b, o) in
   (std_bin_bswap32(w) << 32) | std_bin_bswap32(w >> 32);
 
-effect(mmap)
 /// [binary] std bin put u64 be. Params: (b, o, v). Returns: int (0).
+effect(mmap)
 fn std_bin_put_u64_be(b:int, o:int, v:int) -> int =
   buf_set_u64(b, o, (std_bin_bswap32(v) << 32) | std_bin_bswap32(v >> 32)) & 0;
 
@@ -127,19 +127,19 @@ fn std_bin_pack_u32_le(b0:int, b1:int, b2:int, b3:int) -> int =
 fn std_bin_pack_u32_be(b0:int, b1:int, b2:int, b3:int) -> int =
   ((b0 & 255) << 24) | ((b1 & 255) << 16) | ((b2 & 255) << 8) | (b3 & 255);
 
-effect(mmap)
 /// [binary] std bin copy q s. Params: (dst, i, src). Returns: int (dst; copies 8-byte word at index i).
+effect(mmap)
 fn std_bin_copy_q_s(dst:int, i:int, src:int) -> int =
   let o = i << 3 in
   let vw = buf_set_u64(dst, o, buf_u64(src, o)) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin copy b s. Params: (dst, i, src). Returns: int (dst; copies byte at index i).
+effect(mmap)
 fn std_bin_copy_b_s(dst:int, i:int, src:int) -> int =
   let vw = buf_set_byte(dst, i, buf_byte(src, i) & 255) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin copy q4 s. Params: (dst, i, src). Returns: int (dst; copies 32 bytes at 32-byte chunk i).
+effect(mmap)
 fn std_bin_copy_q4_s(dst:int, i:int, src:int) -> int =
   let o = i << 5 in
   let v0 = buf_set_u64(dst, o, buf_u64(src, o)) in
@@ -148,8 +148,8 @@ fn std_bin_copy_q4_s(dst:int, i:int, src:int) -> int =
   let v3 = buf_set_u64(dst, o + 24, buf_u64(src, o + 24)) in
   dst + ((v0 + v1 + v2 + v3) & 0);
 
-effect(mmap)
 /// [binary] std bin copy u64. Params: (dst, src, n). Returns: int (0; forward u64-aligned copy with byte tail, safe for dst <= src).
+effect(mmap)
 fn std_bin_copy_u64(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
   let n4 = n >> 5 in
@@ -162,19 +162,19 @@ fn std_bin_copy_u64(dst:int, src:int, n:int) -> int =
   let vr = rem > 0 ? (iterate(std_bin_copy_b_s, rem, dst + pos, src + pos) & 0) : 0 in
   (v4 + vq + vr) & 0;
 
-effect(mmap)
 /// [binary] std bin xor q s. Params: (dst, i, src). Returns: int (dst; XORs 8-byte word at index i).
+effect(mmap)
 fn std_bin_xor_q_s(dst:int, i:int, src:int) -> int =
   let o = i << 3 in
   let vw = buf_set_u64(dst, o, buf_u64(dst, o) ^ buf_u64(src, o)) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin xor b s. Params: (dst, i, src). Returns: int (dst; XORs byte at index i).
+effect(mmap)
 fn std_bin_xor_b_s(dst:int, i:int, src:int) -> int =
   let vw = buf_set_byte(dst, i, (buf_byte(dst, i) ^ buf_byte(src, i)) & 255) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin xor q4 s. Params: (dst, i, src). Returns: int (dst; XORs 32 bytes at 32-byte chunk i).
+effect(mmap)
 fn std_bin_xor_q4_s(dst:int, i:int, src:int) -> int =
   let o = i << 5 in
   let v0 = buf_set_u64(dst, o, buf_u64(dst, o) ^ buf_u64(src, o)) in
@@ -183,8 +183,8 @@ fn std_bin_xor_q4_s(dst:int, i:int, src:int) -> int =
   let v3 = buf_set_u64(dst, o + 24, buf_u64(dst, o + 24) ^ buf_u64(src, o + 24)) in
   dst + ((v0 + v1 + v2 + v3) & 0);
 
-effect(mmap)
 /// [binary] std bin xor u64. Params: (dst, src, n). Returns: int (0; in-place dst[0..n) ^= src[0..n) using u64 words + byte tail).
+effect(mmap)
 fn std_bin_xor_u64(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
   let n4 = n >> 5 in
@@ -197,16 +197,16 @@ fn std_bin_xor_u64(dst:int, src:int, n:int) -> int =
   let vr = rem > 0 ? (iterate(std_bin_xor_b_s, rem, dst + pos, src + pos) & 0) : 0 in
   (v4 + vq + vr) & 0;
 
-effect(mmap)
 /// [binary] std bin swap32 q s. Params: (dst, i, src). Returns: int (dst; bswap32 pair of u32 words at u64 index i).
+effect(mmap)
 fn std_bin_swap32_q_s(dst:int, i:int, src:int) -> int =
   let o = i << 3 in
   let w = buf_u64(src, o) in
   let sw = std_bin_bswap32(w) | (std_bin_bswap32(w >> 32) << 32) in
   let vw = buf_set_u64(dst, o, sw) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin swap32 q4 s. Params: (dst, i, src). Returns: int (dst; bswap32 8 u32 words at 32-byte chunk i).
+effect(mmap)
 fn std_bin_swap32_q4_s(dst:int, i:int, src:int) -> int =
   let o = i << 5 in
   let w0 = buf_u64(src, o) in
@@ -219,8 +219,8 @@ fn std_bin_swap32_q4_s(dst:int, i:int, src:int) -> int =
   let v3 = buf_set_u64(dst, o + 24, std_bin_bswap32(w3) | (std_bin_bswap32(w3 >> 32) << 32)) in
   dst + ((v0 + v1 + v2 + v3) & 0);
 
-effect(mmap)
 /// [binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
+effect(mmap)
 fn std_bin_swap32_u64(dst:int, src:int, nw:int) -> int =
   nw <= 0 ? 0 :
   let n4 = nw >> 3 in
@@ -233,18 +233,18 @@ fn std_bin_swap32_u64(dst:int, src:int, nw:int) -> int =
   let vr = rem > 0 ? std_bin_put_u32_le(dst, pos, std_bin_bswap32(buf_u64(src, pos))) : 0 in
   (v4 + vq + vr) & 0;
 
-effect(mmap)
 /// [binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
+effect(mmap)
 fn std_bin_zero_q_s(dst:int, i:int, u:int) -> int =
   let vw = buf_set_u64(dst, i << 3, 0) in dst + ((vw + u) & 0);
 
-effect(mmap)
 /// [binary] std bin zero b s. Params: (dst, i, u). Returns: int (dst; zeroes byte at index i).
+effect(mmap)
 fn std_bin_zero_b_s(dst:int, i:int, u:int) -> int =
   let vw = buf_set_byte(dst, i, 0) in dst + ((vw + u) & 0);
 
-effect(mmap)
 /// [binary] std bin zero q4 s. Params: (dst, i, u). Returns: int (dst; zeroes 32 bytes at 32-byte chunk i).
+effect(mmap)
 fn std_bin_zero_q4_s(dst:int, i:int, u:int) -> int =
   let o = i << 5 in
   let v0 = buf_set_u64(dst, o, 0) in
@@ -253,8 +253,8 @@ fn std_bin_zero_q4_s(dst:int, i:int, u:int) -> int =
   let v3 = buf_set_u64(dst, o + 24, 0) in
   dst + ((v0 + v1 + v2 + v3 + u) & 0);
 
-effect(mmap)
 /// [binary] std bin zero u64. Params: (dst, n). Returns: int (0; zeroes n bytes using u64 words + byte tail).
+effect(mmap)
 fn std_bin_zero_u64(dst:int, n:int) -> int =
   n <= 0 ? 0 :
   let n4 = n >> 5 in
@@ -267,8 +267,8 @@ fn std_bin_zero_u64(dst:int, n:int) -> int =
   let vr = rem > 0 ? (iterate(std_bin_zero_b_s, rem, dst + pos, 0) & 0) : 0 in
   (v4 + vq + vr) & 0;
 
-effect(mmap)
 /// [binary] std bin eq q s. Params: (ok, i, ctx). Returns: int (1 if u64 words equal so far, else 0).
+effect(mmap)
 fn std_bin_eq_q_s(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 :
   let o = i << 3 in
@@ -276,16 +276,16 @@ fn std_bin_eq_q_s(ok:int, i:int, ctx:int) -> int =
   let b = buf_u64(ctx, 8) in
   buf_u64(a, o) == buf_u64(b, o) ? 1 : 0;
 
-effect(mmap)
 /// [binary] std bin eq b s. Params: (ok, i, ctx). Returns: int (1 if bytes equal so far, else 0).
+effect(mmap)
 fn std_bin_eq_b_s(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 :
   let a = buf_u64(ctx, 0) in
   let b = buf_u64(ctx, 8) in
   (buf_byte(a, i) & 255) == (buf_byte(b, i) & 255) ? 1 : 0;
 
-effect(mmap)
 /// [binary] std bin eq q4 s. Params: (ok, i, ctx). Returns: int (1 if 32-byte chunk i matches, else 0).
+effect(mmap)
 fn std_bin_eq_q4_s(ok:int, i:int, ctx:int) -> int =
   ok == 0 ? 0 :
   let o = i << 5 in
@@ -296,8 +296,8 @@ fn std_bin_eq_q4_s(ok:int, i:int, ctx:int) -> int =
    (buf_u64(a, o + 16) ^ buf_u64(b, o + 16)) |
    (buf_u64(a, o + 24) ^ buf_u64(b, o + 24))) == 0 ? 1 : 0;
 
-effect(mmap)
 /// [binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
+effect(mmap)
 fn std_bin_eq_u64(a:int, b:int, n:int, ctx:int) -> int =
   n <= 0 ? 1 :
   let n4 = n >> 5 in
@@ -319,18 +319,18 @@ fn std_bin_eq_u64(a:int, b:int, n:int, ctx:int) -> int =
   let _5 = buf_set_u64(c0, 8, b + pos) in
   iterate(std_bin_eq_b_s, rem, 1, c0 + ((_4 + _5) & 0));
 
-effect(mmap)
 /// [binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
+effect(mmap)
 fn std_bin_fill_q_s(dst:int, i:int, w:int) -> int =
   let vw = buf_set_u64(dst, i << 3, w) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin fill b s. Params: (dst, i, b). Returns: int (dst; stores byte b at index i).
+effect(mmap)
 fn std_bin_fill_b_s(dst:int, i:int, b:int) -> int =
   let vw = buf_set_byte(dst, i, b & 255) in dst + (vw & 0);
 
-effect(mmap)
 /// [binary] std bin fill q4 s. Params: (dst, i, w). Returns: int (dst; fills 32 bytes at 32-byte chunk i).
+effect(mmap)
 fn std_bin_fill_q4_s(dst:int, i:int, w:int) -> int =
   let o = i << 5 in
   let v0 = buf_set_u64(dst, o, w) in
@@ -339,8 +339,8 @@ fn std_bin_fill_q4_s(dst:int, i:int, w:int) -> int =
   let v3 = buf_set_u64(dst, o + 24, w) in
   dst + ((v0 + v1 + v2 + v3) & 0);
 
-effect(mmap)
 /// [binary] std bin fill u64. Params: (dst, b, n). Returns: int (0; fills n bytes with byte b using u64 words + byte tail).
+effect(mmap)
 fn std_bin_fill_u64(dst:int, b:int, n:int) -> int =
   n <= 0 ? 0 :
   let bv = b & 255 in

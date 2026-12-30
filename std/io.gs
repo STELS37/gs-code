@@ -122,68 +122,68 @@ fn std_io_wr64le(p:int, off:int, v:int) -> int =
   std_io_wr32le(p1, off + 4, (v >> 32) & 4294967295);
 
 // --- Contour 4: typed effect zero-copy ByteSlice I/O wrappers ---
-effect(read)
 /// [io] std io read fd. Params: (fd, buf, off, cap). Returns: int (negative/non-zero signals contract error).
+effect(read)
 fn std_io_read_fd(fd:int, buf:int, off:int, cap:int) -> int =
   (fd < 0 || off < 0 || cap < 0) ? (0 - 22) : sys_read(fd, buf + off, cap);
 
-effect(write)
 /// [io] std io write fd. Params: (fd, buf, off, n). Returns: int (negative/non-zero signals contract error).
+effect(write)
 fn std_io_write_fd(fd:int, buf:int, off:int, n:int) -> int =
   (fd < 0 || off < 0 || n < 0) ? (0 - 22) : sys_write(fd, buf + off, n);
 
-effect(close)
 /// [io] std io close fd. Params: (fd). Returns: int (negative/non-zero signals contract error).
+effect(close)
 fn std_io_close_fd(fd:int) -> int =
   fd < 0 ? (0 - 9) : sys_close(fd);
 
-effect(mmap, read)
 /// [io] std io read slice. Params: (fd, hdr). Returns: int (negative/non-zero signals contract error).
+effect(mmap, read)
 fn std_io_read_slice(fd:int, hdr:int) -> int =
   let ptr = std_io_rd64le(hdr, 0) in
   let len = std_io_rd64le(hdr, 8) in
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_read(fd, ptr, len);
 
-effect(mmap, write)
 /// [io] std io write slice. Params: (fd, hdr). Returns: int (negative/non-zero signals contract error).
+effect(mmap, write)
 fn std_io_write_slice(fd:int, hdr:int) -> int =
   let ptr = std_io_rd64le(hdr, 0) in
   let len = std_io_rd64le(hdr, 8) in
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_write(fd, ptr, len);
 
 // --- Mission 4.1: canonical typed effect wrappers (fail-closed -22 EINVAL / -38 ENOSYS) ---
-effect(openat)
 /// [io] std io openat. Params: (dirfd, path, flags, mode). Returns: int (negative/non-zero signals contract error).
+effect(openat)
 fn std_io_openat(dirfd:int, path:int, flags:int, mode:int) -> int =
   (path <= 0 || flags < 0 || mode < 0) ? (0 - 22) : sys_openat(dirfd, path, flags, mode);
 
-effect(mmap)
 /// [io] std io mmap rw. Params: (n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_io_mmap_rw(n:int) -> int =
   n <= 0 ? (0 - 22) : sys_mmap_rw(n);
 
-effect(clock_gettime)
 /// [io] std io clock gettime. Params: (clk_id, ts_buf). Returns: int (negative/non-zero signals contract error).
+effect(clock_gettime)
 fn std_io_clock_gettime(clk_id:int, ts_buf:int) -> int =
   (clk_id < 0 || clk_id > 15 || ts_buf <= 0) ? (0 - 22) : sys_clock_gettime(clk_id, ts_buf);
 
-effect(poll)
 /// [io] std io poll. Params: (fds_buf, nfds, timeout_ms). Returns: int (negative/non-zero signals contract error).
+effect(poll)
 fn std_io_poll(fds_buf:int, nfds:int, timeout_ms:int) -> int =
   (nfds < 0 || nfds > 4096 || (nfds > 0 && fds_buf <= 0) || timeout_ms < (0 - 1)) ? (0 - 22) : sys_poll(fds_buf, nfds, timeout_ms);
 
 // epoll_* wrappers: validated fail-closed (-22 EINVAL), returning -38 (ENOSYS) until S1 lowers sys_epoll_*.
-effect(epoll_wait, mem)
 /// [io] std io epoll create1. Params: (flags). Returns: int (negative/non-zero signals contract error).
+effect(epoll_wait, mem)
 fn std_io_epoll_create1(flags:int) -> int =
   std_io_epoll_create_flags_valid(flags) == 0 ? (0 - 22) : (0 - 38);
 
-effect(epoll_wait, mem)
 /// [io] std io epoll ctl. Params: (epfd, op, fd, ev_buf). Returns: int (negative/non-zero signals contract error).
+effect(epoll_wait, mem)
 fn std_io_epoll_ctl(epfd:int, op:int, fd:int, ev_buf:int) -> int =
   (io_valid_epoll_op(epfd, op, fd) == 0 || (op != 2 && ev_buf <= 0)) ? (0 - 22) : (0 - 38);
 
-effect(epoll_wait, mem)
 /// [io] std io epoll wait. Params: (epfd, ev_buf, maxevents, timeout_ms). Returns: int (negative/non-zero signals contract error).
+effect(epoll_wait, mem)
 fn std_io_epoll_wait(epfd:int, ev_buf:int, maxevents:int, timeout_ms:int) -> int =
   (std_io_epoll_wait_args_valid(epfd, maxevents, timeout_ms) == 0 || ev_buf <= 0) ? (0 - 22) : (0 - 38);
