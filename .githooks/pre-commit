@@ -674,32 +674,70 @@ fi
 
 # COMMON_IMPORT_DUP_GUARD: reject duplicate fn names with imported *_common.gs or std/*.gs
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/|scripts/pure-gs/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
-  for _gf in "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs "$ROOT"/scripts/pure-gs/*.gs; do
-    [ -f "$_gf" ] || continue
-    case "$_gf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
-    _gdir="$(dirname "$_gf")"
-    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+"([^"]*_common\.gs|.*std\/[^"]+\.gs)"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
-      case "$_imp" in
-        std/*) _cf="$ROOT/$_imp" ;;
-        *) _cf="$_gdir/$_imp" ;;
-      esac
-      [ -f "$_cf" ] || continue
-      _dups="$(awk '
-        /^[[:space:]]*\/\// { next }
-        match($0, /(^|[^A-Za-z0-9_])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\(/) {
-          s=substr($0,RSTART,RLENGTH); sub(/^.*fn[[:space:]]+/,"",s); sub(/[[:space:]]*\($/,"",s)
-          if (NR==FNR) a[s]=1; else if (a[s]) print s
-        }
-      ' "$_cf" "$_gf" | sort -u)"
-      if [ -n "$_dups" ]; then
-        echo "COMMON_IMPORT_DUP_GUARD_FAIL $_gf collides with $_cf: $_dups" >&2
-        echo "  WHAT: Duplicate fn name(s) $_dups defined in both $_gf and imported $_cf" >&2
-        echo "  WHY:  Symbol collisions silently shadow shared helpers or cause SIGSEGV (Invariant #1/#2)." >&2
-        echo "  FIX:  Rename the local fn in $_gf with a module prefix or reuse the helper from $_cf, then re-stage." >&2
-        exit 1
-      fi
+  _cid_targets=""
+  _cid_full=0
+  if [ "${GS_CID_FULL:-0}" = "1" ] || [ "${GS_PRECOMMIT_FORCE:-0}" = "1" ] || printf '%s\n' "$STAGED_ALL" | grep -qE '(^std/.*\.gs$|_common\.gs$)'; then
+    _cid_full=1
+    for _gf in "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs "$ROOT"/scripts/pure-gs/*.gs; do
+      [ -f "$_gf" ] || continue
+      case "$_gf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
+      _cid_targets="${_cid_targets:+$_cid_targets }$_gf"
     done
-  done
+  else
+    for _sf in $STAGED_ALL; do
+      case "$_sf" in
+        tools/*/*.gs|apps/pure-gs/*/*.gs|scripts/pure-gs/*.gs)
+          case "$_sf" in tools/gs-canon/*) continue ;; esac
+          _gf="$ROOT/$_sf"
+          [ -f "$_gf" ] || continue
+          _cid_targets="${_cid_targets:+$_cid_targets }$_gf"
+          ;;
+      esac
+    done
+  fi
+  _cid_stamp="$ROOT/.gs-cache/common-import-dup.stamp"
+  _cid_hit=0
+  _cid_key=""
+  if [ "$_cid_full" -eq 0 ] && [ -n "$_cid_targets" ]; then
+    _cid_key="V1:$(stat -c '%n:%i:%s:%y:%z' $_cid_targets 2>/dev/null | tr '\n' '|')"
+    if [ -f "$_cid_stamp" ]; then
+      _cid_prev=""
+      IFS= read -r _cid_prev < "$_cid_stamp" || true
+      if [ "$_cid_prev" = "$_cid_key" ]; then
+        _cid_hit=1
+      fi
+    fi
+  fi
+  if [ "$_cid_hit" -eq 0 ]; then
+    for _gf in $_cid_targets; do
+      _gdir="$(dirname "$_gf")"
+      for _imp in $(awk '/^[[:space:]]*import[[:space:]]+"([^"]*_common\.gs|.*std\/[^"]+\.gs)"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
+        case "$_imp" in
+          std/*) _cf="$ROOT/$_imp" ;;
+          *) _cf="$_gdir/$_imp" ;;
+        esac
+        [ -f "$_cf" ] || continue
+        _dups="$(awk '
+          /^[[:space:]]*\/\// { next }
+          match($0, /(^|[^A-Za-z0-9_])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\(/) {
+            s=substr($0,RSTART,RLENGTH); sub(/^.*fn[[:space:]]+/,"",s); sub(/[[:space:]]*\($/,"",s)
+            if (NR==FNR) a[s]=1; else if (a[s]) print s
+          }
+        ' "$_cf" "$_gf" | sort -u)"
+        if [ -n "$_dups" ]; then
+          echo "COMMON_IMPORT_DUP_GUARD_FAIL $_gf collides with $_cf: $_dups" >&2
+          echo "  WHAT: Duplicate fn name(s) $_dups defined in both $_gf and imported $_cf" >&2
+          echo "  WHY:  Symbol collisions silently shadow shared helpers or cause SIGSEGV (Invariant #1/#2)." >&2
+          echo "  FIX:  Rename the local fn in $_gf with a module prefix or reuse the helper from $_cf, then re-stage." >&2
+          exit 1
+        fi
+      done
+    done
+    if [ "$_cid_full" -eq 0 ] && [ -n "$_cid_key" ]; then
+      mkdir -p "$ROOT/.gs-cache" 2>/dev/null || true
+      printf '%s\n' "$_cid_key" > "$_cid_stamp"
+    fi
+  fi
 fi
 # SLICE_IMPORT_MISSING_GUARD: reject staged .gs files calling bslice_* without direct or multi-hop import "std/slice.gs"
 _gs_has_slice_import() {
