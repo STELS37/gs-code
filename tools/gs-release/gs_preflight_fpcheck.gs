@@ -364,7 +364,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn w1_verify_fp(mem:in
 /// Execute atomic self-heal refresh for stale selfhost-fp.key.
 effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_group) fn w1_fp_self_heal(mem:int, cbin:int, cav:int, root:int) -> int =
   let ok_fp = w1_verify_fp(mem) in
-  ok_fp == 0 ? (let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_FIXED_POINT\n", 38) in 1 + (w & 0)) : (
+  ok_fp == 0 ? (let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_FIXED_POINT\n", 43) in 1 + (w & 0)) : (
     let kf = mem + 2048 in let pf = mem + 2560 in
     let u0 = w1_join2(kf, root, w1_s_krel(mem + 4500), mem + 1536) in
     let u1 = w1_join2(pf, root, w1_s_prel(mem + 4600), mem + 1536) in
@@ -377,7 +377,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_grou
     let is_cold = (rc == 0 && w1_eq(outbuf, n, w1_s_cold(mem + 4700), 21, mem + 1536) == 1) ? 1 : 0 in
     is_cold == 0 ? (
       let rst = has_k == 1 ? sys_rename(pf, kf) : 0 in
-      let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_REFRESH\n", 34) in
+      let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_REFRESH\n", 39) in
       1 + ((mv1 + rst + w) & 0)
     ) : (
       let ul = has_k == 1 ? sys_unlinkat(0 - 100, pf, 0) : 0 in
@@ -388,7 +388,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_grou
         let w = sys_write(1, "SELFHOST_FP_FASTPATH=SELF_HEALED_VERIFIED\n", 42) in
         0 + ((mv1 + ul + w) & 0)
       ) : (
-        let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_REFRESH_VERIFY\n", 41) in
+        let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_REFRESH_VERIFY\n", 46) in
         1 + ((mv1 + ul + w) & 0)
       )
     )
@@ -402,13 +402,13 @@ effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_grou
            w1_put64(st, 16, live) + w1_put64(st, 24, mem + 1536) + w1_put64(st, 32, 0) in
   let narg = ac > start ? (ac - start) : 0 in
   let up = narg > 0 ? iterate(w1_fp_arg_step, narg, 0 + (us & 0), st) : 0 in
-  buf_u64(st, 32) != 0 ? (let w = sys_write(2, "SELFHOST_FP_FASTPATH=BAD_ARG\n", 29) in 2 + ((up + w) & 0)) : (
+  buf_u64(st, 32) != 0 ? (let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=BAD_ARG\n", 34) in 2 + ((up + w) & 0)) : (
     let strict = buf_u64(st, 8) in
     let root = buf_u64(st, 16) in
     let cbin = w1_s_cbin(mem + 3300) in
-    w1_exists(cbin) == 0 ? (let w = sys_write(2, "SELFHOST_FP_FASTPATH=MISSING_CACHE_BIN\n", 39) in 1 + (w & 0)) : (
+    w1_exists(cbin) == 0 ? (let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=MISSING_CACHE_BIN\n", 44) in 1 + (w & 0)) : (
       let cd = sys_chdir(root) in
-      cd < 0 ? (let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_CACHE\n", 32) in 1 + (w & 0)) : (
+      cd < 0 ? (let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_CACHE\n", 37) in 1 + (w & 0)) : (
         let cav = mem + 3584 in
         let uc = w1_put64(cav, 0, cbin) + w1_put64(cav, 8, 0) in
         let outbuf = mem + 8192 in
@@ -421,21 +421,21 @@ effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_grou
           ) :
           w1_eq(outbuf, n, w1_s_cold(mem + 4700), 21, mem + 1536) == 1 ? (
             strict == 1 ? (
-              let w = sys_write(2, "SELFHOST_FP_FASTPATH=MISS_STRICT\n", 33) in 1 + (w & 0)
+              let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=MISS_STRICT\n", 38) in 1 + (w & 0)
             ) : (
               w1_verify_fp(mem) == 1 ? (
                 let w = sys_write(1, "SELFHOST_FP_FASTPATH=COLD_VERIFIED\n", 35) in 0 + (w & 0)
               ) : (
-                let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_FIXED_POINT\n", 38) in 1 + (w & 0)
+                let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_FIXED_POINT\n", 43) in 1 + (w & 0)
               )
             )
           ) : (
-            let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_UNEXPECTED\n", 37) in 1 + (w & 0)
+            let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_UNEXPECTED\n", 42) in 1 + (w & 0)
           )
         ) : (
           (strict == 0 && w1_eq(outbuf, n, w1_s_fail(mem + 4700), 13, mem + 1536) == 1) ?
             w1_fp_self_heal(mem, cbin, cav, root) :
-            (let w = sys_write(2, "SELFHOST_FP_FASTPATH=FAIL_CACHE\n", 32) in 1 + (w & 0))
+            (let w = sys_write(2, "ERR: SELFHOST_FP_FASTPATH=FAIL_CACHE\n", 37) in 1 + (w & 0))
         )
       )
     )
@@ -444,7 +444,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_grou
 /// Pure zero-libc passport check matching gs-precommit-preflight --passport-check.
 effect(mmap, fs_ro, write, close, proc, exit_group) fn w1_pf_passport(mem:int) -> int =
   let pbin = w1_s_pi(mem + 3300) in
-  w1_exists(pbin) == 0 ? (let w = sys_write(2, "PREFLIGHT_PASSPORT_FAIL: missing gs_passport_integrity.elf\n", 59) in 1 + (w & 0)) : (
+  w1_exists(pbin) == 0 ? (let w = sys_write(2, "ERR: PREFLIGHT_PASSPORT_FAIL: missing gs_passport_integrity.elf\n", 64) in 1 + (w & 0)) : (
     let w0 = sys_write(1, "PREFLIGHT_PASSPORT_BIN=", 23) +
              sys_write(1, pbin, w1_strlen(pbin, 256)) + sys_write(1, "\n", 1) in
     let proj = w1_s_proj(mem + 3400) in
@@ -467,10 +467,10 @@ effect(mmap, fs_ro, write, close, proc, exit_group) fn w1_cmd_preflight(mem:int,
     w1_eq(p, n, w1_s_ppflag(mem + 4700), 16, mem + 1536) == 1 ? 1 :
     w1_eq(p, n, w1_s_syncflag(mem + 4700), 11, mem + 1536) == 1 ? 2 : 9
   ) : 0 in
-  mode == 9 ? (let w = sys_write(2, "PREFLIGHT_FAIL: unknown arg\n", 28) in 2 + (w & 0)) :
+  mode == 9 ? (let w = sys_write(2, "ERR: PREFLIGHT_FAIL: unknown arg\n", 33) in 2 + (w & 0)) :
   mode == 1 ? w1_pf_passport(mem) : (
     let abin = w1_s_atlas(mem + 3300) in
-    w1_exists(abin) == 0 ? (let w = sys_write(2, "PREFLIGHT_FAIL: no gs_atlas binary\n", 35) in 1 + (w & 0)) : (
+    w1_exists(abin) == 0 ? (let w = sys_write(2, "ERR: PREFLIGHT_FAIL: no gs_atlas binary\n", 40) in 1 + (w & 0)) : (
       let w0 = sys_write(1, "PREFLIGHT_ATLAS_BIN=", 20) +
                sys_write(1, abin, w1_strlen(abin, 256)) + sys_write(1, "\n", 1) in
       let rc1 = w1_pf_atlas_cmd(mem, abin, w1_s_sync(mem + 4700)) in
@@ -497,9 +497,9 @@ effect(mmap, fs_ro, write, close, proc, exit_group) fn w1_cmd_preflight(mem:int,
 effect(mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_group) fn main() -> int =
   let ac = cli_argc() in
   let mem = sys_mmap_rw(131072) in
-  ac < 2 ? (let w = sys_write(2, "USAGE: fp-check [--strict] [--root=<dir>] | preflight [--sync-only|--passport-check]\n", 85) in 2 + (w & 0)) : (
+  ac < 2 ? (let w = sys_write(2, "Usage: fp-check [--strict] [--root=<dir>] | preflight [--sync-only|--passport-check]\n", 85) in 2 + (w & 0)) : (
     let p = cli_argv_ptr(1) in let n = w1_strlen(p, 64) in
     w1_eq(p, n, w1_s_fpcheck(mem + 4700), 8, mem + 1536) == 1 ? w1_cmd_fp_check(mem, ac, 2) :
     w1_eq(p, n, w1_s_preflight(mem + 4700), 9, mem + 1536) == 1 ? w1_cmd_preflight(mem, ac, 2) :
-    (let w = sys_write(2, "USAGE: fp-check [--strict] [--root=<dir>] | preflight [--sync-only|--passport-check]\n", 85) in 2 + (w & 0))
+    (let w = sys_write(2, "Usage: fp-check [--strict] [--root=<dir>] | preflight [--sync-only|--passport-check]\n", 85) in 2 + (w & 0))
   );

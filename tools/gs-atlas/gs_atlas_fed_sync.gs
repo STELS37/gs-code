@@ -778,13 +778,13 @@ effect(mmap, fs_ro, openat, write, fsync, close, rename, unlink)
 fn gfs_cmd_export_bundle(b:int) -> int =
   let bsz = gfs_build_bundle(b, 2048) in
   bsz < 0 ? (
-    let _e = sys_write(2, "FED_BUNDLE_ERR=MISSING_OR_BAD_FILES\n", 36) in 2
+    let _e = sys_write(2, "ERR: FED_BUNDLE_ERR=MISSING_OR_BAD_FILES\n", 41) in 2
   ) : (
     let _th = gfs_sha256_hex(b, 32768, bsz, 1376) in
     let tp0 = gfs_append_mem(b, 7680, 2560, gfs_cstr_len(b, 2560, 490)) in
     let _tp1 = gfs_append_lit(b, tp0, ".tmp", 8) in
     gfs_write_file_atomic(b, 2560, 7680, 32768, bsz) != 0 ? (
-      let _e = sys_write(2, "FED_BUNDLE_ERR=WRITE_FAILED\n", 28) in 1
+      let _e = sys_write(2, "ERR: FED_BUNDLE_ERR=WRITE_FAILED\n", 33) in 1
     ) : (
       let p0 = gfs_append_lit(b, 9728, "FED_BUNDLE_EXPORTED root=", 32) in
       let p1 = gfs_append_mem(b, p0, 1312, 64) in
@@ -803,11 +803,11 @@ effect(mmap, fs_ro, write)
 fn gfs_cmd_verify_bundle(b:int) -> int =
   let bsz = gfs_read_file(b, 2048, 32768, 524288) in
   bsz < 0 ? (
-    let _e = sys_write(2, "FED_BUNDLE_ERR=NOT_FOUND_OR_TOO_LARGE\n", 38) in 2
+    let _e = sys_write(2, "ERR: FED_BUNDLE_ERR=NOT_FOUND_OR_TOO_LARGE\n", 43) in 2
   ) : (
     let vrc = gfs_verify_bundle_mem(b, bsz) in
     vrc != 0 ? (
-      let _e = sys_write(2, "FED_BUNDLE_VERIFY=FAIL\n", 23) in 1
+      let _e = sys_write(2, "ERR: FED_BUNDLE_VERIFY=FAIL\n", 28) in 1
     ) : (
       let p0 = gfs_append_lit(b, 9728, "FED_BUNDLE_VERIFY=PASS root=", 32) in
       let p1 = gfs_append_mem(b, p0, 1312, 64) in
@@ -822,16 +822,16 @@ effect(mmap, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat)
 fn gfs_cmd_import_bundle(b:int) -> int =
   let bsz = gfs_read_file(b, 2048, 32768, 524288) in
   bsz < 0 ? (
-    let _e = sys_write(2, "FED_BUNDLE_ERR=NOT_FOUND_OR_TOO_LARGE\n", 38) in 2
+    let _e = sys_write(2, "ERR: FED_BUNDLE_ERR=NOT_FOUND_OR_TOO_LARGE\n", 43) in 2
   ) : (
     let vrc = gfs_verify_bundle_mem(b, bsz) in
     vrc != 0 ? (
-      let _e = sys_write(2, "FED_BUNDLE_ERR=CORRUPT_BUNDLE\n", 30) in 1
+      let _e = sys_write(2, "ERR: FED_BUNDLE_ERR=CORRUPT_BUNDLE\n", 35) in 1
     ) : (
       let _mk = sys_mkdirat(0 - 100, b + 2560, 448) in
       let irc = iterate(gfs_import_tracked_step, 4, 0, b, 2560) in
       irc != 0 ? (
-        let _e = sys_write(2, "FED_BUNDLE_ERR=IMPORT_WRITE_FAILED\n", 35) in 1
+        let _e = sys_write(2, "ERR: FED_BUNDLE_ERR=IMPORT_WRITE_FAILED\n", 40) in 1
       ) : (
         let p0 = gfs_append_lit(b, 9728, "FED_BUNDLE_IMPORTED root=", 32) in
         let p1 = gfs_append_mem(b, p0, 1312, 64) in
@@ -874,35 +874,35 @@ fn gfs_make_stage_path(b:int) -> int =
 effect(mmap, fs_ro, write)
 fn gfs_validate_ts_cfg(b:int) -> int =
   buf_u64(b, 1552) != 1 ? (
-    let _e = sys_write(2, "FED_TRANSPORT_ERR=ONLY_GS_FED_SUPPORTED\n", 40) in 1
+    let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=ONLY_GS_FED_SUPPORTED\n", 45) in 1
   ) : (
     buf_u64(b, 1592) != 1 ? (
-      let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_TOKEN_PATH\n", 37) in 1
+      let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=MISSING_TOKEN_PATH\n", 42) in 1
     ) : (
       buf_u64(b, 1600) == 0 ? (
-        let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_TRANSPORT_BIN\n", 40) in 1
+        let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=MISSING_TRANSPORT_BIN\n", 45) in 1
       ) : (
         buf_u64(b, 1632) == 0 ? (
-          let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_STAGE_DIR\n", 36) in 1
+          let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=MISSING_STAGE_DIR\n", 41) in 1
         ) : (
         let trc = gfs_validate_token_file(b, 3584) in
         trc != 0 ? (
-          let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_TOKEN_FILE\n", 33) in 1
+          let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=BAD_TOKEN_FILE\n", 38) in 1
         ) : (
           let port = buf_u64(b, 1560) in
           (port < 1 || port > 65535) ? (
-            let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_PORT\n", 27) in 1
+            let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=BAD_PORT\n", 32) in 1
           ) : (
             let exp_bad = buf_u64(b, 1608) == 1 && gfs_is_hex64(b, 6144) != 1 in
             exp_bad ? (
-              let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_EXPECTED_SHA256\n", 38) in 1
+              let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=BAD_EXPECTED_SHA256\n", 43) in 1
             ) : (
               let mode = buf_u64(b, 1544) in
               let push_no_peer = mode == 1 && buf_u64(b, 1584) != 1 in
               let bad_peer = buf_u64(b, 1584) == 1 && gfs_is_safe_token(b, 4608, 256) != 1 in
               let bad_bind = buf_u64(b, 1576) == 1 && gfs_parse_ipv4(b, 4096) < 0 in
               (push_no_peer || bad_peer || bad_bind) ? (
-                let _e = sys_write(2, "FED_TRANSPORT_ERR=INVALID_PEER_OR_BIND\n", 39) in 1
+                let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=INVALID_PEER_OR_BIND\n", 44) in 1
               ) : 0
             )
           )
@@ -917,13 +917,13 @@ effect(mmap, fs_ro, openat, write, fsync, close, rename, unlink, proc)
 fn gfs_ts_push(b:int) -> int =
   let bsz = gfs_build_bundle(b, 2048) in
   bsz < 0 ? (
-    let _e = sys_write(2, "FED_TRANSPORT_ERR=EXPORT_FAILED\n", 32) in 1
+    let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=EXPORT_FAILED\n", 37) in 1
   ) : (
     let _sp = gfs_make_stage_path(b) in
     let tp0 = gfs_append_mem(b, 7680, 8704, gfs_cstr_len(b, 8704, 128)) in
     let _tp1 = gfs_append_lit(b, tp0, ".tmp", 8) in
     gfs_write_file_atomic(b, 8704, 7680, 32768, bsz) != 0 ? (
-      let _e = sys_write(2, "FED_TRANSPORT_ERR=STAGE_WRITE_FAILED\n", 37) in 1
+      let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=STAGE_WRITE_FAILED\n", 42) in 1
     ) : (
       let _bh = gfs_sha256_hex(b, 32768, bsz, 1376) in
       let _av =
@@ -952,7 +952,7 @@ fn gfs_ts_push(b:int) -> int =
       let rc = gfs_run_execve(b, 3072) in
       let _ul = sys_unlink(b + 8704) in
       rc != 0 ? (
-        let _e = sys_write(2, "FED_TRANSPORT_ERR=SEND_FAILED\n", 30) in 1
+        let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=SEND_FAILED\n", 35) in 1
       ) : (
         let p0 = gfs_append_lit(b, 9728, "FED_TRANSPORT_PUSH=OK transport=gs-fed bytes=", 48) in
         let p1 = gfs_append_u64_dec(b, p0, bsz) in
@@ -993,23 +993,23 @@ fn gfs_ts_pull(b:int) -> int =
   let rc = gfs_run_execve(b, 3072) in
   rc != 0 ? (
     let _ul = sys_unlink(b + 8704) in
-    let _e = sys_write(2, "FED_TRANSPORT_ERR=RECV_FAILED\n", 30) in 1
+    let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=RECV_FAILED\n", 35) in 1
   ) : (
     let bsz = gfs_read_file(b, 8704, 32768, 524288) in
     let _ul = sys_unlink(b + 8704) in
     bsz <= 0 ? (
-      let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_STAGED_BUNDLE\n", 40) in 1
+      let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=MISSING_STAGED_BUNDLE\n", 45) in 1
     ) : (
       let _ah = gfs_sha256_hex(b, 32768, bsz, 10240) in
       (buf_u64(b, 1608) == 1 && gfs_mem_eq(b, 10240, 6144, 64) != 1) ? (
-        let _e = sys_write(2, "FED_TRANSPORT_ERR=SHA256_MISMATCH\n", 34) in 1
+        let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=SHA256_MISMATCH\n", 39) in 1
       ) : (
         gfs_verify_bundle_mem(b, bsz) != 0 ? (
-          let _e = sys_write(2, "FED_TRANSPORT_ERR=VERIFY_FAILED\n", 32) in 1
+          let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=VERIFY_FAILED\n", 37) in 1
         ) : (
           let _mk = sys_mkdirat(0 - 100, b + 2048, 448) in
           iterate(gfs_import_tracked_step, 4, 0, b, 2048) != 0 ? (
-            let _e = sys_write(2, "FED_TRANSPORT_ERR=IMPORT_FAILED\n", 32) in 1
+            let _e = sys_write(2, "ERR: FED_TRANSPORT_ERR=IMPORT_FAILED\n", 37) in 1
           ) : (
             let p0 = gfs_append_lit(b, 9728, "FED_TRANSPORT_PULL=OK transport=gs-fed bytes=", 48) in
             let p1 = gfs_append_u64_dec(b, p0, bsz) in
@@ -1104,7 +1104,7 @@ fn gfs_selftest(b:int) -> int =
     let _w = sys_write(1, "FED_ATLAS_SELFTEST=PASS sha256=1 bundle_roundtrip=1 tamper_fail_closed=1 ipv4_cfg=1 hex64_cfg=1 tok_hex64=1 pqc_cfg=1\n", 118) in
     0
   ) : (
-    let _w = sys_write(2, "FED_ATLAS_SELFTEST=FAIL\n", 24) in
+    let _w = sys_write(2, "ERR: FED_ATLAS_SELFTEST=FAIL\n", 29) in
     1
   );
 
@@ -1227,13 +1227,13 @@ fn main() -> int =
     let _k = gfs_sha_init_k(b) in
     let ac = cli_argc() in
     ac < 2 ? (
-      let _u = sys_write(2, "usage: gs-atlas-fed-sync --selftest | export-bundle <dir> <out> | verify-bundle <bundle> | import-bundle <bundle> <dir> | transport-sync <dir> --mode push|pull --transport gs-fed --token-file <t> --port <n> [--bind <ip>] [--transport-peer <ip>] [--pqc-handshake] [--expected-sha256 <hex>]\n", 289) in
+      let _u = sys_write(2, "Usage: gs-atlas-fed-sync --selftest | export-bundle <dir> <out> | verify-bundle <bundle> | import-bundle <bundle> <dir> | transport-sync <dir> --mode push|pull --transport gs-fed --token-file <t> --port <n> [--bind <ip>] [--transport-peer <ip>] [--pqc-handshake] [--expected-sha256 <hex>]\n", 289) in
       2
     ) : (
       let _cz = gfs_zero(b, 1536, 128) in
       let prc = iterate(gfs_parse_args_step, ac - 1, 0, b, ac) in
       prc < 0 ? (
-        let _e = sys_write(2, "FED_CLI_ERR=BAD_ARGS\n", 21) in 2
+        let _e = sys_write(2, "ERR: FED_CLI_ERR=BAD_ARGS\n", 26) in 2
       ) : (
         let mode = buf_u64(b, 1536) in
         let pc = buf_u64(b, 1616) in
@@ -1242,7 +1242,7 @@ fn main() -> int =
         (mode == 3 && pc == 1) ? gfs_cmd_verify_bundle(b) :
         (mode == 4 && pc == 2) ? gfs_cmd_import_bundle(b) :
         (mode == 5 && pc == 1) ? gfs_cmd_transport_sync(b) : (
-          let _e = sys_write(2, "FED_CLI_ERR=BAD_MODE_OR_ARITY\n", 30) in 2
+          let _e = sys_write(2, "ERR: FED_CLI_ERR=BAD_MODE_OR_ARITY\n", 35) in 2
         )
       )
     )
