@@ -3783,6 +3783,46 @@ effect(mmap) fn ga_og_p_sym(p:int) -> int =
 effect(mmap) fn ga_og_p_sum(p:int) -> int =
   let a = ga_path_prefix(p) + buf_set_u64(p, 16, 3348833560699958643) + buf_set_u64(p, 24, 7762804) in
   p + (a & 0);
+/// Write NUL-terminated path ".gs-cache/passport-shards".
+effect(mmap) fn ga_og_p_shard_dir(p:int) -> int =
+  let a = buf_set_u64(p, 0, 7521962881231054638) + buf_set_u64(p, 8, 8030045074994769765) + buf_set_u64(p, 16, 7237954652374660210) + buf_set_u64(p, 24, 115) in
+  p + (a & 0);
+/// Write NUL-terminated shard path ".gs-cache/passport-shards/<hex>.jsonl" for bucket b in 0..15.
+effect(mmap) fn ga_og_p_shard_file(p:int, b:int) -> int =
+  let a = buf_set_u64(p, 0, 7521962881231054638) + buf_set_u64(p, 8, 8030045074994769765) + buf_set_u64(p, 16, 7237954652374660210) + buf_set_u64(p, 24, 7957705966465593203) + buf_set_u64(p, 32, 108) in
+  let hch = b < 10 ? (48 + b) : (87 + b) in
+  let w = buf_set_u64(p, 26, hch + 30520722441514496) in
+  p + ((a + w) & 0);
+/// Iterate step loading passport shard bucket i (0..15) into contiguous buffer; fails closed on missing shard.
+effect(mmap, fs_ro, fs_rw, read, close) fn ga_og_shard_step(st:int, i:int, cap:int) -> int =
+  buf_u64(st, 24) != 0 ? st : (
+    let buf = buf_u64(st, 0) in
+    let pos = buf_u64(st, 8) in
+    let pbuf = buf_u64(st, 16) in
+    let sp = ga_og_p_shard_file(pbuf, i) in
+    let sfd = sys_openat(0 - 100, sp, 131072, 0) in
+    sfd < 0 ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) : (
+      let rem = cap - pos in
+      let n = rem > 0 ? ga_og_read_all(sfd, buf + pos, rem, st + 32) : (let cl = sys_close(sfd) in 0 + (cl & 0)) in
+      let u = ga_put64(st, 8, pos + n) in
+      st + (u & 0)
+    )
+  );
+/// Load canonical 16-bucket passport shards when directory exists; fall back to monolithic gs.projects.jsonl only if absent.
+effect(mmap, fs_ro, fs_rw, read, close) fn ga_og_load_registry(buf:int, cap:int, pbuf:int, st:int) -> int =
+  let dfd = sys_openat(0 - 100, ga_og_p_shard_dir(pbuf), 65536, 0) in
+  dfd >= 0 ? (
+    let cl = sys_close(dfd) in
+    let u0 = ga_put64(st, 0, buf) in
+    let u1 = ga_put64(st, 8, 0) in
+    let u2 = ga_put64(st, 16, pbuf) in
+    let u3 = ga_put64(st, 24, 0) in
+    let rr = iterate(ga_og_shard_step, 16, st + ((cl + u0 + u1 + u2 + u3) & 0), cap) in
+    buf_u64(rr, 24) != 0 ? (0 - 1) : buf_u64(rr, 8)
+  ) : (
+    let jfd = sys_openat(0 - 100, ga_og_p_reg(pbuf), 131072, 0) in
+    jfd < 0 ? (0 - 1) : ga_og_read_all(jfd, buf, cap, st)
+  );
 
 /// Fail-closed guard verifying a .gs script has a valid project passport and atlas entry.
 effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, mem:int) -> int =
@@ -3790,13 +3830,10 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, 
     let tptr = cli_argv_ptr(2) in
     let tlen = ga_strlen(tptr, 257, mem + 131072) in
     (tlen <= 0 || tlen > 256 || buf_byte(tptr, tlen) != 0) ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
-      let pbuf = mem + 270336 in let jfd = sys_openat(0 - 100, ga_og_p_reg(pbuf), 131072, 0) in
-      jfd < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read apps/pure-gs/gs.projects.jsonl\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root where apps/pure-gs/gs.projects.jsonl exists\n", 214) in 1 + (w & 0)) : (
-        let sc = mem + 262144 in
-        let st = mem + 266240 in
-        let jbuf = mem + 1048576 in
-        let abuf = mem + 5242880 in
-        let jlen = ga_og_read_all(jfd, jbuf, 4194304, st) in
+      let pbuf = mem + 270336 in let sc = mem + 262144 in let st = mem + 266240 in
+      let jbuf = mem + 1048576 in let abuf = mem + 5242880 in
+      let jlen = ga_og_load_registry(jbuf, 4194304, pbuf, st) in
+      jlen < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read passport registry (shards or apps/pure-gs/gs.projects.jsonl)\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root with complete shards or monolithic registry\n", 244) in 1 + (w & 0)) : (
         let ik = ga_og_init_keys(sc) in
         let u0 = ga_put64(st, 0, 0) in let u1 = ga_put64(st, 8, jlen) in
         let u2 = ga_put64(st, 16, 1) in let u3 = ga_put64(st, 24, tptr) in
@@ -3882,15 +3919,10 @@ effect(mmap, write) fn ga_og_batch_step(mem:int, i:int, ac:int) -> int =
 /// Batched fail-closed orphan guard: loads registry and atlas TSVs once, validates all argv script paths.
 effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphans_batch(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing script path arguments\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphans-batch <rel_path.gs> [...]\n", 190) in 2 + (w & 0)) : (
-    let pbuf = mem + 270336 in
-    let jfd = sys_openat(0 - 100, ga_og_p_reg(pbuf), 131072, 0) in
-    jfd < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read apps/pure-gs/gs.projects.jsonl\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root where apps/pure-gs/gs.projects.jsonl exists\n", 214) in 1 + (w & 0)) : (
-      let sc = mem + 262144 in
-      let st = mem + 266240 in
-      let jbuf = mem + 1048576 in
-      let abuf = mem + 5242880 in
-      let ybuf = mem + 22020096 in
-      let jlen = ga_og_read_all(jfd, jbuf, 4194304, st) in
+    let pbuf = mem + 270336 in let sc = mem + 262144 in let st = mem + 266240 in
+    let jbuf = mem + 1048576 in let abuf = mem + 5242880 in let ybuf = mem + 22020096 in
+    let jlen = ga_og_load_registry(jbuf, 4194304, pbuf, st) in
+    jlen < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read passport registry (shards or apps/pure-gs/gs.projects.jsonl)\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root with complete shards or monolithic registry\n", 244) in 1 + (w & 0)) : (
       let ik = ga_og_init_keys(sc) in
       let sfd = sys_openat(0 - 100, ga_og_p_sym(pbuf), 131072, 0) in
       let slen = sfd < 0 ? 0 : ga_og_read_all(sfd, abuf, 16777216, st) in
@@ -6523,8 +6555,8 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let tmp = mem + 17408 in
       let rfd = ga_z_open_roadmap(mem) in
       let rlen = rfd >= 0 ? ga_og_read_all(rfd, rbuf, 1048576, sc) : 0 in
-      let pfd = sys_openat(0 - 100, ga_og_p_reg(mem + 2176), 131072, 0) in
-      let plen = pfd >= 0 ? ga_og_read_all(pfd, pbuf, 8388608, sc) : 0 in
+      let plen_r = ga_og_load_registry(pbuf, 8388608, mem + 2176, sc) in
+      let plen = plen_r >= 0 ? plen_r : 0 in
       let st1 = mem + 8192 in
       let u1 = ga_put64(st1, 0, 0) + ga_put64(st1, 8, rlen) + ga_put64(st1, 16, 0) +
                ga_put64(st1, 24, cols_tmp) + ga_put64(st1, 32, sc) + ga_put64(st1, 40, done_arr) in
