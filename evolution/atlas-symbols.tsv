@@ -29474,6 +29474,30 @@ tools/gs-ci/gs_affected_verify.gs:235	qv_copy_step	(p:int,i:int,s:int)->int	buf	
 tools/gs-ci/gs_affected_verify.gs:237	qv_tmp	(ctx:int)->int	mmap,proc,fs_rw	Set a decimal process-specific scratch directory; mkdir must succeed exclusively.
 tools/gs-ci/gs_affected_verify.gs:257	qv_fail	(msg:int)->int	write,exit_group,buf	Fail with an explicit reason; never represent a partial run as successful.
 tools/gs-ci/gs_affected_verify.gs:260	main	(x:int)->int	mmap,fs_rw,read,write,proc,exit_group	Verify declared affected native recipes using explicit changed paths relative to cwd.
+tools/gs-ci/gs_backend_route_gate.gs:9	brg_ub	(b:int, o:int) -> int	buf	Read unsigned byte at offset in arena buffer.
+tools/gs-ci/gs_backend_route_gate.gs:12	brg_sb	(b:int, o:int, v:int) -> int	buf	Write unsigned byte at offset in arena buffer.
+tools/gs-ci/gs_backend_route_gate.gs:15	brg_s64	(b:int, o:int, v:int) -> int	buf	Store 64-bit integer at offset in arena buffer.
+tools/gs-ci/gs_backend_route_gate.gs:18	brg_u64	(b:int, o:int) -> int	buf	Load 64-bit integer at offset in arena buffer.
+tools/gs-ci/gs_backend_route_gate.gs:21	brg_is_id	(c:int) -> int	-	Return 1 if byte is ASCII identifier character.
+tools/gs-ci/gs_backend_route_gate.gs:28	brg_is_help	(p:int) -> int	buf	Match literal prefix "--help" (6 B) at C-string pointer p.
+tools/gs-ci/gs_backend_route_gate.gs:34	brg_is_selftest	(p:int) -> int	buf	Match literal prefix "--selftest" (10 B) at C-string pointer p.
+tools/gs-ci/gs_backend_route_gate.gs:41	brg_is_classify	(p:int) -> int	buf	Match literal "classify" (8 B) at C-string pointer p.
+tools/gs-ci/gs_backend_route_gate.gs:47	brg_m_accept4	(b:int, p:int, n:int) -> int	buf	Check bounded identifier prefix at b[p] == "sys_accept4" (11 B).
+tools/gs-ci/gs_backend_route_gate.gs:57	brg_m_getsockname	(b:int, p:int, n:int) -> int	buf	Check bounded identifier prefix at b[p] == "sys_getsockname" (15 B).
+tools/gs-ci/gs_backend_route_gate.gs:68	brg_m_setsockopt	(b:int, p:int, n:int) -> int	buf	Check bounded identifier prefix at b[p] == "sys_setsockopt" (14 B).
+tools/gs-ci/gs_backend_route_gate.gs:79	brg_m_syswrite	(b:int, p:int, n:int) -> int	buf	Check substring at b[p] == "sys_write(" (10 B).
+tools/gs-ci/gs_backend_route_gate.gs:87	brg_m_import	(b:int, p:int, n:int) -> int	buf	Check substring at b[p] == "import " (7 B).
+tools/gs-ci/gs_backend_route_gate.gs:94	brg_scan_step	(st:int, i:int, src:int, n:int) -> int	buf	Single-byte state-machine scan step; st[0]=reason, st[8]=in_cmt, st[16]=in_str, st[24]=line_sw, st[32]=esc.
+tools/gs-ci/gs_backend_route_gate.gs:128	brg_classify_buf	(src:int, n:int, st:int) -> int	buf	Classify source buffer (0=SEED, 1=accept4, 2=getsockname, 3=setsockopt, 4=str_arg).
+tools/gs-ci/gs_backend_route_gate.gs:134	brg_read_file	(path:int, buf:int, cap:int) -> int	openat, read, close, buf	Read up to cap bytes from path into buf; returns byte count or -1 on error.
+tools/gs-ci/gs_backend_route_gate.gs:142	brg_emit_result	(r:int) -> int	write	Emit classification result line to stdout for reason code r.
+tools/gs-ci/gs_backend_route_gate.gs:150	brg_test_accept4	(b:int, st:int) -> int	buf	Write synthetic "sys_accept4" into b and verify reason==1.
+tools/gs-ci/gs_backend_route_gate.gs:157	brg_test_gsn	(b:int, st:int) -> int	buf	Write synthetic "sys_getsockname" into b and verify reason==2.
+tools/gs-ci/gs_backend_route_gate.gs:165	brg_test_sso	(b:int, st:int) -> int	buf	Write synthetic "sys_setsockopt" into b and verify reason==3.
+tools/gs-ci/gs_backend_route_gate.gs:173	brg_test_str_arg	(b:int, st:int) -> int	buf	Verify non-sys_write string literal returns 4 and sys_write line returns 0.
+tools/gs-ci/gs_backend_route_gate.gs:184	brg_selftest	(mem:int) -> int	buf, write	Run embedded deterministic self-test suite across all 5 classification cases.
+tools/gs-ci/gs_backend_route_gate.gs:193	brg_usage	(rc:int) -> int	write	Print CLI usage line and return requested exit code.
+tools/gs-ci/gs_backend_route_gate.gs:198	main	() -> int	mmap, openat, read, close, write, exit_group	Entrypoint dispatching --help, --selftest, and classify <file.gs>.
 tools/gs-ci/gs_canon_path_and_import_gate.gs:43	w27_cpi_fx_mmap_rw	(n:int) -> int	mmap	Maps n bytes of anonymous read-write memory.
 tools/gs-ci/gs_canon_path_and_import_gate.gs:46	cb	(p:int, i:int) -> int	buf	Reads an unsigned byte at offset i from buffer p.
 tools/gs-ci/gs_canon_path_and_import_gate.gs:48	w27_cpi_wb	(p:int, i:int, v:int) -> int	buf	Writes byte value v at offset i in buffer p.
