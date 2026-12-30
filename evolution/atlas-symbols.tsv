@@ -37036,6 +37036,31 @@ tools/gs-runner/gs_sha256sums_guard.gs:201	emit_count_line	(st:int, fc:int) -> i
 tools/gs-runner/gs_sha256sums_guard.gs:212	set_root_arg	(st:int) -> int	openat, getdents64, close, write, buf, exit_group	Perform set root arg (effect: openat, getdents64, close, write, mmap, exit_group).
 tools/gs-runner/gs_sha256sums_guard.gs:220	s256g_set_root_dot	(st:int) -> int	-	Initializes the default root scan directory to '.' in state buffer st.
 tools/gs-runner/gs_sha256sums_guard.gs:226	main	(argc_dummy:int) -> int	openat, getdents64, close, write, mmap, exit_group	Entry point dispatching CLI flags and executing the module workflow.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:13	fp_shr_step	(v:int, i:int, k:int) -> int	-	Shifts non-negative integer v right by 1 bit while step i < k.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:17	fp_shr	(v:int, k:int) -> int	-	Logical right shift of non-negative 63-bit integer v by k bits via iterate.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:21	fp_rd8_step	(acc:int, i:int, ptr:int) -> int	buf	Accumulates one little-endian byte into an 8-byte integer slot.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:25	fp_st_get	(b:int, off:int) -> int	buf	Reads an aligned 64-bit integer slot from scratch buffer b at byte offset off.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:29	fp_st_set	(b:int, off:int, v:int) -> int	buf	Writes an aligned 64-bit integer slot in scratch buffer b at byte offset off.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:33	fp_fnv1a_step	(h:int, b:int) -> int	-	Computes a deterministic 63-bit FNV-1a step over one byte.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:37	fp_hash_loop	(acc:int, i:int, ptr:int) -> int	buf	Iterates FNV-1a over a memory slice starting at ptr for n bytes.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:41	fp_hash_buf	(ptr:int, n:int, seed:int) -> int	buf	Computes a deterministic non-negative 63-bit FNV-1a digest of ptr[0..n).
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:45	fp_mix	(a:int, b:int) -> int	-	Combines two 63-bit digests with golden-ratio mixing.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:49	fp_cache_hit	(cached_key:int, cur_key:int, cache_valid:int) -> int	-	Evaluates cache decision: 1=HIT, 0=MISS (source or seed digest changed).
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:53	fp_all5_ok	(mask:int) -> int	-	Checks whether all 5 bootstrap stages passed exact fixed-point verification.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:56	fp_tamper_rejected	(expected:int, mutated:int) -> int	-	Evaluates a single tamper-invalidation probe against an expected digest.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:60	fp_chunk_step	(h:int, iter:int, b:int) -> int	read, buf	Streams up to 64 KiB chunk per step into rolling 63-bit FNV-1a hash.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:70	fp_hash_fd	(b:int, fd:int) -> int	read, close, buf	Stream-hashes an open file descriptor fd, closes it, and returns -1 on any error.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:83	fp_hex_char	(n:int) -> int	-	Converts nibble 0..15 to lowercase ASCII hex byte.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:87	fp_hex_step	(v:int, i:int, b:int) -> int	buf	Writes one lowercase hex nibble of v into b+32+i from high nibble to low nibble.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:94	fp_encode_hex16	(b:int, v:int) -> int	buf	Encodes a 63-bit key as 16 lowercase hex bytes at b+32.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:98	fp_hex_val	(c:int) -> int	-	Decodes one lowercase hex byte to 0..15, or -1 if invalid.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:104	fp_parse_hex_step	(acc:int, i:int, b:int) -> int	buf	Accumulates one hex byte from b+4096 into acc; sets -1 on invalid digit.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:111	fp_parse_hex16	(b:int) -> int	buf	Parses 16 lowercase hex bytes at b+4096 into a 63-bit non-negative key, or -1 on error.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:115	fp_check_or_write_key	(b:int, cur_key:int) -> int	openat, read, write, close, buf	Verifies or initializes .gs-cache/selfhost-fp.key against cur_key (fail-closed on mismatch).
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:148	fp_gate_live	() -> int	openat, read, write, close, mmap	Hashes all 5 live stage sources, SHA256SUMS, and gs-seed; returns 0 on valid/cold-init, 1 on fail.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:168	fp_bundle_key	(h1:int, h2:int, h3:int, h4:int, h5:int, hseed:int) -> int	-	Builds a synthetic stage-bundle digest from 5 stage hashes plus seed hash.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:172	fp_selftest	() -> int	-	Runs deterministic self-test covering HIT, MISS, tamper-rejection, and 5/5 mask invariants.
+tools/gs-selfhost-profiler/gs_selfhost_fp_cache.gs:183	main	() -> int	openat, read, write, close, mmap	Program entry point running self-test and fail-closed live content-addressed gate.
 tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:10	av_header	(b:int,n:int) -> bool	buf	Require the exact v1 header and newline before the single data row.
 tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:17	av_bad	(s:int) -> int	buf	Mark malformed input without accepting a partial receipt.
 tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:20	av_scan	(s:int,i:int,b:int,n:int) -> int	buf	Scan one ASCII byte of the exactly 28-column, single-row receipt.
