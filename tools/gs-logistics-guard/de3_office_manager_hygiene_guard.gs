@@ -448,10 +448,9 @@ effect(openat, read, close) fn mh_check_gc_restore_sh(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "scripts/restore-drill.sh\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
-/// Checks the GC scratch directory.
+/// Fails closed when --root is unset instead of probing a hardcoded host scratch path.
 effect(openat, close) fn mh_check_gc_scratch_dir() -> int =
-  let fd = sys_openat(0 - 100, "/var/tmp/greenchat-ops-work\0", 720896, 0) in
-  fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
+  1;
 
 /// Runs the GC recovery-directory preflight check.
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rd(st:int, buf:int) -> int =

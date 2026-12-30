@@ -88,7 +88,10 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? fsig_selftest(buf) :
-  argc == 1 ? fsig_check_root(sys_openat(0 - 100, "/var/tmp/server-fs-index\0", 720896, 0), 1, buf) :
+  argc == 1 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_server_fs_indexd_guard\",\"salt\":136940,\"state\":\"MISSING_ROOT_ARG\"}\n", 91) in
+    sys_exit(2 + (w & 0))
+  ) :
   argc == 2 ? fsig_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_server_fs_indexd_guard\",\"salt\":136940,\"state\":\"ARGS_ERR\"}\n", 83) in
     sys_exit(2 + (w & 0))

@@ -859,14 +859,16 @@ fn gfs_run_execve(b:int, bin_off:int) -> int =
     )
   );
 
-/// Format "<tmpdir>/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
+/// Format "<stage-dir>/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
 effect(mmap, proc)
 fn gfs_make_stage_path(b:int) -> int =
   let pid = sys_getpid() in
-  let p0 = gfs_append_lit(b, 8704, "/tmp/gs_fed_sync.", 24) in
-  let p1 = gfs_append_u64_dec(b, p0, pid) in
-  let p2 = gfs_append_lit(b, p1, ".gsfb", 8) in
-  p2 - 8704;
+  let dlen = gfs_cstr_len(b, 7936, 240) in
+  let p0 = gfs_append_mem(b, 8704, 7936, dlen) in
+  let p1 = gfs_append_lit(b, p0, "/gs_fed_sync.", 16) in
+  let p2 = gfs_append_u64_dec(b, p1, pid) in
+  let p3 = gfs_append_lit(b, p2, ".gsfb", 8) in
+  p3 - 8704;
 
 /// Validate transport-sync CLI config fail-closed. Returns 0 if valid, else 1.
 effect(mmap, fs_ro, write)
@@ -880,6 +882,9 @@ fn gfs_validate_ts_cfg(b:int) -> int =
       buf_u64(b, 1600) == 0 ? (
         let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_TRANSPORT_BIN\n", 40) in 1
       ) : (
+        buf_u64(b, 1632) == 0 ? (
+          let _e = sys_write(2, "FED_TRANSPORT_ERR=MISSING_STAGE_DIR\n", 36) in 1
+        ) : (
         let trc = gfs_validate_token_file(b, 3584) in
         trc != 0 ? (
           let _e = sys_write(2, "FED_TRANSPORT_ERR=BAD_TOKEN_FILE\n", 33) in 1
@@ -901,6 +906,7 @@ fn gfs_validate_ts_cfg(b:int) -> int =
               ) : 0
             )
           )
+        )
         )
       )
     )
@@ -1160,6 +1166,12 @@ fn gfs_parse_args_step(acc:int, i:int, b:int, argc:int) -> int =
             idx + 1 >= argc ? (0 - 1) : (
               let r = gfs_copy_cstr(b, 3072, cli_argv_ptr(idx + 1), 500) in
               r <= 0 ? (0 - 1) : (let _h = gfs_su64(b, 1600, 1) in 1)
+            )
+          ) :
+          gfs_cstr_eq(b, 6656, "--stage-dir", 16) == 1 ? (
+            idx + 1 >= argc ? (0 - 1) : (
+              let r = gfs_copy_cstr(b, 7936, cli_argv_ptr(idx + 1), 240) in
+              r <= 0 ? (0 - 1) : (let _h = gfs_su64(b, 1632, 1) in 1)
             )
           ) :
           (gfs_cstr_eq(b, 6656, "--token-file", 16) == 1 || gfs_cstr_eq(b, 6656, "--transport-token-file", 24) == 1) ? (
