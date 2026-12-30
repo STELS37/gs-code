@@ -37458,7 +37458,7 @@ tools/gs-release/gs_gemini_webscreen_core.gs:64	ws_route_need_tab_ok	() -> int	-
 tools/gs-release/gs_gemini_webscreen_core.gs:70	ws_selftest	() -> int	-	Run all 24 parity checks; return 0 when all pass, otherwise count of failed checks.
 tools/gs-release/gs_gemini_webscreen_core.gs:97	ws_bench_step	(acc:int, i:int) -> int	-	Single iteration step exercising quality clamp, tab sort, WS framing, VK maps, and routing.
 tools/gs-release/gs_gemini_webscreen_core.gs:111	ws_bench_sum	(n:int) -> int	-	Execute n benchmark steps via iterate() (nargs=3 <= 6).
-tools/gs-release/gs_gemini_webscreen_core.gs:115	main	() -> int	-	Standalone entrypoint: return 0 on 24/24 selftest pass and exact Python parity checksum.
+tools/gs-release/gs_gemini_webscreen_core.gs:115	main	() -> int	write	Standalone entrypoint: return 0 on 24/24 selftest pass and exact Python parity checksum.
 tools/gs-release/gs_passport_resync.gs:24	pr_get	(b:int, off:int) -> int	buf	Read a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:27	pr_set	(b:int, off:int, v:int) -> int	buf	Write a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:30	pr_inc	(b:int, off:int) -> int	buf	Increment a 32-bit unsigned state slot.

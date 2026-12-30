@@ -112,7 +112,7 @@ fn ws_bench_sum(n:int) -> int =
   iterate(ws_bench_step, n, 0);
 
 /// Standalone entrypoint: return 0 on 24/24 selftest pass and exact Python parity checksum.
-fn main() -> int =
+effect(write) fn main() -> int =
   let fails = ws_selftest() in
   let chk = ws_bench_sum(10000) in
   fails != 0 ? 1 : (chk == 3703109 ? 0 : 2);
