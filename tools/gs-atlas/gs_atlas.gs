@@ -4448,6 +4448,97 @@ effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int 
 // (callers, impact, contract, edit-target) — >8 MiB capable, zero-libc.
 // ============================================================================
 
+/// Check whether ebuf[pos..pos+13] equals "GS_STATE_DIR=".
+effect(mmap) fn ga_z_env_eq_key(ebuf:int, pos:int, elen:int) -> int =
+  (pos + 13 > elen) ? 0 :
+  (buf_byte(ebuf, pos) == 71 && buf_byte(ebuf, pos + 1) == 83 && buf_byte(ebuf, pos + 2) == 95 &&
+   buf_byte(ebuf, pos + 3) == 83 && buf_byte(ebuf, pos + 4) == 84 && buf_byte(ebuf, pos + 5) == 65 &&
+   buf_byte(ebuf, pos + 6) == 84 && buf_byte(ebuf, pos + 7) == 69 && buf_byte(ebuf, pos + 8) == 95 &&
+   buf_byte(ebuf, pos + 9) == 68 && buf_byte(ebuf, pos + 10) == 73 && buf_byte(ebuf, pos + 11) == 82 &&
+   buf_byte(ebuf, pos + 12) == 61) ? 1 : 0;
+
+/// Scan one byte of /proc/self/environ buffer for matching GS_STATE_DIR= entry.
+effect(mmap) fn ga_z_env_scan_step(acc:int, k:int, ebuf:int) -> int =
+  let st = acc / 1048576 in
+  let pos = acc % 1048576 in
+  (st == 1 || st == 3) ? acc :
+  let elen = buf_u64(ebuf, 65520) in
+  pos >= elen ? (3145728 + pos) :
+  st == 2 ? (
+    buf_byte(ebuf, pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
+  ) : (
+    ga_z_env_eq_key(ebuf, pos, elen) == 1 ? (1048576 + pos + 13) :
+    buf_byte(ebuf, pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
+  );
+
+/// Copy one byte of env value up to NUL (stop marker encoded as negative offset).
+effect(mmap) fn ga_z_env_cpy_step(acc:int, i:int, ebuf:int) -> int =
+  acc < 0 ? acc :
+  let start = buf_u64(ebuf, 65504) in
+  let dst = buf_u64(ebuf, 65512) in
+  let elen = buf_u64(ebuf, 65520) in
+  (start + i >= elen) ? (0 - 1 - acc) :
+  let ch = buf_byte(ebuf, start + i) in
+  ch == 0 ? (0 - 1 - acc) :
+  let u = buf_set_byte(dst, i, ch) in
+  (acc + 1) + (u & 0);
+
+/// Write "/atlas-<kind>.tsv" (NUL-terminated) at dst+off and return 0.
+effect(mmap) fn ga_z_env_put_suffix(dst:int, off:int, kind:int) -> int =
+  let u0 = buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 97) + buf_set_byte(dst, off + 2, 116) +
+           buf_set_byte(dst, off + 3, 108) + buf_set_byte(dst, off + 4, 97) + buf_set_byte(dst, off + 5, 115) +
+           buf_set_byte(dst, off + 6, 45) in
+  let u1 = kind == 1 ? (
+             buf_set_byte(dst, off + 7, 114) + buf_set_byte(dst, off + 8, 111) + buf_set_byte(dst, off + 9, 97) +
+             buf_set_byte(dst, off + 10, 100) + buf_set_byte(dst, off + 11, 109) + buf_set_byte(dst, off + 12, 97) +
+             buf_set_byte(dst, off + 13, 112)
+           ) : (kind == 4 ? (
+             buf_set_byte(dst, off + 7, 115) + buf_set_byte(dst, off + 8, 121) + buf_set_byte(dst, off + 9, 109) +
+             buf_set_byte(dst, off + 10, 98) + buf_set_byte(dst, off + 11, 111) + buf_set_byte(dst, off + 12, 108) +
+             buf_set_byte(dst, off + 13, 115)
+           ) : (
+             buf_set_byte(dst, off + 7, 99) + buf_set_byte(dst, off + 8, 97) + buf_set_byte(dst, off + 9, 108) +
+             buf_set_byte(dst, off + 10, 108) + buf_set_byte(dst, off + 11, 101) + buf_set_byte(dst, off + 12, 114) +
+             buf_set_byte(dst, off + 13, 115)
+           )) in
+  let u2 = buf_set_byte(dst, off + 14, 46) + buf_set_byte(dst, off + 15, 116) + buf_set_byte(dst, off + 16, 115) +
+           buf_set_byte(dst, off + 17, 118) + buf_set_byte(dst, off + 18, 0) in
+  (u0 + u1 + u2) & 0;
+
+/// Write "/proc/self/environ" (NUL-terminated) into p.
+effect(mmap) fn ga_z_proc_env_path(p:int) -> int =
+  let u = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 112) + buf_set_byte(p, 2, 114) + buf_set_byte(p, 3, 111) +
+          buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 47) + buf_set_byte(p, 6, 115) + buf_set_byte(p, 7, 101) +
+          buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 102) + buf_set_byte(p, 10, 47) + buf_set_byte(p, 11, 101) +
+          buf_set_byte(p, 12, 110) + buf_set_byte(p, 13, 118) + buf_set_byte(p, 14, 105) + buf_set_byte(p, 15, 114) +
+          buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 110) + buf_set_byte(p, 18, 0) in
+  p + (u & 0);
+
+/// Resolve $GS_STATE_DIR/atlas-<kind>.tsv from /proc/self/environ; returns dst or 0 if unset.
+effect(mmap, fs_ro, read, close) fn ga_z_state_dir_path(dst:int, kind:int) -> int =
+  let fd = sys_openat(0 - 100, ga_z_proc_env_path(dst), 131072, 0) in
+  fd < 0 ? 0 : (
+    let ebuf = sys_mmap_rw(65536) in
+    let elen = sys_read(fd, ebuf, 65500) in
+    let cl = sys_close(fd) in
+    elen <= 0 ? (0 + (cl & 0)) : (
+      let s0 = buf_set_u64(ebuf, 65520, elen) in
+      let res = iterate(ga_z_env_scan_step, 65500, 0, ebuf + (s0 & 0)) in
+      let st = res / 1048576 in
+      let start = res % 1048576 in
+      st != 1 ? 0 : (
+        let s1 = buf_set_u64(ebuf, 65504, start) + buf_set_u64(ebuf, 65512, dst) in
+        let raw = iterate(ga_z_env_cpy_step, 192, 0, ebuf + (s1 & 0)) in
+        let vlen = raw < 0 ? (0 - 1 - raw) : raw in
+        vlen <= 0 ? 0 : (
+          let trim = (vlen > 1 && buf_byte(dst, vlen - 1) == 47) ? (vlen - 1) : vlen in
+          let u = ga_z_env_put_suffix(dst, trim, kind) in
+          dst + (u & 0)
+        )
+      )
+    )
+  );
+
 /// Write "/var/lib/gsd/atlas-callers.tsv" (NUL-terminated) into p.
 effect(mmap) fn ga_z_gsd_callers_path(p:int) -> int =
   let u = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 118) + buf_set_byte(p, 2, 97) + buf_set_byte(p, 3, 114) +
@@ -4473,14 +4564,14 @@ effect(mmap) fn ga_z_gsd_symbols_path(p:int) -> int =
   p + (u & 0);
 
 /// Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
-effect(mmap, fs_ro, close) fn ga_z_open_callers(mem:int) -> int =
+effect(mmap, fs_ro, read, close) fn ga_z_open_callers(mem:int) -> int =
   let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 5), 131072, 0) : (0 - 1) in
-  fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_callers_path(mem + 2112), 131072, 0);
+  fd >= 0 ? fd : (let sp = ga_z_state_dir_path(mem + 2112, 5) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_callers_path(mem + 2112), 131072, 0));
 
 /// Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
-effect(mmap, fs_ro, close) fn ga_z_open_symbols(mem:int) -> int =
+effect(mmap, fs_ro, read, close) fn ga_z_open_symbols(mem:int) -> int =
   let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) : (0 - 1) in
-  fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_symbols_path(mem + 2112), 131072, 0);
+  fd >= 0 ? fd : (let sp = ga_z_state_dir_path(mem + 2112, 4) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_symbols_path(mem + 2112), 131072, 0));
 
 /// Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
 effect(mmap) fn ga_z_gsd_roadmap_path(p:int) -> int =
@@ -4495,9 +4586,9 @@ effect(mmap) fn ga_z_gsd_roadmap_path(p:int) -> int =
   p + (u & 0);
 
 /// Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
-effect(mmap, fs_ro, close) fn ga_z_open_roadmap(mem:int) -> int =
+effect(mmap, fs_ro, read, close) fn ga_z_open_roadmap(mem:int) -> int =
   let fd = ga_cwd_has_git(mem + 2048) == 1 ? sys_openat(0 - 100, ga_path_kind(mem + 2048, 1), 131072, 0) : (0 - 1) in
-  fd >= 0 ? fd : sys_openat(0 - 100, ga_z_gsd_roadmap_path(mem + 2112), 131072, 0);
+  fd >= 0 ? fd : (let sp = ga_z_state_dir_path(mem + 2112, 1) in sys_openat(0 - 100, sp != 0 ? sp : ga_z_gsd_roadmap_path(mem + 2112), 131072, 0));
 
 /// Byte-equality step comparing buf[p1+i] against buf2[p2+i].
 effect(mmap) fn ga_z_eq_step(ok:int, i:int, st:int) -> int =

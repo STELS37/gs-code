@@ -23707,193 +23707,199 @@ tools/gs-atlas/gs_atlas.gs:4346	ga_eh_step	(acc:int, i:int, st:int) -> int	buf	S
 tools/gs-atlas/gs_atlas.gs:4378	ga_eh_app_nib	(obuf:int, olp:int, cap:int, nib:int) -> int	buf	Appends one nibble (0..15) as lowercase ASCII hex byte.
 tools/gs-atlas/gs_atlas.gs:4383	ga_eh_app_hex16	(obuf:int, olp:int, cap:int, h:int) -> int	buf	Appends 64-bit integer as 16 lowercase hex digits (MSB first).
 tools/gs-atlas/gs_atlas.gs:4403	ga_exec_hash	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Read-only executable-code hash (O_RDONLY|O_NOFOLLOW=131072, 0 writes, skips // comments outside strings).
-tools/gs-atlas/gs_atlas.gs:4452	ga_z_gsd_callers_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-callers.tsv" (NUL-terminated) into p.
-tools/gs-atlas/gs_atlas.gs:4464	ga_z_gsd_symbols_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-symbols.tsv" (NUL-terminated) into p.
-tools/gs-atlas/gs_atlas.gs:4476	ga_z_open_callers	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
-tools/gs-atlas/gs_atlas.gs:4481	ga_z_open_symbols	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
-tools/gs-atlas/gs_atlas.gs:4486	ga_z_gsd_roadmap_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
-tools/gs-atlas/gs_atlas.gs:4498	ga_z_open_roadmap	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
-tools/gs-atlas/gs_atlas.gs:4503	ga_z_eq_step	(ok:int, i:int, st:int) -> int	buf	Byte-equality step comparing buf[p1+i] against buf2[p2+i].
-tools/gs-atlas/gs_atlas.gs:4507	ga_z_eq	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Fast exact equality for two byte slices (rejects on len, first byte, last byte first).
-tools/gs-atlas/gs_atlas.gs:4517	ga_z_starts_with	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Check whether slice p1[0..l1) starts with prefix p2[0..l2).
-tools/gs-atlas/gs_atlas.gs:4521	ga_z_fnv_step	(h:int, i:int, p:int) -> int	buf	FNV-1a hash step for byte slice.
-tools/gs-atlas/gs_atlas.gs:4525	ga_z_fnv	(p:int, n:int) -> int	buf	Compute bounded 62-bit FNV-1a hash of byte slice p[0..n).
-tools/gs-atlas/gs_atlas.gs:4529	ga_z_set_step	(st:int, probe:int, dummy:int) -> int	buf	Probe step for open-addressing slice hash set (16 bytes/slot: off+1, len).
-tools/gs-atlas/gs_atlas.gs:4551	ga_z_set_op	(tbl:int, base:int, p:int, n:int, insert:int, sc:int) -> int	buf	Lookup (insert=0) or insert (insert=1) slice p[0..n) inside base in open-addressing set tbl.
-tools/gs-atlas/gs_atlas.gs:4561	ga_z_zero_step	(ptr:int, i:int, dummy:int) -> int	buf	Clear u64 array of count words starting at ptr.
-tools/gs-atlas/gs_atlas.gs:4565	ga_z_loc_file_len	(loc:int, llen:int, sc:int) -> int	buf	Extract length of path prefix before ':' in loc[0..llen).
-tools/gs-atlas/gs_atlas.gs:4569	ga_z_callers_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas callers <symbol>`.
-tools/gs-atlas/gs_atlas.gs:4595	ga_do_callers	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas callers <symbol>` returning compact exact caller list.
-tools/gs-atlas/gs_atlas.gs:4635	ga_imp_impact_edge_step	(st:int, _i:int, _u:int) -> int	buf	    [152]=edges_arr [160]=sc [168]=eqsc [176]=hop (1 or 2) [184]=htc
-tools/gs-atlas/gs_atlas.gs:4681	ga_imp_impact_p2_node_step	(st:int, i:int, _u:int) -> int	buf	Walk hop-2 reverse callers for each unique d=1 caller in d1q[i].
-tools/gs-atlas/gs_atlas.gs:4695	ga_do_impact	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat	Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
-tools/gs-atlas/gs_atlas.gs:4748	ga_z_contract_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas contract <symbol>` over evolution/atlas-symbols.tsv.
-tools/gs-atlas/gs_atlas.gs:4786	ga_do_contract	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas contract <symbol>` returning compact signature, effect, and doc.
-tools/gs-atlas/gs_atlas.gs:4816	ga_z_et_unused_step	(st:int, i:int, ubuf:int) -> int	buf	Scan step for `gs-atlas edit-target <path>` over evolution/atlas-unused.tsv.
-tools/gs-atlas/gs_atlas.gs:4842	ga_z_et_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan step counting symbols in `<path>:` inside evolution/atlas-symbols.tsv.
-tools/gs-atlas/gs_atlas.gs:4858	ga_do_edit_target	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas edit-target <path>` returning safety verdict from unused.tsv + symbol count.
-tools/gs-atlas/gs_atlas.gs:4907	ga_imp_fch_idx	(buf:int, p:int, tgt:int) -> int	buf	Return byte offset of first match of tgt inside 8-byte word at buf+p (when SWAR hit != 0).
-tools/gs-atlas/gs_atlas.gs:4917	ga_imp_fch	(buf:int, start:int, end:int, tgt:int, sc:int) -> int	buf	Fast bounded ga_find_ch: inline-probes 6x8B SWAR words before falling back to ga_find_ch.
-tools/gs-atlas/gs_atlas.gs:4955	ga_imp_gsd_callers_path	(p:int) -> int	buf	Write NUL-terminated path "/var/lib/gsd/atlas-callers.tsv" (30B) into p.
-tools/gs-atlas/gs_atlas.gs:4965	ga_imp_checks_path	(p:int) -> int	buf	Write NUL-terminated path "ci/checks.tsv" (13B) into p.
-tools/gs-atlas/gs_atlas.gs:4973	ga_imp_pack	(off:int, len:int) -> int	-	Pack (off, len) into a single u64: (off << 24) | (len & 0xFFFFFF).
-tools/gs-atlas/gs_atlas.gs:4975	ga_imp_off	(pk:int) -> int	-	Unpack byte offset from packed (off<<24 | len) slice key.
-tools/gs-atlas/gs_atlas.gs:4977	ga_imp_len	(pk:int) -> int	-	Unpack byte length from packed (off<<24 | len) slice key.
-tools/gs-atlas/gs_atlas.gs:4980	ga_imp_eq_step	(st:int, i:int, _u:int) -> int	buf	Iteration step comparing one byte of two packed slices for equality.
-tools/gs-atlas/gs_atlas.gs:4987	ga_imp_eq	(a:int, b:int, n:int, sc:int) -> int	buf	Compare two byte slices a[0..n) and b[0..n) with inline u64 fast path; returns 1 if equal.
-tools/gs-atlas/gs_atlas.gs:5004	ga_imp_cont_step	(st:int, i:int, eqsc:int) -> int	buf	Iteration step checking whether a haystack slice contains a needle slice.
-tools/gs-atlas/gs_atlas.gs:5014	ga_imp_contains	(hay:int, hlen:int, needle:int, nlen:int, sc:int) -> int	buf	Return 1 if needle[0..nlen) occurs anywhere inside hay[0..hlen).
-tools/gs-atlas/gs_atlas.gs:5024	ga_imp_find_sym_step	(st:int, _iter:int, sbuf:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0
-tools/gs-atlas/gs_atlas.gs:5046	ga_imp_parse_cal_step	(ctx:int, _iter:int, _u:int) -> int	buf	ctx: [0]=cal_buf [8]=cal_n [16]=edges [24]=edge_cnt [32]=ht_callee [40]=ht_caller [48]=sc [56]=pos
-tools/gs-atlas/gs_atlas.gs:5084	ga_imp_vis_step	(st:int, k:int, eqsc:int) -> int	buf	Iteration step probing the visited-symbol table during impact BFS.
-tools/gs-atlas/gs_atlas.gs:5101	ga_imp_vis_add	(vis:int, cbuf:int, off:int, len:int, sc:int) -> int	buf	Visited set (8192 slots x 16B). Returns 1 if newly inserted, 2 if already seen.
-tools/gs-atlas/gs_atlas.gs:5109	ga_imp_zero_step	(buf:int, i:int, _u:int) -> int	buf	Iteration step zeroing one 64-bit word in an impact scratch buffer.
-tools/gs-atlas/gs_atlas.gs:5113	ga_imp_zero8_step	(buf:int, ci:int, _u:int) -> int	buf	Iteration step zeroing eight 64-bit words in an impact scratch buffer.
-tools/gs-atlas/gs_atlas.gs:5122	ga_imp_zero_u64	(buf:int, words:int) -> int	buf	Zero words u64s starting at buf using an 8x unrolled loop.
-tools/gs-atlas/gs_atlas.gs:5128	ga_cal_idx_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated path ".gs-cache/atlas-callers.idx" (27B) or "/var/lib/gsd/atlas-callers.idx" (30B) into p.
-tools/gs-atlas/gs_atlas.gs:5146	ga_cal_idx_tmp_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated temp path ".gs-cache/atlas-callers.idx.tmp" or "/var/lib/gsd/atlas-callers.idx.tmp" into p.
-tools/gs-atlas/gs_atlas.gs:5162	ga_cal_idx_h64_step	(st:int, bi:int, cbuf:int) -> int	buf	Mix one 64-byte block (8 u64 words) of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
-tools/gs-atlas/gs_atlas.gs:5176	ga_cal_idx_htail_step	(st:int, ti:int, cbuf:int) -> int	buf	Mix one trailing byte of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
-tools/gs-atlas/gs_atlas.gs:5183	ga_cal_idx_hash	(cbuf:int, cn:int, st:int) -> int	buf	Compute dual 64-bit content fingerprints of cbuf[0..cn] into st[0] and st[8].
-tools/gs-atlas/gs_atlas.gs:5192	ga_cal_idx_rd_step	(rwst:int, _i:int, _u:int) -> int	buf, read	Iteration step reading up to remaining bytes from fd into buf until need is reached or EOF/error.
-tools/gs-atlas/gs_atlas.gs:5200	ga_cal_idx_read_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, read	Read exactly need bytes from fd into buf. Returns 1 on full read, 0 on EOF/error.
-tools/gs-atlas/gs_atlas.gs:5209	ga_cal_idx_wr_step	(rwst:int, _i:int, _u:int) -> int	buf, fs_rw	Iteration step writing up to remaining bytes from buf to fd until need is reached or error.
-tools/gs-atlas/gs_atlas.gs:5217	ga_cal_idx_write_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, fs_rw	Write exactly need bytes from buf to fd. Returns 1 on full write, 0 on error.
-tools/gs-atlas/gs_atlas.gs:5227	ga_cal_idx_try_load	(mem:int, idx_p:int, cn:int) -> int	buf, fs_ro, read, close	Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/mismatch/corrupt.
-tools/gs-atlas/gs_atlas.gs:5265	ga_cal_idx_save	(mem:int, use_gsd:int, cn:int, ec:int, stat_ok:int) -> int	buf, fs_ro, fs_rw, fsync, close, rename, unlinkat	Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
-tools/gs-atlas/gs_atlas.gs:5301	ga_cal_idx_load_or_build	(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int, fst_ok:int) -> int	buf, fs_ro, fs_rw, read, fsync, close, rename, unlinkat	otherwise fail closed, compute full content hash, parse TSV, and atomically rebuild v2 cache.
-tools/gs-atlas/gs_atlas.gs:5336	ga_imp_bfs_edge_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step expanding one outgoing caller edge during impact BFS.
-tools/gs-atlas/gs_atlas.gs:5360	ga_imp_bfs_node_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step popping one queued node and scanning its reverse-caller edges in impact BFS.
-tools/gs-atlas/gs_atlas.gs:5379	ga_imp_bfs	(mem:int, dir:int, root_ptr:int, root_len:int, max_depth:int, max_nodes:int) -> int	buf	Returns number of nodes found (excluding root at index 0).
-tools/gs-atlas/gs_atlas.gs:5395	ga_imp_cnt_bfs_step	(st:int, i:int, _u:int) -> int	buf	Iteration step counting BFS-reachable impact nodes at a target depth.
-tools/gs-atlas/gs_atlas.gs:5401	ga_imp_prt_bfs_step	(st:int, i:int, _u:int) -> int	buf, fs_rw	Iteration step printing one BFS-reachable impact node at a target depth.
-tools/gs-atlas/gs_atlas.gs:5417	ga_imp_emit_bfs	(mem:int, q_cnt:int, is_callers:int, sc:int) -> int	buf, fs_rw	Emit direct (d==1) and transitive (d>=2) BFS results into fd=1.
-tools/gs-atlas/gs_atlas.gs:5436	ga_imp_pu64_step	(acc:int, i:int, buf:int) -> int	buf	Iteration step accumulating one decimal ASCII digit into a u64 value.
-tools/gs-atlas/gs_atlas.gs:5440	ga_imp_parse_u64	(buf:int, n:int) -> int	buf	Parse decimal u64 from buf[0..n).
-tools/gs-atlas/gs_atlas.gs:5444	ga_imp_inv_step	(st:int, _i:int, src_buf:int) -> int	buf	Iteration step parsing one edge line into the impact reverse-caller index.
-tools/gs-atlas/gs_atlas.gs:5479	ga_imp_emit_invariants	(mem:int, file_ptr:int, file_len:int, def_line:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan source file around def_line and emit requires/ensures/invariant/assert lines.
-tools/gs-atlas/gs_atlas.gs:5499	ga_imp_chk_step	(st:int, _i:int, cbuf:int) -> int	buf	Iteration step scanning one line for caller-impact graph membership checks.
-tools/gs-atlas/gs_atlas.gs:5546	ga_imp_emit_checks	(mem:int, file_ptr:int, file_len:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan ci/checks.tsv and emit checks whose source or inputs contain file_ptr[0..file_len).
-tools/gs-atlas/gs_atlas.gs:5563	ga_q_bol_step	(pos:int, i:int, buf:int) -> int	buf	Scan backward up to 512 bytes from p to find start of line (byte after previous LF, or 0).
-tools/gs-atlas/gs_atlas.gs:5571	ga_q_sym_check_pos	(st:int, sbuf:int, p:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0 [80]=q0m
-tools/gs-atlas/gs_atlas.gs:5593	ga_q_sym_check_w	(st:int, sbuf:int, off:int, hit:int) -> int	buf	Check all 8 bytes of a word at sbuf+off when SWAR mask hit != 0 for exact symbol match.
-tools/gs-atlas/gs_atlas.gs:5604	ga_q_sym_blk64_step	(st:int, bi:int, sbuf:int) -> int	buf	64-byte unrolled SWAR block scan over atlas-symbols.tsv for exact column-2 symbol match.
-tools/gs-atlas/gs_atlas.gs:5627	ga_q_sym_tail_step	(st:int, ti:int, sbuf:int) -> int	buf	Tail byte check step after 64-byte SWAR blocks in atlas-symbols.tsv exact-symbol lookup.
-tools/gs-atlas/gs_atlas.gs:5631	ga_q_ipc_copy_step	(off:int, i:int, ctx:int) -> int	buf	Copy one byte of caller line buffer when building ATLAS_QUERY request.
-tools/gs-atlas/gs_atlas.gs:5637	ga_q_ipc_read_step	(st:int, i:int, fd:int) -> int	buf, read	Loop-read ATLAS_QUERY reply from AF_UNIX socket fd into rbuf until EOF or cap.
-tools/gs-atlas/gs_atlas.gs:5646	ga_q_ipc_graph_row_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one graph row from gsd ATLAS_QUERY --graph reply; mode 0=dep, 1=dep_trans, 2=caller, 3=caller_trans.
-tools/gs-atlas/gs_atlas.gs:5686	ga_q_ipc_emit_graph_sec	(mem:int, rbuf:int, rn:int, pos:int, mode:int, sc:int) -> int	buf, write	Emit one KEY=<count> graph section from gsd ATLAS_QUERY --graph reply; returns next byte offset.
-tools/gs-atlas/gs_atlas.gs:5705	ga_q_ipc_caller_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one direct-caller row from gsd ATLAS_QUERY reply as "  <caller> @ <file>:<line>\n".
-tools/gs-atlas/gs_atlas.gs:5718	ga_q_ipc_try_sock	(mem:int, sym:int, slen:int, is_ipc:int) -> int	buf, fs_ro, net_tcp, read, write, close	Try fast O(1) graph query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on graph hit else 0.
-tools/gs-atlas/gs_atlas.gs:5783	ga_q_ipc_try	(mem:int, sym:int, slen:int) -> int	buf, fs_ro, net_tcp, read, write, close	Primary fast path for ga_do_query: try gsd-ipc.sock (<1ms), then gsd.sock; return 1 on hit else 0.
-tools/gs-atlas/gs_atlas.gs:5788	ga_do_query	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat	Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
-tools/gs-atlas/gs_atlas.gs:5855	ga_lc_nul_step	(pos:int, i:int, p:int) -> int	buf	Scans one byte for NUL terminator when measuring CLI string length.
-tools/gs-atlas/gs_atlas.gs:5859	ga_lc_len	(p:int, max_n:int) -> int	buf	Returns NUL-terminated string length capped at max_n.
-tools/gs-atlas/gs_atlas.gs:5863	ga_lc_state_id	(p:int, n:int) -> int	buf	Maps canonical Atlas 9-state name to integer ID 0..8, or -1 if unknown.
-tools/gs-atlas/gs_atlas.gs:5877	ga_lc_req_mask	(st:int) -> int	-	Returns required evidence bitmask for entering state id 0..8.
-tools/gs-atlas/gs_atlas.gs:5889	ga_lc_tok_bit	(p:int, n:int) -> int	buf	Maps one evidence token slice to its bit flag; heartbeat/exit0 use non-promoting bits 512/1024.
-tools/gs-atlas/gs_atlas.gs:5903	ga_lc_ev_step	(st:int, i:int, src:int) -> int	buf	Iteration step splitting comma-separated evidence tokens into a bitmask.
-tools/gs-atlas/gs_atlas.gs:5916	ga_lc_parse_ev	(p:int, n:int, st:int) -> int	buf	Parses comma-separated evidence string into a bitmask.
-tools/gs-atlas/gs_atlas.gs:5922	ga_lc_present	(p:int, n:int, min_len:int) -> int	buf	Returns 1 when a receipt binding field is present and not a placeholder.
-tools/gs-atlas/gs_atlas.gs:5929	ga_lc_mix_step	(h:int, i:int, p:int) -> int	buf	Mixes one byte slice into rolling FNV-1a receipt binding digest.
-tools/gs-atlas/gs_atlas.gs:5933	ga_lc_mix_field	(h:int, p:int, n:int) -> int	buf	Mixes delimiter byte 0x09 and slice bytes into digest h.
-tools/gs-atlas/gs_atlas.gs:5938	ga_lc_digest	(ctx:int, to_s:int) -> int	buf	Computes deterministic 64-bit receipt digest bound to state, source, compiler, proofs, artifact, obs, and idem key.
-tools/gs-atlas/gs_atlas.gs:5949	ga_lc_eval	(from_s:int, to_s:int, ev:int, ctx:int, sc:int) -> int	buf	Returns: 0=OK, 100=IDEMPOTENT_NOOP, 1..12=reject code.
-tools/gs-atlas/gs_atlas.gs:5987	ga_lc_print_result	(code:int, digest:int, mem:int) -> int	buf, write	Writes ASCII verdict for ga_lc_eval code to stdout buffer.
-tools/gs-atlas/gs_atlas.gs:6007	ga_do_lifecycle_check	(ac:int, mem:int) -> int	buf, write	CLI handler for: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_k
-tools/gs-atlas/gs_atlas.gs:6035	ga_lc_fill_fx	(ctx:int, fx:int) -> int	buf	Writes N-byte ASCII fixture string directly into buf at offset off using fixed seed pattern.
-tools/gs-atlas/gs_atlas.gs:6055	ga_do_lifecycle_selftest	(mem:int) -> int	buf, write	Built-in positive, idempotency, and negative transition matrix self-test for gs-atlas lifecycle.
-tools/gs-atlas/gs_atlas.gs:6132	ga_nx_is_wild	(q:int, qlen:int) -> int	buf	Check whether slice q[0..qlen) is a wildcard scope ("*", "all", or "gs-code").
-tools/gs-atlas/gs_atlas.gs:6139	ga_nx_is_dash	(f:int, flen:int) -> int	buf	Check whether slice f[0..flen) is empty or "-".
-tools/gs-atlas/gs_atlas.gs:6143	ga_nx_done_step	(found:int, i:int, st:int) -> int	buf	Check whether slice id[0..idlen) exists in DONE task table (arr of [off,len] pairs).
-tools/gs-atlas/gs_atlas.gs:6156	ga_nx_deps_step	(st:int, i:int, rbuf:int) -> int	buf	Check whether every comma-separated dependency ID in deps[0..dlen) is DONE.
-tools/gs-atlas/gs_atlas.gs:6174	ga_nx_deps_ready	(rbuf:int, doff:int, dlen:int, done_arr:int, done_cnt:int, sc:int) -> int	buf	Return 1 if all deps in rbuf[doff..doff+dlen) are in DONE set (or "-").
-tools/gs-atlas/gs_atlas.gs:6186	ga_nx_col_step	(st:int, i:int, rbuf:int) -> int	buf	Locate TSV column boundaries (up to 10 cols) in rbuf[pos..le). Writes (off,len) pairs at cols_ptr.
-tools/gs-atlas/gs_atlas.gs:6199	ga_nx_rm_p1_step	(st:int, i:int, rbuf:int) -> int	buf	Pass 1 over atlas-roadmap.tsv: collect DONE task IDs into done_arr.
-tools/gs-atlas/gs_atlas.gs:6226	ga_nx_row_matches	(rbuf:int, cols:int, q:int, qlen:int, wild:int, sc:int) -> int	buf	Check whether parsed roadmap row cols matches project q[0..qlen) on id, target_path, title, or verify_ref (excludes gate column to avoid fal
-tools/gs-atlas/gs_atlas.gs:6235	ga_nx_copy_cols_step	(dst:int, i:int, src:int) -> int	buf	Copy 10 column pairs (160 B) from src_cols into dst_cols.
-tools/gs-atlas/gs_atlas.gs:6240	ga_nx_rm_p2_step	(st:int, i:int, rbuf:int) -> int	buf	Priority: 0=READY_OPEN, 1=READY_CONTINUE (IN_PROGRESS), 2=LEASED (ready but locked), 3=BLOCKED (unmet deps).
-tools/gs-atlas/gs_atlas.gs:6317	ga_nx_pass_step	(st:int, i:int, pbuf:int) -> int	buf	Scan apps/pure-gs/gs.projects.jsonl for a matching passport line for target or project.
-tools/gs-atlas/gs_atlas.gs:6338	ga_nx_w_jstr	(base:int, llen:int, key:int, klen:int, sc:int) -> int	buf, write	Write JSON string value for key inside base[0..llen) directly to stdout (or "-" if absent).
-tools/gs-atlas/gs_atlas.gs:6346	ga_nx_w_u	(v:int, buf:int, lptr:int, tmp:int) -> int	buf, write	Write unsigned integer v to stdout using scratch tmp/obuf (tmp+2048..tmp+2176 reserved by ga_rm_app_u).
-tools/gs-atlas/gs_atlas.gs:6352	ga_nx_init_keys	(ks:int) -> int	buf	Offsets: +0="path"(6), +16="id"(4), +32="version"(9), +48="entry_fn"(10), +64="source_sha256"(15), +96="description"(13), +128="unspecified"
-tools/gs-atlas/gs_atlas.gs:6363	ga_nx_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan evolution/atlas-symbols.tsv for target path prefix: count syms/docs, sample sigs/effects, populate fn set.
-tools/gs-atlas/gs_atlas.gs:6414	ga_nx_con_step	(st:int, i:int, cbuf:int) -> int	buf	Scan evolution/atlas-callers.tsv: count edges & unique consumer files calling symbols in tbl_fns.
-tools/gs-atlas/gs_atlas.gs:6450	ga_nx_init_proj_strs	(kt:int) -> int	buf	Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs
-tools/gs-atlas/gs_atlas.gs:6462	ga_nx_trim_step	(n:int, i:int, gbuf:int) -> int	buf	One step trimming trailing CR/LF/space byte from gbuf[0..n).
-tools/gs-atlas/gs_atlas.gs:6469	ga_nx_trim_end	(gbuf:int, n:int) -> int	buf	Trim trailing CR/LF/space bytes from gbuf[0..n) without recursion.
-tools/gs-atlas/gs_atlas.gs:6473	ga_nx_read_rev	(kt:int, gp:int, gbuf:int, glp:int, sc:int) -> int	buf, fs_ro, read, close	Read exact current git HEAD revision SHA (normal .git/HEAD and worktree gitdir file) into gbuf; returns byte length or 0.
-tools/gs-atlas/gs_atlas.gs:6512	ga_nx_probe_one	(path:int, plen:int, abuf:int, alp:int, cnt:int) -> int	buf, fs_ro, close	Probe one NUL-terminated live artifact path via O_RDONLY|O_CLOEXEC; appends path to abuf if present, returns 1 or 0.
-tools/gs-atlas/gs_atlas.gs:6521	ga_nx_probe_artifacts	(kt:int, q:int, abuf:int, alp:int, sc:int) -> int	buf, fs_ro, close	Check live active artifacts for matched project/target; returns count of verified live artifacts.
-tools/gs-atlas/gs_atlas.gs:6535	ga_do_next	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
-tools/gs-atlas/gs_atlas.gs:6729	ga_ls_copy_step	(acc:int, i:int, st:int) -> int	buf	Copy byte i from src into dst using scratch pair (st+0=dst, st+8=src).
-tools/gs-atlas/gs_atlas.gs:6734	ga_ls_app	(mem:int, dst:int, pos:int, src:int, slen:int) -> int	buf	Append src[0..slen] to dst[pos..] and return pos + slen.
-tools/gs-atlas/gs_atlas.gs:6741	ga_ipc_send_print	(mem:int, req:int, rlen:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	Send one IPC request over gsd-ipc.sock (fallback gsd.sock), print reply, return 0 on OK else 1.
-tools/gs-atlas/gs_atlas.gs:6757	ga_do_claim	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas claim <holder_id> [ttl_s] -> ATLAS_CLAIM <holder_id>[ <ttl_s>]\n.
-tools/gs-atlas/gs_atlas.gs:6772	ga_do_resume	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas resume <holder_id> <task_id> [ttl_s] -> ATLAS_RESUME <holder_id> <task_id>[ <ttl_s>]\n.
-tools/gs-atlas/gs_atlas.gs:6790	ga_do_renew	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s] -> ATLAS_RENEW <holder_id> <task_id> <req_ep>[ <ttl_s>]\n.
-tools/gs-atlas/gs_atlas.gs:6809	ga_do_confirm	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas confirm <task_id> <req_epoch> <new_state> -> ATLAS_CONFIRM <task_id> <req_epoch> <new_state>\n.
-tools/gs-atlas/gs_atlas.gs:6828	ga_do_leases	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas leases -> ATLAS_LEASE_LIST\n.
-tools/gs-atlas/gs_atlas.gs:6836	ga_do_accept	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]
-tools/gs-atlas/gs_atlas.gs:6865	ga_do_accept_status	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept-status -> ATLAS_ACCEPT_LIST\n.
-tools/gs-atlas/gs_atlas.gs:6873	ga_pj_len_step	(acc:int, i:int, p:int) -> int	buf	Return length of NUL-terminated string at p up to cap bytes.
-tools/gs-atlas/gs_atlas.gs:6877	ga_pj_len	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p bounded by cap.
-tools/gs-atlas/gs_atlas.gs:6881	ga_pj_eq_step	(ok:int, i:int, a:int, b:int) -> int	buf	Compare two byte slices of length n for equality (1=equal, 0=diff).
-tools/gs-atlas/gs_atlas.gs:6885	ga_pj_eq	(ap:int, al:int, bp:int, bl:int) -> int	buf	Compare two byte slices (ap, al) and (bp, bl) for exact equality.
-tools/gs-atlas/gs_atlas.gs:6889	ga_pj_cp_step	(dst:int, i:int, src:int, off:int) -> int	buf	Copy byte i from src to dst at dst_off.
-tools/gs-atlas/gs_atlas.gs:6893	ga_pj_cp	(dst:int, off:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst[off..off+n) and return off + n.
-tools/gs-atlas/gs_atlas.gs:6897	ga_pj_nul	(dst:int, off:int) -> int	buf	Write NUL byte at dst[off] and return off.
-tools/gs-atlas/gs_atlas.gs:6901	ga_pj_id_char	(b:int) -> int	pure	Validate one project-ID byte (a-z, 0-9, ., _, -).
-tools/gs-atlas/gs_atlas.gs:6905	ga_pj_id_step	(ok:int, i:int, p:int) -> int	buf	Fold validator checking all bytes of a project ID.
-tools/gs-atlas/gs_atlas.gs:6909	ga_pj_valid_id	(p:int, n:int) -> int	buf	Validate project ID: 1..64 bytes, [a-z0-9._-], no leading '.' or '-'.
-tools/gs-atlas/gs_atlas.gs:6915	ga_pj_path_step	(ok:int, i:int, p:int) -> int	buf	Validate repo/root path byte (no NUL, CTL, CR, LF, TAB).
-tools/gs-atlas/gs_atlas.gs:6919	ga_pj_valid_path	(p:int, n:int) -> int	buf	Validate repo or root path: 1..256 printable bytes, no control chars.
-tools/gs-atlas/gs_atlas.gs:6923	ga_pj_def_root	(dst:int) -> int	buf	Write default federation root "/var/lib/gsd/projects" (21 B) and return length.
-tools/gs-atlas/gs_atlas.gs:6935	ga_pj_is_root_flag	(p:int) -> int	buf	Check whether argv pointer matches "--root".
-tools/gs-atlas/gs_atlas.gs:6941	ga_pj_sub_id	(p:int) -> int	buf	Decode project subcommand id: 1=init, 2=register, 3=list, 4=dep, 5=resolve, 0=invalid.
-tools/gs-atlas/gs_atlas.gs:6950	ga_pj_rd_file	(path:int, buf:int, cap:int) -> int	buf, fs_ro, read, close	Read entire file at path into buf (up to cap) and return bytes read (0 if missing/unreadable).
-tools/gs-atlas/gs_atlas.gs:6955	ga_pj_atomic_write	(path:int, plen:int, tmp:int, buf:int, n:int) -> int	buf, fs_rw, write, fsync, rename, close	Write buf[0..n) atomically to path using tmp path (O_WRONLY|O_CREAT|O_TRUNC, 0644 + fsync + rename).
-tools/gs-atlas/gs_atlas.gs:6967	ga_pj_ensure_stub	(path:int) -> int	buf, fs_rw, close	Ensure stub file at path exists (create empty if missing).
-tools/gs-atlas/gs_atlas.gs:6972	ga_pj_join	(dst:int, base:int, blen:int, suf:int, slen:int) -> int	buf	Build "<base>/<suffix>\0" in dst and return length.
-tools/gs-atlas/gs_atlas.gs:6979	ga_pj_join_k	(dst:int, base:int, blen:int, kind:int) -> int	buf	Append constant filename by kind (0=symbols,1=roadmap,2=leases,3=atlas-deps,4=history,5=registry,6=deps,7=goal.txt) at dst[o..).
-tools/gs-atlas/gs_atlas.gs:6995	ga_pj_seed_roadmap	(fp:int, idp:int, ilen:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed atlas-roadmap.tsv with canonical 10-col header and starter P0 North Star row only when empty.
-tools/gs-atlas/gs_atlas.gs:7009	ga_pj_seed_goal	(fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed goal.txt with the universal P0-first North Star contract only when empty.
-tools/gs-atlas/gs_atlas.gs:7021	ga_pj_join_agents	(dst:int, base:int, blen:int) -> int	buf	Append "AGENTS.md" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7037	ga_pj_join_claude	(dst:int, base:int, blen:int) -> int	buf	Append "CLAUDE.md" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7053	ga_pj_join_hooks	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7069	ga_pj_join_precommit	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks/pre-commit" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7096	ga_pj_seed_docs	(dp:int, dl:int, fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed universal AGENTS.md, CLAUDE.md, and .githooks/pre-commit into project dir dp[0..dl) when absent.
-tools/gs-atlas/gs_atlas.gs:7108	ga_pj_init_dir	(mem:int, rlen:int, ilen:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Build "<root>/<id>\0" directory path and initialize isolated project stubs with universal North Star defaults.
-tools/gs-atlas/gs_atlas.gs:7131	ga_zf_is_critic	(p:int) -> int	buf	Match "critic" (6 bytes) or "--role=critic" (13 bytes) command token.
-tools/gs-atlas/gs_atlas.gs:7143	ga_zf_is_loop	(p:int) -> int	buf	Match "zf-loop" (7 bytes) command token.
-tools/gs-atlas/gs_atlas.gs:7149	ga_zf_is_selftest	(p:int) -> int	buf	Match "zf-selftest" (11 bytes) command token.
-tools/gs-atlas/gs_atlas.gs:7156	ga_zf_is_propose	(p:int) -> int	buf	Match "propose" (7 bytes) subcommand token.
-tools/gs-atlas/gs_atlas.gs:7162	ga_zf_tok_ok	(p:int, max_len:int) -> int	buf	Check bounded ASCII token (non-empty, < max_len, no CR/LF/TAB/NUL) for safe zero-friction output.
-tools/gs-atlas/gs_atlas.gs:7167	ga_zf_emit_critic	(target_p:int, target_n:int, sum_p:int, sum_n:int) -> int	write	Emit one deterministic critic proposal line (read-only contract; zero external writes).
-tools/gs-atlas/gs_atlas.gs:7176	ga_do_critic	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas critic propose <target> <summary> (or --role=critic propose <target> <summary>).
-tools/gs-atlas/gs_atlas.gs:7188	ga_zf_emit_loop	(hp:int, hn:int, tp:int, tn:int, ep:int, en:int) -> int	buf, write	Emit structured executor lifecycle dry-run contract (CLAIM -> RENEW -> SUBMIT).
-tools/gs-atlas/gs_atlas.gs:7196	ga_do_zf_loop	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s] (bounded dry-run executor contract).
-tools/gs-atlas/gs_atlas.gs:7207	ga_do_zf_selftest	(mem:int) -> int	buf, write	Deterministic selftest for zero-friction critic propose and executor lifecycle contract (zero writes).
-tools/gs-atlas/gs_atlas.gs:7225	ga_pj_cmd_init	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Execute "gs-atlas project [--root dir] init <id>".
-tools/gs-atlas/gs_atlas.gs:7237	ga_pj_nl_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find index of newline or return limit n.
-tools/gs-atlas/gs_atlas.gs:7241	ga_pj_find_nl	(buf:int, off:int, n:int) -> int	buf	Find newline in buf[off..n) or return n.
-tools/gs-atlas/gs_atlas.gs:7245	ga_pj_tab_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find tab byte in buf[off..end) or return -1.
-tools/gs-atlas/gs_atlas.gs:7249	ga_pj_find_tab	(buf:int, off:int, end:int) -> int	buf	Find tab separator in buf[off..end) or return -1.
-tools/gs-atlas/gs_atlas.gs:7254	ga_pj_reg_filter_step	(st:int, i:int) -> int	buf	State st at mem+199168: +0 off, +8 rlen, +16 woff, +24 rbuf, +32 wbuf, +40 idp, +48 ilen.
-tools/gs-atlas/gs_atlas.gs:7272	ga_pj_cmd_register	(mem:int, rlen:int, ip:int, ppath:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] register <id> <repo_path>".
-tools/gs-atlas/gs_atlas.gs:7301	ga_pj_cmd_list	(mem:int, rlen:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] list".
-tools/gs-atlas/gs_atlas.gs:7308	ga_pj_has_node_step	(found:int, i:int, base:int, np:int, nl:int) -> int	buf	Check whether node slice (np, nl) already exists in table base (64B slots, count cnt).
-tools/gs-atlas/gs_atlas.gs:7316	ga_pj_has_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Return 1 if node (np, nl) is present in node table base[0..cnt).
-tools/gs-atlas/gs_atlas.gs:7320	ga_pj_add_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Append node (np, nl) into table base[cnt] and return cnt + 1 (if not full).
-tools/gs-atlas/gs_atlas.gs:7329	ga_pj_scan_edge_step	(st:int, i:int) -> int	buf	st at mem+199168: +0 off, +8 rn, +16 rbuf, +24 qbase, +32 qcnt, +40 cur_ptr, +48 cur_len.
-tools/gs-atlas/gs_atlas.gs:7349	ga_pj_bfs_step	(st:int, i:int) -> int	buf	st at mem+199168: +0..+48 scan state, +56 qidx.
-tools/gs-atlas/gs_atlas.gs:7362	ga_pj_bfs_run	(mem:int, rn:int, sp:int, sl:int) -> int	buf	Populate BFS queue starting at (sp, sl) over edge file buffer rbuf[0..rn) and return qcnt.
-tools/gs-atlas/gs_atlas.gs:7371	ga_pj_edge_has_step	(st:int, i:int) -> int	buf	Check whether exact edge "<fp>\t<tp>" already exists in rbuf[0..rn).
-tools/gs-atlas/gs_atlas.gs:7387	ga_pj_cmd_dep	(mem:int, rlen:int, fp:int, tp:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] dep <from_id> <to_id>".
-tools/gs-atlas/gs_atlas.gs:7418	ga_pj_emit_res_step	(acc:int, i:int, qbase:int) -> int	buf, write	Print resolved dependency node i (skipping index 0 which is the root project itself).
-tools/gs-atlas/gs_atlas.gs:7425	ga_pj_cmd_resolve	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] resolve <id>".
-tools/gs-atlas/gs_atlas.gs:7436	ga_do_project	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
-tools/gs-atlas/gs_atlas.gs:7457	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
+tools/gs-atlas/gs_atlas.gs:4452	ga_z_env_eq_key	(ebuf:int, pos:int, elen:int) -> int	buf	Check whether ebuf[pos..pos+13] equals "GS_STATE_DIR=".
+tools/gs-atlas/gs_atlas.gs:4461	ga_z_env_scan_step	(acc:int, k:int, ebuf:int) -> int	buf	Scan one byte of /proc/self/environ buffer for matching GS_STATE_DIR= entry.
+tools/gs-atlas/gs_atlas.gs:4475	ga_z_env_cpy_step	(acc:int, i:int, ebuf:int) -> int	buf	Copy one byte of env value up to NUL (stop marker encoded as negative offset).
+tools/gs-atlas/gs_atlas.gs:4487	ga_z_env_put_suffix	(dst:int, off:int, kind:int) -> int	buf	Write "/atlas-<kind>.tsv" (NUL-terminated) at dst+off and return 0.
+tools/gs-atlas/gs_atlas.gs:4509	ga_z_proc_env_path	(p:int) -> int	buf	Write "/proc/self/environ" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4518	ga_z_state_dir_path	(dst:int, kind:int) -> int	mmap, fs_ro, read, close	Resolve $GS_STATE_DIR/atlas-<kind>.tsv from /proc/self/environ; returns dst or 0 if unset.
+tools/gs-atlas/gs_atlas.gs:4543	ga_z_gsd_callers_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-callers.tsv" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4555	ga_z_gsd_symbols_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-symbols.tsv" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4567	ga_z_open_callers	(mem:int) -> int	mmap, fs_ro, read, close	Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
+tools/gs-atlas/gs_atlas.gs:4572	ga_z_open_symbols	(mem:int) -> int	mmap, fs_ro, read, close	Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
+tools/gs-atlas/gs_atlas.gs:4577	ga_z_gsd_roadmap_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4589	ga_z_open_roadmap	(mem:int) -> int	mmap, fs_ro, read, close	Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
+tools/gs-atlas/gs_atlas.gs:4594	ga_z_eq_step	(ok:int, i:int, st:int) -> int	buf	Byte-equality step comparing buf[p1+i] against buf2[p2+i].
+tools/gs-atlas/gs_atlas.gs:4598	ga_z_eq	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Fast exact equality for two byte slices (rejects on len, first byte, last byte first).
+tools/gs-atlas/gs_atlas.gs:4608	ga_z_starts_with	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Check whether slice p1[0..l1) starts with prefix p2[0..l2).
+tools/gs-atlas/gs_atlas.gs:4612	ga_z_fnv_step	(h:int, i:int, p:int) -> int	buf	FNV-1a hash step for byte slice.
+tools/gs-atlas/gs_atlas.gs:4616	ga_z_fnv	(p:int, n:int) -> int	buf	Compute bounded 62-bit FNV-1a hash of byte slice p[0..n).
+tools/gs-atlas/gs_atlas.gs:4620	ga_z_set_step	(st:int, probe:int, dummy:int) -> int	buf	Probe step for open-addressing slice hash set (16 bytes/slot: off+1, len).
+tools/gs-atlas/gs_atlas.gs:4642	ga_z_set_op	(tbl:int, base:int, p:int, n:int, insert:int, sc:int) -> int	buf	Lookup (insert=0) or insert (insert=1) slice p[0..n) inside base in open-addressing set tbl.
+tools/gs-atlas/gs_atlas.gs:4652	ga_z_zero_step	(ptr:int, i:int, dummy:int) -> int	buf	Clear u64 array of count words starting at ptr.
+tools/gs-atlas/gs_atlas.gs:4656	ga_z_loc_file_len	(loc:int, llen:int, sc:int) -> int	buf	Extract length of path prefix before ':' in loc[0..llen).
+tools/gs-atlas/gs_atlas.gs:4660	ga_z_callers_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas callers <symbol>`.
+tools/gs-atlas/gs_atlas.gs:4686	ga_do_callers	(ac:int, mem:int) -> int	mmap, fs_ro, read, write, close	Execute `gs-atlas callers <symbol>` returning compact exact caller list.
+tools/gs-atlas/gs_atlas.gs:4726	ga_imp_impact_edge_step	(st:int, _i:int, _u:int) -> int	buf	    [152]=edges_arr [160]=sc [168]=eqsc [176]=hop (1 or 2) [184]=htc
+tools/gs-atlas/gs_atlas.gs:4772	ga_imp_impact_p2_node_step	(st:int, i:int, _u:int) -> int	buf	Walk hop-2 reverse callers for each unique d=1 caller in d1q[i].
+tools/gs-atlas/gs_atlas.gs:4786	ga_do_impact	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat	Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
+tools/gs-atlas/gs_atlas.gs:4839	ga_z_contract_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas contract <symbol>` over evolution/atlas-symbols.tsv.
+tools/gs-atlas/gs_atlas.gs:4877	ga_do_contract	(ac:int, mem:int) -> int	mmap, fs_ro, read, write, close	Execute `gs-atlas contract <symbol>` returning compact signature, effect, and doc.
+tools/gs-atlas/gs_atlas.gs:4907	ga_z_et_unused_step	(st:int, i:int, ubuf:int) -> int	buf	Scan step for `gs-atlas edit-target <path>` over evolution/atlas-unused.tsv.
+tools/gs-atlas/gs_atlas.gs:4933	ga_z_et_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan step counting symbols in `<path>:` inside evolution/atlas-symbols.tsv.
+tools/gs-atlas/gs_atlas.gs:4949	ga_do_edit_target	(ac:int, mem:int) -> int	mmap, fs_ro, read, write, close	Execute `gs-atlas edit-target <path>` returning safety verdict from unused.tsv + symbol count.
+tools/gs-atlas/gs_atlas.gs:4998	ga_imp_fch_idx	(buf:int, p:int, tgt:int) -> int	buf	Return byte offset of first match of tgt inside 8-byte word at buf+p (when SWAR hit != 0).
+tools/gs-atlas/gs_atlas.gs:5008	ga_imp_fch	(buf:int, start:int, end:int, tgt:int, sc:int) -> int	buf	Fast bounded ga_find_ch: inline-probes 6x8B SWAR words before falling back to ga_find_ch.
+tools/gs-atlas/gs_atlas.gs:5046	ga_imp_gsd_callers_path	(p:int) -> int	buf	Write NUL-terminated path "/var/lib/gsd/atlas-callers.tsv" (30B) into p.
+tools/gs-atlas/gs_atlas.gs:5056	ga_imp_checks_path	(p:int) -> int	buf	Write NUL-terminated path "ci/checks.tsv" (13B) into p.
+tools/gs-atlas/gs_atlas.gs:5064	ga_imp_pack	(off:int, len:int) -> int	-	Pack (off, len) into a single u64: (off << 24) | (len & 0xFFFFFF).
+tools/gs-atlas/gs_atlas.gs:5066	ga_imp_off	(pk:int) -> int	-	Unpack byte offset from packed (off<<24 | len) slice key.
+tools/gs-atlas/gs_atlas.gs:5068	ga_imp_len	(pk:int) -> int	-	Unpack byte length from packed (off<<24 | len) slice key.
+tools/gs-atlas/gs_atlas.gs:5071	ga_imp_eq_step	(st:int, i:int, _u:int) -> int	buf	Iteration step comparing one byte of two packed slices for equality.
+tools/gs-atlas/gs_atlas.gs:5078	ga_imp_eq	(a:int, b:int, n:int, sc:int) -> int	buf	Compare two byte slices a[0..n) and b[0..n) with inline u64 fast path; returns 1 if equal.
+tools/gs-atlas/gs_atlas.gs:5095	ga_imp_cont_step	(st:int, i:int, eqsc:int) -> int	buf	Iteration step checking whether a haystack slice contains a needle slice.
+tools/gs-atlas/gs_atlas.gs:5105	ga_imp_contains	(hay:int, hlen:int, needle:int, nlen:int, sc:int) -> int	buf	Return 1 if needle[0..nlen) occurs anywhere inside hay[0..hlen).
+tools/gs-atlas/gs_atlas.gs:5115	ga_imp_find_sym_step	(st:int, _iter:int, sbuf:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0
+tools/gs-atlas/gs_atlas.gs:5137	ga_imp_parse_cal_step	(ctx:int, _iter:int, _u:int) -> int	buf	ctx: [0]=cal_buf [8]=cal_n [16]=edges [24]=edge_cnt [32]=ht_callee [40]=ht_caller [48]=sc [56]=pos
+tools/gs-atlas/gs_atlas.gs:5175	ga_imp_vis_step	(st:int, k:int, eqsc:int) -> int	buf	Iteration step probing the visited-symbol table during impact BFS.
+tools/gs-atlas/gs_atlas.gs:5192	ga_imp_vis_add	(vis:int, cbuf:int, off:int, len:int, sc:int) -> int	buf	Visited set (8192 slots x 16B). Returns 1 if newly inserted, 2 if already seen.
+tools/gs-atlas/gs_atlas.gs:5200	ga_imp_zero_step	(buf:int, i:int, _u:int) -> int	buf	Iteration step zeroing one 64-bit word in an impact scratch buffer.
+tools/gs-atlas/gs_atlas.gs:5204	ga_imp_zero8_step	(buf:int, ci:int, _u:int) -> int	buf	Iteration step zeroing eight 64-bit words in an impact scratch buffer.
+tools/gs-atlas/gs_atlas.gs:5213	ga_imp_zero_u64	(buf:int, words:int) -> int	buf	Zero words u64s starting at buf using an 8x unrolled loop.
+tools/gs-atlas/gs_atlas.gs:5219	ga_cal_idx_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated path ".gs-cache/atlas-callers.idx" (27B) or "/var/lib/gsd/atlas-callers.idx" (30B) into p.
+tools/gs-atlas/gs_atlas.gs:5237	ga_cal_idx_tmp_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated temp path ".gs-cache/atlas-callers.idx.tmp" or "/var/lib/gsd/atlas-callers.idx.tmp" into p.
+tools/gs-atlas/gs_atlas.gs:5253	ga_cal_idx_h64_step	(st:int, bi:int, cbuf:int) -> int	buf	Mix one 64-byte block (8 u64 words) of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
+tools/gs-atlas/gs_atlas.gs:5267	ga_cal_idx_htail_step	(st:int, ti:int, cbuf:int) -> int	buf	Mix one trailing byte of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
+tools/gs-atlas/gs_atlas.gs:5274	ga_cal_idx_hash	(cbuf:int, cn:int, st:int) -> int	buf	Compute dual 64-bit content fingerprints of cbuf[0..cn] into st[0] and st[8].
+tools/gs-atlas/gs_atlas.gs:5283	ga_cal_idx_rd_step	(rwst:int, _i:int, _u:int) -> int	buf, read	Iteration step reading up to remaining bytes from fd into buf until need is reached or EOF/error.
+tools/gs-atlas/gs_atlas.gs:5291	ga_cal_idx_read_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, read	Read exactly need bytes from fd into buf. Returns 1 on full read, 0 on EOF/error.
+tools/gs-atlas/gs_atlas.gs:5300	ga_cal_idx_wr_step	(rwst:int, _i:int, _u:int) -> int	buf, fs_rw	Iteration step writing up to remaining bytes from buf to fd until need is reached or error.
+tools/gs-atlas/gs_atlas.gs:5308	ga_cal_idx_write_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, fs_rw	Write exactly need bytes from buf to fd. Returns 1 on full write, 0 on error.
+tools/gs-atlas/gs_atlas.gs:5318	ga_cal_idx_try_load	(mem:int, idx_p:int, cn:int) -> int	buf, fs_ro, read, close	Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/mismatch/corrupt.
+tools/gs-atlas/gs_atlas.gs:5356	ga_cal_idx_save	(mem:int, use_gsd:int, cn:int, ec:int, stat_ok:int) -> int	buf, fs_ro, fs_rw, fsync, close, rename, unlinkat	Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
+tools/gs-atlas/gs_atlas.gs:5392	ga_cal_idx_load_or_build	(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int, fst_ok:int) -> int	buf, fs_ro, fs_rw, read, fsync, close, rename, unlinkat	otherwise fail closed, compute full content hash, parse TSV, and atomically rebuild v2 cache.
+tools/gs-atlas/gs_atlas.gs:5427	ga_imp_bfs_edge_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step expanding one outgoing caller edge during impact BFS.
+tools/gs-atlas/gs_atlas.gs:5451	ga_imp_bfs_node_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step popping one queued node and scanning its reverse-caller edges in impact BFS.
+tools/gs-atlas/gs_atlas.gs:5470	ga_imp_bfs	(mem:int, dir:int, root_ptr:int, root_len:int, max_depth:int, max_nodes:int) -> int	buf	Returns number of nodes found (excluding root at index 0).
+tools/gs-atlas/gs_atlas.gs:5486	ga_imp_cnt_bfs_step	(st:int, i:int, _u:int) -> int	buf	Iteration step counting BFS-reachable impact nodes at a target depth.
+tools/gs-atlas/gs_atlas.gs:5492	ga_imp_prt_bfs_step	(st:int, i:int, _u:int) -> int	buf, fs_rw	Iteration step printing one BFS-reachable impact node at a target depth.
+tools/gs-atlas/gs_atlas.gs:5508	ga_imp_emit_bfs	(mem:int, q_cnt:int, is_callers:int, sc:int) -> int	buf, fs_rw	Emit direct (d==1) and transitive (d>=2) BFS results into fd=1.
+tools/gs-atlas/gs_atlas.gs:5527	ga_imp_pu64_step	(acc:int, i:int, buf:int) -> int	buf	Iteration step accumulating one decimal ASCII digit into a u64 value.
+tools/gs-atlas/gs_atlas.gs:5531	ga_imp_parse_u64	(buf:int, n:int) -> int	buf	Parse decimal u64 from buf[0..n).
+tools/gs-atlas/gs_atlas.gs:5535	ga_imp_inv_step	(st:int, _i:int, src_buf:int) -> int	buf	Iteration step parsing one edge line into the impact reverse-caller index.
+tools/gs-atlas/gs_atlas.gs:5570	ga_imp_emit_invariants	(mem:int, file_ptr:int, file_len:int, def_line:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan source file around def_line and emit requires/ensures/invariant/assert lines.
+tools/gs-atlas/gs_atlas.gs:5590	ga_imp_chk_step	(st:int, _i:int, cbuf:int) -> int	buf	Iteration step scanning one line for caller-impact graph membership checks.
+tools/gs-atlas/gs_atlas.gs:5637	ga_imp_emit_checks	(mem:int, file_ptr:int, file_len:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan ci/checks.tsv and emit checks whose source or inputs contain file_ptr[0..file_len).
+tools/gs-atlas/gs_atlas.gs:5654	ga_q_bol_step	(pos:int, i:int, buf:int) -> int	buf	Scan backward up to 512 bytes from p to find start of line (byte after previous LF, or 0).
+tools/gs-atlas/gs_atlas.gs:5662	ga_q_sym_check_pos	(st:int, sbuf:int, p:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0 [80]=q0m
+tools/gs-atlas/gs_atlas.gs:5684	ga_q_sym_check_w	(st:int, sbuf:int, off:int, hit:int) -> int	buf	Check all 8 bytes of a word at sbuf+off when SWAR mask hit != 0 for exact symbol match.
+tools/gs-atlas/gs_atlas.gs:5695	ga_q_sym_blk64_step	(st:int, bi:int, sbuf:int) -> int	buf	64-byte unrolled SWAR block scan over atlas-symbols.tsv for exact column-2 symbol match.
+tools/gs-atlas/gs_atlas.gs:5718	ga_q_sym_tail_step	(st:int, ti:int, sbuf:int) -> int	buf	Tail byte check step after 64-byte SWAR blocks in atlas-symbols.tsv exact-symbol lookup.
+tools/gs-atlas/gs_atlas.gs:5722	ga_q_ipc_copy_step	(off:int, i:int, ctx:int) -> int	buf	Copy one byte of caller line buffer when building ATLAS_QUERY request.
+tools/gs-atlas/gs_atlas.gs:5728	ga_q_ipc_read_step	(st:int, i:int, fd:int) -> int	buf, read	Loop-read ATLAS_QUERY reply from AF_UNIX socket fd into rbuf until EOF or cap.
+tools/gs-atlas/gs_atlas.gs:5737	ga_q_ipc_graph_row_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one graph row from gsd ATLAS_QUERY --graph reply; mode 0=dep, 1=dep_trans, 2=caller, 3=caller_trans.
+tools/gs-atlas/gs_atlas.gs:5777	ga_q_ipc_emit_graph_sec	(mem:int, rbuf:int, rn:int, pos:int, mode:int, sc:int) -> int	buf, write	Emit one KEY=<count> graph section from gsd ATLAS_QUERY --graph reply; returns next byte offset.
+tools/gs-atlas/gs_atlas.gs:5796	ga_q_ipc_caller_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one direct-caller row from gsd ATLAS_QUERY reply as "  <caller> @ <file>:<line>\n".
+tools/gs-atlas/gs_atlas.gs:5809	ga_q_ipc_try_sock	(mem:int, sym:int, slen:int, is_ipc:int) -> int	buf, fs_ro, net_tcp, read, write, close	Try fast O(1) graph query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on graph hit else 0.
+tools/gs-atlas/gs_atlas.gs:5874	ga_q_ipc_try	(mem:int, sym:int, slen:int) -> int	buf, fs_ro, net_tcp, read, write, close	Primary fast path for ga_do_query: try gsd-ipc.sock (<1ms), then gsd.sock; return 1 on hit else 0.
+tools/gs-atlas/gs_atlas.gs:5879	ga_do_query	(ac:int, mem:int) -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat	Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
+tools/gs-atlas/gs_atlas.gs:5946	ga_lc_nul_step	(pos:int, i:int, p:int) -> int	buf	Scans one byte for NUL terminator when measuring CLI string length.
+tools/gs-atlas/gs_atlas.gs:5950	ga_lc_len	(p:int, max_n:int) -> int	buf	Returns NUL-terminated string length capped at max_n.
+tools/gs-atlas/gs_atlas.gs:5954	ga_lc_state_id	(p:int, n:int) -> int	buf	Maps canonical Atlas 9-state name to integer ID 0..8, or -1 if unknown.
+tools/gs-atlas/gs_atlas.gs:5968	ga_lc_req_mask	(st:int) -> int	-	Returns required evidence bitmask for entering state id 0..8.
+tools/gs-atlas/gs_atlas.gs:5980	ga_lc_tok_bit	(p:int, n:int) -> int	buf	Maps one evidence token slice to its bit flag; heartbeat/exit0 use non-promoting bits 512/1024.
+tools/gs-atlas/gs_atlas.gs:5994	ga_lc_ev_step	(st:int, i:int, src:int) -> int	buf	Iteration step splitting comma-separated evidence tokens into a bitmask.
+tools/gs-atlas/gs_atlas.gs:6007	ga_lc_parse_ev	(p:int, n:int, st:int) -> int	buf	Parses comma-separated evidence string into a bitmask.
+tools/gs-atlas/gs_atlas.gs:6013	ga_lc_present	(p:int, n:int, min_len:int) -> int	buf	Returns 1 when a receipt binding field is present and not a placeholder.
+tools/gs-atlas/gs_atlas.gs:6020	ga_lc_mix_step	(h:int, i:int, p:int) -> int	buf	Mixes one byte slice into rolling FNV-1a receipt binding digest.
+tools/gs-atlas/gs_atlas.gs:6024	ga_lc_mix_field	(h:int, p:int, n:int) -> int	buf	Mixes delimiter byte 0x09 and slice bytes into digest h.
+tools/gs-atlas/gs_atlas.gs:6029	ga_lc_digest	(ctx:int, to_s:int) -> int	buf	Computes deterministic 64-bit receipt digest bound to state, source, compiler, proofs, artifact, obs, and idem key.
+tools/gs-atlas/gs_atlas.gs:6040	ga_lc_eval	(from_s:int, to_s:int, ev:int, ctx:int, sc:int) -> int	buf	Returns: 0=OK, 100=IDEMPOTENT_NOOP, 1..12=reject code.
+tools/gs-atlas/gs_atlas.gs:6078	ga_lc_print_result	(code:int, digest:int, mem:int) -> int	buf, write	Writes ASCII verdict for ga_lc_eval code to stdout buffer.
+tools/gs-atlas/gs_atlas.gs:6098	ga_do_lifecycle_check	(ac:int, mem:int) -> int	buf, write	CLI handler for: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_k
+tools/gs-atlas/gs_atlas.gs:6126	ga_lc_fill_fx	(ctx:int, fx:int) -> int	buf	Writes N-byte ASCII fixture string directly into buf at offset off using fixed seed pattern.
+tools/gs-atlas/gs_atlas.gs:6146	ga_do_lifecycle_selftest	(mem:int) -> int	buf, write	Built-in positive, idempotency, and negative transition matrix self-test for gs-atlas lifecycle.
+tools/gs-atlas/gs_atlas.gs:6223	ga_nx_is_wild	(q:int, qlen:int) -> int	buf	Check whether slice q[0..qlen) is a wildcard scope ("*", "all", or "gs-code").
+tools/gs-atlas/gs_atlas.gs:6230	ga_nx_is_dash	(f:int, flen:int) -> int	buf	Check whether slice f[0..flen) is empty or "-".
+tools/gs-atlas/gs_atlas.gs:6234	ga_nx_done_step	(found:int, i:int, st:int) -> int	buf	Check whether slice id[0..idlen) exists in DONE task table (arr of [off,len] pairs).
+tools/gs-atlas/gs_atlas.gs:6247	ga_nx_deps_step	(st:int, i:int, rbuf:int) -> int	buf	Check whether every comma-separated dependency ID in deps[0..dlen) is DONE.
+tools/gs-atlas/gs_atlas.gs:6265	ga_nx_deps_ready	(rbuf:int, doff:int, dlen:int, done_arr:int, done_cnt:int, sc:int) -> int	buf	Return 1 if all deps in rbuf[doff..doff+dlen) are in DONE set (or "-").
+tools/gs-atlas/gs_atlas.gs:6277	ga_nx_col_step	(st:int, i:int, rbuf:int) -> int	buf	Locate TSV column boundaries (up to 10 cols) in rbuf[pos..le). Writes (off,len) pairs at cols_ptr.
+tools/gs-atlas/gs_atlas.gs:6290	ga_nx_rm_p1_step	(st:int, i:int, rbuf:int) -> int	buf	Pass 1 over atlas-roadmap.tsv: collect DONE task IDs into done_arr.
+tools/gs-atlas/gs_atlas.gs:6317	ga_nx_row_matches	(rbuf:int, cols:int, q:int, qlen:int, wild:int, sc:int) -> int	buf	Check whether parsed roadmap row cols matches project q[0..qlen) on id, target_path, title, or verify_ref (excludes gate column to avoid fal
+tools/gs-atlas/gs_atlas.gs:6326	ga_nx_copy_cols_step	(dst:int, i:int, src:int) -> int	buf	Copy 10 column pairs (160 B) from src_cols into dst_cols.
+tools/gs-atlas/gs_atlas.gs:6331	ga_nx_rm_p2_step	(st:int, i:int, rbuf:int) -> int	buf	Priority: 0=READY_OPEN, 1=READY_CONTINUE (IN_PROGRESS), 2=LEASED (ready but locked), 3=BLOCKED (unmet deps).
+tools/gs-atlas/gs_atlas.gs:6408	ga_nx_pass_step	(st:int, i:int, pbuf:int) -> int	buf	Scan apps/pure-gs/gs.projects.jsonl for a matching passport line for target or project.
+tools/gs-atlas/gs_atlas.gs:6429	ga_nx_w_jstr	(base:int, llen:int, key:int, klen:int, sc:int) -> int	buf, write	Write JSON string value for key inside base[0..llen) directly to stdout (or "-" if absent).
+tools/gs-atlas/gs_atlas.gs:6437	ga_nx_w_u	(v:int, buf:int, lptr:int, tmp:int) -> int	buf, write	Write unsigned integer v to stdout using scratch tmp/obuf (tmp+2048..tmp+2176 reserved by ga_rm_app_u).
+tools/gs-atlas/gs_atlas.gs:6443	ga_nx_init_keys	(ks:int) -> int	buf	Offsets: +0="path"(6), +16="id"(4), +32="version"(9), +48="entry_fn"(10), +64="source_sha256"(15), +96="description"(13), +128="unspecified"
+tools/gs-atlas/gs_atlas.gs:6454	ga_nx_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan evolution/atlas-symbols.tsv for target path prefix: count syms/docs, sample sigs/effects, populate fn set.
+tools/gs-atlas/gs_atlas.gs:6505	ga_nx_con_step	(st:int, i:int, cbuf:int) -> int	buf	Scan evolution/atlas-callers.tsv: count edges & unique consumer files calling symbols in tbl_fns.
+tools/gs-atlas/gs_atlas.gs:6541	ga_nx_init_proj_strs	(kt:int) -> int	buf	Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs
+tools/gs-atlas/gs_atlas.gs:6553	ga_nx_trim_step	(n:int, i:int, gbuf:int) -> int	buf	One step trimming trailing CR/LF/space byte from gbuf[0..n).
+tools/gs-atlas/gs_atlas.gs:6560	ga_nx_trim_end	(gbuf:int, n:int) -> int	buf	Trim trailing CR/LF/space bytes from gbuf[0..n) without recursion.
+tools/gs-atlas/gs_atlas.gs:6564	ga_nx_read_rev	(kt:int, gp:int, gbuf:int, glp:int, sc:int) -> int	buf, fs_ro, read, close	Read exact current git HEAD revision SHA (normal .git/HEAD and worktree gitdir file) into gbuf; returns byte length or 0.
+tools/gs-atlas/gs_atlas.gs:6603	ga_nx_probe_one	(path:int, plen:int, abuf:int, alp:int, cnt:int) -> int	buf, fs_ro, close	Probe one NUL-terminated live artifact path via O_RDONLY|O_CLOEXEC; appends path to abuf if present, returns 1 or 0.
+tools/gs-atlas/gs_atlas.gs:6612	ga_nx_probe_artifacts	(kt:int, q:int, abuf:int, alp:int, sc:int) -> int	buf, fs_ro, close	Check live active artifacts for matched project/target; returns count of verified live artifacts.
+tools/gs-atlas/gs_atlas.gs:6626	ga_do_next	(ac:int, mem:int) -> int	mmap, fs_ro, read, write, close	Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
+tools/gs-atlas/gs_atlas.gs:6820	ga_ls_copy_step	(acc:int, i:int, st:int) -> int	buf	Copy byte i from src into dst using scratch pair (st+0=dst, st+8=src).
+tools/gs-atlas/gs_atlas.gs:6825	ga_ls_app	(mem:int, dst:int, pos:int, src:int, slen:int) -> int	buf	Append src[0..slen] to dst[pos..] and return pos + slen.
+tools/gs-atlas/gs_atlas.gs:6832	ga_ipc_send_print	(mem:int, req:int, rlen:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	Send one IPC request over gsd-ipc.sock (fallback gsd.sock), print reply, return 0 on OK else 1.
+tools/gs-atlas/gs_atlas.gs:6848	ga_do_claim	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas claim <holder_id> [ttl_s] -> ATLAS_CLAIM <holder_id>[ <ttl_s>]\n.
+tools/gs-atlas/gs_atlas.gs:6863	ga_do_resume	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas resume <holder_id> <task_id> [ttl_s] -> ATLAS_RESUME <holder_id> <task_id>[ <ttl_s>]\n.
+tools/gs-atlas/gs_atlas.gs:6881	ga_do_renew	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s] -> ATLAS_RENEW <holder_id> <task_id> <req_ep>[ <ttl_s>]\n.
+tools/gs-atlas/gs_atlas.gs:6900	ga_do_confirm	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas confirm <task_id> <req_epoch> <new_state> -> ATLAS_CONFIRM <task_id> <req_epoch> <new_state>\n.
+tools/gs-atlas/gs_atlas.gs:6919	ga_do_leases	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas leases -> ATLAS_LEASE_LIST\n.
+tools/gs-atlas/gs_atlas.gs:6927	ga_do_accept	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]
+tools/gs-atlas/gs_atlas.gs:6956	ga_do_accept_status	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept-status -> ATLAS_ACCEPT_LIST\n.
+tools/gs-atlas/gs_atlas.gs:6964	ga_pj_len_step	(acc:int, i:int, p:int) -> int	buf	Return length of NUL-terminated string at p up to cap bytes.
+tools/gs-atlas/gs_atlas.gs:6968	ga_pj_len	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p bounded by cap.
+tools/gs-atlas/gs_atlas.gs:6972	ga_pj_eq_step	(ok:int, i:int, a:int, b:int) -> int	buf	Compare two byte slices of length n for equality (1=equal, 0=diff).
+tools/gs-atlas/gs_atlas.gs:6976	ga_pj_eq	(ap:int, al:int, bp:int, bl:int) -> int	buf	Compare two byte slices (ap, al) and (bp, bl) for exact equality.
+tools/gs-atlas/gs_atlas.gs:6980	ga_pj_cp_step	(dst:int, i:int, src:int, off:int) -> int	buf	Copy byte i from src to dst at dst_off.
+tools/gs-atlas/gs_atlas.gs:6984	ga_pj_cp	(dst:int, off:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst[off..off+n) and return off + n.
+tools/gs-atlas/gs_atlas.gs:6988	ga_pj_nul	(dst:int, off:int) -> int	buf	Write NUL byte at dst[off] and return off.
+tools/gs-atlas/gs_atlas.gs:6992	ga_pj_id_char	(b:int) -> int	pure	Validate one project-ID byte (a-z, 0-9, ., _, -).
+tools/gs-atlas/gs_atlas.gs:6996	ga_pj_id_step	(ok:int, i:int, p:int) -> int	buf	Fold validator checking all bytes of a project ID.
+tools/gs-atlas/gs_atlas.gs:7000	ga_pj_valid_id	(p:int, n:int) -> int	buf	Validate project ID: 1..64 bytes, [a-z0-9._-], no leading '.' or '-'.
+tools/gs-atlas/gs_atlas.gs:7006	ga_pj_path_step	(ok:int, i:int, p:int) -> int	buf	Validate repo/root path byte (no NUL, CTL, CR, LF, TAB).
+tools/gs-atlas/gs_atlas.gs:7010	ga_pj_valid_path	(p:int, n:int) -> int	buf	Validate repo or root path: 1..256 printable bytes, no control chars.
+tools/gs-atlas/gs_atlas.gs:7014	ga_pj_def_root	(dst:int) -> int	buf	Write default federation root "/var/lib/gsd/projects" (21 B) and return length.
+tools/gs-atlas/gs_atlas.gs:7026	ga_pj_is_root_flag	(p:int) -> int	buf	Check whether argv pointer matches "--root".
+tools/gs-atlas/gs_atlas.gs:7032	ga_pj_sub_id	(p:int) -> int	buf	Decode project subcommand id: 1=init, 2=register, 3=list, 4=dep, 5=resolve, 0=invalid.
+tools/gs-atlas/gs_atlas.gs:7041	ga_pj_rd_file	(path:int, buf:int, cap:int) -> int	buf, fs_ro, read, close	Read entire file at path into buf (up to cap) and return bytes read (0 if missing/unreadable).
+tools/gs-atlas/gs_atlas.gs:7046	ga_pj_atomic_write	(path:int, plen:int, tmp:int, buf:int, n:int) -> int	buf, fs_rw, write, fsync, rename, close	Write buf[0..n) atomically to path using tmp path (O_WRONLY|O_CREAT|O_TRUNC, 0644 + fsync + rename).
+tools/gs-atlas/gs_atlas.gs:7058	ga_pj_ensure_stub	(path:int) -> int	buf, fs_rw, close	Ensure stub file at path exists (create empty if missing).
+tools/gs-atlas/gs_atlas.gs:7063	ga_pj_join	(dst:int, base:int, blen:int, suf:int, slen:int) -> int	buf	Build "<base>/<suffix>\0" in dst and return length.
+tools/gs-atlas/gs_atlas.gs:7070	ga_pj_join_k	(dst:int, base:int, blen:int, kind:int) -> int	buf	Append constant filename by kind (0=symbols,1=roadmap,2=leases,3=atlas-deps,4=history,5=registry,6=deps,7=goal.txt) at dst[o..).
+tools/gs-atlas/gs_atlas.gs:7086	ga_pj_seed_roadmap	(fp:int, idp:int, ilen:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed atlas-roadmap.tsv with canonical 10-col header and starter P0 North Star row only when empty.
+tools/gs-atlas/gs_atlas.gs:7100	ga_pj_seed_goal	(fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed goal.txt with the universal P0-first North Star contract only when empty.
+tools/gs-atlas/gs_atlas.gs:7112	ga_pj_join_agents	(dst:int, base:int, blen:int) -> int	buf	Append "AGENTS.md" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7128	ga_pj_join_claude	(dst:int, base:int, blen:int) -> int	buf	Append "CLAUDE.md" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7144	ga_pj_join_hooks	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7160	ga_pj_join_precommit	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks/pre-commit" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7187	ga_pj_seed_docs	(dp:int, dl:int, fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed universal AGENTS.md, CLAUDE.md, and .githooks/pre-commit into project dir dp[0..dl) when absent.
+tools/gs-atlas/gs_atlas.gs:7199	ga_pj_init_dir	(mem:int, rlen:int, ilen:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Build "<root>/<id>\0" directory path and initialize isolated project stubs with universal North Star defaults.
+tools/gs-atlas/gs_atlas.gs:7222	ga_zf_is_critic	(p:int) -> int	buf	Match "critic" (6 bytes) or "--role=critic" (13 bytes) command token.
+tools/gs-atlas/gs_atlas.gs:7234	ga_zf_is_loop	(p:int) -> int	buf	Match "zf-loop" (7 bytes) command token.
+tools/gs-atlas/gs_atlas.gs:7240	ga_zf_is_selftest	(p:int) -> int	buf	Match "zf-selftest" (11 bytes) command token.
+tools/gs-atlas/gs_atlas.gs:7247	ga_zf_is_propose	(p:int) -> int	buf	Match "propose" (7 bytes) subcommand token.
+tools/gs-atlas/gs_atlas.gs:7253	ga_zf_tok_ok	(p:int, max_len:int) -> int	buf	Check bounded ASCII token (non-empty, < max_len, no CR/LF/TAB/NUL) for safe zero-friction output.
+tools/gs-atlas/gs_atlas.gs:7258	ga_zf_emit_critic	(target_p:int, target_n:int, sum_p:int, sum_n:int) -> int	write	Emit one deterministic critic proposal line (read-only contract; zero external writes).
+tools/gs-atlas/gs_atlas.gs:7267	ga_do_critic	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas critic propose <target> <summary> (or --role=critic propose <target> <summary>).
+tools/gs-atlas/gs_atlas.gs:7279	ga_zf_emit_loop	(hp:int, hn:int, tp:int, tn:int, ep:int, en:int) -> int	buf, write	Emit structured executor lifecycle dry-run contract (CLAIM -> RENEW -> SUBMIT).
+tools/gs-atlas/gs_atlas.gs:7287	ga_do_zf_loop	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s] (bounded dry-run executor contract).
+tools/gs-atlas/gs_atlas.gs:7298	ga_do_zf_selftest	(mem:int) -> int	buf, write	Deterministic selftest for zero-friction critic propose and executor lifecycle contract (zero writes).
+tools/gs-atlas/gs_atlas.gs:7316	ga_pj_cmd_init	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Execute "gs-atlas project [--root dir] init <id>".
+tools/gs-atlas/gs_atlas.gs:7328	ga_pj_nl_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find index of newline or return limit n.
+tools/gs-atlas/gs_atlas.gs:7332	ga_pj_find_nl	(buf:int, off:int, n:int) -> int	buf	Find newline in buf[off..n) or return n.
+tools/gs-atlas/gs_atlas.gs:7336	ga_pj_tab_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find tab byte in buf[off..end) or return -1.
+tools/gs-atlas/gs_atlas.gs:7340	ga_pj_find_tab	(buf:int, off:int, end:int) -> int	buf	Find tab separator in buf[off..end) or return -1.
+tools/gs-atlas/gs_atlas.gs:7345	ga_pj_reg_filter_step	(st:int, i:int) -> int	buf	State st at mem+199168: +0 off, +8 rlen, +16 woff, +24 rbuf, +32 wbuf, +40 idp, +48 ilen.
+tools/gs-atlas/gs_atlas.gs:7363	ga_pj_cmd_register	(mem:int, rlen:int, ip:int, ppath:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] register <id> <repo_path>".
+tools/gs-atlas/gs_atlas.gs:7392	ga_pj_cmd_list	(mem:int, rlen:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] list".
+tools/gs-atlas/gs_atlas.gs:7399	ga_pj_has_node_step	(found:int, i:int, base:int, np:int, nl:int) -> int	buf	Check whether node slice (np, nl) already exists in table base (64B slots, count cnt).
+tools/gs-atlas/gs_atlas.gs:7407	ga_pj_has_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Return 1 if node (np, nl) is present in node table base[0..cnt).
+tools/gs-atlas/gs_atlas.gs:7411	ga_pj_add_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Append node (np, nl) into table base[cnt] and return cnt + 1 (if not full).
+tools/gs-atlas/gs_atlas.gs:7420	ga_pj_scan_edge_step	(st:int, i:int) -> int	buf	st at mem+199168: +0 off, +8 rn, +16 rbuf, +24 qbase, +32 qcnt, +40 cur_ptr, +48 cur_len.
+tools/gs-atlas/gs_atlas.gs:7440	ga_pj_bfs_step	(st:int, i:int) -> int	buf	st at mem+199168: +0..+48 scan state, +56 qidx.
+tools/gs-atlas/gs_atlas.gs:7453	ga_pj_bfs_run	(mem:int, rn:int, sp:int, sl:int) -> int	buf	Populate BFS queue starting at (sp, sl) over edge file buffer rbuf[0..rn) and return qcnt.
+tools/gs-atlas/gs_atlas.gs:7462	ga_pj_edge_has_step	(st:int, i:int) -> int	buf	Check whether exact edge "<fp>\t<tp>" already exists in rbuf[0..rn).
+tools/gs-atlas/gs_atlas.gs:7478	ga_pj_cmd_dep	(mem:int, rlen:int, fp:int, tp:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] dep <from_id> <to_id>".
+tools/gs-atlas/gs_atlas.gs:7509	ga_pj_emit_res_step	(acc:int, i:int, qbase:int) -> int	buf, write	Print resolved dependency node i (skipping index 0 which is the root project itself).
+tools/gs-atlas/gs_atlas.gs:7516	ga_pj_cmd_resolve	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] resolve <id>".
+tools/gs-atlas/gs_atlas.gs:7527	ga_do_project	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
+tools/gs-atlas/gs_atlas.gs:7548	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:42	cas_arena_sz	() -> int	-	Execute critic acceptance state machine helper arena sz.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:44	cas_salt_front	() -> int	-	Execute critic acceptance state machine helper salt front.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:46	cas_salt_rear	() -> int	-	Execute critic acceptance state machine helper salt rear.
@@ -24258,6 +24264,70 @@ tools/gs-atlas/gs_atlas_fed_sync.gs:1097	gfs_st_root_step	(rp:int, i:int, b:int)
 tools/gs-atlas/gs_atlas_fed_sync.gs:1111	gfs_store_pos_arg	(b:int, src_ptr:int) -> int	buf	Store positional argument at pos_idx (0->2048, 1->2560).
 tools/gs-atlas/gs_atlas_fed_sync.gs:1123	gfs_parse_args_step	(acc:int, i:int, b:int, argc:int) -> int	buf	Parse one argv token step into arena CLI config slots.
 tools/gs-atlas/gs_atlas_fed_sync.gs:1202	main	() -> int	mmap, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Entry point: allocate single 1 MiB anonymous mmap arena, initialize SHA-256 K table, and dispatch CLI command.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:13	pq_sb	(b:int, o:int, v:int) -> int	buf	Write one byte into buffer and return b.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:17	pq_ub	(b:int, o:int) -> int	buf	Read one unsigned byte from buffer.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:20	pq_len_step	(st:int, i:int, p:int) -> int	buf	Step counting NUL-terminated string length up to cap.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:26	pq_strlen	(p:int, maxn:int) -> int	buf	Return NUL-terminated string length capped at maxn.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:31	pq_cpy_step	(dst:int, i:int, src:int) -> int	buf	Step copying bytes from src to dst.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:35	pq_append	(dst:int, dst_off:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst starting at dst_off and return dst_off + n.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:40	pq_app_cstr	(dst:int, dst_off:int, src:int) -> int	buf	Append NUL-terminated C string at dst[dst_off..] and return new offset.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:45	pq_app_ch	(dst:int, off:int, c:int) -> int	buf	Append byte c at dst[off..] and return off + 1.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:49	pq_term	(dst:int, off:int) -> int	buf	NUL-terminate dst at off and return dst.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:53	pq_eq_step	(ok:int, i:int, a:int, b:int) -> int	buf	Step comparing bytes in a and b.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:57	pq_eq_n	(a:int, b:int, n:int) -> int	buf	Return 1 iff byte ranges a[0..n) and b[0..n) are equal.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:61	pq_streq	(a:int, b:int) -> int	buf	Return 1 iff NUL-terminated strings a and b are equal.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:67	pq_digit_step	(st:int, i:int, dst:int, base:int) -> int	buf	Step writing decimal digits in reverse order.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:77	pq_rev_digits	(dst:int, off:int, v:int, z0:int) -> int	buf	Write reversed digits of v at dst[off..] and return count.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:82	pq_swap_step	(dst:int, i:int, base:int, n:int) -> int	buf	Step swapping mirrored digit positions.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:91	pq_flip_digits	(dst:int, off:int, n:int) -> int	buf	Reverse n digits at dst[off..] in place and return off + n.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:97	pq_app_u	(dst:int, off:int, v:int) -> int	buf	Format non-negative integer v as decimal into dst[off..] and return new offset.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:103	pq_join	(dst:int, dir:int, tail:int) -> int	buf	Join dir + "/" + tail into dst and return dst.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:110	pq_read_file	(path:int, rbuf:int, maxn:int) -> int	buf, fs_ro, read, close	Read entire file at path into rbuf (up to maxn bytes); returns bytes read or 0 if absent.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:118	pq_write_atomic	(dst:int, tmp:int, buf:int, n:int) -> int	buf, fs_ro, fs_rw, write, fsync, close, rename, unlinkat	Write buf[0..n) atomically to dst via tmp+fsync+rename with mode 0600 (384).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:130	pq_exists	(path:int) -> int	fs_ro, close	Return 1 iff file exists and is readable.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:135	pq_count_step	(st:int, i:int, rbuf:int) -> int	buf	Count non-comment, non-empty data lines in rbuf[0..n).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:145	pq_count_rows	(rbuf:int, n:int) -> int	buf	Count non-comment data rows in rbuf[0..n).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:153	pq_line_end_step	(st:int, i:int, rbuf:int, off:int) -> int	buf	Find end offset of line starting at off in rbuf[0..n).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:159	pq_line_end	(rbuf:int, n:int, off:int) -> int	buf	Return index of newline at or after off, or n if EOF.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:166	pq_tab_step	(st:int, i:int, rbuf:int, off:int) -> int	buf	Find index of tab byte in rbuf[off..end), or end if not found.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:172	pq_find_tab	(rbuf:int, off:int, end:int) -> int	buf	Return index of first tab in rbuf[off..end), or end.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:179	pq_find_step	(st:int, i:int, rbuf:int, n:int, idp:int, idn:int) -> int	buf	Step scanning TSV lines for first-column match with idp[0..idn).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:194	pq_find_id	(rbuf:int, n:int, idp:int, idn:int, st:int) -> int	buf	Find line matching first column idp in rbuf[0..n); returns 1 if found and fills st[8]=off, st[16]=eol.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:202	pq_drop_step	(st:int, i:int, rbuf:int, wbuf:int, idp:int, idn:int) -> int	buf	Step copying all lines except those whose first column matches idp[0..idn).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:219	pq_copy_without_id	(rbuf:int, n:int, wbuf:int, idp:int, idn:int, st:int) -> int	buf	Copy rbuf[0..n) into wbuf omitting any row with first column idp; returns new wbuf length.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:227	pq_w_dot	(dst:int, off:int) -> int	buf	Write "." NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:233	pq_w_dash	(dst:int, off:int) -> int	buf	Write "-" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:239	pq_w_cache	(dst:int, off:int) -> int	buf	Write ".gs-cache" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:253	pq_w_qdir	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:279	pq_w_qfile	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/queue.tsv" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:315	pq_w_qtmp	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/queue.tsv.tmp" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:355	pq_w_lfile	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/leases.tsv" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:392	pq_w_ltmp	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/leases.tsv.tmp" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:433	pq_w_rmd	(dst:int, off:int) -> int	buf	Write "atlas-roadmap.tsv" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:455	pq_w_rmd_tmp	(dst:int, off:int) -> int	buf	Write "atlas-roadmap.tsv.tmp" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:481	pq_w_queued	(dst:int, off:int) -> int	buf	Write "QUEUED" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:491	pq_w_ttl900	(dst:int, off:int) -> int	buf	Write "900" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:499	pq_w_rmd_hdr	(dst:int, off:int) -> int	buf	Write empty atlas-roadmap.tsv schema header at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:598	pq_w_q_hdr	(dst:int, off:int) -> int	buf	Write empty queue.tsv schema header at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:632	pq_w_l_hdr	(dst:int, off:int) -> int	buf	Write empty leases.tsv schema header at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:654	pq_w_st_hdr	(dst:int, off:int) -> int	buf	Write "STATUS=OK ROADMAP_ROWS=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:681	pq_w_st_id	(dst:int, off:int) -> int	buf	Write "STATUS=OK ID=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:698	pq_w_qrows	(dst:int, off:int) -> int	buf	Write " QUEUE_ROWS=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:714	pq_w_queued_kv	(dst:int, off:int) -> int	buf	Write " QUEUED=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:726	pq_w_leased_kv	(dst:int, off:int) -> int	buf	Write " LEASED=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:738	pq_w_flag_dir	(dst:int, off:int) -> int	buf	Write "--dir" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:748	pq_w_cmd_init	(dst:int, off:int) -> int	buf	Write "init" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:757	pq_w_cmd_enq	(dst:int, off:int) -> int	buf	Write "enqueue" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:769	pq_w_cmd_clm	(dst:int, off:int) -> int	buf	Write "claim" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:779	pq_w_cmd_rel	(dst:int, off:int) -> int	buf	Write "release" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:791	pq_w_cmd_st	(dst:int, off:int) -> int	buf	Write "status" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:802	pq_do_init_quiet	(mem:int, dir:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Quietly ensure queue dir and schema-only files exist before mutating.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:833	pq_do_init	(mem:int, dir:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Initialize empty project queue dirs and schema-only TSV files (zero internal GS tasks).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:841	pq_do_enqueue	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Enqueue task id idempotently into .gs-cache/atlas-queue/queue.tsv.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:875	pq_do_claim	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Claim a lease for task id and holder atomically; rejects conflicts, idempotent for same holder.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:915	pq_do_release	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Release a lease owned by holder; rejects mismatched holder, idempotent if unleased.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:947	pq_do_status	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, read, write, close	Print global queue/roadmap/lease counts or per-task status.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:991	main	() -> int	mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat, exit_group	Entry point dispatching packaged local-first Atlas queue subcommands.
 tools/gs-atlas/gs_fed_transport.gs:81	pq_gb	(b:int, o:int) -> int	buf	Read one unsigned byte at offset o from arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:85	pq_sb	(b:int, o:int, v:int) -> int	buf	Write one masked unsigned byte v at offset o in arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:89	pq_g64	(b:int, o:int) -> int	buf	Read one 64-bit word at offset o from arena buffer b.
