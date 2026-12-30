@@ -1,0 +1,11 @@
+/// Test-only direct one-call region adapter; no owned-region let aliases.
+/// The oracle independently inspects all 64 returned lanes.
+fn td_min()->int = -9223372036854775807-1;
+fn td_max()->int = 9223372036854775807;
+fn td_ms(s:ints)->int =
+  let mode=ints_get(s,59,0) in
+  mode==1?td_min():mode==2?td_max():mode==3?td_min()+1:mode==4?td_max()-1:
+  ints_get(s,60,0)*1000000000+ints_get(s,61,0);
+fn td_offset(s:ints)->int =
+  let mode=ints_get(s,59,0) in mode==5?td_min():mode==6?td_max():ints_get(s,62,0);
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s)=dt_civil(s,td_ms(s),td_offset(s));

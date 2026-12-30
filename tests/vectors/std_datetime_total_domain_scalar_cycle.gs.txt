@@ -1,0 +1,32 @@
+/// Test only: independent astronomical Gregorian day-count oracle.
+/// This scalar fixture makes no owned-region mutations or claims about region let evaluation.
+fn td_mask(i:int)->int = i==0?286331153:i==1?286331153:i==2?286331153:i==3?286331137:i==4?286331153:i==5?286331153:i==6?286330897:i==7?286331153:i==8?286331153:i==9?286327057:i==10?286331153:i==11?286331153:4369;
+fn td_leap_residue(r:int)->int = u32_and(u32_shr(td_mask(u32_shr(r,5)),u32_and(r,31)),1);
+fn td_month_len(m:int,leap:int)->int = m==2?28+leap:(m==4||m==6||m==9||m==11)?30:31;
+/// Exact chronological day expectation is independently accumulated, not returned by dt_days.
+fn td_cycle_day(rc:int,i:int,y:int,m:int,start:int)->int =
+  rc!=0?rc:let day=start+i in
+  dt_valid_date(y,m,i+1) && dt_days(y,m,i+1)==day && dt_year(day)==y &&
+  dt_month(y,day)==m && dt_day_of_month(y,m,day)==i+1 ? 0 : 1;
+fn td_cycle_month(total:int,i:int,y:int)->int =
+  total<0?-1:let m=i+1 in let n=td_month_len(m,td_leap_residue(y-1600)) in
+  dt_month_days(y,m)!=n || dt_valid_date(y,m,n+1)?-1:
+  iterate(td_cycle_day,n,0,y,m,-135140+total)!=0?-1:total+n;
+fn td_cycle_year(total:int,i:int)->int = total<0?-1:iterate(td_cycle_month,12,total,1600+i);
+/// Verify every valid year start/end using the independent cumulative year lengths.
+fn td_year_boundary(total:int,y:int)->int =
+  total<0?-1:let start=-719528+total in let len=365+td_leap_residue(y%400) in let last=start+len-1 in
+  dt_year_start(y)!=start || dt_year(start)!=y || dt_year(last)!=y ||
+  dt_month(y,start)!=1 || dt_month(y,last)!=12 || dt_day_of_month(y,1,start)!=1 ||
+  dt_day_of_month(y,12,last)!=31 ? -1 : total+len;
+fn td_floor_input(i:int)->int = i==0?-62167391940000:i==1?-62167391939999:i==2?-62167305600001:i==3?-62167305600000:i==4?-62167305599999:i==5?-62167219200001:i==6?-62167219200000:i==7?-62167219199999:i==8?-172800001:i==9?-172800000:i==10?-172799999:i==11?-86400001:i==12?-86400000:i==13?-86399999:i==14?-1001:i==15?-1000:i==16?-999:i==17?-1:i==18?0:i==19?1:i==20?999:i==21?1000:i==22?1001:i==23?86399999:i==24?86400000:i==25?86400001:i==26?172799999:i==27?172800000:i==28?172800001:i==29?253402214399999:i==30?253402300799998:i==31?253402300799999:i==32?253402300800000:i==33?253402387199998:i==34?253402387199999:i==35?253402387200000:i==36?253402473539998:253402473539999;
+fn td_floor_want_q(i:int)->int = i==0?-719530:i==1?-719530:i==2?-719530:i==3?-719529:i==4?-719529:i==5?-719529:i==6?-719528:i==7?-719528:i==8?-3:i==9?-2:i==10?-2:i==11?-2:i==12?-1:i==13?-1:i==14?-1:i==15?-1:i==16?-1:i==17?-1:i==18?0:i==19?0:i==20?0:i==21?0:i==22?0:i==23?0:i==24?1:i==25?1:i==26?1:i==27?2:i==28?2:i==29?2932895:i==30?2932896:i==31?2932896:i==32?2932897:i==33?2932897:i==34?2932897:i==35?2932898:i==36?2932898:2932898;
+fn td_floor_want_r(i:int)->int = i==0?60000:i==1?60001:i==2?86399999:i==3?0:i==4?1:i==5?86399999:i==6?0:i==7?1:i==8?86399999:i==9?0:i==10?1:i==11?86399999:i==12?0:i==13?1:i==14?86398999:i==15?86399000:i==16?86399001:i==17?86399999:i==18?0:i==19?1:i==20?999:i==21?1000:i==22?1001:i==23?86399999:i==24?0:i==25?1:i==26?86399999:i==27?0:i==28?1:i==29?86399999:i==30?86399998:i==31?86399999:i==32?0:i==33?86399998:i==34?86399999:i==35?0:i==36?86339998:86339999;
+fn td_floor_case(rc:int,i:int)->int =
+  rc!=0?rc:let n=td_floor_input(i) in let q=dt_floor(n,86400000) in let r=dt_mod(n,86400000) in
+  q==td_floor_want_q(i) && r==td_floor_want_r(i) && r>=0 && r<86400000 && q*86400000+r==n?0:1;
+/// Observable scalar assertion failure; never rely on an unobservable pure main return.
+effect(exit_group) fn main()->int = sys_exit(
+  iterate(td_cycle_year,400,0)!=146097?1:
+  iterate(td_year_boundary,10000,0)!=3652425?2:
+  iterate(td_floor_case,38,0)!=0?3:0);

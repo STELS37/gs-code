@@ -1,0 +1,3 @@
+/// Accept the actual previously returned state as a new independent region input.
+/// Combine two observable scalar predicates without owned-region mutation or alias replay.
+fn main(s:ints)->int = 2*dt_unix_millis_floor(s)+(dt_millis_exact(s)?1:0);
