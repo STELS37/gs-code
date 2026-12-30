@@ -135,8 +135,8 @@ fn r61_synth_step(acc:int, idx:int, st:int) -> int =
   let _e = buf_set_byte(b, o1 + 9, 13) + buf_set_byte(b, o1 + 10, 13) + buf_set_byte(b, o1 + 11, 10) in
   o1 + 12 + ((_0 + _c + _h + _e) & 0);
 
-effect(fs_ro)
 /// Implements r61 read step.
+effect(fs_ro)
 fn r61_read_step(acc:int, i:int, st:int) -> int =
   r61_get64(st, 5) != 0 ? acc :
   acc >= 65535 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) :
@@ -679,8 +679,8 @@ fn r61_emit_init_cpio(b:int, st:int) -> int =
 fn r61_parse_mode() -> int =
   cli_argc() < 2 ? 0 : (cli_argv_byte(1, 0) - 48);
 
-effect(fs_ro, write, mmap, exit_group)
 /// CLI entry point.
+effect(fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(163840) in
   let outb = mem + 131200 in

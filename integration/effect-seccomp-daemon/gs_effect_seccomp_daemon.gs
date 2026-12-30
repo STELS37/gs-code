@@ -9,13 +9,13 @@ effect(mmap)
 effect(mmap)
 /// Writes a 32-bit integer in little-endian order.
 
-effect(mmap)
 /// Folds one byte into the running FNV-1a checksum recursively.
+effect(mmap)
 fn w23_gs_effect_seccomp_daemon_777c03_fnv_step(acc:int, i:int, b:int) -> int =
   ((acc ^ buf_byte(b, 3000 + i)) * 16777619) & 4294967295;
 
-effect(mmap)
 /// Encodes a WAL record frame with header and FNV-1a checksum.
+effect(mmap)
 fn wal_encode(b:int, hdr_off:int, seq:int, plen:int, prev_crc:int) -> int =
   let seed = (2166136261 ^ prev_crc ^ seq) & 4294967295 in
   let crc = iterate(w23_gs_effect_seccomp_daemon_777c03_fnv_step, plen, seed, b) in
@@ -29,8 +29,8 @@ fn wal_encode(b:int, hdr_off:int, seq:int, plen:int, prev_crc:int) -> int =
   let z7 = z6 != 999999 ? bslice_put_u32_le(b, hdr_off + 28, 0) : 0 in
   z7 != 999999 ? crc : 0;
 
-effect(mmap)
 /// Verifies the magic header and checksum of a WAL record frame.
+effect(mmap)
 fn wal_verify(b:int, hdr_off:int, expect_prev:int) -> int =
   let magic = bslice_get_u32_le(b, hdr_off + 0) in
   let ver = bslice_get_u32_le(b, hdr_off + 4) in
@@ -43,20 +43,20 @@ fn wal_verify(b:int, hdr_off:int, expect_prev:int) -> int =
     iterate(w23_gs_effect_seccomp_daemon_777c03_fnv_step, plen, seed, b) : -1 in
   (calc >= 0 && calc == crc) ? 1 : 0;
 
-effect(mmap)
 /// Populates a loopback sockaddr_in structure for the daemon socket.
+effect(mmap)
 fn mk_lo_addr(b:int, off:int, port:int) -> int =
   buf_set_u64(b, off, 72058139498774530 | (((port >> 8) & 255) << 16) | ((port & 255) << 24)) & 0;
 
-effect(mmap)
 /// Recursively copies incoming HTTP request bytes into a buffer.
+effect(mmap)
 fn copy_req_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, 4096 + i) in
   let z = buf_set_byte(b, 3000 + i, c) in
   z != 999999 ? (acc + 1) : acc;
 
-effect(mmap)
 /// Recursively parses a decimal TCP port argument.
+effect(mmap)
 fn parse_port_step(acc:int, i:int, b:int) -> int =
   let done = buf_byte(b, 512) in
   let c = done == 0 ? cli_argv_byte(2, i) : 0 in
@@ -64,8 +64,8 @@ fn parse_port_step(acc:int, i:int, b:int) -> int =
   (done == 1 || z == 999999) ? acc :
   (c >= 48 && c <= 57 && acc >= 0) ? (acc * 10 + (c - 48)) : (c == 0 ? acc : -1);
 
-effect(mmap)
 /// Recursively copies the WAL file path CLI argument.
+effect(mmap)
 fn copy_wal_path_step(acc:int, i:int, b:int) -> int =
   let done = buf_byte(b, 513) in
   let c = done == 0 ? cli_argv_byte(3, i) : 0 in
@@ -73,8 +73,8 @@ fn copy_wal_path_step(acc:int, i:int, b:int) -> int =
   let z1 = (done == 0 && c == 0) ? buf_set_byte(b, 513, 1) : 0 in
   (done == 1 || z0 == 999999 || z1 == 999999 || c == 0) ? acc : (acc + 1);
 
-effect(mmap)
 /// Checks whether a CLI argument equals the --selftest flag.
+effect(mmap)
 fn argv_eq_selftest(idx:int) -> int =
   (cli_argv_byte(idx, 0) == 45 && cli_argv_byte(idx, 1) == 45 &&
    cli_argv_byte(idx, 2) == 115 && cli_argv_byte(idx, 3) == 101 &&
@@ -83,16 +83,16 @@ fn argv_eq_selftest(idx:int) -> int =
    cli_argv_byte(idx, 8) == 115 && cli_argv_byte(idx, 9) == 116 &&
    cli_argv_byte(idx, 10) == 0) ? 1 : 0;
 
-effect(mmap)
 /// Checks whether a CLI argument equals the --serve flag.
+effect(mmap)
 fn argv_eq_serve(idx:int) -> int =
   (cli_argv_byte(idx, 0) == 45 && cli_argv_byte(idx, 1) == 45 &&
    cli_argv_byte(idx, 2) == 115 && cli_argv_byte(idx, 3) == 101 &&
    cli_argv_byte(idx, 4) == 114 && cli_argv_byte(idx, 5) == 118 &&
    cli_argv_byte(idx, 6) == 101 && cli_argv_byte(idx, 7) == 0) ? 1 : 0;
 
-effect(mmap)
 /// Maps an incoming HTTP request line to a daemon route ID.
+effect(mmap)
 fn route_http(b:int, off:int, len:int) -> int =
   (len >= 11 &&
    buf_u64(b, off) == 7018130145941931335 &&
@@ -102,8 +102,8 @@ fn route_http(b:int, off:int, len:int) -> int =
     buf_u64(b, off) == 8097805420889067344 &&
     buf_u64(b, off + 4) == 7236833184827125536) ? 2 : 0);
 
-effect(mmap)
 /// Writes the HTTP 200 health check JSON response.
+effect(mmap)
 fn put_health_resp(b:int, off:int) -> int =
   let u_0 = buf_set_u64(b, off, 3543824036068086856) in
   let u_8 = buf_set_u64(b, off + 8, 957946345412375072) in
@@ -121,8 +121,8 @@ fn put_health_resp(b:int, off:int) -> int =
   let z111 = buf_set_u64(b, off + 104, 755797907596203810) in
   z111 != 999999 ? (off + 112) : (off + 112);
 
-effect(mmap)
 /// Writes the HTTP 200 WAL append confirmation response.
+effect(mmap)
 fn put_append_resp(b:int, off:int) -> int =
   let u_0 = buf_set_u64(b, off, 3543824036068086856) in
   let u_8 = buf_set_u64(b, off + 8, 957946345412375072) in
@@ -141,8 +141,8 @@ fn put_append_resp(b:int, off:int) -> int =
   let z114 = bslice_pack8(b, off + 112, 687409, 3) in
   z114 != 999999 ? (off + 115) : (off + 115);
 
-effect(mmap)
 /// Writes the HTTP 404 Not Found response.
+effect(mmap)
 fn put_404_resp(b:int, off:int) -> int =
   let u_0 = buf_set_u64(b, off, 3543824036068086856) in
   let u_8 = buf_set_u64(b, off + 8, 8390010531036017696) in
@@ -156,24 +156,24 @@ fn put_404_resp(b:int, off:int) -> int =
   let z72 = bslice_pack8(b, off + 72, 10, 1) in
   z72 != 999999 ? (off + 73) : (off + 73);
 
-effect(mmap)
 /// Writes a plain OK status line for self-test output.
+effect(mmap)
 fn put_ok_line(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off, 79) in
   let z1 = buf_set_byte(b, off + 1, 75) in
   let z2 = buf_set_byte(b, off + 2, 10) in
   z2 != 999999 ? (off + 3) : (off + 3);
 
-effect(mmap)
 /// Writes a synthetic GET /health HTTP request for self-testing.
+effect(mmap)
 fn put_get_health(b:int, off:int) -> int =
   let u_0 = buf_set_u64(b, off, 7018130145941931335) in
   let u_8 = buf_set_u64(b, off + 8, 5788344089836024940) in
   let z19 = bslice_pack8(b, off + 16, 825110831, 4) in
   z19 != 999999 ? (off + 20) : (off + 20);
 
-effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 /// Appends an encoded WAL record frame to the backing file.
+effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn wal_append_file(b:int, seq:int, prev_crc:int, plen:int) -> int =
   let cp = iterate(copy_req_step, plen, 0, b) in
   let crc = cp == plen ? wal_encode(b, 1024, seq, plen, prev_crc) : -1 in
@@ -184,8 +184,8 @@ fn wal_append_file(b:int, seq:int, prev_crc:int, plen:int) -> int =
   let cl = fd >= 0 ? sys_close(fd) : -1 in
   (fd >= 0 && w1 == 32 && w2 == plen && fs == 0 && cl == 0) ? crc : -1;
 
-effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 /// Accepts, routes, and responds to one HTTP client connection.
+effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn serve_one_conn(s:int, b:int, seq:int, prev_crc:int) -> int =
   let zlen = bslice_put_u32_le(b, 2080, 16) in
   let cfd = zlen != 999999 ? sys_accept(s, b + 2048, b + 2080) : -1 in
@@ -199,8 +199,8 @@ fn serve_one_conn(s:int, b:int, seq:int, prev_crc:int) -> int =
   let cl = cfd >= 0 ? sys_close(cfd) : -1 in
   (cfd >= 0 && w == rlen && cl == 0 && crc >= 0) ? crc : -1;
 
-effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 /// Runs the effect-seccomp HTTP WAL daemon accept loop.
+effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn gesdw16_run_serve(b:int, port:int) -> int =
   let wp = iterate(copy_wal_path_step, 200, 0, b) in
   let zterm = buf_set_byte(b, 256 + 200, 0) in
@@ -213,8 +213,8 @@ fn gesdw16_run_serve(b:int, port:int) -> int =
   let cl = s >= 0 ? sys_close(s) : -1 in
   (c1 >= 0 && c2 >= 0 && cl == 0) ? 0 : 1;
 
-effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 /// Runs built-in WAL framing, checksum, and routing self-tests.
+effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn w32_effect_sec_5_run_selftest(b:int) -> int =
   let z0 = buf_set_byte(b, 3000, 123) in
   let z1 = z0 != 999999 ? buf_set_byte(b, 3001, 125) : 0 in
@@ -234,8 +234,8 @@ fn w32_effect_sec_5_run_selftest(b:int) -> int =
   let w = ok == 1 ? sys_write(1, b + 8192, n) : 0 in
   (ok == 1 && w == n) ? 0 : 1;
 
-effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 /// Entry point for the effect-seccomp HTTP WAL daemon.
+effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let argc = cli_argc() in

@@ -82,8 +82,8 @@ effect(mmap) fn pg_parse_uint(ctx:int, p:int) -> int =
   let sf = iterate(pg_parse_uint_step, 16, s2) in
   pg_rd64(sf, 16) == 1 ? pg_rd64(sf, 8) : (0 - 1);
 
-effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
 /// Spawns a zero-copy frame session worker and checks its exit status.
+effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
 fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
   let av0 = pg_wr64(m + 512, 0, wrk_p) in
   let av1 = pg_wr64(av0, 8, 0) in
@@ -158,8 +158,8 @@ effect(mmap, write) fn pg_emit_fail(b:int) -> int =
   let p20 = pg_wr_b(p19, 20, 10) in
   pg_write(1, p20, 21);
 
-effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
 /// Entry point for the zero-copy frame ABI sessions gate.
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? pg_exit(11) :

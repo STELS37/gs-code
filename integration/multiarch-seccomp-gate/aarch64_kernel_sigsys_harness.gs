@@ -170,8 +170,8 @@ effect(mmap) fn kh_write_ok(b:int) -> int =
   let _1 = buf_set_u64(b, 8, 741773834471032142) in
   16 + ((_0 + _1) & 0);
 
-effect(fs_ro, write, mmap, exit_group)
 /// Entry point for aarch64_kernel_sigsys_harness CLI.
+effect(fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   let src = mem in

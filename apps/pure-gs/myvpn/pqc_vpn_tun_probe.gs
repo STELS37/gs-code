@@ -119,8 +119,8 @@ effect(mmap) fn tp_emit(ob:int, tun_dev:int, cs:int, ok_cnt:int, r_rej:int, t_re
   let u4 = buf_set_u64(ob, p2, 6877671114494014496) + buf_set_u64(ob, p2 + 4, 4425461125746943344) + tp_sb(ob, p2 + 12, 48 + t_rej) + tp_sb(ob, p2 + 13, 10) in
   p2 + 14 + ((u0 + u1 + u2 + u3 + u4 + ok_cnt) & 0);
 
-effect(mmap, fs_ro, openat, write, close, exit_group)
 /// Executes the PQC VPN TUN probe checks and prints the report.
+effect(mmap, fs_ro, openat, write, close, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(16384) in
   let pqc_ok = tp_pqc_guard(1) in

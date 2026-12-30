@@ -43,8 +43,8 @@ fn eval_all(p95_ms:int, warm_ms:int, cpu_ms:int, packed_q:int) -> int =
   e1 != 0 ? e1 :
   eval_qual(packed_q & 65535, (packed_q >> 16) & 255, (packed_q >> 24) & 65535);
 
-effect(write)
 /// Writes the OK result banner into output buffer outb.
+effect(write)
 fn w23_gs_m52_chaos_harness_5c2a20_emit_ok(outb:int) -> int =
   let p0 = w31_m52_chaos__1_wr_b(outb, 0, 71) in let p1 = w31_m52_chaos__1_wr_b(p0, 1, 83) in
   let p2 = w31_m52_chaos__1_wr_b(p1, 2, 95) in let p3 = w31_m52_chaos__1_wr_b(p2, 3, 77) in
@@ -53,8 +53,8 @@ fn w23_gs_m52_chaos_harness_5c2a20_emit_ok(outb:int) -> int =
   let p8 = w31_m52_chaos__1_wr_b(p7, 8, 75) in let p9 = w31_m52_chaos__1_wr_b(p8, 9, 10) in
   sys_write(1, p9, 10);
 
-effect(write)
 /// Writes the selftest OK banner into output buffer outb.
+effect(write)
 fn w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(outb:int) -> int =
   let p0 = w31_m52_chaos__1_wr_b(outb, 0, 71) in let p1 = w31_m52_chaos__1_wr_b(p0, 1, 83) in
   let p2 = w31_m52_chaos__1_wr_b(p1, 2, 95) in let p3 = w31_m52_chaos__1_wr_b(p2, 3, 77) in
@@ -67,8 +67,8 @@ fn w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(outb:int) -> int =
   let pg = w31_m52_chaos__1_wr_b(pf, 16, 10) in
   sys_write(1, pg, 17);
 
-effect(write)
 /// Runs M52 chaos harness parser and SLA evaluator self-tests.
+effect(write)
 fn w31_m52_chaos__1_run_selftest(ws:int) -> int =
   eval_all(180, 24, 9, pack_q(120, 0, 1450)) != 0 ? 21 :
   eval_all(180, 24, 9, pack_q(120, 0, 2000)) != 16 ? 22 :
@@ -78,8 +78,8 @@ fn w31_m52_chaos__1_run_selftest(ws:int) -> int =
   eval_all(180, 24, 9, pack_q(501, 0, 1450)) != 14 ? 26 :
   (let e = w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(ws) in (e >= 0 ? 0 : 0));
 
-effect(openat, read, close, mmap, write)
 /// CLI entry point running M52 chaos harness evaluation or self-tests.
+effect(openat, read, close, mmap, write)
 fn main() -> int =
   let ws = sys_mmap_rw(4096) in
   let argc = cli_argc() in

@@ -79,8 +79,8 @@ effect(mmap) fn w28_g60_frame_step(h:int, f:int, mem:int) -> int =
   let h1 = iterate(ent_step, 64, h ^ f, mem) in
   iterate(fb_hash_step, 64, h1, mem);
 
-effect(mmap, time, clock_gettime)
 /// Converts a timespec pointer ts to microseconds.
+effect(mmap, time, clock_gettime)
 fn w23_gs_game_60fps_exam_d84a64_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   w28_g60_rd64(ts, 0) * 1000000 + (w28_g60_rd64(ts, 8) / 1000) + (r & 0);
@@ -129,8 +129,8 @@ effect(mmap) fn w28_g60_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let r = iterate(w28_g60_rev_step, cnt, 0 + (u & 0), mem) in
   pos + cnt + (r & 0);
 
-effect(mmap, time, clock_gettime, write, exit_group)
 /// Runs the 60fps game loop benchmark and emits checksum and timing report.
+effect(mmap, time, clock_gettime, write, exit_group)
 fn main(unused:int) -> int =
   let mem = sys_mmap_rw(524288) in
   mem <= 0 ? sys_exit(1) : (

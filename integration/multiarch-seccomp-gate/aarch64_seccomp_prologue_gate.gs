@@ -183,8 +183,8 @@ effect(mmap) fn ap_write_ok(b:int) -> int =
   let _u1 = buf_set_u64(b, 8, 741773834236282703) in  // OGUE_OK\n
   16 + ((_u0 + _u1) & 0);
 
-effect(fs_ro, read, write, mmap, exit_group)
 /// Entry point for aarch64_seccomp_prologue_gate CLI.
+effect(fs_ro, read, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(12288) in
   let outb = mem + 2048 in

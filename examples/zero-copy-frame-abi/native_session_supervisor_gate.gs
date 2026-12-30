@@ -38,8 +38,8 @@ effect(wait4) fn gx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(p
 /// Terminates the process with exit code c.
 effect(exit_group) fn gx_exit(c:int) -> int = sys_exit(c);
 
-effect(mmap)
 /// Writes byte v into buffer p at offset o.
+effect(mmap)
 fn gx_wr_b(p:int, o:int, v:int) -> int =
   let rc = buf_set_byte(p, o, v & 255) in (rc >= 0) ? p : p;
 
@@ -86,8 +86,8 @@ effect(mmap) fn gx_parse_uint(ctx:int, p:int) -> int =
 // Spawn sup_elf with argv @ av, envp={}, write in_len bytes from in_buf,
 // drain up to 64 bytes from stdout into m+2048, store bytes_read @ m+192,
 // return child exit code (or -1 on error / signal).
-effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
 /// Forks and executes one supervisor gate test case with piped input.
+effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
 fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
   let ep0 = gx_wr64(m + 256, 0, 0) in
   let pi = m + 384 in
@@ -189,8 +189,8 @@ effect(mmap, write) fn gx_emit_fail(b:int) -> int =
   let p20 = gx_wr_b(p19, 20, 10) in
   gx_write(1, p20, 21);
 
-effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group, clock_gettime)
 /// CLI entry point running all zero-copy session supervisor gate cases.
+effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group, clock_gettime)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 5 ? gx_exit(11) :

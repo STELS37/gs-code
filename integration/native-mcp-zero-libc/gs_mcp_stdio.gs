@@ -802,14 +802,14 @@ effect(read) fn w27_mcps_read_line(b:int) -> int =
 
 // JSON scanner: canonical std/codec_json.gs (slice_make + json_find_val_off + j_skip_ws_at)
 // Scratch arena region: b+404000 (sl 16B), b+404032 (key 64B), b+404128 (json scr 128B)
-effect(mmap)
 /// Iterate step copying unquoted key bytes from b+koff into b+dst.
+effect(mmap)
 fn w68_copy_key_step(pos:int, i:int, b:int, koff:int, dst:int) -> int =
   let _w = buf_set_byte(b + dst, i, buf_byte(b + koff, i)) in
   pos + 1 + (_w & 0);
 
-effect(mmap)
 /// Returns byte offset of top-level JSON key value start via std/codec_json.gs, or -1 if absent.
+effect(mmap)
 fn find_key(b:int, joff:int, jlen:int, koff:int, klen:int) -> int =
   (joff < 0 || koff < 0 || jlen <= 3 || klen <= 0 || klen > 63 || joff + jlen > 524288 || koff + klen > 524288) ? (0 - 1) :
   let _cp = iterate(w68_copy_key_step, klen, 0, b, koff, 404032) in
@@ -1433,8 +1433,8 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn do_main(b:int) 
   let z2 = gsd1_close_cached(b) in
   (z1 != 999999999 && z2 != 999999999) ? 0 : 1;
 
-effect(mmap, openat, net_tcp, read, write, close, proc, time, nanosleep, exit_group)
 /// Program entrypoint initializing arena pools and launching do_main.
+effect(mmap, openat, net_tcp, read, write, close, proc, time, nanosleep, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(524288) in
   b <= 0 ? w27_mcps_fx_exit(127) : w27_mcps_fx_exit(do_main(b));
