@@ -37804,39 +37804,150 @@ tools/gs-release/gs_webscreen_core.gs:296	find_base_step	(b: int, i: int) -> int
 tools/gs-release/gs_webscreen_core.gs:303	san_copy_step	(b: int, i: int) -> int	buf	Leading '.' skipped while out_len (4208) == 0. Capped at 140 bytes.
 tools/gs-release/gs_webscreen_core.gs:314	run_sanitize	(b: int) -> int	buf, write	Sanitize filename (arg1[0..len]) with exact parity to _sanitize_filename.
 tools/gs-release/gs_webscreen_core.gs:325	main	() -> int	mmap, write	Entrypoint: classify <url> <ep> | sanitize <filename>.
-tools/gs-release/gs_zc_queue_driver.gs:9	zcq_rd8	(p: int, off: int) -> int	buf	Read one unsigned byte at memory pointer p + off.
-tools/gs-release/gs_zc_queue_driver.gs:13	zcq_wr8	(b: int, off: int, val: int) -> int	buf	Write one byte at pre-aligned arena offset using masked 8-byte RMW.
-tools/gs-release/gs_zc_queue_driver.gs:22	zcq_rd16	(p: int, off: int) -> int	buf	Read one 16-bit unsigned little-endian integer at p + off.
-tools/gs-release/gs_zc_queue_driver.gs:26	zcq_put64	(b: int, off: int, v: int) -> int	buf	Store 64-bit value into arena[off] and return arena base.
-tools/gs-release/gs_zc_queue_driver.gs:31	zcq_cstr_step	(b: int, i: int) -> int	buf	Measure NUL-terminated C string length up to limit (state at b+80=len, b+88=done, b+96=ptr).
-tools/gs-release/gs_zc_queue_driver.gs:40	zcq_cstr_len	(b: int, p: int, maxn: int) -> int	buf	Compute C string length at ptr p (bounded by maxn).
-tools/gs-release/gs_zc_queue_driver.gs:48	zcq_eq_step	(b: int, i: int) -> int	buf	One step of exact C-string byte comparison (b+104=p1, b+112=p2, b+120=len, b+128=neq).
-tools/gs-release/gs_zc_queue_driver.gs:55	zcq_mem_eq	(b: int, p1: int, p2: int, n: int) -> int	buf	Compare two arena/C strings for exact equality over n bytes.
-tools/gs-release/gs_zc_queue_driver.gs:64	zcq_cpy_step	(b: int, i: int) -> int	buf	Copy one byte from src (b+136) to arena[dst_off+i] (dst_off at b+144).
-tools/gs-release/gs_zc_queue_driver.gs:70	zcq_cpy	(b: int, src: int, dst_off: int, n: int) -> int	buf	Copy n bytes from pointer src into arena + dst_off.
-tools/gs-release/gs_zc_queue_driver.gs:77	zcq_ranges_overlap	(a_start: int, a_end: int, b_start: int, b_end: int) -> int	-	Closed-open [a_start, a_end) vs [b_start, b_end) overlap check; (0,0) is whole-file wildcard.
-tools/gs-release/gs_zc_queue_driver.gs:83	zcq_rel_scan_step	(b: int, i: int) -> int	buf	Check whether relative path buffer at p (length n) is safe (no leading '/', no '..').
-tools/gs-release/gs_zc_queue_driver.gs:95	zcq_is_safe_rel	(b: int, p: int, n: int) -> int	buf	Return 1 if path at p (len n) is a safe relative path, else 0.
-tools/gs-release/gs_zc_queue_driver.gs:105	zcq_ends_json	(p: int, n: int) -> int	buf	Check whether filename at p (len n) ends with ".json".
-tools/gs-release/gs_zc_queue_driver.gs:114	zcq_fmt_dec_step	(b: int, _i: int) -> int	buf	Append ASCII unsigned decimal digits for non-negative val into out at offset off.
-tools/gs-release/gs_zc_queue_driver.gs:126	zcq_fmt_uint	(b: int, out_off: int, val: int) -> int	buf	Format non-negative int val into scratch b+4096..b+4128 and copy to b+out_off, returning new out_off.
-tools/gs-release/gs_zc_queue_driver.gs:136	zcq_emit1	(b: int, off: int, ch: int) -> int	buf	Emit byte literal into b+off and return off+1.
-tools/gs-release/gs_zc_queue_driver.gs:141	zcq_dirent_step	(b: int, _i: int) -> int	buf	Parse one linux_dirent64 record step inside getdents64 buffer at b+8192 (pos=b+216, nread=b+224, cnt=b+232).
-tools/gs-release/gs_zc_queue_driver.gs:155	zcq_dir_chunk	(b: int, _i: int) -> int	getdents64, buf	One getdents64 chunk read loop step (fd=b+208, done=b+240).
-tools/gs-release/gs_zc_queue_driver.gs:166	zcq_count_json_dir	(b: int, path_off: int) -> int	openat, getdents64, close, buf	Count .json files inside NUL-terminated directory path at b+path_off; returns -1 if open fails.
-tools/gs-release/gs_zc_queue_driver.gs:177	zcq_lit_pending	(b: int, off: int) -> int	buf	Write "pending" suffix into b+off.
-tools/gs-release/gs_zc_queue_driver.gs:189	zcq_lit_committed	(b: int, off: int) -> int	buf	Write "committed" suffix into b+off.
-tools/gs-release/gs_zc_queue_driver.gs:203	zcq_lit_rejected	(b: int, off: int) -> int	buf	Write "rejected" suffix into b+off.
-tools/gs-release/gs_zc_queue_driver.gs:216	zcq_emit_status_json	(b: int, n_pend: int, n_comm: int, n_rej: int) -> int	write, buf	Emit JSON key string {"pending":N,"committed":N,"rejected":N}\n at b+1024 and write to stdout.
-tools/gs-release/gs_zc_queue_driver.gs:263	zcq_cmd_status	(b: int, sp: int, slen: int) -> int	openat, getdents64, close, write, buf	Execute status subcommand against spool path pointer sp (len slen).
-tools/gs-release/gs_zc_queue_driver.gs:274	zcq_emit_st_pass	(b: int) -> int	write, buf	Write "ZCQ_SELFTEST=PASS\n" to stdout.
-tools/gs-release/gs_zc_queue_driver.gs:298	zcq_selftest	(b: int) -> int	write, buf	Run pure functional self-tests for overlap and relative-path safety invariants.
-tools/gs-release/gs_zc_queue_driver.gs:316	zcq_is_status	(p: int, n: int) -> int	buf	Match pointer p (len n) against "status".
-tools/gs-release/gs_zc_queue_driver.gs:322	zcq_is_spool_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--spool".
-tools/gs-release/gs_zc_queue_driver.gs:329	zcq_is_selftest_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--selftest".
-tools/gs-release/gs_zc_queue_driver.gs:337	zcq_is_help_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--help".
-tools/gs-release/gs_zc_queue_driver.gs:343	zcq_emit_help	(b: int) -> int	write, buf	Write short usage message to stdout.
-tools/gs-release/gs_zc_queue_driver.gs:376	main	(argc_dummy: int) -> int	openat, getdents64, close, write, mmap, exit_group	Program entry point dispatching --selftest, --help, and status --spool <dir>.
+tools/gs-release/gs_zc_queue_driver.gs:5	wr_u32	(b:int, off:int, v:int) -> int	buf	Writes a 32-bit little-endian integer v into buffer b at offset off.
+tools/gs-release/gs_zc_queue_driver.gs:13	wr_u64	(b:int, off:int, v:int) -> int	buf	Writes a 64-bit little-endian integer v into buffer b at offset off.
+tools/gs-release/gs_zc_queue_driver.gs:18	rd_u32	(b:int, off:int) -> int	buf	Reads an unsigned 32-bit little-endian integer from buffer b at offset off.
+tools/gs-release/gs_zc_queue_driver.gs:22	rd_be32	(b:int, off:int) -> int	buf	Reads an unsigned 32-bit big-endian integer from buffer b at offset off.
+tools/gs-release/gs_zc_queue_driver.gs:26	wr_be32	(b:int, off:int, v:int) -> int	buf	Writes an unsigned 32-bit big-endian integer v into buffer b at offset off.
+tools/gs-release/gs_zc_queue_driver.gs:34	rotr32	(x:int, n:int) -> int	-	Returns 32-bit unsigned right rotation of x by n bits.
+tools/gs-release/gs_zc_queue_driver.gs:39	sha_init_k	(b:int) -> int	buf	Initializes FIPS 180-4 SHA-256 K[0..63] constants in buffer b at offset 0.
+tools/gs-release/gs_zc_queue_driver.gs:75	sha_init_h	(b:int) -> int	buf	Initializes FIPS 180-4 SHA-256 H[0..7] chaining values in buffer b at offset 256.
+tools/gs-release/gs_zc_queue_driver.gs:82	sha_load_w_step	(b:int, i:int, _buf:int) -> int	buf	Single step loading message schedule W[i] from padded block offset stored at slot 1024.
+tools/gs-release/gs_zc_queue_driver.gs:87	sha_exp_w_step	(b:int, idx:int, _buf:int) -> int	buf	Single step expanding message schedule W[16+i].
+tools/gs-release/gs_zc_queue_driver.gs:97	sha_round_step	(b:int, i:int, _buf:int) -> int	buf	Executes one SHA-256 compression round i on working state at offset 288.
+tools/gs-release/gs_zc_queue_driver.gs:122	sha_copy_h_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying H[i] into working state a..h.
+tools/gs-release/gs_zc_queue_driver.gs:126	sha_add_h_step	(b:int, i:int, _buf:int) -> int	buf	Single step adding working state into H[i].
+tools/gs-release/gs_zc_queue_driver.gs:130	sha_block_step	(b:int, blk:int, _buf:int) -> int	buf	Compresses one 64-byte block at moff = base_off + blk * 64.
+tools/gs-release/gs_zc_queue_driver.gs:140	zero_step	(b:int, i:int, _buf:int) -> int	buf	Single step zeroing byte at base + i (base stored at slot 1032).
+tools/gs-release/gs_zc_queue_driver.gs:146	copy_in_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying byte from b[src_off+i] to b[dst_off+i] (slots 1036, 1040).
+tools/gs-release/gs_zc_queue_driver.gs:153	copy_within	(b:int, src_off:int, dst_off:int, len:int) -> int	buf	Copies len bytes within buffer b from src_off to dst_off.
+tools/gs-release/gs_zc_queue_driver.gs:159	copy_cstr_step	(b:int, i:int, _buf:int) -> int	buf	Single step copying byte i from C pointer at slot 1076 to b[dst_off+i] (slot 1040).
+tools/gs-release/gs_zc_queue_driver.gs:169	sha_store_step	(b:int, i:int, _buf:int) -> int	buf	Single step storing big-endian digest word H[i] to out_off (slot 1044).
+tools/gs-release/gs_zc_queue_driver.gs:174	sha256_buf	(b:int, msg_off:int, msg_len:int, out_off:int) -> int	buf	Computes FIPS 180-4 SHA-256 of b[msg_off..msg_off+msg_len) into b[out_off..out_off+32).
+tools/gs-release/gs_zc_queue_driver.gs:192	hex_char	(nib:int) -> int	-	Returns ASCII lowercase hex char for nibble 0..15.
+tools/gs-release/gs_zc_queue_driver.gs:196	hex_enc_step	(b:int, i:int, _buf:int) -> int	buf	Single step encoding raw byte i from src_off (slot 1048) to hex at dst_off (slot 1052).
+tools/gs-release/gs_zc_queue_driver.gs:205	hex_encode	(b:int, src_off:int, dst_off:int, n:int) -> int	buf	Encodes n raw bytes at b+src_off to 2*n lowercase hex ASCII at b+dst_off.
+tools/gs-release/gs_zc_queue_driver.gs:212	zcq_rd8	(p:int, off:int) -> int	buf	Read one unsigned byte at memory pointer p + off.
+tools/gs-release/gs_zc_queue_driver.gs:216	zcq_wr8	(b:int, off:int, val:int) -> int	buf	Write one unsigned byte at b + off and return b.
+tools/gs-release/gs_zc_queue_driver.gs:221	zcq_rd16	(p:int, off:int) -> int	buf	Read one 16-bit unsigned little-endian integer at p + off.
+tools/gs-release/gs_zc_queue_driver.gs:225	zcq_put64	(b:int, off:int, v:int) -> int	buf	Store 64-bit value into arena[off] and return arena base.
+tools/gs-release/gs_zc_queue_driver.gs:230	zcq_emit1	(b:int, off:int, ch:int) -> int	buf	Emit byte literal into b+off and return off+1.
+tools/gs-release/gs_zc_queue_driver.gs:235	zcq_cstr_step	(b:int, i:int) -> int	buf	Measure NUL-terminated C string length (state at b+1536=len, b+1544=done, b+1552=ptr).
+tools/gs-release/gs_zc_queue_driver.gs:242	zcq_cstr_len	(b:int, p:int, maxn:int) -> int	buf	Compute C string length at ptr p bounded by maxn.
+tools/gs-release/gs_zc_queue_driver.gs:250	zcq_cpy_step	(b:int, i:int) -> int	buf	Copy one byte from ptr b+1560 to b[dst_off+i] (dst_off at b+1568).
+tools/gs-release/gs_zc_queue_driver.gs:256	zcq_cpy	(b:int, src:int, dst_off:int, n:int) -> int	buf	Copy n bytes from pointer src into arena + dst_off, returning dst_off + n.
+tools/gs-release/gs_zc_queue_driver.gs:264	zcq_eq_step	(b:int, i:int) -> int	buf	Compare two byte slices step (b+1576=p1, b+1584=p2, b+1592=neq).
+tools/gs-release/gs_zc_queue_driver.gs:269	zcq_mem_eq	(b:int, p1:int, p2:int, n:int) -> int	buf	Return 1 if n bytes at p1 equal n bytes at p2.
+tools/gs-release/gs_zc_queue_driver.gs:278	zcq_fmt_dec_step	(b:int, _i:int) -> int	buf	Format unsigned int step (b+1600=pos, b+1608=val, b+1616=done).
+tools/gs-release/gs_zc_queue_driver.gs:290	zcq_fmt_uint	(b:int, out_off:int, val:int) -> int	buf	Format non-negative int val into b+out_off, returning new out_off.
+tools/gs-release/gs_zc_queue_driver.gs:299	zcq_parse_u_step	(b:int, i:int) -> int	buf	Parse decimal integer step (b+1624=ptr, b+1632=val, b+1640=bad).
+tools/gs-release/gs_zc_queue_driver.gs:304	zcq_parse_uint	(b:int, p:int, n:int) -> int	buf	Parse unsigned decimal integer of len n at p; returns -1 on invalid digit.
+tools/gs-release/gs_zc_queue_driver.gs:313	zcq_jesc_step	(b:int, i:int) -> int	buf	JSON string escape one byte step (b+1648=src_ptr, b+1656=out_off).
+tools/gs-release/gs_zc_queue_driver.gs:324	zcq_json_esc	(b:int, src:int, out_off:int, n:int) -> int	buf	Write JSON-escaped bytes from ptr src (len n) into b+out_off, returning new out_off.
+tools/gs-release/gs_zc_queue_driver.gs:332	zcq_ranges_overlap	(a_start:int, a_end:int, b_start:int, b_end:int) -> int	-	Closed-open [a_start, a_end) vs [b_start, b_end) overlap check; (0,0) is whole-file wildcard.
+tools/gs-release/gs_zc_queue_driver.gs:338	zcq_rel_scan_step	(b:int, i:int) -> int	buf	Scan relative path for ".." segment (b+1664=p, b+1672=n, b+1680=bad).
+tools/gs-release/gs_zc_queue_driver.gs:350	zcq_is_safe_rel	(b:int, p:int, n:int) -> int	buf	Return 1 if path at p (len n) is a safe relative path, else 0.
+tools/gs-release/gs_zc_queue_driver.gs:360	zcq_ends_json	(p:int, n:int) -> int	buf	Check whether filename at p (len n) ends with ".json".
+tools/gs-release/gs_zc_queue_driver.gs:369	zcq_sha256_hex	(b:int, msg_off:int, msg_len:int, hex_off:int) -> int	buf	Compute lowercase hex SHA-256 of b[msg_off..msg_off+msg_len) into b[hex_off..hex_off+64).
+tools/gs-release/gs_zc_queue_driver.gs:375	zcq_now_ns	(b:int, clk_id:int) -> int	clock_gettime, buf	Read monotonic or realtime ns timestamp via sys_clock_gettime(clk_id, b+1688).
+tools/gs-release/gs_zc_queue_driver.gs:380	zcq_sleep_50ms	(b:int) -> int	nanosleep, buf	Sleep 50ms via sys_nanosleep.
+tools/gs-release/gs_zc_queue_driver.gs:386	zcq_flock_poll_step	(b:int, _i:int) -> int	fstat, clock_gettime, nanosleep, buf	Acquire exclusive flock with bounded polling (fd=b+1720, deadline_ns=b+1728, got=b+1736).
+tools/gs-release/gs_zc_queue_driver.gs:394	zcq_acquire_flock	(b:int, fd:int, timeout_s:int) -> int	fstat, clock_gettime, nanosleep, buf	Acquire exclusive flock on fd with timeout_s seconds; returns 1 on success, 0 on timeout.
+tools/gs-release/gs_zc_queue_driver.gs:403	zcq_read_step	(b:int, _i:int) -> int	read, buf	Read up to maxn bytes from fd into b+dst_off (b+1744=fd, b+1752=pos, b+1760=rem, b+1768=done).
+tools/gs-release/gs_zc_queue_driver.gs:413	zcq_read_file	(b:int, path_off:int, dst_off:int, maxn:int) -> int	openat, read, close, buf	Read entire file at NUL-terminated path b+path_off into b+dst_off (max maxn); returns bytes read or -1.
+tools/gs-release/gs_zc_queue_driver.gs:425	zcq_write_file	(b:int, path_off:int, src_off:int, len:int, mode:int) -> int	openat, write, fsync, close, buf	Atomically write len bytes from b+src_off to b+path_off via O_WRONLY|O_CREAT|O_TRUNC + fsync.
+tools/gs-release/gs_zc_queue_driver.gs:434	zcq_mkdir_0700	(b:int, path_off:int) -> int	mkdirat, buf	Ensure directory path b+path_off exists with mode 0700.
+tools/gs-release/gs_zc_queue_driver.gs:439	lit_pending_dir	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:452	lit_committed_dir	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:467	lit_rejected_dir	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:481	lit_tmp_dir	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:490	lit_help	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:561	lit_st_pass	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:584	lit_status_p	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:600	lit_status_c	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:618	lit_status_r	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:635	lit_spooled	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:666	lit_f_file	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:681	lit_f_range	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:697	lit_f_ems	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:717	lit_empty	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:773	lit_dry	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:813	lit_committed	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:852	lit_f_ro	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:877	lit_f_rocc	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:898	lit_f_rbad	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:919	lit_f_dig	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:935	lit_f_lwait_n	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:956	lit_f_lhold	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:977	lit_f_tot	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:994	lit_k_agent	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1009	lit_k_content	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1027	lit_k_csha	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1052	lit_k_end	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1070	lit_k_exp	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1092	lit_k_file	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1107	lit_k_id	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1120	lit_k_msg	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1138	lit_k_start	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1158	lit_k_ts	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1172	lit_absent	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1183	lit_jext	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1193	lit_abc	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1201	lit_abc_sha	(b:int, off:int) -> int	buf	Append literal into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:1270	is_status	(p:int, n:int) -> int	buf	Match pointer p (len n) against "status".
+tools/gs-release/gs_zc_queue_driver.gs:1274	is_submit	(p:int, n:int) -> int	buf	Match pointer p (len n) against "submit".
+tools/gs-release/gs_zc_queue_driver.gs:1278	is_flush	(p:int, n:int) -> int	buf	Match pointer p (len n) against "flush".
+tools/gs-release/gs_zc_queue_driver.gs:1282	is_selftest	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--selftest".
+tools/gs-release/gs_zc_queue_driver.gs:1286	is_help	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--help".
+tools/gs-release/gs_zc_queue_driver.gs:1290	is_fl_spool	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--spool".
+tools/gs-release/gs_zc_queue_driver.gs:1294	is_fl_agent	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--agent".
+tools/gs-release/gs_zc_queue_driver.gs:1298	is_fl_file	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--file".
+tools/gs-release/gs_zc_queue_driver.gs:1302	is_fl_start	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--start-line".
+tools/gs-release/gs_zc_queue_driver.gs:1306	is_fl_end	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--end-line".
+tools/gs-release/gs_zc_queue_driver.gs:1310	is_fl_exp	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--expected-sha".
+tools/gs-release/gs_zc_queue_driver.gs:1314	is_fl_cfile	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--content-file".
+tools/gs-release/gs_zc_queue_driver.gs:1318	is_fl_msg	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--message".
+tools/gs-release/gs_zc_queue_driver.gs:1322	is_fl_repo	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--repo".
+tools/gs-release/gs_zc_queue_driver.gs:1326	is_fl_lock	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--lock".
+tools/gs-release/gs_zc_queue_driver.gs:1330	is_fl_lto	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--lock-timeout".
+tools/gs-release/gs_zc_queue_driver.gs:1334	is_fl_dry	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--dry-run".
+tools/gs-release/gs_zc_queue_driver.gs:1338	is_fl_sk	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--skip-kernel".
+tools/gs-release/gs_zc_queue_driver.gs:1342	is_fl_sa	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--skip-atlas".
+tools/gs-release/gs_zc_queue_driver.gs:1346	is_fl_star	(p:int, n:int) -> int	buf	Match pointer p (len n) against "*".
+tools/gs-release/gs_zc_queue_driver.gs:1350	is_fl_absent	(p:int, n:int) -> int	buf	Match pointer p (len n) against "ABSENT".
+tools/gs-release/gs_zc_queue_driver.gs:1354	zcq_mk_sub	(b:int, sp_off:int, sp_len:int, out_off:int, kind:int) -> int	buf	Build spool subdir path in b+out_off: spool + suffix, NUL-terminated.
+tools/gs-release/gs_zc_queue_driver.gs:1363	zcq_ensure_spool	(b:int, sp_off:int, sp_len:int) -> int	mkdirat, buf	Ensure spool/{pending,committed,rejected,tmp} all exist with mode 0700.
+tools/gs-release/gs_zc_queue_driver.gs:1376	zcq_dirent_cnt_step	(b:int, _i:int) -> int	buf	Parse one linux_dirent64 record counting .json files (pos=b+1776, nread=b+1784, cnt=b+1792).
+tools/gs-release/gs_zc_queue_driver.gs:1389	zcq_dir_cnt_chunk	(b:int, _i:int) -> int	getdents64, buf	One getdents64 chunk loop step for counting (fd=b+1800, done=b+1808).
+tools/gs-release/gs_zc_queue_driver.gs:1399	zcq_count_json_dir	(b:int, path_off:int) -> int	openat, getdents64, close, buf	Count .json files inside NUL-terminated directory b+path_off.
+tools/gs-release/gs_zc_queue_driver.gs:1410	zcq_cmd_status	(b:int, sp_p:int, sp_l:int) -> int	openat, getdents64, close, write, buf	Execute status --spool <dir>.
+tools/gs-release/gs_zc_queue_driver.gs:1430	zcq_hex8_step	(b:int, i:int) -> int	buf	Format lower 32 bits as 8 hex chars at b+out_off.
+tools/gs-release/gs_zc_queue_driver.gs:1437	zcq_emit_hex8	(b:int, out_off:int, val:int) -> int	buf	Emit 8 lowercase hex digits of val at b+out_off, returning out_off + 8.
+tools/gs-release/gs_zc_queue_driver.gs:1445	zcq_parse_submit_step	(b:int, _i:int) -> int	openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, buf	Parse submit CLI flags from argv.
+tools/gs-release/gs_zc_queue_driver.gs:1468	zcq_cmd_submit	(b:int) -> int	openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, buf	Execute submit subcommand atomically.
+tools/gs-release/gs_zc_queue_driver.gs:1560	zcq_jfind_step	(b:int, i:int) -> int	buf	Locate JSON string value for key at b+1920 (len klen) inside b[joff..joff+jlen].
+tools/gs-release/gs_zc_queue_driver.gs:1571	zcq_jqend_step	(b:int, i:int) -> int	buf	Scan for closing unescaped quote starting at b+joff+start.
+tools/gs-release/gs_zc_queue_driver.gs:1583	zcq_jget_str	(b:int, joff:int, jlen:int, klen:int, dst_off:int) -> int	buf	Extract JSON string field into b+dst_off, returning raw length or -1 if missing.
+tools/gs-release/gs_zc_queue_driver.gs:1601	zcq_junesc_step	(b:int, i:int) -> int	buf	Unescape JSON string bytes from b+src_off (len n) into b+dst_off.
+tools/gs-release/gs_zc_queue_driver.gs:1612	zcq_junesc	(b:int, src_off:int, dst_off:int, n:int) -> int	buf	Unescape n JSON bytes from b+src_off to b+dst_off, returning decoded length.
+tools/gs-release/gs_zc_queue_driver.gs:1621	zcq_jint_step	(b:int, i:int) -> int	buf	Scan JSON integer field digits after key match.
+tools/gs-release/gs_zc_queue_driver.gs:1634	zcq_jget_uint	(b:int, joff:int, jlen:int, klen:int) -> int	buf	Extract JSON unsigned integer field using key at b+1920 (len klen); returns -1 if missing.
+tools/gs-release/gs_zc_queue_driver.gs:1648	zcq_set_k_file	(b:int) -> int	buf	Write key literal for file at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1655	zcq_set_k_exp	(b:int) -> int	buf	Write key literal for expected_sha at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1666	zcq_set_k_csha	(b:int) -> int	buf	Write key literal for content_sha256 at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1678	zcq_set_k_content	(b:int) -> int	buf	Write key literal for content at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1687	zcq_set_k_start	(b:int) -> int	buf	Write key literal for start_line at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1697	zcq_set_k_end	(b:int) -> int	buf	Write key literal for end_line at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1706	zcq_parse_flush_step	(b:int, _i:int) -> int	buf	Parse flush CLI flags into arena.
+tools/gs-release/gs_zc_queue_driver.gs:1725	zcq_move_shard	(b:int, sp_l:int, name_off:int, nlen:int, dst_kind:int) -> int	rename, buf	Move shard pending/<name> to dst_kind/<name>.
+tools/gs-release/gs_zc_queue_driver.gs:1737	zcq_chk_ov_step	(b:int, i:int) -> int	buf	Check overlap against accepted ranges table.
+tools/gs-release/gs_zc_queue_driver.gs:1751	zcq_flush_one	(b:int, idx:int) -> int	openat, read, write, fsync, rename, close, buf	Process one pending shard file during flush.
+tools/gs-release/gs_zc_queue_driver.gs:1824	zcq_collect_dir_step	(b:int, _i:int) -> int	buf	Collect up to 64 pending .json filenames from getdents64 buffer.
+tools/gs-release/gs_zc_queue_driver.gs:1841	zcq_collect_chunk	(b:int, _i:int) -> int	getdents64, buf	One chunk step for collecting pending shard names.
+tools/gs-release/gs_zc_queue_driver.gs:1852	zcq_cmd_flush	(b:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, buf	Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
+tools/gs-release/gs_zc_queue_driver.gs:1925	zcq_selftest	(b:int) -> int	write, buf	Self-test verifying ranges_overlap, is_safe_rel, and FIPS 180-4 SHA-256("abc").
+tools/gs-release/gs_zc_queue_driver.gs:1948	zcq_emit_help	(b:int) -> int	write, buf	Write short usage message to stdout.
+tools/gs-release/gs_zc_queue_driver.gs:1955	main	(argc_dummy:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group	Program entry point dispatching status, submit, flush, --selftest, and --help.
 tools/gs-release/gs_zero_py_promote_orch.gs:7	op_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
 tools/gs-release/gs_zero_py_promote_orch.gs:11	op_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
 tools/gs-release/gs_zero_py_promote_orch.gs:20	op_is_hex	(c: int) -> int	-	Return 1 if byte c is lowercase hex [0-9a-f], else 0.
