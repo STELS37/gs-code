@@ -328,7 +328,8 @@ effect(mmap) fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
         let n3 = r3 > 2048 ? 2048 : r3 in
         let b3 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n3, b2) in
         let p3 = buf_u64(b3, 64) in
-        (p3 < lim && skip_ws_comment_tail_pending(b3) == 1) ? skip_ws_comment_tail(b3, lim) : p3
+        (p3 < lim && buf_u64(b3, 224) == 1) ? skip_ws_comment_tail(b3, lim) :
+        (p3 < lim && bslice_is_hws(buf_byte(b3, 2621440 + p3)) == 1) ? skip_ws_hws_tail(b3, lim) : p3
       ) : p2
       ) : p1
     ) : p0;
