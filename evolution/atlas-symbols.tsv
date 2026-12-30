@@ -5037,7 +5037,7 @@ integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:176	rw_run_check	(mem:
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:204	rw_main	() -> int	openat, read, close, mmap, write	Allocates scratch buffers, parses CLI flags, runs selftest or preflight check.
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:228	main	() -> int	-	Entry point delegating execution to rw_main.
 integration/slot-limit-gate/slot_limit_neg.gs:4	slnw16_init_test	(b:int) -> int	buf	Initialize the negative slot-limit test layout inside buffer b.
-integration/slot-limit-gate/slot_limit_neg.gs:20	main	(a:int) -> int	mmap	Run the negative slot-limit gate verification test.
+integration/slot-limit-gate/slot_limit_neg.gs:104	main	(a:int) -> int	mmap	Run the negative slot-limit gate verification test.
 integration/slot-limit-gate/slot_limit_pos.gs:4	init_test	(b:int) -> int	buf	Initialize the positive slot-limit test layout inside buffer b.
 integration/slot-limit-gate/slot_limit_pos.gs:18	main	(a:int) -> int	mmap	Run the positive slot-limit gate verification test.
 integration/slteshka/slteshka_security_engine_v102.gs:5	slt_sub_if	(x:int, p:int) -> int	-	Subtracts sub from val when cond is nonzero, else returns val.
@@ -10567,10 +10567,10 @@ scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:76	emit_fp_buf	(b:int
 scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:84	step_elf	(da:int, db:int, b:int, s:int) -> int	openat, read, close, buf	Compare one numbered stage ELF binary between directories A and B.
 scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:93	run_pair	(da:int, db:int, atlas_a:int, b:int) -> int	openat, read, write, close, buf, exit_group	Compare all fixed-point stage ELFs and atlas across two dir fds.
 scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:108	run_root	(rfd:int, b:int) -> int	openat, read, write, close, buf, exit_group	Run fixed-point directory parity check under repository root fd.
-scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:117	run_ab	(da:int, db:int, b:int) -> int	openat, read, write, close, buf, exit_group	Run fixed-point parity check for explicit directory fd pair.
-scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:122	is_flag_da	(p:int) -> int	-	Return 1 if CLI argument equals the dir-A flag.
-scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:126	is_flag_db	(p:int) -> int	-	Return 1 if CLI argument equals the dir-B flag.
-scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:131	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point dispatching SHA-256 CLI or fixed-point dir comparison.
+scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:116	run_ab	(da:int, db:int, b:int) -> int	openat, read, write, close, buf, exit_group	Run fixed-point parity check for explicit directory fd pair.
+scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:121	is_flag_da	(p:int) -> int	-	Return 1 if CLI argument equals the dir-A flag.
+scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:125	is_flag_db	(p:int) -> int	-	Return 1 if CLI argument equals the dir-B flag.
+scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:130	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point dispatching SHA-256 CLI or fixed-point dir comparison.
 scripts/zero-libc-generators/gs_verify_git_hygiene.gs:4	w22_gs_verify_git_hygiene_814b4a_rd_u16_le	(b:int, o:int) -> int	-	Read little-endian 16-bit unsigned integer from buffer at offset.
 scripts/zero-libc-generators/gs_verify_git_hygiene.gs:8	w22_gs_verify_git_hygiene_814b4a_rd_u32_le	(b:int, o:int) -> int	-	Read little-endian 32-bit unsigned integer from buffer at offset.
 scripts/zero-libc-generators/gs_verify_git_hygiene.gs:13	w22_gs_verify_git_hygiene_814b4a_rd_u64_le	(b:int, o:int) -> int	buf	Read little-endian 64-bit unsigned integer from buffer at offset.
@@ -15771,12 +15771,17 @@ src/selfhost/source-inventory-builder.gs:1341	ib_finish	(s:ints) -> ints	-	Compu
 src/selfhost/source-inventory-builder.gs:1351	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
 src/selfhost/source-inventory-builder.gs:1357	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
 src/selfhost/source-inventory-builder.gs:1361	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
-src/selfhost/source-inventory-builder.gs:1365	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
-src/selfhost/source-inventory-builder.gs:1370	ib_phys_line_limit	() -> int	-	Returns the enforced maximum 1-based physical source line for an entrypoint declaration (16384).
-src/selfhost/source-inventory-builder.gs:1375	ib_count_lf_step	(acc:int, i:int, src:ints) -> int	-	Accumulates ASCII LF (0x0A) byte count at index i across source buffer src.
-src/selfhost/source-inventory-builder.gs:1379	ib_phys_line_at	(src:ints, pos:int) -> int	-	Returns the 1-based physical line number at byte offset pos inside src[0..n-1].
-src/selfhost/source-inventory-builder.gs:1384	ib_entrypoint_line_ok	(src:ints, n:int, entry_pos:int) -> bool	-	Returns whether an entrypoint byte offset is in bounds and within the 16384 physical-line boundary.
-src/selfhost/source-inventory-builder.gs:1388	ib_entrypoint_gate_status	(src:ints, n:int, entry_pos:int, status:int) -> int	-	Fail-closed gate for entrypoint completeness: returns status (1) on exact in-bounds line <= 16384, -106 on line > 16384, 0 on invalid bounds
+src/selfhost/source-inventory-builder.gs:1365	ib_phys_line_limit	() -> int	-	Returns the enforced maximum 1-based physical source line for an entrypoint declaration (16384).
+src/selfhost/source-inventory-builder.gs:1370	ib_count_lf_step	(acc:int, i:int, src:ints) -> int	-	Accumulates ASCII LF (0x0A) byte count at index i across source buffer src.
+src/selfhost/source-inventory-builder.gs:1374	ib_phys_line_at	(src:ints, pos:int) -> int	-	Returns the 1-based physical line number at byte offset pos inside src[0..n-1].
+src/selfhost/source-inventory-builder.gs:1379	ib_entrypoint_line_ok	(src:ints, n:int, entry_pos:int) -> bool	-	Returns whether an entrypoint byte offset is in bounds and within the 16384 physical-line boundary.
+src/selfhost/source-inventory-builder.gs:1383	ib_entrypoint_gate_status	(src:ints, n:int, entry_pos:int, status:int) -> int	-	Fail-closed gate for entrypoint completeness: returns status (1) on exact in-bounds line <= 16384, -106 on line > 16384, 0 on invalid bounds
+src/selfhost/source-inventory-builder.gs:1390	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
+src/selfhost/source-inventory-builder.gs:1395	ib_phys_line_limit	() -> int	-	Returns the enforced maximum 1-based physical source line for an entrypoint declaration (16384).
+src/selfhost/source-inventory-builder.gs:1400	ib_count_lf_step	(acc:int, i:int, src:ints) -> int	-	Accumulates ASCII LF (0x0A) byte count at index i across source buffer src.
+src/selfhost/source-inventory-builder.gs:1404	ib_phys_line_at	(src:ints, pos:int) -> int	-	Returns the 1-based physical line number at byte offset pos inside src[0..n-1].
+src/selfhost/source-inventory-builder.gs:1409	ib_entrypoint_line_ok	(src:ints, n:int, entry_pos:int) -> bool	-	Returns whether an entrypoint byte offset is in bounds and within the 16384 physical-line boundary.
+src/selfhost/source-inventory-builder.gs:1413	ib_entrypoint_gate_status	(src:ints, n:int, entry_pos:int, status:int) -> int	-	Fail-closed gate for entrypoint completeness: returns status (1) on exact in-bounds line <= 16384, -106 on line > 16384, 0 on invalid bounds
 src/selfhost/source-inventory-resolver.gs:6	dc_loc	(s:ints) -> int	-	Computes source-inventory-resolver dc loc.
 src/selfhost/source-inventory-resolver.gs:8	dc_fn	(s:ints) -> int	-	Computes source-inventory-resolver dc function.
 src/selfhost/source-inventory-resolver.gs:10	dc_q	(s:ints) -> int	-	Computes source-inventory-resolver dc q.
@@ -21920,10 +21925,31 @@ tests/std/gs_dx_beginner_diagnostic_acceptance_corpus_gate.gs:5	eb11_4_valid	(en
 tests/std/gs_dx_beginner_diagnostic_acceptance_corpus_gate.gs:11	eb11_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
 tests/std/gs_dx_beginner_diagnostic_acceptance_corpus_gate.gs:15	eb11_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
 tests/std/gs_dx_beginner_diagnostic_acceptance_corpus_gate.gs:19	main	() -> int	-	Run all GS-DX-BEGINNER-DIAGNOSTIC-ACCEPTANCE-CORPUS contract checks.
-tests/std/gs_editor_diag_coordinate_transport_gate.gs:5	eb11_5_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded index.
-tests/std/gs_editor_diag_coordinate_transport_gate.gs:11	eb11_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
-tests/std/gs_editor_diag_coordinate_transport_gate.gs:15	eb11_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
-tests/std/gs_editor_diag_coordinate_transport_gate.gs:19	main	() -> int	-	Run all GS-EDITOR-DIAG-COORDINATE-TRANSPORT contract checks.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:5	eb10_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:11	eb10_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:15	eb10_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:19	eb10_4_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-ATOMIC-BATCH-SUPERSESSION contract checks.
+tests/std/gs_editor_diag_coordinate_transport_gate.gs:5	eb10_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_editor_diag_coordinate_transport_gate.gs:11	eb10_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tests/std/gs_editor_diag_coordinate_transport_gate.gs:15	eb10_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_editor_diag_coordinate_transport_gate.gs:19	eb10_2_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
+tests/std/gs_editor_diag_coordinate_transport_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-COORDINATE-TRANSPORT contract checks.
+tests/std/gs_editor_diag_producer_ownership_gate.gs:5	eb10_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_editor_diag_producer_ownership_gate.gs:11	eb10_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tests/std/gs_editor_diag_producer_ownership_gate.gs:15	eb10_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_editor_diag_producer_ownership_gate.gs:19	eb10_3_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
+tests/std/gs_editor_diag_producer_ownership_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP contract checks.
+tests/std/gs_editor_diag_revision_identity_gate.gs:5	eb10_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_editor_diag_revision_identity_gate.gs:11	eb10_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tests/std/gs_editor_diag_revision_identity_gate.gs:15	eb10_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_editor_diag_revision_identity_gate.gs:19	eb10_1_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
+tests/std/gs_editor_diag_revision_identity_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-REVISION-IDENTITY contract checks.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:5	eb10_5_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:11	eb10_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:15	eb10_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:19	eb10_5_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-STALE-CACHE-RECEIPT contract checks.
 tests/std/gs_evolve_contract_gate.gs:7	gecg_test_selftests	() -> int	-	Verify ARCH-5a cycle, guard, lifecycle, and review-queue selftests.
 tests/std/gs_evolve_contract_gate.gs:16	gecg_test_dispatch	() -> int	-	Verify evolve_contract_eval dispatch for lifecycle, pin, and review-queue modes.
 tests/std/gs_evolve_contract_gate.gs:28	main	() -> int	-	Run all evolution contract and review-queue gate checks.
@@ -22001,10 +22027,30 @@ tests/std/gs_ir_effect_read_closure_gate.gs:14	irerc_scc_mark	(mask: int, scc_bi
 tests/std/gs_ir_effect_read_closure_gate.gs:18	irerc_test_unknown_reject	() -> int	-	Verify unknown effects are explicitly rejected and never silently dropped.
 tests/std/gs_ir_effect_read_closure_gate.gs:26	irerc_test_resolved_closure	() -> int	-	Verify exact ordered merge and explicit recursive SCC retention.
 tests/std/gs_ir_effect_read_closure_gate.gs:34	main	() -> int	-	Run all GS-IR-EFFECT-READ-CLOSURE gate checks.
+tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:5	eb14_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded symbol index.
+tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:11	eb14_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic authored symbol identity progression.
+tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:15	eb14_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed authored symbol tags.
+tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:19	main	() -> int	-	Run all GS-IR-ENTRYPOINT-AUTHORED-SYMBOL-IDENTITY contract checks.
+tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:5	eb14_2_valid	(attempt: int, max_attempts: int) -> int	-	Validate bounded retry attempt window.
+tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:9	eb14_2_parity	(run_a: int, run_b: int, confirmed: int) -> int	-	Verify transcript checksum parity between runs.
+tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:13	eb14_2_seq_ok	(prev_seq: int, next_seq: int) -> int	-	Verify strict sequence advancement on retry.
+tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:17	main	() -> int	-	Run all GS-IR-ENTRYPOINT-RETRY-TRANSCRIPT-PARITY contract checks.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:5	eb7_2_valid	(confirmed: int, env_id: int, max_env: int) -> int	-	Validate explicit confirmation and bounded floating environment index.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:11	eb7_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic fenv policy epoch progression.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:15	eb7_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched rounding/NaN environment digests.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-FORMAT-ENV-POLICY contract checks.
+tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:5	eb13_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:11	eb13_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:15	eb13_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-OBSERVABLE-FENV-TRACE contract checks.
+tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:5	eb13_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:11	eb13_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:15	eb13_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-PINNED-REWRITE-RECEIPT contract checks.
+tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:5	eb13_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:11	eb13_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:15	eb13_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-REWRITE-GUARD-BOUNDARY contract checks.
 tests/std/gs_ir_import_authored_provenance_gate.gs:5	eb5_5_span_ok	(start_b: int, end_b: int, file_len: int) -> int	-	Check authored span bounds against the pinned source file length.
 tests/std/gs_ir_import_authored_provenance_gate.gs:11	eb5_5_src_ok	(authored_src: int, imported_src: int, resolved: int) -> int	-	Require matching source preimage identity for imported provenance.
 tests/std/gs_ir_import_authored_provenance_gate.gs:15	eb5_5_known_ok	(status_known: int, strict: int) -> int	-	Reject unknown compiler provenance status when strict binding is required.
@@ -22079,6 +22125,18 @@ tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:15	eb11_2_match
 tests/std/gs_surface_operator_profile_v2_bool_occurrence_gate.gs:19	main	() -> int	-	Run all GS-SURFACE-OPERATOR-PROFILE-V2-BOOL-OCCURRENCE contract checks.
 tests/std/gs_surface_operator_type_contract_gate.gs:5	sotc_result_type	(op_kind: int, lhs_ty: int, rhs_ty: int) -> int	-	Return output type tag (1=int, 2=bool, 0=reject) for operator kind and operand types.
 tests/std/gs_surface_operator_type_contract_gate.gs:12	main	() -> int	-	Verify arithmetic, comparison, and logical operators preserve strict bool/int typing.
+tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:5	eb14_3_slot_ok	(slot: int, max_slot: int) -> int	-	Validate immutable batch slot bounds.
+tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:9	eb14_3_det_ok	(digest_a: int, digest_b: int, sealed: int) -> int	-	Verify two compositions match identically when sealed.
+tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:13	eb14_3_rev_ok	(base_rev: int, next_rev: int) -> int	-	Reject non-monotonic revision progression.
+tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:17	main	() -> int	-	Run all GS-SWARM-COMPOSE-IMMUTABLE-BATCH-DETERMINISM contract checks.
+tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:5	eb14_4_min_id	(a: int, b: int) -> int	-	Choose canonical smaller witness identifier.
+tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:9	eb14_4_size_ok	(sz: int, cap: int) -> int	-	Verify witness size is strictly positive and bounded.
+tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:13	eb14_4_ord_ok	(w_first: int, w_second: int) -> int	-	Verify canonical ordering is preserved.
+tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:17	main	() -> int	-	Run all GS-SWARM-CONFLICT-CANONICAL-MINIMAL-WITNESS contract checks.
+tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:5	eb14_5_valid	(pinned: int, current: int, epoch: int) -> int	-	Return 1 when pinned digest still matches current digest and epoch is valid.
+tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:9	eb14_5_invalidate	(pinned: int, current: int) -> int	-	Return 1 when invalidation is required due to mismatch.
+tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:13	eb14_5_epoch_ok	(prev_ep: int, next_ep: int) -> int	-	Confirm monotonic proof epoch update.
+tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:17	main	() -> int	-	Run all GS-SWARM-PROOF-PINNED-INVALIDATION-DECISION contract checks.
 tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:5	eb5_2_tree_bind_ok	(tree_id: int, receipt_tree_id: int, verified: int) -> int	-	Validate exact tree hash equality between publication candidate and final receipt.
 tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:11	eb5_2_proj_parity_ok	(atlas_tree: int, pp_tree: int, final_tree: int) -> int	-	Enforce Atlas and passport projection regeneration matching the exact final tree.
 tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:16	eb5_2_epoch_ok	(cur_epoch: int, receipt_epoch: int) -> int	-	Reject stale or zero-epoch publication receipts.
