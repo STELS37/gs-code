@@ -25742,6 +25742,68 @@ tools/gs-canon/gs_impact.gs:667	run_list_domains	(st:int) -> int	write, fs_ro, b
 tools/gs-canon/gs_impact.gs:717	run_help	(st:int) -> int	write, fs_ro, buf	gs_impact: run help (st) -> int =.
 tools/gs-canon/gs_impact.gs:732	run_dry_run	(st:int) -> int	write, fs_ro, buf	gs_impact: run dry run (st) -> int =.
 tools/gs-canon/gs_impact.gs:745	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	gs_impact: main (argc_dummy) -> int =.
+tools/gs-canon/gs_incremental_sync.gs:52	gis_get	(b:int, off:int) -> int	buf	gs_inc_sync: read u32 slot from mmap buffer.
+tools/gs-canon/gs_incremental_sync.gs:55	gis_set	(b:int, off:int, v:int) -> int	buf	gs_inc_sync: write u32 slot to mmap buffer.
+tools/gs-canon/gs_incremental_sync.gs:58	gis_cstr_step	(acc:int, i:int, p:int) -> int	buf	gs_inc_sync: compute bounded C-string length step.
+tools/gs-canon/gs_incremental_sync.gs:62	gis_cstr_len	(p:int, lim:int) -> int	buf	gs_inc_sync: compute bounded C-string length.
+tools/gs-canon/gs_incremental_sync.gs:67	gis_cp_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: copy bytes from src_ptr to b+dst_off step.
+tools/gs-canon/gs_incremental_sync.gs:74	gis_copy_in	(b:int, dst_off:int, src_ptr:int, n:int) -> int	buf	gs_inc_sync: copy n bytes from src_ptr into mmap buffer at dst_off.
+tools/gs-canon/gs_incremental_sync.gs:81	gis_ml_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: match literal bytes step.
+tools/gs-canon/gs_incremental_sync.gs:88	gis_match_lit	(b:int, pos:int, lim:int, s:int, slen:int) -> int	buf	gs_inc_sync: match literal bytes at b+pos against s[0..slen].
+tools/gs-canon/gs_incremental_sync.gs:95	gis_fl_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: find literal bytes step.
+tools/gs-canon/gs_incremental_sync.gs:107	gis_find_lit	(b:int, start:int, end:int, s:int, slen:int) -> int	buf	gs_inc_sync: find first occurrence of literal s[0..slen] in b[start..end].
+tools/gs-canon/gs_incremental_sync.gs:117	gis_nl_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: find newline step.
+tools/gs-canon/gs_incremental_sync.gs:123	gis_find_nl	(b:int, start:int, end:int) -> int	buf	gs_inc_sync: find newline byte in b[start..end].
+tools/gs-canon/gs_incremental_sync.gs:131	gis_cnt_nl_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: count newline bytes in b[src..src+n] step.
+tools/gs-canon/gs_incremental_sync.gs:135	gis_count_lines	(b:int, src:int, n:int) -> int	buf	gs_inc_sync: count lines (newlines + 1) in b[src..src+n].
+tools/gs-canon/gs_incremental_sync.gs:142	gis_fu64_step	(v:int, i:int, b:int) -> int	buf	gs_inc_sync: format u64 decimal step.
+tools/gs-canon/gs_incremental_sync.gs:148	gis_fu64_len_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: measure formatted u64 length step.
+tools/gs-canon/gs_incremental_sync.gs:152	gis_fmt_u64	(b:int, v:int) -> int	buf	gs_inc_sync: format non-negative integer into b+4184..4203, return length.
+tools/gs-canon/gs_incremental_sync.gs:168	gis_write_u64	(b:int, fd:int, v:int) -> int	write, buf	gs_inc_sync: write formatted u64 to fd.
+tools/gs-canon/gs_incremental_sync.gs:173	gis_eq_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: byte-compare two raw pointers step.
+tools/gs-canon/gs_incremental_sync.gs:180	gis_eq_n	(b:int, p1:int, p2:int, n:int) -> int	buf	gs_inc_sync: compare two raw pointers for exact length n.
+tools/gs-canon/gs_incremental_sync.gs:186	gis_cstr_eq	(b:int, p:int, s:int, slen:int) -> int	buf	gs_inc_sync: check C-string p equals literal s of length slen.
+tools/gs-canon/gs_incremental_sync.gs:190	gis_is_schema_trigger	(b:int, path_ptr:int) -> int	buf	gs_inc_sync: check whether path_ptr matches any of the 6 SCHEMA_TRIGGERS.
+tools/gs-canon/gs_incremental_sync.gs:199	gis_init_strs	(b:int) -> int	buf	gs_inc_sync: initialize constant needles and CLI literals in b+6144..6768.
+tools/gs-canon/gs_incremental_sync.gs:266	gis_read_file	(b:int, path_ptr:int, dst_off:int, max_len:int) -> int	openat, read, close, buf	gs_inc_sync: read file into b+dst_off, returns byte count or -1.
+tools/gs-canon/gs_incremental_sync.gs:274	gis_build_tmp_path	(b:int, path_ptr:int, plen:int) -> int	buf	gs_inc_sync: build temporary sibling path at b+7168 from path_ptr.
+tools/gs-canon/gs_incremental_sync.gs:281	gis_atomic_write	(b:int, path_ptr:int, off:int, n:int) -> int	openat, write, fsync, close, rename, unlink, buf	gs_inc_sync: atomically write b[off..off+n] to path_ptr via tmp+fsync+rename.
+tools/gs-canon/gs_incremental_sync.gs:294	gis_sha256_buf	(b:int, off:int, n:int) -> int	buf	gs_inc_sync: compute SHA-256 of b[off..off+n] into b+240..303.
+tools/gs-canon/gs_incremental_sync.gs:301	gis_count_args_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: count top-level comma-separated args inside b[start..end].
+tools/gs-canon/gs_incremental_sync.gs:310	gis_has_nonws_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: check if b[start..end] has any non-whitespace byte.
+tools/gs-canon/gs_incremental_sync.gs:316	gis_count_args	(b:int, op:int, cp:int) -> int	buf	gs_inc_sync: count args inside balanced paren at b[op+1..cp].
+tools/gs-canon/gs_incremental_sync.gs:327	gis_find_rp_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: find matching ')' for '(' at op within b[op..lim].
+tools/gs-canon/gs_incremental_sync.gs:338	gis_find_rp	(b:int, op:int, lim:int) -> int	buf	gs_inc_sync: find closing ')' matching '(' at op.
+tools/gs-canon/gs_incremental_sync.gs:346	gis_is_id_char	(c:int) -> int	-	gs_inc_sync: check if byte is ASCII identifier char.
+tools/gs-canon/gs_incremental_sync.gs:350	gis_find_lp_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: find '(' on current line starting at b[pos..le].
+tools/gs-canon/gs_incremental_sync.gs:356	gis_scan_line	(b:int, ls:int, le:int) -> int	buf	gs_inc_sync: fast-scan one line for fn_gt6 and iterate_gt6 (skips comment lines & avoids unnecessary nested iterates).
+tools/gs-canon/gs_incremental_sync.gs:397	gis_scan_gs_step	(pos:int, i:int, b:int) -> int	buf	gs_inc_sync: iterate lines of target .gs buffer to count fn_gt6 and it_gt6.
+tools/gs-canon/gs_incremental_sync.gs:407	gis_analyze_gs	(b:int, sz:int) -> int	buf	gs_inc_sync: analyze target .gs file at b+1056768[0..sz].
+tools/gs-canon/gs_incremental_sync.gs:415	gis_pdec_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: parse decimal integer starting at b+ds up to 20 digits.
+tools/gs-canon/gs_incremental_sync.gs:423	gis_dlen_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: find end of decimal digits starting at b+ds.
+tools/gs-canon/gs_incremental_sync.gs:431	gis_eq_hex64_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: compare computed hex64 at b+240 against expected at b+exp_off.
+tools/gs-canon/gs_incremental_sync.gs:437	gis_out_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: append slice b[src..src+n] to output buffer at b+2105344+out_len.
+tools/gs-canon/gs_incremental_sync.gs:444	gis_out_append	(b:int, src:int, n:int) -> int	buf	gs_inc_sync: append b[src..src+n] to output jsonl buffer.
+tools/gs-canon/gs_incremental_sync.gs:454	gis_emit_updated_row	(b:int, ls:int, le:int) -> int	buf	gs_inc_sync: emit updated row replacing source_bytes and source_sha256.
+tools/gs-canon/gs_incremental_sync.gs:469	gis_proc_line	(b:int, ls:int, le:int, do_apply:int) -> int	buf	gs_inc_sync: process a single passport JSONL line [ls..le] (including trailing newline if present).
+tools/gs-canon/gs_incremental_sync.gs:505	gis_proc_jsonl_step	(pos:int, i:int, b:int) -> int	buf	gs_inc_sync: iterate all lines in passport JSONL buffer.
+tools/gs-canon/gs_incremental_sync.gs:516	gis_run_sync	(b:int, pass_ptr:int, rel_ptr:int, do_apply:int) -> int	openat, read, write, fsync, close, rename, unlink, buf	gs_inc_sync: run incremental --check or --apply for one target .gs file.
+tools/gs-canon/gs_incremental_sync.gs:555	gis_run_schema_trigger	(b:int, rel_ptr:int) -> int	write, buf	gs_inc_sync: run --schema-trigger mode.
+tools/gs-canon/gs_incremental_sync.gs:567	gis_run_selftest	(b:int) -> int	write, buf	gs_inc_sync: run built-in self-test verifying SHA-256("abc") and arity scanner.
+tools/gs-canon/gs_incremental_sync.gs:586	gis_copy_path_line	(b:int, ls:int, le:int) -> int	buf	gs_inc_sync: copy list line b[ls..le] as NUL-terminated C-string at b+7680.
+tools/gs-canon/gs_incremental_sync.gs:595	gis_ends_gs	(b:int, clen:int) -> int	buf	gs_inc_sync: check whether b+7680[0..clen] ends with ".gs".
+tools/gs-canon/gs_incremental_sync.gs:613	gis_mem_cp_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: copy n bytes inside mmap buffer b[src..src+n] -> b[dst..dst+n].
+tools/gs-canon/gs_incremental_sync.gs:620	gis_mem_cp	(b:int, dst:int, src:int, n:int) -> int	buf	gs_inc_sync: copy n bytes from b+src to b+dst.
+tools/gs-canon/gs_incremental_sync.gs:627	gis_tbl_store	(b:int, idx:int, clen:int, fsz:int) -> int	buf	gs_inc_sync: store current touched .gs metadata into table slot idx.
+tools/gs-canon/gs_incremental_sync.gs:637	gis_tbl_match_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: compare table entry idx path against b[poff..poff+plen].
+tools/gs-canon/gs_incremental_sync.gs:647	gis_tbl_find	(b:int, poff:int, plen:int) -> int	buf	gs_inc_sync: find table entry matching b[poff..poff+plen], or -1.
+tools/gs-canon/gs_incremental_sync.gs:655	gis_bopt_load_step	(pos:int, i:int, b:int) -> int	openat, read, write, close, buf	gs_inc_sync: phase-1 list line loader (read + hash + arity scan + store in table).
+tools/gs-canon/gs_incremental_sync.gs:692	gis_tbl_eq_hex_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: compare table entry hex64 digest against expected at b+4216.
+tools/gs-canon/gs_incremental_sync.gs:699	gis_bopt_emit_updated	(b:int, ls:int, le:int, idx:int) -> int	buf	gs_inc_sync: emit updated JSONL row using table entry idx digest & size.
+tools/gs-canon/gs_incremental_sync.gs:715	gis_find_q_step	(acc:int, i:int, b:int) -> int	buf	gs_inc_sync: find closing quote byte starting at b[pos..le].
+tools/gs-canon/gs_incremental_sync.gs:721	gis_bopt_jsonl_step	(pos:int, i:int, b:int) -> int	buf	gs_inc_sync: phase-2 single-pass JSONL line processor against in-memory table.
+tools/gs-canon/gs_incremental_sync.gs:770	gis_run_batch	(b:int, pass_ptr:int, list_ptr:int, do_apply:int) -> int	openat, read, write, fsync, close, rename, unlink, buf	gs_inc_sync: optimized O(N + JSONL_BYTES) batch-check/apply with 1 single atomic fsync.
+tools/gs-canon/gs_incremental_sync.gs:820	main	(argc_dummy:int) -> int	openat, read, write, fsync, close, rename, unlink, mmap, exit_group	gs_inc_sync: entry point dispatching --selftest, --schema-trigger, --check, --apply, --batch-check, --batch-apply.
 tools/gs-canon/gs_legacy_impact_query.gs:11	liq_is_ws	(c:int) -> int	-	Historical impact query: is ws.
 tools/gs-canon/gs_legacy_impact_query.gs:15	liq_is_alpha	(c:int) -> int	-	Historical impact query: is alpha.
 tools/gs-canon/gs_legacy_impact_query.gs:19	liq_is_alnum	(c:int) -> int	-	Historical impact query: is alnum.

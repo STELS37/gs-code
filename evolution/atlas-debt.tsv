@@ -1,5 +1,5 @@
 # kind	severity	value	detail
-foreign_files	P1	1	live scanned foreign source files (.c/.h/.py/.sh/.js/.ts/.mjs)
+foreign_files	OK	0	live scanned foreign source files (.c/.h/.py/.sh/.js/.ts/.mjs)
 parts_dirs	OK	0	live scanned *-parts/ directories to merge via .o32 CAS
 std_module_count	OK	109	live std/*.gs modules (target <120 pure core modules)
 dangling_roadmap_refs	OK	0	roadmap target paths missing on disk

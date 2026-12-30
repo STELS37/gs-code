@@ -3,8 +3,8 @@ NORTH_STAR=PROJECT_P0_MILESTONES | PERIPHERAL_STD_MORATORIUM=OFF
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash|project|critic|zf-loop|zf-selftest
 
 Live Codebase Snapshot:
-  gs_files=961 | std/*.gs=109 | *-parts/=0 | foreign=0
-  symbols=42668 (documented=42668, doc_cov=100.0%) | debt_tags=0 | callers=141759 | dangling_refs=0 | unused=0
+  gs_files=962 | std/*.gs=109 | *-parts/=0 | foreign=0
+  symbols=42730 (documented=42730, doc_cov=100.0%) | debt_tags=0 | callers=141973 | dangling_refs=0 | unused=0
   roadmap: DONE=643 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=0 | schema=v10
   NORTH_STAR=PROJECT_P0_MILESTONES PERIPHERAL_STD_MORATORIUM=OFF
 
