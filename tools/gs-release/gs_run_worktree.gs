@@ -1,5 +1,5 @@
-/// Pure-GS zero-libc prototype of gs-run-worktree (81L Bash).
-/// Rewrites CLI parsing, validation, dry-run formatting, and .git check.
+/// Pure-GS zero-libc gs-run-worktree Phase 2 (100% live parity with 81L Bash).
+/// Includes CLI parsing, validation, dry-run, .git check, flock slot semaphore, and execve.
 /// Zero .rodata, zero libc, zero python, fn params <= 6, iterate() nargs <= 6.
 
 /// Read one byte at arena offset off.
@@ -180,7 +180,7 @@ effect(mmap) fn parse_argv_step(b: int, i: int) -> int =
       (let _c = buf_set_u64(b, 4168, buf_u64(b, 4168) + 1) in b) :
      (let b1 = copy_argv(b, idx, 1664, 500) in
       let alen = buf_u64(b1, 4216) in
-      is_opt_dd(b1, alen) != 0 ? (let _d = buf_set_u64(b1, 4160, 1) in b1) :
+      is_opt_dd(b1, alen) != 0 ? (let _d = buf_set_u64(b1, 4160, 1) in let _cs = buf_set_u64(b1, 4608, idx + 1) in b1) :
       (is_opt_help(b1, alen) != 0 ? (let _h = buf_set_u64(b1, 4144, 1) in b1) :
        (is_opt_dryrun(b1, alen) != 0 ? (let _dr = buf_set_u64(b1, 4136, 1) in b1) :
         (is_opt_repo(b1, alen) != 0 ?
@@ -355,8 +355,247 @@ effect(mmap, write) fn finish_dry_run(b: int) -> int =
   let b9 = emit_dry3_suf(b8) in
   flush_rc(b9, 1, 0);
 
-/// Entrypoint: pure zero-libc gs-run-worktree CLI parser, validator, and dry-run.
-effect(mmap, openat, write, close) fn main() -> int =
+
+/// Emit /var/tmp/gs-runs\0.
+effect(mmap) fn emit_runs_dir(b: int) -> int =
+  let b1 = out_q(b, 8101259051840665135, 8) in
+  let b2 = out_q(b1, 8317714695049144111, 8) in
+  out_q(b2, 0, 1);
+
+/// Emit /var/tmp/gs-runs/.slots\0.
+effect(mmap) fn emit_slots_dir(b: int) -> int =
+  let b1 = out_q(b, 8101259051840665135, 8) in
+  let b2 = out_q(b1, 8317714695049144111, 8) in
+  out_q(b2, 32497644231405103, 8);
+
+/// Emit /var/tmp/gs-runs/.slots/.
+effect(mmap) fn emit_slots_prefix(b: int) -> int =
+  let b1 = out_q(b, 8101259051840665135, 8) in
+  let b2 = out_q(b1, 8317714695049144111, 8) in
+  out_q(b2, 3419204564014018095, 8);
+
+/// Emit -slot-.
+effect(mmap) fn emit_slot_mid(b: int) -> int =
+  out_q(b, 49978108834605, 6);
+
+/// Emit .lock\0.
+effect(mmap) fn emit_slot_suf(b: int) -> int =
+  out_q(b, 461229747246, 6);
+
+/// Emit /usr/local/bin/gs-run-isolated\0.
+effect(mmap) fn emit_iso_path(b: int) -> int =
+  let b1 = out_q(b, 7165064483209180463, 8) in
+  let b2 = out_q(b1, 7435282908709874785, 8) in
+  let b3 = out_q(b2, 8316228139356401011, 8) in
+  out_q(b3, 110386907016303, 7);
+
+/// Emit --\0.
+effect(mmap) fn emit_dd_nul(b: int) -> int =
+  out_q(b, 11565, 3);
+
+/// Emit bash\0.
+effect(mmap) fn emit_bash_nul(b: int) -> int =
+  out_q(b, 1752392034, 5);
+
+/// Emit -euo\0.
+effect(mmap) fn emit_euo_nul(b: int) -> int =
+  out_q(b, 1869964589, 5);
+
+/// Emit pipefail\0.
+effect(mmap) fn emit_pipefail_nul(b: int) -> int =
+  let b1 = out_q(b, 7811882121067260272, 8) in
+  out_q(b1, 0, 1);
+
+/// Emit -c\0.
+effect(mmap) fn emit_cflag_nul(b: int) -> int =
+  out_q(b, 25389, 3);
+
+/// Emit inline worktree runner bash script\0.
+effect(mmap) fn emit_script_nul(b: int) -> int =
+  let b1 = out_q(b, 4417838018134548490, 8) in
+  let b2 = out_q(b1, 4995090375056106530, 8) in
+  let b3 = out_q(b2, 2322487631589555526, 8) in
+  let b4 = out_q(b3, 734685373521291379, 8) in
+  let b5 = out_q(b4, 6063008645150875680, 8) in
+  let b6 = out_q(b5, 8392228461091246157, 8) in
+  let b7 = out_q(b6, 7018134767323318818, 8) in
+  let b8 = out_q(b7, 2965748410674607470, 8) in
+  let b9 = out_q(b8, 7430974707509918496, 8) in
+  let b10 = out_q(b9, 2603679007465567337, 8) in
+  let b11 = out_q(b10, 8031923792170206546, 8) in
+  let b12 = out_q(b11, 8223684405964860274, 8) in
+  let b13 = out_q(b12, 3255293725809536357, 8) in
+  let b14 = out_q(b13, 2603679154405797734, 8) in
+  let b15 = out_q(b14, 7306016439375385687, 8) in
+  let b16 = out_q(b15, 3612006114233560950, 8) in
+  let b17 = out_q(b16, 8367824980212262462, 8) in
+  let b18 = out_q(b17, 755795634453575026, 8) in
+  let b19 = out_q(b18, 7142832572843958304, 8) in
+  let b20 = out_q(b19, 8601717462966297964, 8) in
+  let b21 = out_q(b20, 5269304238013751412, 8) in
+  let b22 = out_q(b21, 742339971303625806, 8) in
+  let b23 = out_q(b22, 4840560858849812512, 8) in
+  let b24 = out_q(b23, 2472282979110756896, 8) in
+  let b25 = out_q(b24, 7310033150005966624, 8) in
+  let b26 = out_q(b25, 3255293721211641957, 8) in
+  let b27 = out_q(b26, 2459080172590359908, 8) in
+  let b28 = out_q(b27, 5918893331681924900, 8) in
+  let b29 = out_q(b28, 7306016439375382085, 8) in
+  let b30 = out_q(b29, 2308776972063223670, 8) in
+  let b31 = out_q(b30, 6077365951150711584, 8) in
+  let b32 = out_q(b31, 2468012324785490466, 8) in
+  out_q(b32, 10, 2);
+
+/// Emit _\0.
+effect(mmap) fn emit_us_nul(b: int) -> int =
+  out_q(b, 95, 2);
+
+/// Emit PATH=/usr/local/bin:/usr/bin:/bin\0.
+effect(mmap) fn emit_env_path_nul(b: int) -> int =
+  let b1 = out_q(b, 8319607826889851216, 8) in
+  let b2 = out_q(b1, 3417213296966381426, 8) in
+  let b3 = out_q(b2, 8247064188349737314, 8) in
+  let b4 = out_q(b3, 7593683849707086383, 8) in
+  out_q(b4, 110, 2);
+
+/// Emit execve failure error message.
+effect(mmap) fn emit_err_exec(b: int) -> int =
+  let b1 = out_q(b, 7286888460255916613, 8) in
+  let b2 = out_q(b1, 8444003446492980600, 8) in
+  let b3 = out_q(b2, 7809632559044719219, 8) in
+  let b4 = out_q(b3, 3275074807442006575, 8) in
+  let b5 = out_q(b4, 7813590774082073970, 8) in
+  let b6 = out_q(b5, 7593462736032724065, 8) in
+  out_q(b6, 174351724, 4);
+
+/// Emit flock slot error message.
+effect(mmap) fn emit_err_lock(b: int) -> int =
+  let b1 = out_q(b, 7358946054293844549, 8) in
+  let b2 = out_q(b1, 8031079651078859105, 8) in
+  let b3 = out_q(b2, 7310021098310164768, 8) in
+  let b4 = out_q(b3, 8028827920152425248, 8) in
+  out_q(b4, 682851, 3);
+
+/// Build /var/tmp/gs-runs/.slots/<CLASS>-slot-<slot_num>.lock\0 at arena[65536].
+effect(mmap) fn build_slot_path(b: int, slot_num: int) -> int =
+  let _c0 = buf_set_u64(b, 4224, 0) in
+  let b1 = emit_slots_prefix(b) in
+  let b2 = out_slice(b1, 1024, buf_u64(b1, 4112)) in
+  let b3 = emit_slot_mid(b2) in
+  let b4 = out_dec(b3, slot_num) in
+  emit_slot_suf(b4);
+
+/// Ensure /var/tmp/gs-runs and /var/tmp/gs-runs/.slots directories exist (0755).
+effect(mmap, mkdirat) fn ensure_lock_dir(b: int) -> int =
+  let _c0 = buf_set_u64(b, 4224, 0) in
+  let b1 = emit_runs_dir(b) in
+  let _m1 = sys_mkdirat(0 - 100, b1 + 65536, 493) in
+  let _c1 = buf_set_u64(b1, 4224, 0) in
+  let b2 = emit_slots_dir(b1) in
+  let _m2 = sys_mkdirat(0 - 100, b2 + 65536, 493) in
+  b2;
+
+/// Try non-blocking LOCK_EX|LOCK_NB on slot i+1; keep acquired fd open across execve.
+effect(mmap, openat, flock, close) fn try_slot_step(b: int, i: int) -> int =
+  buf_u64(b, 4616) != 0 ? b :
+  (let b1 = build_slot_path(b, i + 1) in
+   let fd = sys_openat(0 - 100, b1 + 65536, 66, 420) in
+   fd < 0 ? b1 :
+   (let rc = sys_flock(fd, 6) in
+    rc == 0 ?
+      (let _a = buf_set_u64(b1, 4616, 1) in
+       let _f = buf_set_u64(b1, 4624, fd) in b1) :
+      (let _cl = sys_close(fd) in b1)));
+
+/// Acquire one slot from 1..slots; if all busy, block on slot 1 with LOCK_EX.
+effect(mmap, mkdirat, openat, flock, close) fn acquire_slot(b: int, slots: int) -> int =
+  let _z0 = buf_set_u64(b, 4616, 0) in
+  let _z1 = buf_set_u64(b, 4624, 0 - 1) in
+  let b1 = ensure_lock_dir(b) in
+  let b2 = iterate(try_slot_step, slots, b1) in
+  buf_u64(b2, 4616) != 0 ? 1 :
+  (let b3 = build_slot_path(b2, 1) in
+   let fd = sys_openat(0 - 100, b3 + 65536, 66, 420) in
+   fd < 0 ? 0 :
+   (let rc = sys_flock(fd, 2) in
+    rc == 0 ?
+      (let _a = buf_set_u64(b3, 4616, 1) in
+       let _f = buf_set_u64(b3, 4624, fd) in 1) :
+      (let _cl = sys_close(fd) in 0)));
+
+/// Emit current arena[65536..] string into arena[81920 + cur_off] via fixed copy helper.
+effect(mmap) fn stash_step(b: int, i: int) -> int =
+  let ch = rd_u8(b, 65536 + i) in
+  wr_u8(b, 81920 + buf_u64(b, 4632) + i, ch);
+
+/// Copy arena[65536..65536+cur) to arena[81920+cur_off], returning start address ptr.
+effect(mmap) fn stash_out(b: int) -> int =
+  let start_off = buf_u64(b, 4632) in
+  let n = buf_u64(b, 4224) in
+  let b1 = iterate(stash_step, n, b) in
+  let _no = buf_set_u64(b1, 4632, start_off + n) in
+  b1 + 81920 + start_off;
+
+/// Store ptr at argv slot idx in arena[131072 + idx*8].
+effect(mmap) fn set_argv_slot(b: int, idx: int, ptr: int) -> int =
+  buf_set_u64(b, 131072 + (idx << 3), ptr);
+
+/// Copy user command arg j into arena[139264 + cur] and append its pointer to argv[10 + j].
+effect(mmap) fn copy_cmd_arg_step(b: int, j: int) -> int =
+  let cstart = buf_u64(b, 4608) in
+  let uoff = buf_u64(b, 4640) in
+  let dst = 139264 + uoff in
+  let b1 = copy_argv(b, cstart + j, dst, 4096) in
+  let ln = buf_u64(b1, 4216) in
+  let _s = set_argv_slot(b1, 11 + j, b1 + dst) in
+  let _nu = buf_set_u64(b1, 4640, uoff + ln + 1) in
+  b1;
+
+/// Build argv/envp for /usr/local/bin/gs-run-isolated and execve in-place.
+effect(mmap, execve, write) fn exec_isolated(b: int) -> int =
+  let _so = buf_set_u64(b, 4632, 0) in
+  let _uo = buf_set_u64(b, 4640, 0) in
+  let _c0 = buf_set_u64(b, 4224, 0) in
+  let p_iso = stash_out(emit_iso_path(b)) in
+  let _c1 = buf_set_u64(b, 4224, 0) in
+  let p_dd = stash_out(emit_dd_nul(b)) in
+  let _c2 = buf_set_u64(b, 4224, 0) in
+  let p_bash = stash_out(emit_bash_nul(b)) in
+  let _c3 = buf_set_u64(b, 4224, 0) in
+  let p_euo = stash_out(emit_euo_nul(b)) in
+  let _c4 = buf_set_u64(b, 4224, 0) in
+  let p_pf = stash_out(emit_pipefail_nul(b)) in
+  let _c5 = buf_set_u64(b, 4224, 0) in
+  let p_cf = stash_out(emit_cflag_nul(b)) in
+  let _c6 = buf_set_u64(b, 4224, 0) in
+  let p_scr = stash_out(emit_script_nul(b)) in
+  let _c7 = buf_set_u64(b, 4224, 0) in
+  let p_us = stash_out(emit_us_nul(b)) in
+  let _c8 = buf_set_u64(b, 4224, 0) in
+  let p_path = stash_out(emit_env_path_nul(b)) in
+  let _a0 = set_argv_slot(b, 0, p_iso) in
+  let _a1 = set_argv_slot(b, 1, b + 1024) in
+  let _a2 = set_argv_slot(b, 2, p_dd) in
+  let _a3 = set_argv_slot(b, 3, p_bash) in
+  let _a4 = set_argv_slot(b, 4, p_euo) in
+  let _a5 = set_argv_slot(b, 5, p_pf) in
+  let _a6 = set_argv_slot(b, 6, p_cf) in
+  let _a7 = set_argv_slot(b, 7, p_scr) in
+  let _a8 = set_argv_slot(b, 8, p_us) in
+  let _a9 = set_argv_slot(b, 9, b + 0) in
+  let _a10 = set_argv_slot(b, 10, b + 512) in
+  let cmd_n = buf_u64(b, 4168) in
+  let _st = buf_set_u64(b, 4640, 0) in
+  let b1 = iterate(copy_cmd_arg_step, cmd_n, b) in
+  let _an = set_argv_slot(b1, 11 + cmd_n, 0) in
+  let _e0 = buf_set_u64(b1, 135168, p_path) in
+  let _e1 = buf_set_u64(b1, 135176, 0) in
+  let _ex = sys_execve(p_iso, b1 + 131072, b1 + 135168) in
+  let _c9 = buf_set_u64(b1, 4224, 0) in
+  flush_rc(emit_err_exec(b1), 2, 127);
+
+/// Entrypoint: pure zero-libc gs-run-worktree Phase 2 with flock semaphore and execve.
+effect(mmap, openat, mkdirat, flock, execve, write, close) fn main() -> int =
   let argc = cli_argc() in
   let b0 = init_defaults(sys_mmap_rw(1048576)) in
   let _ac = buf_set_u64(b0, 4184, argc) in
@@ -379,8 +618,7 @@ effect(mmap, openat, write, close) fn main() -> int =
       (buf_u64(b1, 4168) == 0 ?
         (let _c0 = buf_set_u64(b1, 4224, 0) in
          flush_rc(emit_err_cmd(b1), 2, 2)) :
-       (let _c0 = buf_set_u64(b1, 4224, 0) in
-        let b2 = out_slice(emit_ok_pre(b1), 1024, buf_u64(b1, 4112)) in
-        let b3 = out_slice(emit_ok_ref(b2), 512, buf_u64(b1, 4104)) in
-        let b4 = out_ch(out_dec(emit_ok_slots(b3), sv), 10) in
-        flush_rc(b4, 1, 0)))))));
+       (acquire_slot(b1, sv) == 0 ?
+         (let _c0 = buf_set_u64(b1, 4224, 0) in
+          flush_rc(emit_err_lock(b1), 2, 2)) :
+        exec_isolated(b1)))))));

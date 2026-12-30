@@ -37757,7 +37757,32 @@ tools/gs-release/gs_run_worktree.gs:329	emit_ok_ref	(b: int) -> int	buf	Emit ref
 tools/gs-release/gs_run_worktree.gs:332	emit_ok_slots	(b: int) -> int	buf	Emit slots= label for valid ok.
 tools/gs-release/gs_run_worktree.gs:336	flush_rc	(b: int, fd: int, rc: int) -> int	buf, write	Flush output buffer [65536..65536+cur) to fd and return rc.
 tools/gs-release/gs_run_worktree.gs:341	finish_dry_run	(b: int) -> int	buf, write	Emit dry-run output matching /usr/local/bin/gs-run-worktree byte-for-byte.
-tools/gs-release/gs_run_worktree.gs:359	main	() -> int	mmap, openat, write, close	Entrypoint: pure zero-libc gs-run-worktree CLI parser, validator, and dry-run.
+tools/gs-release/gs_run_worktree.gs:360	emit_runs_dir	(b: int) -> int	buf	Emit /var/tmp/gs-runs\0.
+tools/gs-release/gs_run_worktree.gs:366	emit_slots_dir	(b: int) -> int	buf	Emit /var/tmp/gs-runs/.slots\0.
+tools/gs-release/gs_run_worktree.gs:372	emit_slots_prefix	(b: int) -> int	buf	Emit /var/tmp/gs-runs/.slots/.
+tools/gs-release/gs_run_worktree.gs:378	emit_slot_mid	(b: int) -> int	buf	Emit -slot-.
+tools/gs-release/gs_run_worktree.gs:382	emit_slot_suf	(b: int) -> int	buf	Emit .lock\0.
+tools/gs-release/gs_run_worktree.gs:386	emit_iso_path	(b: int) -> int	buf	Emit /usr/local/bin/gs-run-isolated\0.
+tools/gs-release/gs_run_worktree.gs:393	emit_dd_nul	(b: int) -> int	buf	Emit --\0.
+tools/gs-release/gs_run_worktree.gs:397	emit_bash_nul	(b: int) -> int	buf	Emit bash\0.
+tools/gs-release/gs_run_worktree.gs:401	emit_euo_nul	(b: int) -> int	buf	Emit -euo\0.
+tools/gs-release/gs_run_worktree.gs:405	emit_pipefail_nul	(b: int) -> int	buf	Emit pipefail\0.
+tools/gs-release/gs_run_worktree.gs:410	emit_cflag_nul	(b: int) -> int	buf	Emit -c\0.
+tools/gs-release/gs_run_worktree.gs:414	emit_script_nul	(b: int) -> int	buf	Emit inline worktree runner bash script\0.
+tools/gs-release/gs_run_worktree.gs:450	emit_us_nul	(b: int) -> int	buf	Emit _\0.
+tools/gs-release/gs_run_worktree.gs:454	emit_env_path_nul	(b: int) -> int	buf	Emit PATH=/usr/local/bin:/usr/bin:/bin\0.
+tools/gs-release/gs_run_worktree.gs:462	emit_err_exec	(b: int) -> int	buf	Emit execve failure error message.
+tools/gs-release/gs_run_worktree.gs:472	emit_err_lock	(b: int) -> int	buf	Emit flock slot error message.
+tools/gs-release/gs_run_worktree.gs:480	build_slot_path	(b: int, slot_num: int) -> int	buf	Build /var/tmp/gs-runs/.slots/<CLASS>-slot-<slot_num>.lock\0 at arena[65536].
+tools/gs-release/gs_run_worktree.gs:489	ensure_lock_dir	(b: int) -> int	buf, mkdirat	Ensure /var/tmp/gs-runs and /var/tmp/gs-runs/.slots directories exist (0755).
+tools/gs-release/gs_run_worktree.gs:499	try_slot_step	(b: int, i: int) -> int	buf, openat, flock, close	Try non-blocking LOCK_EX|LOCK_NB on slot i+1; keep acquired fd open across execve.
+tools/gs-release/gs_run_worktree.gs:511	acquire_slot	(b: int, slots: int) -> int	buf, mkdirat, openat, flock, close	Acquire one slot from 1..slots; if all busy, block on slot 1 with LOCK_EX.
+tools/gs-release/gs_run_worktree.gs:527	stash_step	(b: int, i: int) -> int	buf	Emit current arena[65536..] string into arena[81920 + cur_off] via fixed copy helper.
+tools/gs-release/gs_run_worktree.gs:532	stash_out	(b: int) -> int	buf	Copy arena[65536..65536+cur) to arena[81920+cur_off], returning start address ptr.
+tools/gs-release/gs_run_worktree.gs:540	set_argv_slot	(b: int, idx: int, ptr: int) -> int	buf	Store ptr at argv slot idx in arena[131072 + idx*8].
+tools/gs-release/gs_run_worktree.gs:544	copy_cmd_arg_step	(b: int, j: int) -> int	buf	Copy user command arg j into arena[139264 + cur] and append its pointer to argv[10 + j].
+tools/gs-release/gs_run_worktree.gs:555	exec_isolated	(b: int) -> int	buf, execve, write	Build argv/envp for /usr/local/bin/gs-run-isolated and execve in-place.
+tools/gs-release/gs_run_worktree.gs:598	main	() -> int	mmap, openat, mkdirat, flock, execve, write, close	Entrypoint: pure zero-libc gs-run-worktree Phase 2 with flock semaphore and execve.
 tools/gs-release/gs_server_fs_indexd_core.gs:17	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_server_fs_indexd_core.gs:21	ascii_lo	(ch: int) -> int	-	Lowercase ASCII byte.
 tools/gs-release/gs_server_fs_indexd_core.gs:25	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off.
