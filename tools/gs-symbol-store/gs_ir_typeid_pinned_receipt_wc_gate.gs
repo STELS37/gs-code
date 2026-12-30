@@ -30,6 +30,7 @@ fn wc02_geom_ok(max_sz: int, align: int, got_sz: int, dangling: int) -> int =
   got_sz == wc02_align_up(max_sz, align) ? 1 : 0;
 
 /// Run all GS-IR-TYPEID-PINNED-RECEIPT deterministic contract and negative-control checks.
+effect(pure)
 fn main() -> int =
   wc02_valid(1, 0, 4) != 1 ? 1 :
   wc02_valid(0, 1, 4) != 0 ? 2 :

@@ -29,6 +29,7 @@ fn n10_01_count_ok(req_n: int, got_n: int, rejected_n: int) -> int =
   got_n == req_n ? 1 : 0;
 
 /// Run all GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE deterministic contract and negative-control checks.
+effect(pure)
 fn main() -> int =
   n10_01_valid(1, 0, 5) != 1 ? 1 :
   n10_01_valid(0, 1, 5) != 0 ? 2 :

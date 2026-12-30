@@ -41705,13 +41705,13 @@ tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:12	wc01_align_o
 tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:16	wc01_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
 tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:22	wc01_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
 tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:26	wc01_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
-tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-TYPEID-DEFINITION-CLOSURE deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:34	main	() -> int	pure	Run all GS-IR-TYPEID-DEFINITION-CLOSURE deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:6	wc02_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-TYPEID-PINNED-RECEIPT.
 tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:12	wc02_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
 tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:16	wc02_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
 tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:22	wc02_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
 tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:26	wc02_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
-tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-TYPEID-PINNED-RECEIPT deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:34	main	() -> int	pure	Run all GS-IR-TYPEID-PINNED-RECEIPT deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_land.gs:5	w28_land_bsb_p8	(p:int, o:int, v:int) -> int	buf	Add byte offset 8 to base pointer for slab slot access.
 tools/gs-symbol-store/gs_land.gs:17	w23_gs_land_d99c9f_sget	(st:int, idx:int) -> int	-	Read unsigned byte from memory buffer at offset.
 tools/gs-symbol-store/gs_land.gs:20	w28_land_sset	(st:int, idx:int, v:int) -> int	buf	Write unsigned byte to memory buffer at offset.
@@ -41811,19 +41811,19 @@ tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:12	n1
 tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:16	n10_02_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:20	n10_02_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:25	n10_02_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:32	main	() -> int	-	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:33	main	() -> int	pure	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:6	n10_01_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE.
 tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:12	n10_01_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:16	n10_01_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:20	n10_01_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:25	n10_01_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:32	main	() -> int	-	Run all GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:33	main	() -> int	pure	Run all GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:6	n10_03_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:12	n10_03_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:16	n10_03_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:20	n10_03_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:25	n10_03_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:32	main	() -> int	-	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:33	main	() -> int	pure	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:9	scp_copy_step	(a:int,i:int,b:int) -> int	buf	Copy one exact word of a toy semantic snapshot.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:12	scp_copy	(a:int,b:int) -> int	buf	Copy all 30 fields and their generation.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:14	scp_eq_step	(ok:int,i:int,a:int,b:int) -> int	buf	Compare one exact semantic field or generation.
