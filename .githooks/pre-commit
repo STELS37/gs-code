@@ -283,9 +283,26 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.projects\.jsonl|tools/gs-canon/gs_catalog_gate\.gs)$' && [ -x "$SEED" ]; then
   CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
-  env -i PATH="" "$CG_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE selftest)" >&2; exit 1; }
-  (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE checks.tsv)" >&2; exit 1; }
-  (cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-reconcile ci/checks.tsv apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE reconcile)" >&2; exit 1; }
+  _cg_bin_sha="$(gs_cached_sha256 "$CG_BIN" 2>/dev/null || true)"
+  _cg_tsv_sha="$(sha256sum "$ROOT/ci/checks.tsv" 2>/dev/null | cut -d" " -f1 || true)"
+  _cg_pj_sha="$(sha256sum "$ROOT/apps/pure-gs/gs.projects.jsonl" 2>/dev/null | cut -d" " -f1 || true)"
+  _cg_stamp="$ROOT/.gs-cache/catalog-gate.stamp"
+  _cg_st_stamp="$ROOT/.gs-cache/cg-selftest.sha256"
+  _cg_key="${_cg_bin_sha:-NOBIN}:${_cg_tsv_sha:-NOTSV}:${_cg_pj_sha:-NOPJ}"
+  if [ -n "$_cg_bin_sha" ] && [ -n "$_cg_tsv_sha" ] && [ -n "$_cg_pj_sha" ] && [ -s "$_cg_stamp" ] && [ "$(cat "$_cg_stamp" 2>/dev/null || true)" = "$_cg_key" ]; then
+    :
+  else
+    if [ -z "$_cg_bin_sha" ] || [ ! -s "$_cg_st_stamp" ] || [ "$(cat "$_cg_st_stamp" 2>/dev/null || true)" != "$_cg_bin_sha" ]; then
+      env -i PATH="" "$CG_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE selftest)" >&2; exit 1; }
+      [ -n "$_cg_bin_sha" ] && mkdir -p "$ROOT/.gs-cache" 2>/dev/null && printf "%s\n" "$_cg_bin_sha" > "$_cg_st_stamp.tmp.$" && mv -f "$_cg_st_stamp.tmp.$" "$_cg_st_stamp"
+    fi
+    (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE checks.tsv)" >&2; exit 1; }
+    (cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-reconcile ci/checks.tsv apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE reconcile)" >&2; exit 1; }
+    if [ -n "$_cg_bin_sha" ] && [ -n "$_cg_tsv_sha" ] && [ -n "$_cg_pj_sha" ]; then
+      mkdir -p "$ROOT/.gs-cache" 2>/dev/null || true
+      printf "%s\n" "$_cg_key" > "$_cg_stamp.tmp.$" && mv -f "$_cg_stamp.tmp.$" "$_cg_stamp"
+    fi
+  fi
   if [ -n "$STAGED_ALL" ] && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_catalog_gate\.gs)$'; then
     _pc_cache="${XDG_CACHE_HOME:-/tmp}/gs-tsv-pass-cache"
     mkdir -p "$_pc_cache"
