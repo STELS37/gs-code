@@ -24045,6 +24045,65 @@ tools/gs-atlas/gs_atlas.gs:7489	ga_pj_emit_res_step	(acc:int, i:int, qbase:int) 
 tools/gs-atlas/gs_atlas.gs:7496	ga_pj_cmd_resolve	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] resolve <id>".
 tools/gs-atlas/gs_atlas.gs:7507	ga_do_project	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
 tools/gs-atlas/gs_atlas.gs:7528	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
+tools/gs-atlas/gs_atlas_bin_cache.gs:6	gac_rd_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
+tools/gs-atlas/gs_atlas_bin_cache.gs:10	gac_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one unsigned byte val into arena at byte offset off via RMW u64.
+tools/gs-atlas/gs_atlas_bin_cache.gs:19	gac_ent_loff	(e: int) -> int	-	Read packed line_off (low 32 bits) from an 8-byte GSBI entry.
+tools/gs-atlas/gs_atlas_bin_cache.gs:23	gac_ent_noff	(e: int) -> int	-	Read packed name_off (bits 32..47) from an 8-byte GSBI entry.
+tools/gs-atlas/gs_atlas_bin_cache.gs:27	gac_ent_llen	(e: int) -> int	-	Read packed line_len (bits 48..63) from an 8-byte GSBI entry.
+tools/gs-atlas/gs_atlas_bin_cache.gs:31	gac_ent_pack	(loff: int, noff: int, llen: int) -> int	-	Pack line_off, name_off, and line_len into one 8-byte GSBI entry.
+tools/gs-atlas/gs_atlas_bin_cache.gs:35	gac_out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to output buffer at arena[18939904 + cur].
+tools/gs-atlas/gs_atlas_bin_cache.gs:42	gac_out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed little-endian qword at arena[8].
+tools/gs-atlas/gs_atlas_bin_cache.gs:46	gac_out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to output buffer.
+tools/gs-atlas/gs_atlas_bin_cache.gs:51	gac_out_slice_step	(b: int, i: int) -> int	buf	Copy byte i of arena[arena[16] + i] into output buffer.
+tools/gs-atlas/gs_atlas_bin_cache.gs:55	gac_out_slice	(b: int, off: int, slen: int) -> int	buf	Append arena[off .. off + slen) to output buffer.
+tools/gs-atlas/gs_atlas_bin_cache.gs:61	gac_dec_push	(b: int, i: int) -> int	buf	Push one decimal digit onto scratch stack at arena[512..671].
+tools/gs-atlas/gs_atlas_bin_cache.gs:73	gac_dec_pop	(b: int, i: int) -> int	buf	Emit one popped decimal digit from scratch stack.
+tools/gs-atlas/gs_atlas_bin_cache.gs:78	gac_out_dec	(b: int, v: int) -> int	buf	Append non-negative integer v in decimal to output buffer.
+tools/gs-atlas/gs_atlas_bin_cache.gs:86	gac_copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[arena[56]] into arena[arena[40] + i] until NUL.
+tools/gs-atlas/gs_atlas_bin_cache.gs:95	gac_copy_argv	(b: int, idx: int, dst: int, maxl: int) -> int	buf	Copy argv[idx] as NUL-terminated string to arena[dst], storing length at arena[64].
+tools/gs-atlas/gs_atlas_bin_cache.gs:105	gac_slurp_step	(b: int, i: int) -> int	buf, read	Perform one read chunk into arena[arena[80]] up to 65536 bytes.
+tools/gs-atlas/gs_atlas_bin_cache.gs:117	gac_slurp_file	(b: int, path_off: int, dst: int, cap: int) -> int	buf, openat, read, close	Read entire file at NUL-terminated path arena[path_off] into arena[dst..dst+cap).
+tools/gs-atlas/gs_atlas_bin_cache.gs:129	gac_cmp_bytes_step	(b: int, i: int) -> int	buf	Compare byte i of arena[arena[256]+i] and arena[arena[264]+i] into arena[240].
+tools/gs-atlas/gs_atlas_bin_cache.gs:137	gac_cmp_slices	(b: int, aoff: int, alen: int, boff: int, blen: int) -> int	buf	Compare two byte slices; returns 0 (eq), 1 (a<b), or 2 (a>b).
+tools/gs-atlas/gs_atlas_bin_cache.gs:148	gac_find_tab_step	(b: int, i: int) -> int	buf	Advance scan index at arena[248] while byte != tab (9) and < max_end.
+tools/gs-atlas/gs_atlas_bin_cache.gs:157	gac_sym_name_len	(b: int, noff_abs: int, rem: int) -> int	buf	Compute symbol name length inside a TSV line starting at arena[noff_abs], bounded by rem.
+tools/gs-atlas/gs_atlas_bin_cache.gs:166	gac_cmp_entries	(b: int, base_off: int, ea: int, eb: int) -> int	buf	Compare two packed GSBI entries ea and eb relative to base buffer base_off by (name, line).
+tools/gs-atlas/gs_atlas_bin_cache.gs:179	gac_cmp_entry_query	(b: int, base_off: int, e: int, qlen: int) -> int	buf	Compare entry symbol name against query at arena[1792..1792+qlen).
+tools/gs-atlas/gs_atlas_bin_cache.gs:187	gac_emit_entry_line	(b: int, base_off: int, e: int) -> int	buf	Emit one TSV line entry (from base_off) into output buffer with trailing newline.
+tools/gs-atlas/gs_atlas_bin_cache.gs:193	gac_parse_tsv_byte	(b: int, i: int) -> int	buf	Scan up to 1024 bytes of TSV per outer step to record non-comment symbol rows.
+tools/gs-atlas/gs_atlas_bin_cache.gs:223	gac_parse_tsv_chunk	(b: int, i: int) -> int	buf	Outer chunk loop for TSV line parsing (1024 bytes per step).
+tools/gs-atlas/gs_atlas_bin_cache.gs:228	gac_merge_take_left	(b: int, e: int) -> int	buf	Store entry e from the left run into dst[k] and advance i and k.
+tools/gs-atlas/gs_atlas_bin_cache.gs:237	gac_merge_take_right	(b: int, e: int) -> int	buf	Store entry e from the right run into dst[k] and advance j and k.
+tools/gs-atlas/gs_atlas_bin_cache.gs:246	gac_merge_elem	(b: int, step_i: int) -> int	buf	Merge one element of [left..mid) and [mid..right) from sort_src_off into sort_dst_off.
+tools/gs-atlas/gs_atlas_bin_cache.gs:263	gac_merge_run	(b: int, run_idx: int) -> int	buf	Merge one pair of adjacent runs of size sort_width.
+tools/gs-atlas/gs_atlas_bin_cache.gs:282	gac_sort_pass_fn	(b: int, p: int) -> int	buf	Execute one pass of bottom-up iterative mergesort over n_entries.
+tools/gs-atlas/gs_atlas_bin_cache.gs:299	gac_emit_gsbi_entry	(b: int, i: int) -> int	buf	Copy one sorted entry line into the output pool and emit its 8-byte table record.
+tools/gs-atlas/gs_atlas_bin_cache.gs:310	gac_emit_gsbi_pool_line	(b: int, i: int) -> int	buf	Copy one sorted line's bytes into the output string pool.
+tools/gs-atlas/gs_atlas_bin_cache.gs:316	gac_write_out_file	(b: int, path_off: int, total: int) -> int	openat, write, close	Write bytes of output buffer [18939904..18939904+total) to fd in one call.
+tools/gs-atlas/gs_atlas_bin_cache.gs:324	gac_cmd_build	(b: int) -> int	buf, openat, read, write, close	Build GSBI index from argv[2] (symbols.tsv) and write to argv[3] (out.gsbi).
+tools/gs-atlas/gs_atlas_bin_cache.gs:364	gac_gsbi_hdr_ok	(b: int, flen: int) -> int	buf	Validate GSBI header at arena[65536] against file size flen; returns 1 if valid.
+tools/gs-atlas/gs_atlas_bin_cache.gs:381	gac_bsearch_step	(b: int, i: int) -> int	buf	Perform one binary-search step (lower_bound) against query at arena[1792].
+tools/gs-atlas/gs_atlas_bin_cache.gs:394	gac_emit_match_step	(b: int, i: int) -> int	buf	Flagged single match-emission step starting at arena[336]; stops on mismatch.
+tools/gs-atlas/gs_atlas_bin_cache.gs:407	gac_emit_match_chunk	(b: int, i: int) -> int	buf	Outer chunk loop emitting all consecutive matching symbol lines (1024 per chunk).
+tools/gs-atlas/gs_atlas_bin_cache.gs:411	gac_cmd_lookup	(b: int) -> int	buf, openat, read, write, close	Lookup symbol name argv[3] in GSBI index argv[2] via O(log N) binary search.
+tools/gs-atlas/gs_atlas_bin_cache.gs:433	gac_verify_step	(b: int, i: int) -> int	buf	Verify adjacent sorted pair (i, i+1) inside GSBI index table.
+tools/gs-atlas/gs_atlas_bin_cache.gs:445	gac_verify_chunk	(b: int, i: int) -> int	buf	Outer chunk loop for GSBI sort verification (1024 entries per step).
+tools/gs-atlas/gs_atlas_bin_cache.gs:450	gac_cmd_verify	(b: int) -> int	buf, openat, read, write, close	Verify GSBI file magic, header bounds, and full non-decreasing sort order.
+tools/gs-atlas/gs_atlas_bin_cache.gs:471	gac_mix64	(x: int) -> int	-	Mix one 64-bit integer with SplitMix64 avalanche constants.
+tools/gs-atlas/gs_atlas_bin_cache.gs:477	gac_hash_word_step	(b: int, i: int) -> int	buf	Fold one 8-byte word at chunk offset into 128-bit hash state (arena[3088..3104]).
+tools/gs-atlas/gs_atlas_bin_cache.gs:491	gac_hash_chunk	(b: int, i: int) -> int	buf	Fold up to 1024 8-byte words per chunk iteration.
+tools/gs-atlas/gs_atlas_bin_cache.gs:495	gac_hash_tail_step	(b: int, i: int) -> int	buf	Fold one remaining tail byte into 128-bit hash state.
+tools/gs-atlas/gs_atlas_bin_cache.gs:509	gac_hash_buf	(b: int, base: int, slen: int) -> int	buf	Compute 128-bit deterministic content hash over arena[base..base+slen) into [3088..3104].
+tools/gs-atlas/gs_atlas_bin_cache.gs:523	gac_write_meta	(b: int, path_off: int) -> int	openat, write, close	Write 56-byte GSBC v1 metadata buffer at arena[3200] to path at argv[path_off].
+tools/gs-atlas/gs_atlas_bin_cache.gs:531	gac_cmd_build_cache	(b: int, quiet: int) -> int	buf, openat, read, write, close	Build GSBI cache from argv[2] (tsv) -> argv[3] (gsbi) and argv[4] (meta).
+tools/gs-atlas/gs_atlas_bin_cache.gs:586	gac_cmd_verify_cache	(b: int, quiet: int) -> int	buf, openat, read, write, close	Verify GSBI cache content hashes & header against TSV and GSBC v1 metadata.
+tools/gs-atlas/gs_atlas_bin_cache.gs:613	gac_cmd_ensure_cache	(b: int) -> int	buf, openat, read, write, close	Ensure cache is fresh and untampered; auto-rebuild deterministically if not.
+tools/gs-atlas/gs_atlas_bin_cache.gs:631	gac_is_build	(b: int) -> int	buf	Return 1 if argv[1] matches "build".
+tools/gs-atlas/gs_atlas_bin_cache.gs:636	gac_is_verify	(b: int) -> int	buf	Return 1 if argv[1] matches "verify".
+tools/gs-atlas/gs_atlas_bin_cache.gs:642	gac_is_ensure	(b: int) -> int	buf	Return 1 if argv[1] matches "ensure".
+tools/gs-atlas/gs_atlas_bin_cache.gs:648	gac_is_lookup	(b: int) -> int	buf	Return 1 if argv[1] matches "lookup".
+tools/gs-atlas/gs_atlas_bin_cache.gs:654	gac_emit_usage	(b: int) -> int	buf, write	Emit concise usage message to stderr and return exit code 2.
+tools/gs-atlas/gs_atlas_bin_cache.gs:664	main	() -> int	mmap, openat, read, write, close	Entrypoint: dispatch build, verify, ensure, or lookup on GSBC v1 cache.
 tools/gs-atlas/gs_atlas_bin_index.gs:6	rd_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
 tools/gs-atlas/gs_atlas_bin_index.gs:10	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one unsigned byte val into arena at byte offset off via RMW u64.
 tools/gs-atlas/gs_atlas_bin_index.gs:19	ent_loff	(e: int) -> int	-	Read packed line_off (low 32 bits) from an 8-byte GSBI entry.
