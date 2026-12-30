@@ -3816,7 +3816,7 @@ effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_unknown_flag(mem:int) -> int
 
 /// Writes CLI usage to stderr and exits with code 2 without touching the live socket.
 effect(write, exit_group) fn gsd_usage_exit() -> int =
-  let w = sys_write(2, "usage: gsd_resident.elf [--selftest | --audit-wal]\n", 51) in
+  let w = sys_write(2, "ERR: usage: gsd_resident.elf [--selftest | --audit-wal]\n", 56) in
   sys_exit(2 + (w & 0));
 
 /// Reads /proc/self/cmdline and checks whether --selftest mode was requested.
@@ -4982,10 +4982,10 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_at_save(mem:int) -> int =
 /// Abort daemon startup with diagnostic when ACT1 snapshot is corrupt/unreadable.
 effect(write, exit_group) fn gsd_at_load_abort(err:int) -> int =
   let w = err == (0 - 2)
-    ? sys_write(2, "ERR gsd_resident: corrupt/truncated gsd-ipc.accept (size mismatch)\n", 67)
+    ? sys_write(2, "ERR: gsd_resident: corrupt/truncated gsd-ipc.accept (size mismatch)\n", 68)
     : (err == (0 - 3)
-      ? sys_write(2, "ERR gsd_resident: corrupt gsd-ipc.accept (magic/ver/mac mismatch)\n", 66)
-      : sys_write(2, "ERR gsd_resident: cannot open gsd-ipc.accept\n", 45)) in
+      ? sys_write(2, "ERR: gsd_resident: corrupt gsd-ipc.accept (magic/ver/mac mismatch)\n", 67)
+      : sys_write(2, "ERR: gsd_resident: cannot open gsd-ipc.accept\n", 46)) in
   sys_exit(1 + (w & 0));
 
 /// Load signed ACT1 snapshot verifying dual-key SHAKE256 MAC64 (fail-closed; ENOENT -> genesis, corrupt -> <0).

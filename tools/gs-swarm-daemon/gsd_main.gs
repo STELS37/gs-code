@@ -539,7 +539,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_fence_selftest(b
   let r_ex = gp_replay_wal(buf, buf, bmap, rctx + _s1, aux_ctx) in
   let r_ok = gsd_c_fence_lease_ok(1, 1, 2000, 1000) in
   let ok = (r_se == -7 && r_ex == -3 && r_ok == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GSD_MAIN_FENCE_SELFTEST:PASS\n", 29) : sys_write(2, "GSD_MAIN_FENCE_SELFTEST:FAIL\n", 29) in
+  let _w = ok == 1 ? sys_write(1, "GSD_MAIN_FENCE_SELFTEST:PASS\n", 29) : sys_write(2, "ERR: GSD_MAIN_FENCE_SELFTEST:FAIL\n", 34) in
   ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
 
 /// Checks exact NUL-terminated "--wal-selftest" flag on argv[1] when argc==2.
@@ -552,7 +552,7 @@ effect(mmap) fn gp_is_wal_selftest(p:int) -> int =
 effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_wal_selftest(pbuf:int, buf:int, bmap:int, rctx:int, aux_ctx:int) -> int =
   let _pp = (buf_set_u64(pbuf, 0, 8315666018247472175) + buf_set_u64(pbuf, 8, 8601715212186115940) + buf_set_u64(pbuf, 16, 7886979925119298657) + buf_set_byte(pbuf, 24, 112) + buf_set_byte(pbuf, 25, 0)) & 0 in
   let fd0 = sys_openat(0 - 100, pbuf + _pp, 131649, 384) in
-  fd0 < 0 ? (let _w = sys_write(2, "GSD_MAIN_WAL_SELFTEST:FAIL\n", 27) in 1 + (_w & 0)) : (
+  fd0 < 0 ? (let _w = sys_write(2, "ERR: GSD_MAIN_WAL_SELFTEST:FAIL\n", 32) in 1 + (_w & 0)) : (
     let ww = sys_write(fd0, "TX:1:a\nTX:2:b\nTX:3:", 19) in
     let _c0 = sys_close(fd0) in
     let _fl = (buf_set_u64(rctx, 128, 1) + buf_set_u64(rctx, 136, 1000) + buf_set_u64(rctx, 144, 1) + buf_set_u64(rctx, 152, 2000)) & 0 in
@@ -564,7 +564,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_wal_selftest(pbu
     let _c1 = fd1 < 0 ? 0 : sys_close(fd1) in
     let _ul = sys_unlinkat(0 - 100, pbuf, 0) in
     let ok = (ww == 19 && seen == 2 && last_nl == 14 && total_b == 19 && rlen == 14) ? 1 : 0 in
-    let _w = ok == 1 ? sys_write(1, "GSD_MAIN_WAL_SELFTEST:PASS\n", 27) : sys_write(2, "GSD_MAIN_WAL_SELFTEST:FAIL\n", 27) in
+    let _w = ok == 1 ? sys_write(1, "GSD_MAIN_WAL_SELFTEST:PASS\n", 27) : sys_write(2, "ERR: GSD_MAIN_WAL_SELFTEST:FAIL\n", 32) in
     ok == 1 ? (0 + ((_c0 + _c1 + _ul + _w) & 0)) : (1 + ((_c0 + _c1 + _ul + _w) & 0))
   );
 

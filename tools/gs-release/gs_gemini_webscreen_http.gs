@@ -443,7 +443,11 @@ effect(net_tcp, read, write, close) fn ws_serve_one(b:int, i:int) -> int =
   let lfd = buf_u64(b, 8216) in
   let cfd = sys_accept(lfd, 0, 0) in
   cfd < 0 ? b :
-  (let rn = sys_read(cfd, b, 4096) in
+  (let _tv0 = buf_set_u64(b, 9216, 30) in
+   let _tv1 = buf_set_u64(b, 9224, 0) in
+   let _rto = sys_setsockopt(cfd, 1, 20, b + 9216 + ((_tv0 + _tv1) & 0), 16) in
+   let _sto = sys_setsockopt(cfd, 1, 21, b + 9216 + (_rto & 0), 16) in
+   let rn = sys_read(cfd, b + (_sto & 0), 4096) in
    let rlen = rn > 0 ? rn : 0 in
    let _rl = buf_set_u64(b, 8224, rlen) in
    let rid = ws_classify_req(b, rlen) in
@@ -463,7 +467,12 @@ effect(mmap, net_tcp, read, write, close) fn main() -> int =
    let _da = buf_set_u64(b0, 8264, 0) in
    let _dt = buf_set_u64(b0, 8272, 0) in
    let _dl = buf_set_u64(b0, 8280, 0) in
-   let b_cfg = iterate(ws_parse_flags_step, 16, b0, argc) in
+   let _sa0 = buf_set_u64(b0, 9232, 1) in
+   let _sa1 = buf_set_u64(b0, 9240, 0) in
+   let _sa2 = buf_set_u64(b0, 9248, 0) in
+   let _sa3 = buf_set_u64(b0, 9256, 0) in
+   let _sp = sys_rt_sigaction(13, b0 + 9232 + ((_sa0 + _sa1 + _sa2 + _sa3) & 0), 0, 8) in
+   let b_cfg = iterate(ws_parse_flags_step, 16, b0 + (_sp & 0), argc) in
    let port = buf_u64(b_cfg, 8320) > 0 ? buf_u64(b_cfg, 8320) : ws_parse_arg_u64(1) in
    let max_reqs = buf_u64(b_cfg, 8328) > 0 ? buf_u64(b_cfg, 8328) : ws_parse_arg_u64(2) in
    (port <= 0 || port > 65535 || max_reqs <= 0) ? 1 :

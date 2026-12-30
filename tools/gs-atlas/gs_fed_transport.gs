@@ -2392,6 +2392,8 @@ fn fdt_off_cli_k_c2s() -> int = 3677024;
 fn fdt_off_cli_k_s2c() -> int = 3677056;
 /// Return arena offset for SIGPIPE struct sigaction buffer (32 B).
 fn fdt_off_cli_sigact() -> int = 3677120;
+/// Return arena offset for socket SO_RCVTIMEO/SO_SNDTIMEO struct timeval (16 B).
+fn fdt_off_cli_timeo() -> int = 3677152;
 
 /// Read exactly n fresh entropy bytes from /dev/urandom into arena offset dst_off; returns 0 on success.
 effect(mmap, fs_ro) fn fdt_pqc_rand_bytes(a:int, dst_off:int, n:int) -> int =
@@ -3014,7 +3016,12 @@ effect(mmap) fn fdt_ignore_sigpipe(a:int) -> int =
 
 /// Handle one accepted client connection: optional ML-KEM-768 PQC handshake, resume, verify chunks & SHA-256, fsync, chmod 0600, atomic rename, always closing cfd.
 effect(mmap, fs_ro, fs_rw, net) fn fdt_srv_handle_conn(a:int, cfd:int) -> int =
-  let cfg = fdt_off_cli_cfg() in
+  let tv = fdt_off_cli_timeo() in
+  let _t0 = t13p_le64_set(a, tv + 0, 30) in
+  let _t1 = t13p_le64_set(a, tv + 8, 0) in
+  let _rto = sys_setsockopt(cfd, 1, 20, a + tv + ((_t0 + _t1) & 0), 16) in
+  let _sto = sys_setsockopt(cfd, 1, 21, a + tv + (_rto & 0), 16) in
+  let cfg = fdt_off_cli_cfg() + (_sto & 0) in
   let pqc = buf_u64(a, cfg + 56) in
   let k_c2s = pqc == 1 ? fdt_off_cli_k_c2s() : fdt_off_cli_key() in
   let k_s2c = pqc == 1 ? fdt_off_cli_k_s2c() : fdt_off_cli_key() in

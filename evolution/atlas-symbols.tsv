@@ -24993,66 +24993,67 @@ tools/gs-atlas/gs_fed_transport.gs:2388	fdt_off_pqc_tmp	() -> int	-	Return arena
 tools/gs-atlas/gs_fed_transport.gs:2390	fdt_off_cli_k_c2s	() -> int	-	Return arena offset for PQC active client->server AEAD key (32 B).
 tools/gs-atlas/gs_fed_transport.gs:2392	fdt_off_cli_k_s2c	() -> int	-	Return arena offset for PQC active server->client AEAD key (32 B).
 tools/gs-atlas/gs_fed_transport.gs:2394	fdt_off_cli_sigact	() -> int	-	Return arena offset for SIGPIPE struct sigaction buffer (32 B).
-tools/gs-atlas/gs_fed_transport.gs:2397	fdt_pqc_rand_bytes	(a:int, dst_off:int, n:int) -> int	buf, fs_ro	Read exactly n fresh entropy bytes from /dev/urandom into arena offset dst_off; returns 0 on success.
-tools/gs-atlas/gs_fed_transport.gs:2406	fdt_pqc_tx_frame	(a:int, fd:int, ftype:int, seq:int, payload_off:int, payload_len:int) -> int	buf	Send one version-2 PQC handshake frame (5-byte clear header [2, ftype, len_hi, len_lo, seq] + payload).
-tools/gs-atlas/gs_fed_transport.gs:2416	fdt_pqc_rx_frame	(a:int, fd:int, expect_ftype:int, expect_seq:int, expect_len:int, out_off:int) -> int	buf	Receive one version-2 PQC handshake frame expecting exact ftype, seq, and payload length.
-tools/gs-atlas/gs_fed_transport.gs:2430	fdt_pqc_transcript_hash	(a:int, cns_off:int, sns_off:int, ek_off:int, ct_off:int, th_off:int) -> int	buf	Build canonical PQC handshake transcript T = "GSPQ2" || cnonce[32] || snonce[32] || ek[1184] || ct[1088] and hash with SHA-256.
-tools/gs-atlas/gs_fed_transport.gs:2444	fdt_pqc_confirm_tag	(a:int, role:int, master_off:int, th_off:int, out_off:int) -> int	buf	Compute 32-byte key confirmation tag SHA-256("GSPQ2-xC" || master[32] || th[32]); role=0 server, role=1 client.
-tools/gs-atlas/gs_fed_transport.gs:2459	fdt_pqc_derive_session	(a:int, classical_off:int, pq_ss_off:int, th_off:int, kdf_out_off:int) -> int	buf	Derive hybrid 96-byte key block from classical_ss (32B), pq_ss (32B), and transcript hash th (32B).
-tools/gs-atlas/gs_fed_transport.gs:2469	fdt_pqc_client_handshake	(a:int, cfd:int, classical_off:int, k_c2s_out:int, k_s2c_out:int) -> int	buf, fs_ro	Run ephemeral client-side ML-KEM-768 hybrid handshake over cfd using classical_off (32B) and installing k_c2s/k_s2c.
-tools/gs-atlas/gs_fed_transport.gs:2507	fdt_pqc_server_handshake	(a:int, cfd:int, classical_off:int, k_c2s_out:int, k_s2c_out:int) -> int	buf, fs_ro	Run ephemeral server-side ML-KEM-768 hybrid handshake over cfd using classical_off (32B) and installing k_c2s/k_s2c.
-tools/gs-atlas/gs_fed_transport.gs:2544	fdt_pqc_st_check_tag	(a:int, tok_off:int, expect_match:int) -> int	buf	Helper to verify one server-vs-client confirmation tag check after deriving session keys from given classical token and ct.
-tools/gs-atlas/gs_fed_transport.gs:2553	fdt_pqc_st_setup	(a:int) -> int	buf	Helper to initialize deterministic ML-KEM-768 keypair, encapsulate, build transcript, and compute server confirm tag.
-tools/gs-atlas/gs_fed_transport.gs:2566	fdt_pqc_selftest	(a:int) -> int	buf	In-memory deterministic PQC hybrid handshake selftest: roundtrip, distinct directional keys, 1-bit ct tamper reject, bad token reject, bad e
-tools/gs-atlas/gs_fed_transport.gs:2587	fdt_is_digit	(c:int) -> int	-	Return non-zero if byte b is an ASCII decimal digit.
-tools/gs-atlas/gs_fed_transport.gs:2590	fdt_copy_cstr_step	(acc:int, i:int, a:int, dst:int, src_ptr:int) -> int	buf	Copy one byte of a NUL-terminated C string at ptr into arena offset dst.
-tools/gs-atlas/gs_fed_transport.gs:2598	fdt_copy_cstr	(a:int, dst:int, src_ptr:int, maxn:int) -> int	buf	Copy NUL-terminated C string at src_ptr into arena offset dst (max n bytes); returns length excluding NUL or negative on overflow.
-tools/gs-atlas/gs_fed_transport.gs:2604	fdt_cstr_eq_step	(acc:int, i:int, a:int, off:int, lit:int) -> int	buf	Compare one byte of a C string at arena offset off against a literal C string pointer.
-tools/gs-atlas/gs_fed_transport.gs:2612	fdt_cstr_eq	(a:int, off:int, lit:int, maxn:int) -> int	buf	Return 1 if NUL-terminated string at arena offset off equals literal C string lit.
-tools/gs-atlas/gs_fed_transport.gs:2617	fdt_cstr_len_step	(acc:int, i:int, a:int, off:int) -> int	buf	Compute length of NUL-terminated string at arena offset off up to maxn.
-tools/gs-atlas/gs_fed_transport.gs:2621	fdt_cstr_len	(a:int, off:int, maxn:int) -> int	buf	Return byte length of NUL-terminated string at arena offset off (max maxn).
-tools/gs-atlas/gs_fed_transport.gs:2626	fdt_make_part_path	(a:int, dst_off:int, src_off:int) -> int	buf	Copy NUL-terminated path at src_off and append ".part" into dst_off.
-tools/gs-atlas/gs_fed_transport.gs:2640	fdt_parse_int_step	(acc:int, i:int, a:int, off:int, n:int) -> int	buf	Parse one decimal digit into accumulator for non-negative integer parsing.
-tools/gs-atlas/gs_fed_transport.gs:2649	fdt_parse_int	(a:int, off:int) -> int	buf	Parse decimal non-negative integer from NUL-terminated string at arena offset off; returns -1 on error.
-tools/gs-atlas/gs_fed_transport.gs:2654	fdt_parse_ipv4_step	(acc:int, i:int, a:int, off:int, n:int) -> int	buf	Parse dotted-quad IPv4 string at arena offset off into packed uint32; returns -1 on error.
-tools/gs-atlas/gs_fed_transport.gs:2676	fdt_parse_ipv4	(a:int, off:int) -> int	buf	Parse dotted-quad IPv4 address at arena offset off into host-order uint32; returns -1 on invalid input.
-tools/gs-atlas/gs_fed_transport.gs:2690	fdt_set_sockaddr_ipv4	(a:int, ip_host:int, port:int) -> int	buf	Populate sockaddr_in at t13p_off_sa() for given host-order IPv4 address and TCP port.
-tools/gs-atlas/gs_fed_transport.gs:2703	fdt_nb_connect_ipv4	(a:int, ip_host:int, port:int) -> int	buf, net	Non-blocking TCP connect to host-order IPv4 address and port with poll wait; returns fd or negative error.
-tools/gs-atlas/gs_fed_transport.gs:2729	fdt_listen_ipv4	(a:int, ip_host:int, port:int) -> int	buf, net	Create non-blocking TCP listening socket with SO_REUSEADDR bound to ip_host:port; returns fd or negative error.
-tools/gs-atlas/gs_fed_transport.gs:2743	fdt_accept_cli	(a:int, lfd:int) -> int	buf, net	Accept one incoming TCP connection with 30-second poll timeout; returns fd or negative error.
-tools/gs-atlas/gs_fed_transport.gs:2748	fdt_read_all_step	(acc:int, i:int, a:int, fd:int, dst_max_pk:int) -> int	buf	One read loop iteration draining fd into arena buffer dst_off up to maxn bytes.
-tools/gs-atlas/gs_fed_transport.gs:2766	fdt_read_file_buf	(a:int, path_off:int, dst_off:int, maxn:int) -> int	buf, fs_ro	Read file at arena path path_off into dst_off (max maxn bytes) using O_RDONLY|O_NOFOLLOW|O_CLOEXEC; returns byte count or negative on error.
-tools/gs-atlas/gs_fed_transport.gs:2778	fdt_hex_val	(c:int) -> int	-	Return numeric value (0..15) for ASCII hex digit byte c, or -1 if invalid.
-tools/gs-atlas/gs_fed_transport.gs:2784	fdt_decode_hex32_step	(acc:int, i:int, a:int, hex_off:int, out_off:int) -> int	buf	Decode 64 ASCII hex bytes at hex_off into 32 raw bytes at out_off; returns -1 on invalid hex.
-tools/gs-atlas/gs_fed_transport.gs:2795	fdt_load_cli_key	(a:int) -> int	buf, fs_ro	Load pairing token file (raw 32-byte key or 64-char ASCII hex with optional LF/CRLF) and derive 32-byte CLI session AEAD key; returns 0 on s
-tools/gs-atlas/gs_fed_transport.gs:2823	fdt_hex_nib	(a:int, out_off:int, v:int) -> int	buf	Write one hex nibble (0..15) as lowercase ASCII into arena offset out_off.
-tools/gs-atlas/gs_fed_transport.gs:2827	fdt_hex32_step	(acc:int, i:int, a:int, dig_off:int, hex_off:int) -> int	buf	Encode 32-byte digest at dig_off as 64 lowercase ASCII hex bytes at hex_off.
-tools/gs-atlas/gs_fed_transport.gs:2834	fdt_ob_u_step	(acc:int, i:int, a:int, base:int) -> int	buf	Append non-negative integer v as ASCII decimal into stdout buffer starting at cursor p.
-tools/gs-atlas/gs_fed_transport.gs:2846	fdt_ob_rev_step	(acc:int, i:int, a:int, p_tmp_pk:int, n:int) -> int	buf	Append decimal integer v to stdout buffer at cursor p and return updated cursor.
-tools/gs-atlas/gs_fed_transport.gs:2854	fdt_ob_u	(a:int, p:int, v:int) -> int	buf	Format unsigned decimal integer v into stdout buffer at cursor p and return updated cursor.
-tools/gs-atlas/gs_fed_transport.gs:2864	fdt_print_recv_ok	(a:int, total_len:int, rfrom:int, dig_off:int) -> int	buf	Print FDT_RECV_OK summary line with bytes, resume index, and 64-hex SHA-256 digest to stdout.
-tools/gs-atlas/gs_fed_transport.gs:2879	fdt_print_send_ok	(a:int, total_len:int, rfrom:int) -> int	buf	Print FDT_SEND_OK summary line with bytes and resume index to stdout.
-tools/gs-atlas/gs_fed_transport.gs:2891	fdt_pwrite_all_step	(acc:int, i:int, a:int, fd_off_pk:int, n:int) -> int	buf, fs_rw	Write all n bytes from arena offset off to fd starting at 64-bit file offset at a+4190256 via sys_pwrite64.
-tools/gs-atlas/gs_fed_transport.gs:2903	fdt_pwrite_all	(a:int, fd:int, off:int, n:int, foff:int) -> int	buf, fs_rw	Write exact n bytes to fd at file offset foff; returns 0 on success, -1 on failure.
-tools/gs-atlas/gs_fed_transport.gs:2911	fdt_pread_all_step	(acc:int, i:int, a:int, fd_dst_pk:int, n:int) -> int	buf, fs_ro	Read exact n bytes from fd at 64-bit file offset at a+4190256 into arena offset dst_off via sys_pread64.
-tools/gs-atlas/gs_fed_transport.gs:2923	fdt_pread_all	(a:int, fd:int, dst_off:int, n:int, foff:int) -> int	buf, fs_ro	Read exact n bytes from fd at file offset foff into arena offset dst_off; returns 0 on success, -1 on failure.
-tools/gs-atlas/gs_fed_transport.gs:2931	fdt_fd_size	(a:int, fd:int) -> int	buf, fs_ro	Return regular file byte size for open fd via sys_fstat, or negative on error.
-tools/gs-atlas/gs_fed_transport.gs:2936	fdt_sha_file_win_step	(acc:int, w:int, a:int, fd:int) -> int	buf, fs_ro	Compress one full 64 KiB aligned window from fd during streaming SHA-256.
-tools/gs-atlas/gs_fed_transport.gs:2947	fdt_sha256_file	(a:int, fd:int, total_len:int, out_off:int) -> int	buf, fs_ro	Compute FIPS 180-4 SHA-256 digest of open file fd of length total_len using bounded 64 KiB streaming reads.
-tools/gs-atlas/gs_fed_transport.gs:2976	fdt_srv_cli_chunk_step	(acc:int, i:int, a:int) -> int	buf, fs_rw	CLI server-side receive of one chunk, verifying per-chunk SHA-256 and streaming verified bytes to <out>.part.
-tools/gs-atlas/gs_fed_transport.gs:3006	fdt_ignore_sigpipe	(a:int) -> int	buf	Install SIG_IGN for SIGPIPE (signal 13) so abrupt client disconnects return EPIPE instead of exiting.
-tools/gs-atlas/gs_fed_transport.gs:3016	fdt_srv_handle_conn	(a:int, cfd:int) -> int	buf, fs_ro, fs_rw, net	Handle one accepted client connection: optional ML-KEM-768 PQC handshake, resume, verify chunks & SHA-256, fsync, chmod 0600, atomic rename,
-tools/gs-atlas/gs_fed_transport.gs:3081	fdt_srv_handle_one	(a:int, lfd:int) -> int	buf, fs_ro, fs_rw, net	Accept and handle one incoming connection on lfd; returns 0=ok, 1=reject/error, 2=accept_timeout.
-tools/gs-atlas/gs_fed_transport.gs:3086	fdt_serve_step	(acc:int, i:int, a:int, lfd:int, max_conns:int) -> int	buf, fs_ro, fs_rw, net	Execute one accept-and-handle step in persistent --serve loop; ignores idle timeouts and per-connection errors.
-tools/gs-atlas/gs_fed_transport.gs:3093	fdt_serve_outer_step	(acc:int, i:int, a:int, lfd:int) -> int	buf, fs_ro, fs_rw, net	Outer infinite-horizon batch step for persistent --serve loop with O(1) stack.
-tools/gs-atlas/gs_fed_transport.gs:3097	fdt_serve_loop	(a:int, lfd:int, max_conns:int) -> int	buf, fs_ro, fs_rw, net	Run persistent multi-connection accept loop until max_conns handled (if > 0) or SIGTERM/SIGINT.
-tools/gs-atlas/gs_fed_transport.gs:3108	fdt_cmd_listen_mode	(a:int, persistent:int) -> int	buf, fs_ro, fs_rw, net	Shared listener setup for --listen (persistent=0, single-shot) and --serve (persistent=1, multi-connection loop).
-tools/gs-atlas/gs_fed_transport.gs:3137	fdt_cmd_listen	(a:int) -> int	buf, fs_ro, fs_rw, net	CLI server command (--listen): single-shot accept listener (backward compatibility).
-tools/gs-atlas/gs_fed_transport.gs:3140	fdt_cmd_serve	(a:int) -> int	buf, fs_ro, fs_rw, net	CLI server command (--serve): persistent multi-connection accept loop until SIGTERM/SIGINT or --max-conns.
-tools/gs-atlas/gs_fed_transport.gs:3143	fdt_cli_file_chunk_step	(acc:int, i:int, a:int) -> int	buf, fs_ro	CLI client-side send of one streamed chunk from fd via sys_pread64 with per-chunk SHA-256.
-tools/gs-atlas/gs_fed_transport.gs:3166	fdt_cmd_send	(a:int) -> int	buf, fs_ro, net	CLI client command (--send): stream --file, compute SHA-256, connect to --host:--port, send remaining chunks, wait for verified FT_OK.
-tools/gs-atlas/gs_fed_transport.gs:3237	fdt_parse_args_step	(acc:int, i:int, a:int, argc:int) -> int	buf	Parse one argv token step into fdt_off_cli_cfg() and path buffers.
-tools/gs-atlas/gs_fed_transport.gs:3307	main	() -> int	mmap, fs_ro, fs_rw, net	Entry point: allocate single 4 MiB anonymous mmap arena and dispatch --selftest, --listen, --serve, or --send.
+tools/gs-atlas/gs_fed_transport.gs:2396	fdt_off_cli_timeo	() -> int	-	Return arena offset for socket SO_RCVTIMEO/SO_SNDTIMEO struct timeval (16 B).
+tools/gs-atlas/gs_fed_transport.gs:2399	fdt_pqc_rand_bytes	(a:int, dst_off:int, n:int) -> int	buf, fs_ro	Read exactly n fresh entropy bytes from /dev/urandom into arena offset dst_off; returns 0 on success.
+tools/gs-atlas/gs_fed_transport.gs:2408	fdt_pqc_tx_frame	(a:int, fd:int, ftype:int, seq:int, payload_off:int, payload_len:int) -> int	buf	Send one version-2 PQC handshake frame (5-byte clear header [2, ftype, len_hi, len_lo, seq] + payload).
+tools/gs-atlas/gs_fed_transport.gs:2418	fdt_pqc_rx_frame	(a:int, fd:int, expect_ftype:int, expect_seq:int, expect_len:int, out_off:int) -> int	buf	Receive one version-2 PQC handshake frame expecting exact ftype, seq, and payload length.
+tools/gs-atlas/gs_fed_transport.gs:2432	fdt_pqc_transcript_hash	(a:int, cns_off:int, sns_off:int, ek_off:int, ct_off:int, th_off:int) -> int	buf	Build canonical PQC handshake transcript T = "GSPQ2" || cnonce[32] || snonce[32] || ek[1184] || ct[1088] and hash with SHA-256.
+tools/gs-atlas/gs_fed_transport.gs:2446	fdt_pqc_confirm_tag	(a:int, role:int, master_off:int, th_off:int, out_off:int) -> int	buf	Compute 32-byte key confirmation tag SHA-256("GSPQ2-xC" || master[32] || th[32]); role=0 server, role=1 client.
+tools/gs-atlas/gs_fed_transport.gs:2461	fdt_pqc_derive_session	(a:int, classical_off:int, pq_ss_off:int, th_off:int, kdf_out_off:int) -> int	buf	Derive hybrid 96-byte key block from classical_ss (32B), pq_ss (32B), and transcript hash th (32B).
+tools/gs-atlas/gs_fed_transport.gs:2471	fdt_pqc_client_handshake	(a:int, cfd:int, classical_off:int, k_c2s_out:int, k_s2c_out:int) -> int	buf, fs_ro	Run ephemeral client-side ML-KEM-768 hybrid handshake over cfd using classical_off (32B) and installing k_c2s/k_s2c.
+tools/gs-atlas/gs_fed_transport.gs:2509	fdt_pqc_server_handshake	(a:int, cfd:int, classical_off:int, k_c2s_out:int, k_s2c_out:int) -> int	buf, fs_ro	Run ephemeral server-side ML-KEM-768 hybrid handshake over cfd using classical_off (32B) and installing k_c2s/k_s2c.
+tools/gs-atlas/gs_fed_transport.gs:2546	fdt_pqc_st_check_tag	(a:int, tok_off:int, expect_match:int) -> int	buf	Helper to verify one server-vs-client confirmation tag check after deriving session keys from given classical token and ct.
+tools/gs-atlas/gs_fed_transport.gs:2555	fdt_pqc_st_setup	(a:int) -> int	buf	Helper to initialize deterministic ML-KEM-768 keypair, encapsulate, build transcript, and compute server confirm tag.
+tools/gs-atlas/gs_fed_transport.gs:2568	fdt_pqc_selftest	(a:int) -> int	buf	In-memory deterministic PQC hybrid handshake selftest: roundtrip, distinct directional keys, 1-bit ct tamper reject, bad token reject, bad e
+tools/gs-atlas/gs_fed_transport.gs:2589	fdt_is_digit	(c:int) -> int	-	Return non-zero if byte b is an ASCII decimal digit.
+tools/gs-atlas/gs_fed_transport.gs:2592	fdt_copy_cstr_step	(acc:int, i:int, a:int, dst:int, src_ptr:int) -> int	buf	Copy one byte of a NUL-terminated C string at ptr into arena offset dst.
+tools/gs-atlas/gs_fed_transport.gs:2600	fdt_copy_cstr	(a:int, dst:int, src_ptr:int, maxn:int) -> int	buf	Copy NUL-terminated C string at src_ptr into arena offset dst (max n bytes); returns length excluding NUL or negative on overflow.
+tools/gs-atlas/gs_fed_transport.gs:2606	fdt_cstr_eq_step	(acc:int, i:int, a:int, off:int, lit:int) -> int	buf	Compare one byte of a C string at arena offset off against a literal C string pointer.
+tools/gs-atlas/gs_fed_transport.gs:2614	fdt_cstr_eq	(a:int, off:int, lit:int, maxn:int) -> int	buf	Return 1 if NUL-terminated string at arena offset off equals literal C string lit.
+tools/gs-atlas/gs_fed_transport.gs:2619	fdt_cstr_len_step	(acc:int, i:int, a:int, off:int) -> int	buf	Compute length of NUL-terminated string at arena offset off up to maxn.
+tools/gs-atlas/gs_fed_transport.gs:2623	fdt_cstr_len	(a:int, off:int, maxn:int) -> int	buf	Return byte length of NUL-terminated string at arena offset off (max maxn).
+tools/gs-atlas/gs_fed_transport.gs:2628	fdt_make_part_path	(a:int, dst_off:int, src_off:int) -> int	buf	Copy NUL-terminated path at src_off and append ".part" into dst_off.
+tools/gs-atlas/gs_fed_transport.gs:2642	fdt_parse_int_step	(acc:int, i:int, a:int, off:int, n:int) -> int	buf	Parse one decimal digit into accumulator for non-negative integer parsing.
+tools/gs-atlas/gs_fed_transport.gs:2651	fdt_parse_int	(a:int, off:int) -> int	buf	Parse decimal non-negative integer from NUL-terminated string at arena offset off; returns -1 on error.
+tools/gs-atlas/gs_fed_transport.gs:2656	fdt_parse_ipv4_step	(acc:int, i:int, a:int, off:int, n:int) -> int	buf	Parse dotted-quad IPv4 string at arena offset off into packed uint32; returns -1 on error.
+tools/gs-atlas/gs_fed_transport.gs:2678	fdt_parse_ipv4	(a:int, off:int) -> int	buf	Parse dotted-quad IPv4 address at arena offset off into host-order uint32; returns -1 on invalid input.
+tools/gs-atlas/gs_fed_transport.gs:2692	fdt_set_sockaddr_ipv4	(a:int, ip_host:int, port:int) -> int	buf	Populate sockaddr_in at t13p_off_sa() for given host-order IPv4 address and TCP port.
+tools/gs-atlas/gs_fed_transport.gs:2705	fdt_nb_connect_ipv4	(a:int, ip_host:int, port:int) -> int	buf, net	Non-blocking TCP connect to host-order IPv4 address and port with poll wait; returns fd or negative error.
+tools/gs-atlas/gs_fed_transport.gs:2731	fdt_listen_ipv4	(a:int, ip_host:int, port:int) -> int	buf, net	Create non-blocking TCP listening socket with SO_REUSEADDR bound to ip_host:port; returns fd or negative error.
+tools/gs-atlas/gs_fed_transport.gs:2745	fdt_accept_cli	(a:int, lfd:int) -> int	buf, net	Accept one incoming TCP connection with 30-second poll timeout; returns fd or negative error.
+tools/gs-atlas/gs_fed_transport.gs:2750	fdt_read_all_step	(acc:int, i:int, a:int, fd:int, dst_max_pk:int) -> int	buf	One read loop iteration draining fd into arena buffer dst_off up to maxn bytes.
+tools/gs-atlas/gs_fed_transport.gs:2768	fdt_read_file_buf	(a:int, path_off:int, dst_off:int, maxn:int) -> int	buf, fs_ro	Read file at arena path path_off into dst_off (max maxn bytes) using O_RDONLY|O_NOFOLLOW|O_CLOEXEC; returns byte count or negative on error.
+tools/gs-atlas/gs_fed_transport.gs:2780	fdt_hex_val	(c:int) -> int	-	Return numeric value (0..15) for ASCII hex digit byte c, or -1 if invalid.
+tools/gs-atlas/gs_fed_transport.gs:2786	fdt_decode_hex32_step	(acc:int, i:int, a:int, hex_off:int, out_off:int) -> int	buf	Decode 64 ASCII hex bytes at hex_off into 32 raw bytes at out_off; returns -1 on invalid hex.
+tools/gs-atlas/gs_fed_transport.gs:2797	fdt_load_cli_key	(a:int) -> int	buf, fs_ro	Load pairing token file (raw 32-byte key or 64-char ASCII hex with optional LF/CRLF) and derive 32-byte CLI session AEAD key; returns 0 on s
+tools/gs-atlas/gs_fed_transport.gs:2825	fdt_hex_nib	(a:int, out_off:int, v:int) -> int	buf	Write one hex nibble (0..15) as lowercase ASCII into arena offset out_off.
+tools/gs-atlas/gs_fed_transport.gs:2829	fdt_hex32_step	(acc:int, i:int, a:int, dig_off:int, hex_off:int) -> int	buf	Encode 32-byte digest at dig_off as 64 lowercase ASCII hex bytes at hex_off.
+tools/gs-atlas/gs_fed_transport.gs:2836	fdt_ob_u_step	(acc:int, i:int, a:int, base:int) -> int	buf	Append non-negative integer v as ASCII decimal into stdout buffer starting at cursor p.
+tools/gs-atlas/gs_fed_transport.gs:2848	fdt_ob_rev_step	(acc:int, i:int, a:int, p_tmp_pk:int, n:int) -> int	buf	Append decimal integer v to stdout buffer at cursor p and return updated cursor.
+tools/gs-atlas/gs_fed_transport.gs:2856	fdt_ob_u	(a:int, p:int, v:int) -> int	buf	Format unsigned decimal integer v into stdout buffer at cursor p and return updated cursor.
+tools/gs-atlas/gs_fed_transport.gs:2866	fdt_print_recv_ok	(a:int, total_len:int, rfrom:int, dig_off:int) -> int	buf	Print FDT_RECV_OK summary line with bytes, resume index, and 64-hex SHA-256 digest to stdout.
+tools/gs-atlas/gs_fed_transport.gs:2881	fdt_print_send_ok	(a:int, total_len:int, rfrom:int) -> int	buf	Print FDT_SEND_OK summary line with bytes and resume index to stdout.
+tools/gs-atlas/gs_fed_transport.gs:2893	fdt_pwrite_all_step	(acc:int, i:int, a:int, fd_off_pk:int, n:int) -> int	buf, fs_rw	Write all n bytes from arena offset off to fd starting at 64-bit file offset at a+4190256 via sys_pwrite64.
+tools/gs-atlas/gs_fed_transport.gs:2905	fdt_pwrite_all	(a:int, fd:int, off:int, n:int, foff:int) -> int	buf, fs_rw	Write exact n bytes to fd at file offset foff; returns 0 on success, -1 on failure.
+tools/gs-atlas/gs_fed_transport.gs:2913	fdt_pread_all_step	(acc:int, i:int, a:int, fd_dst_pk:int, n:int) -> int	buf, fs_ro	Read exact n bytes from fd at 64-bit file offset at a+4190256 into arena offset dst_off via sys_pread64.
+tools/gs-atlas/gs_fed_transport.gs:2925	fdt_pread_all	(a:int, fd:int, dst_off:int, n:int, foff:int) -> int	buf, fs_ro	Read exact n bytes from fd at file offset foff into arena offset dst_off; returns 0 on success, -1 on failure.
+tools/gs-atlas/gs_fed_transport.gs:2933	fdt_fd_size	(a:int, fd:int) -> int	buf, fs_ro	Return regular file byte size for open fd via sys_fstat, or negative on error.
+tools/gs-atlas/gs_fed_transport.gs:2938	fdt_sha_file_win_step	(acc:int, w:int, a:int, fd:int) -> int	buf, fs_ro	Compress one full 64 KiB aligned window from fd during streaming SHA-256.
+tools/gs-atlas/gs_fed_transport.gs:2949	fdt_sha256_file	(a:int, fd:int, total_len:int, out_off:int) -> int	buf, fs_ro	Compute FIPS 180-4 SHA-256 digest of open file fd of length total_len using bounded 64 KiB streaming reads.
+tools/gs-atlas/gs_fed_transport.gs:2978	fdt_srv_cli_chunk_step	(acc:int, i:int, a:int) -> int	buf, fs_rw	CLI server-side receive of one chunk, verifying per-chunk SHA-256 and streaming verified bytes to <out>.part.
+tools/gs-atlas/gs_fed_transport.gs:3008	fdt_ignore_sigpipe	(a:int) -> int	buf	Install SIG_IGN for SIGPIPE (signal 13) so abrupt client disconnects return EPIPE instead of exiting.
+tools/gs-atlas/gs_fed_transport.gs:3018	fdt_srv_handle_conn	(a:int, cfd:int) -> int	buf, fs_ro, fs_rw, net	Handle one accepted client connection: optional ML-KEM-768 PQC handshake, resume, verify chunks & SHA-256, fsync, chmod 0600, atomic rename,
+tools/gs-atlas/gs_fed_transport.gs:3088	fdt_srv_handle_one	(a:int, lfd:int) -> int	buf, fs_ro, fs_rw, net	Accept and handle one incoming connection on lfd; returns 0=ok, 1=reject/error, 2=accept_timeout.
+tools/gs-atlas/gs_fed_transport.gs:3093	fdt_serve_step	(acc:int, i:int, a:int, lfd:int, max_conns:int) -> int	buf, fs_ro, fs_rw, net	Execute one accept-and-handle step in persistent --serve loop; ignores idle timeouts and per-connection errors.
+tools/gs-atlas/gs_fed_transport.gs:3100	fdt_serve_outer_step	(acc:int, i:int, a:int, lfd:int) -> int	buf, fs_ro, fs_rw, net	Outer infinite-horizon batch step for persistent --serve loop with O(1) stack.
+tools/gs-atlas/gs_fed_transport.gs:3104	fdt_serve_loop	(a:int, lfd:int, max_conns:int) -> int	buf, fs_ro, fs_rw, net	Run persistent multi-connection accept loop until max_conns handled (if > 0) or SIGTERM/SIGINT.
+tools/gs-atlas/gs_fed_transport.gs:3115	fdt_cmd_listen_mode	(a:int, persistent:int) -> int	buf, fs_ro, fs_rw, net	Shared listener setup for --listen (persistent=0, single-shot) and --serve (persistent=1, multi-connection loop).
+tools/gs-atlas/gs_fed_transport.gs:3144	fdt_cmd_listen	(a:int) -> int	buf, fs_ro, fs_rw, net	CLI server command (--listen): single-shot accept listener (backward compatibility).
+tools/gs-atlas/gs_fed_transport.gs:3147	fdt_cmd_serve	(a:int) -> int	buf, fs_ro, fs_rw, net	CLI server command (--serve): persistent multi-connection accept loop until SIGTERM/SIGINT or --max-conns.
+tools/gs-atlas/gs_fed_transport.gs:3150	fdt_cli_file_chunk_step	(acc:int, i:int, a:int) -> int	buf, fs_ro	CLI client-side send of one streamed chunk from fd via sys_pread64 with per-chunk SHA-256.
+tools/gs-atlas/gs_fed_transport.gs:3173	fdt_cmd_send	(a:int) -> int	buf, fs_ro, net	CLI client command (--send): stream --file, compute SHA-256, connect to --host:--port, send remaining chunks, wait for verified FT_OK.
+tools/gs-atlas/gs_fed_transport.gs:3244	fdt_parse_args_step	(acc:int, i:int, a:int, argc:int) -> int	buf	Parse one argv token step into fdt_off_cli_cfg() and path buffers.
+tools/gs-atlas/gs_fed_transport.gs:3314	main	() -> int	mmap, fs_ro, fs_rw, net	Entry point: allocate single 4 MiB anonymous mmap arena and dispatch --selftest, --listen, --serve, or --send.
 tools/gs-atlas/gs_gate_cache.gs:7	gc_rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
 tools/gs-atlas/gs_gate_cache.gs:11	gc_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64.
 tools/gs-atlas/gs_gate_cache.gs:17	gc_copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i].
@@ -38167,7 +38168,7 @@ tools/gs-release/gs_gemini_webscreen_http.gs:398	ws_resp_405	(b:int) -> int	-	Wr
 tools/gs-release/gs_gemini_webscreen_http.gs:423	ws_build_resp	(b:int, rid:int) -> int	-	Build full HTTP/1.1 response for route ID `rid` into `b+4096`.
 tools/gs-release/gs_gemini_webscreen_http.gs:434	ws_write_all_step	(off:int, i:int, fd:int, ptr:int, total:int) -> int	write	Write remaining HTTP response bytes to socket fd, retrying short writes, EINTR (-4), and EAGAIN (-11).
 tools/gs-release/gs_gemini_webscreen_http.gs:442	ws_serve_one	(b:int, i:int) -> int	net_tcp, read, write, close	Handle one accepted client socket connection end-to-end.
-tools/gs-release/gs_gemini_webscreen_http.gs:457	main	() -> int	mmap, net_tcp, read, write, close	Standalone entrypoint: supports positional `<port> <max_reqs>` or `--port N --max-reqs N [--require-auth --auth-token TOK]`.
+tools/gs-release/gs_gemini_webscreen_http.gs:461	main	() -> int	mmap, net_tcp, read, write, close	Standalone entrypoint: supports positional `<port> <max_reqs>` or `--port N --max-reqs N [--require-auth --auth-token TOK]`.
 tools/gs-release/gs_passport_resync.gs:24	pr_get	(b:int, off:int) -> int	buf	Read a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:27	pr_set	(b:int, off:int, v:int) -> int	buf	Write a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:30	pr_inc	(b:int, off:int) -> int	buf	Increment a 32-bit unsigned state slot.

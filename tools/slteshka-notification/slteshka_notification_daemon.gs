@@ -353,7 +353,7 @@ fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
   let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
   lr != 0 ? (
-    let _w = sys_write(2, "NOTIF_HTTP_BIND_FAIL\n", 21) in
+    let _w = sys_write(2, "ERR: NOTIF_HTTP_BIND_FAIL\n", 26) in
     2 + (_w & 0)
   ) : (
     let _s = buf_set_u64(sctx, 0, lfd) + buf_set_u64(sctx, 8, mem) + buf_set_u64(sctx, 16, polling) + buf_set_u64(sctx, 24, 0) in
@@ -409,6 +409,6 @@ fn main() -> int =
     let rc = nd_serve(mem, port, max_req, polling) in
     sys_exit(rc)
   ) : (
-    let _w = sys_write(2, "USAGE: daemon --selftest | <port> <max_req> [0|1]\n", 50) in
+    let _w = sys_write(2, "ERR: USAGE: daemon --selftest | <port> <max_req> [0|1]\n", 55) in
     sys_exit(2 + (_w & 0))
   );

@@ -453,7 +453,7 @@ fn ta_serve(mem:int, port:int, max_req:int) -> int =
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
   let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
   lr != 0 ? (
-    let _w = sys_write(2, "TA_HTTP_BIND_FAIL\n", 18) in
+    let _w = sys_write(2, "ERR: TA_HTTP_BIND_FAIL\n", 23) in
     2 + (_w & 0)
   ) : (
     let _s = buf_set_u64(sctx, 0, lfd) + buf_set_u64(sctx, 8, mem) + buf_set_u64(sctx, 16, 0) in
@@ -511,6 +511,6 @@ fn main() -> int =
     let rc = ta_serve(mem, port, max_req) in
     sys_exit(rc)
   ) : (
-    let _w = sys_write(2, "USAGE: ta_daemon --selftest | <port> <max_req>\n", 47) in
+    let _w = sys_write(2, "ERR: USAGE: ta_daemon --selftest | <port> <max_req>\n", 52) in
     sys_exit(2 + (_w & 0))
   );
