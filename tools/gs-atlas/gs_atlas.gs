@@ -477,15 +477,16 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_doc_cov(mem:int) -> int =
   );
 
 /// Verify all atlas files exist, every roadmap target path resolves on disk, live tree is fresh when fingerprinted, and 100.0% doc coverage holds.
-effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
+effect(mmap, fs_ro, fs_rw, read, close) fn ga_do_check(mem:int, buf:int) -> int =
   let p = mem + 2048 in let e0 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 0), 131072, 0)) in
   let e1 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 2), 131072, 0)) in
   let e2 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 3), 131072, 0)) in
   let e3 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 4), 131072, 0)) in let fd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in
   fd < 0 ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n", 220) in 1 + (w & 0)) : (
-    let n = sys_read(fd, buf, 65535) in let cl = sys_close(fd) in
+    // The 4 MiB read buffer ends below the freshness/doc scratch areas.
+    let n = ga_nx_rm_read(fd, buf, 4194304, mem + 384) in
     let miss = e0 + e1 + e2 + e3 in
-    (n <= 0 || miss > 0) ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n", 220) in 1 + ((cl + w) & 0)) : (
+    n < 0 ? (let w = sys_write(2, "E_ATLAS_ROADMAP_INCOMPLETE\n  WHAT: Roadmap could not be read completely within the 4 MiB bound.\n  WHY: Partial bytes cannot establish every roadmap target exists.\n  FIX: Verify roadmap readability and size before checking Atlas.\n", 229) in 1 + (w & 0)) : (n == 0 || miss > 0) ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n  WHAT: Required evolution/atlas-* file is missing or empty.\n  WHY:  Single Living Atlas requires complete canonical tables (Invariant #2).\n  FIX:  Run gs-atlas sync to regenerate evolution/atlas-*.\n", 220) in 1 + (w & 0)) : (
       let st = mem + 512 in let tbuf = mem + 768 in
       let u0 = ga_put64(st, 0, n) + ga_put64(st, 8, 0) + ga_put64(st, 16, 0) + ga_put64(st, 24, 0) in
       let u1 = ga_put64(st, 32, 0) + ga_put64(st, 40, 1) + ga_put64(st, 48, tbuf) + ga_put64(st, 56, 0) in
@@ -494,11 +495,11 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
       let dang = buf_u64(sr, 32) in
       dang > 0 ? 1 : (
         let fr = ga_check_freshness(mem, ga_has_fresh_flag(cli_argc())) in
-        fr > 0 ? (1 + (cl & 0)) : (
+        fr > 0 ? (1) : (
           let dc = ga_check_doc_cov(mem) in
-          dc > 0 ? (1 + (cl & 0)) : (
+          dc > 0 ? (1) : (
             let w = sys_write(1, "GS_ATLAS=PASS\n", 14) in
-            0 + ((cl + w) & 0)
+            0 + (w & 0)
           )
         )
       )
@@ -5988,10 +5989,10 @@ effect(mmap) fn ga_nx_deps_step(st:int, i:int, rbuf:int) -> int =
     let cm = ga_find_ch(rbuf, pos, endp, 44, sc) in
     let tok_end = cm < 0 ? endp : cm in
     let tok_len = tok_end - pos in
-    let tok_ok = ga_nx_is_dash(rbuf + pos, tok_len) == 1 ? 1 : (
+    let tok_ok = (ga_nx_is_dash(rbuf + pos, tok_len) == 1 || (cm >= 0 && cm + 1 == endp)) ? 0 : (
       let dst = buf_u64(st, 24) in
       let u = ga_put64(dst, 24, rbuf + pos) + ga_put64(dst, 32, tok_len) in
-      iterate(ga_nx_done_step, 128, 0 + (u & 0), dst)
+      iterate(ga_nx_done_step, buf_u64(dst, 0), 0 + (u & 0), dst)
     ) in
     let np = cm < 0 ? endp : (cm + 1) in
     let u2 = ga_put64(st, 0, np) + (tok_ok == 0 ? ga_put64(st, 16, 0) : 0) in
@@ -6006,8 +6007,8 @@ effect(mmap) fn ga_nx_deps_ready(rbuf:int, doff:int, dlen:int, done_arr:int, don
     let u = ga_put64(dst, 0, done_cnt) + ga_put64(dst, 8, done_arr) + ga_put64(dst, 16, rbuf) + ga_put64(dst, 40, sc) +
             ga_put64(st, 0, doff) + ga_put64(st, 8, doff + dlen) + ga_put64(st, 16, 1) +
             ga_put64(st, 24, dst) + ga_put64(st, 32, done_cnt) + ga_put64(st, 40, sc) in
-    let r = iterate(ga_nx_deps_step, 16, st + (u & 0), rbuf) in
-    buf_u64(r, 16)
+    let r = iterate(ga_nx_deps_step, dlen + 1, st + (u & 0), rbuf) in
+    (buf_u64(r, 0) == doff + dlen && buf_u64(r, 16) == 1) ? 1 : 0
   );
 
 /// Locate TSV column boundaries (up to 10 cols) in rbuf[pos..le). Writes (off,len) pairs at cols_ptr.
@@ -6040,7 +6041,7 @@ effect(mmap) fn ga_nx_rm_p1_step(st:int, i:int, rbuf:int) -> int =
       let is_done = (slen == 4 && buf_byte(rbuf, soff) == 68 && buf_byte(rbuf, soff + 1) == 79 &&
                      buf_byte(rbuf, soff + 2) == 78 && buf_byte(rbuf, soff + 3) == 69) ? 1 : 0 in
       let cnt = buf_u64(st, 16) in
-      is_done == 1 && cnt < 256 ? (
+      is_done == 1 && cnt < 4096 ? (
         let arr = buf_u64(st, 40) in
         ga_put64(arr, cnt * 16, buf_u64(cols, 0)) + ga_put64(arr, cnt * 16 + 8, buf_u64(cols, 8)) +
         ga_put64(st, 16, cnt + 1)
@@ -6117,11 +6118,18 @@ effect(mmap) fn ga_nx_rm_p2_step(st:int, i:int, rbuf:int) -> int =
         ) : (
           let is_open = (slen == 4 && buf_byte(rbuf, soff) == 79 && buf_byte(rbuf, soff + 1) == 80 &&
                          buf_byte(rbuf, soff + 2) == 69 && buf_byte(rbuf, soff + 3) == 78) ? 1 : 0 in
+          let is_ip = (slen == 11 && buf_byte(rbuf, soff) == 73 && buf_byte(rbuf, soff + 1) == 78 &&
+                       buf_byte(rbuf, soff + 2) == 95 && buf_byte(rbuf, soff + 3) == 80 &&
+                       buf_byte(rbuf, soff + 4) == 82 && buf_byte(rbuf, soff + 5) == 79 &&
+                       buf_byte(rbuf, soff + 6) == 71 && buf_byte(rbuf, soff + 7) == 82 &&
+                       buf_byte(rbuf, soff + 8) == 69 && buf_byte(rbuf, soff + 9) == 83 &&
+                       buf_byte(rbuf, soff + 10) == 83) ? 1 : 0 in
+          let eligible = is_open + is_ip in
           let d_ok = ga_nx_deps_ready(rbuf, buf_u64(cols, 128), buf_u64(cols, 136), buf_u64(st, 40), buf_u64(st, 88), sc) in
           let unlk = ga_nx_is_dash(rbuf + buf_u64(cols, 144), buf_u64(cols, 152)) in
-          let prio = d_ok == 0 ? 3 : (unlk == 0 ? 2 : (is_open == 1 ? 0 : 1)) in
+          let prio = (eligible == 0 || d_ok == 0) ? 3 : (unlk == 0 ? 2 : (is_open == 1 ? 0 : 1)) in
           let un = ga_put64(st, 80, buf_u64(st, 80) + 1) +
-                   ((d_ok == 1 && unlk == 1) ? ga_put64(st, 96, buf_u64(st, 96) + 1) : 0) in
+                   ((eligible == 1 && d_ok == 1 && unlk == 1) ? ga_put64(st, 96, buf_u64(st, 96) + 1) : 0) in
           let best_p = buf_u64(st, 104) in
           prio < best_p ? (
             let best_cols = buf_u64(st, 112) in
@@ -6350,6 +6358,24 @@ effect(mmap, fs_ro, close) fn ga_nx_probe_artifacts(kt:int, q:int, qlen:int, tpt
   let c3 = c2 + (m_gs == 1 ? ga_nx_probe_one(kt + 224, 17, abuf, alp, c2) : 0) in
   c3;
 
+/// Read step for a bounded roadmap snapshot; status=1 only when EOF is observed.
+effect(mmap, fs_ro, read) fn ga_nx_rm_read_step(st:int, i:int, fd:int) -> int =
+  buf_u64(st, 24) != 0 ? st : (
+    let off = buf_u64(st, 8) in let cap = buf_u64(st, 16) in
+    off >= cap ? (let u = ga_put64(st, 24, 2) in st + (u & 0)) : (
+      let n = sys_read(fd, buf_u64(st, 0) + off, cap - off) in
+      let u = n < 0 ? ga_put64(st, 24, 2) : (n == 0 ? ga_put64(st, 24, 1) : ga_put64(st, 8, off + n)) in
+      st + (u & 0)
+    )
+  );
+
+/// Read and close the roadmap; return -1 on partial read, read failure or exhausted capacity.
+effect(mmap, fs_ro, read, close) fn ga_nx_rm_read(fd:int, buf:int, cap:int, st:int) -> int =
+  let u = ga_put64(st, 0, buf) + ga_put64(st, 8, 0) + ga_put64(st, 16, cap) + ga_put64(st, 24, 0) in
+  let r = iterate(ga_nx_rm_read_step, 64, st + (u & 0), fd) in
+  let cl = sys_close(fd) in
+  (buf_u64(r, 24) == 1 && cl == 0) ? buf_u64(r, 8) : (0 - 1);
+
 /// Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
 effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "WHAT: missing project name\nWHY: canonical project-entry dispatch requires a project name\nFIX: gs-atlas next <project> [identity]\n", 129) in 2 + (w & 0)) : (
@@ -6360,11 +6386,12 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let idp = ac >= 4 ? cli_argv_ptr(3) : (ks + 128) in
       let idlen = ac >= 4 ? ga_strlen(idp, 96, sc) : 11 in
       let wild = ga_nx_is_wild(q, qlen) in
-      let rbuf = mem + 1048576 in
+      // 4 MiB roadmap buffer below the separate 64 KiB DONE index.
+      let rbuf = mem + 113246208 in
       let pbuf = mem + 2097152 in
       let sbuf = mem + 10485760 in
       let cbuf = mem + 44040192 in
-      let done_arr = mem + 112640000 in
+      let done_arr = mem + 117440512 in
       let tbl_fns = mem + 112644096 in
       let tbl_files = mem + 112709632 in
       let tbl_eff = mem + 112775168 in
@@ -6373,13 +6400,13 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let nbuf = mem + 16384 in let nlp = mem + 16512 in
       let tmp = mem + 17408 in
       let rfd = ga_z_open_roadmap(mem) in
-      let rlen = rfd >= 0 ? ga_og_read_all(rfd, rbuf, 1048576, sc) : 0 in
+      let rlen = rfd >= 0 ? ga_nx_rm_read(rfd, rbuf, 4194304, sc) : 0 in
       let pfd = sys_openat(0 - 100, ga_og_p_reg(mem + 2176), 131072, 0) in
       let plen = pfd >= 0 ? ga_og_read_all(pfd, pbuf, 8388608, sc) : 0 in
       let st1 = mem + 8192 in
       let u1 = ga_put64(st1, 0, 0) + ga_put64(st1, 8, rlen) + ga_put64(st1, 16, 0) +
                ga_put64(st1, 24, cols_tmp) + ga_put64(st1, 32, sc) + ga_put64(st1, 40, done_arr) in
-      let r1 = rlen > 0 ? iterate(ga_nx_rm_p1_step, 512, st1 + (u1 & 0), rbuf) : (st1 + (u1 & 0)) in
+      let r1 = rlen > 0 ? iterate(ga_nx_rm_p1_step, 4096, st1 + (u1 & 0), rbuf) : (st1 + (u1 & 0)) in
       let done_cnt = buf_u64(r1, 16) in
       let st2 = mem + 8448 in
       let hbuf = mem + 37120 in let hlp = mem + 41216 in
@@ -6398,7 +6425,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
                ga_put64(st2, 152, vbuf) + ga_put64(st2, 160, vlp) +
                ga_put64(st2, 168, 0) + ga_put64(st2, 176, 0) +
                ga_put64(st2, 184, 0) + ga_put64(st2, 192, 0) + (uhz & 0) in
-      let r2 = rlen > 0 ? iterate(ga_nx_rm_p2_step, 512, st2 + (u2 & 0), rbuf) : (st2 + (u2 & 0)) in
+      let r2 = (rlen > 0 && buf_u64(r1, 0) == rlen) ? iterate(ga_nx_rm_p2_step, 4096, st2 + (u2 & 0), rbuf) : (st2 + (u2 & 0)) in
       let m_tot = buf_u64(r2, 64) in
       let m_done = buf_u64(r2, 72) in
       let m_nondone = buf_u64(r2, 80) in
@@ -6420,7 +6447,10 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let rp = plen > 0 ? iterate(ga_nx_pass_step, 16384, stp + (up & 0), pbuf) : (stp + (up & 0)) in
       let has_pass = buf_u64(rp, 32) in
       let pass_off = buf_u64(rp, 64) in let pass_len = buf_u64(rp, 72) in
-      (rfd < 0 && has_pass == 0) ? (
+      (rlen < 0 || buf_u64(r1, 0) != rlen || buf_u64(r2, 0) != rlen) ? (
+        let w = sys_write(2, "WHAT: atlas roadmap incomplete or over capacity\nWHY: task selection requires every row and dependency\nFIX: verify roadmap readability and the 4 MiB / 4096-line bounds\n", 167) in
+        1 + (w & 0)
+      ) : (rfd < 0 && has_pass == 0) ? (
         let w = sys_write(2, "WHAT: atlas roadmap not found\nWHY: neither evolution/atlas-roadmap.tsv nor /var/lib/gsd/atlas-roadmap.tsv is readable\nFIX: run from repo root or run gs-atlas sync to refresh /var/lib/gsd/atlas-roadmap.tsv\n", 205) in
         1 + (w & 0)
       ) : (m_tot == 0 && has_pass == 0) ? (
