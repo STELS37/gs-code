@@ -37531,6 +37531,46 @@ tools/gs-release/gs_antispin_sched.gs:491	is_flag_limit	(b: int, off: int, slen:
 tools/gs-release/gs_antispin_sched.gs:497	emit_selftest_ok	(b: int) -> int	buf, write	Emit canonical --selftest PASS line and return 0.
 tools/gs-release/gs_antispin_sched.gs:504	parse_arg_step	(b: int, _i: int) -> int	buf	Parse one CLI argument at slot 1832 with tmp buffer at arena[3670016].
 tools/gs-release/gs_antispin_sched.gs:544	main	() -> int	mmap, openat, read, write, close	Entrypoint: supports --selftest, --roadmap, --receipts/--exports, --limit, default roadmap, and positional args.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:20	ln_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off] using aligned 8-byte load.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:24	ln_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte read-modify-write.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:32	ln_l64	(b: int, off: int) -> int	buf	Read a 64-bit integer from aligned arena[off].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:35	ln_s64	(b: int, off: int, val: int) -> int	buf	Write a 64-bit integer to aligned arena[off].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:40	ln_out_ch	(b: int, ch: int) -> int	buf	Append one byte to output buffer (cursor at slot 0).
+tools/gs-release/gs_atomic_selfhost_lineage.gs:47	ln_hex_val	(c: int) -> int	-	Return ASCII hex digit value (0..15) or -1 if invalid.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:53	ln_hex_ch	(n: int) -> int	-	Return lowercase ASCII hex character for nibble 0..15.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:56	ln_dec_step	(b: int, i: int) -> int	buf	Append decimal representation of one digit recursion step into output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:69	ln_out_dec	(b: int, val: int) -> int	buf	Append non-negative decimal integer val to output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:76	ln_hex_step	(b: int, i: int) -> int	buf	Append one nibble of 64-bit hex value to output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:82	ln_out_hex64	(b: int, val: int) -> int	buf	Append 16-char lowercase hex representation of 64-bit integer to output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:87	ln_out_rel_step	(b: int, i: int) -> int	buf	Append NUL-terminated relative path from arena[1536] to output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:92	ln_out_pass_prefix	(b: int) -> int	buf	Append pass prefix to output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:121	ln_out_bytes_kw	(b: int) -> int	buf	Append bytes keyword to output buffer.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:131	ln_out_fail_open	(b: int) -> int	buf	Append OPEN_FAIL prefix.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:176	ln_out_fail_size	(b: int) -> int	buf	Append SIZE_DRIFT prefix.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:222	ln_out_fail_hash	(b: int) -> int	buf	Append HASH_DRIFT prefix.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:268	ln_out_hint_regen	(b: int) -> int	buf	Append actionable recovery hint.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:321	ln_out_bad_man	(b: int) -> int	buf	Append BAD_MANIFEST diagnostic.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:410	ln_out_usage	(b: int) -> int	buf	Append CLI usage line.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:482	ln_hash_byte_step	(b: int, i: int) -> int	buf	Update FNV-1a-64 hash over one byte at chunk buffer[i].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:491	ln_stream_step	(b: int, i: int) -> int	buf, fs, read	Stream-read up to 64 KiB chunk from fd (slot 40) and update size + FNV-1a-64 hash.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:502	ln_join_root_step	(b: int, i: int) -> int	buf	Copy root prefix into full path buffer at arena[2048].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:507	ln_join_rel_step	(b: int, i: int) -> int	buf	Copy relative path after slash into full path buffer at arena[2048].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:513	ln_join_path	(b: int) -> int	buf	Join root (slot 512, len 104) and relpath (slot 1536, len 80) into arena[2048].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:522	ln_verify_one	(b: int) -> int	buf, fs, read	Verify one manifest entry: open file, stream FNV-1a-64 hash, compare size & hash.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:545	ln_parse_size_step	(b: int, i: int) -> int	buf	Parse decimal size field starting at man_pos (slot 16) up to space.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:559	ln_parse_hex_step	(b: int, i: int) -> int	buf	Parse 16-char hex digest field starting at man_pos (slot 16).
+tools/gs-release/gs_atomic_selfhost_lineage.gs:570	ln_parse_rel_step	(b: int, i: int) -> int	buf	Parse relative path starting at man_pos (slot 16) up to newline or NUL.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:584	ln_entry_step	(b: int, i: int) -> int	buf, fs, read	Process one line entry from manifest buffer if no failure and bytes remain.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:606	ln_read_man_step	(b: int, i: int) -> int	buf, fs, read	Read up to 131071 bytes of manifest file into arena[73728].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:615	ln_copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of cli_argv(slot 160) into destination offset (slot 168), stopping at NUL.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:625	ln_copy_argv	(b: int, idx: int, dst: int, cap: int) -> int	buf	Copy cli_argv(idx) into arena[dst] and return copied length.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:634	ln_copy_root_step	(b: int, i: int) -> int	buf	Copy "--root=<dir>" value from cli_argv(3) offset 7 into arena[512].
+tools/gs-release/gs_atomic_selfhost_lineage.gs:642	ln_check_hdr	(b: int) -> int	buf	Check whether manifest starts with "GSLIN1\n".
+tools/gs-release/gs_atomic_selfhost_lineage.gs:650	ln_is_verify	() -> int	-	Check whether cli_argv(1) equals "--verify".
+tools/gs-release/gs_atomic_selfhost_lineage.gs:658	ln_has_root_arg	() -> int	-	Check whether cli_argv(3) starts with "--root=".
+tools/gs-release/gs_atomic_selfhost_lineage.gs:665	ln_emit_exit	(b: int, fd: int, rc: int) -> int	buf, write, exit_group	Flush output buffer to fd (1=stdout, 2=stderr) and exit with rc.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:670	ln_emit_fail	(b: int, code: int) -> int	buf, write, exit_group	Emit failure diagnostic corresponding to fail_code (1..4) and exit 1.
+tools/gs-release/gs_atomic_selfhost_lineage.gs:680	main	() -> int	proc, mmap, fs, read, write, exit_group	Entrypoint: validate CLI args, load manifest, verify all entries atomically, exit 0/1/2.
 tools/gs-release/gs_canon_release_pipeline.gs:9	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_canon_release_pipeline.gs:13	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte val into pre-zeroed arena slot at byte offset off.
 tools/gs-release/gs_canon_release_pipeline.gs:21	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[3145728 + cur], cursor at 1200.
