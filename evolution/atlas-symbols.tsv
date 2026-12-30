@@ -37165,6 +37165,57 @@ tools/gs-native-authoring/gs_diag_oracle_gate.gs:127	dg_check_one_hash	(acc:int,
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:134	dg_fill_table	(tbl:int) -> int	buf	Populates the diagnostic oracle reference hash table buffer.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:180	dg_emit	(out:int, pass:int) -> int	write, buf	Writes the diagnostic oracle gate PASS or FAIL result line.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:201	main	(x:int) -> int	read, write, mmap, exit_group	CLI entry point executing the diagnostic oracle verification gate.
+tools/gs-release/gs_release_manifest_gen.gs:13	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
+tools/gs-release/gs_release_manifest_gen.gs:17	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64, returning b.
+tools/gs-release/gs_release_manifest_gen.gs:23	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i], recording len in slot 1048.
+tools/gs-release/gs_release_manifest_gen.gs:36	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated CLI argument idx into arena[dst .. dst+maxn], storing length in slot 1048.
+tools/gs-release/gs_release_manifest_gen.gs:44	is_ver_ch	(ch: int) -> int	-	Check byte ch is safe version char [A-Za-z0-9._-].
+tools/gs-release/gs_release_manifest_gen.gs:51	is_lhex	(ch: int) -> int	-	Check byte ch is lowercase hex [0-9a-f].
+tools/gs-release/gs_release_manifest_gen.gs:56	ver_chk_step	(b: int, i: int) -> int	buf	Validate all version bytes in [0, vlen); set slot 1064=1 on invalid char.
+tools/gs-release/gs_release_manifest_gen.gs:62	check_version	(b: int, vlen: int) -> int	buf	Check argv[1] version is non-empty, <= 64 B, and safe charset only.
+tools/gs-release/gs_release_manifest_gen.gs:69	ecnt_chk_step	(b: int, i: int) -> int	buf	Validate all elf_count bytes in [256, 256+elen) are decimal digits; accumulate in slot 1072.
+tools/gs-release/gs_release_manifest_gen.gs:76	check_elf_count	(b: int, elen: int) -> int	buf	Check argv[2] elf_count is non-empty decimal integer >= 1.
+tools/gs-release/gs_release_manifest_gen.gs:84	hex_chk_step	(b: int, i: int) -> int	buf	Validate all 64 bytes of argv[3] at offset 320 are lowercase hex.
+tools/gs-release/gs_release_manifest_gen.gs:89	check_sha256	(b: int, hlen: int) -> int	buf	Check argv[3] sha256 is exactly 64 lowercase hex digits.
+tools/gs-release/gs_release_manifest_gen.gs:96	out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[4096]) using cursor at slot 1104.
+tools/gs-release/gs_release_manifest_gen.gs:103	copy_out_step	(b: int, i: int) -> int	buf	Copy slice byte arena[slot 1112 + i] to stdout buffer.
+tools/gs-release/gs_release_manifest_gen.gs:107	out_slice	(b: int, off: int, slen: int) -> int	buf	Append arena[off .. off+slen) to stdout buffer.
+tools/gs-release/gs_release_manifest_gen.gs:112	emit_k_version	(b: int) -> int	buf	Emit "version=" prefix (8 B).
+tools/gs-release/gs_release_manifest_gen.gs:116	emit_k_elf_count	(b: int) -> int	buf	Emit "\nelf_count=" prefix (11 B).
+tools/gs-release/gs_release_manifest_gen.gs:121	emit_k_tar_det	(b: int) -> int	buf	Emit "\ntar_det=1\n" (11 B).
+tools/gs-release/gs_release_manifest_gen.gs:126	emit_k_py	(b: int) -> int	buf	Emit "python_calls=0\n" (15 B).
+tools/gs-release/gs_release_manifest_gen.gs:131	emit_k_leaks	(b: int) -> int	buf	Emit "internal_leaks=0\n" (17 B).
+tools/gs-release/gs_release_manifest_gen.gs:136	emit_k_post	(b: int) -> int	buf	Emit "post_uninstall_files=0\n" (23 B).
+tools/gs-release/gs_release_manifest_gen.gs:142	emit_k_sha	(b: int) -> int	buf	Emit "sha256=" prefix (7 B).
+tools/gs-release/gs_release_manifest_gen.gs:146	emit_manifest	(b: int, vlen: int, elen: int) -> int	buf, write	Format and write complete canonical manifest to stdout (fd 1).
+tools/gs-release/gs_release_manifest_gen.gs:157	main	() -> int	mmap, write	Entrypoint: validate 3 CLI arguments and emit canonical release manifest.
+tools/gs-release/gs_release_verify.gs:14	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
+tools/gs-release/gs_release_verify.gs:18	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64.
+tools/gs-release/gs_release_verify.gs:24	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i].
+tools/gs-release/gs_release_verify.gs:35	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated CLI argument idx into arena[dst .. dst+maxn].
+tools/gs-release/gs_release_verify.gs:42	fnv_step	(b: int, i: int) -> int	buf	Mix one byte of slice starting at slot 1048 into 64-bit FNV-1a hash in slot 1056.
+tools/gs-release/gs_release_verify.gs:49	fnv1a_slice	(b: int, off: int, slen: int) -> int	buf	Compute 64-bit FNV-1a hash of arena[off .. off + slen).
+tools/gs-release/gs_release_verify.gs:56	find_nl_step	(b: int, i: int) -> int	buf	Find newline (10) from slot 1088 within maxn bytes.
+tools/gs-release/gs_release_verify.gs:62	span_until_nl	(b: int, off: int, maxn: int) -> int	buf	Return length until newline (or maxn) starting at off.
+tools/gs-release/gs_release_verify.gs:70	find_eq_step	(b: int, i: int) -> int	buf	Find '=' (61) from slot 1064 within maxn bytes.
+tools/gs-release/gs_release_verify.gs:76	span_until_eq	(b: int, off: int, maxn: int) -> int	buf	Return length until '=' (or maxn) starting at off.
+tools/gs-release/gs_release_verify.gs:84	is_lhex	(ch: int) -> int	-	Check byte ch is lowercase hex [0-9a-f].
+tools/gs-release/gs_release_verify.gs:89	hex_chk_step	(b: int, i: int) -> int	buf	Verify all 64 bytes starting at slot 1120 are lowercase hex.
+tools/gs-release/gs_release_verify.gs:94	is_sha256_hex	(b: int, off: int, slen: int) -> int	buf	Return 1 if [off, off+slen) is exactly 64 lowercase hex digits.
+tools/gs-release/gs_release_verify.gs:102	dec_parse_step	(b: int, i: int) -> int	buf	Accumulate decimal integer from [slot 1136, +vlen), setting slot 1152=1 on non-digit.
+tools/gs-release/gs_release_verify.gs:109	parse_uint	(b: int, off: int, slen: int) -> int	buf	Parse unsigned decimal integer at [off, off+slen); stores result in slot 1144, returns 0 on ok.
+tools/gs-release/gs_release_verify.gs:119	is_host_path_at	(b: int, p: int) -> int	buf	Match "/var/lib/gsd" or "/opt/gs-code" (12 B) at arena[p].
+tools/gs-release/gs_release_verify.gs:145	is_host_name_at	(b: int, p: int) -> int	buf	Match "de3-netcup" or "de2-netcup" (10 B) at arena[p].
+tools/gs-release/gs_release_verify.gs:158	scan_leak_step	(b: int, i: int) -> int	buf	Scan manifest byte i for internal host/fleet leaks, setting slot 1368 on hit.
+tools/gs-release/gs_release_verify.gs:168	handle_kv	(b: int, kh: int, voff: int, vlen: int) -> int	buf	Flags bitmask in slot 1240 (must equal 127 = 0b1111111).
+tools/gs-release/gs_release_verify.gs:202	parse_line_step	(b: int, i: int) -> int	buf	Parse one manifest KEY=VALUE line starting at slot 1200 up to slot 1208.
+tools/gs-release/gs_release_verify.gs:220	out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[69632]) using cursor at arena[1400].
+tools/gs-release/gs_release_verify.gs:227	dec_div_step	(b: int, i: int) -> int	buf	Extract decimal digits of arena[1416] in reverse into arena[1432+i], count in arena[1424].
+tools/gs-release/gs_release_verify.gs:236	dec_emit_step	(b: int, i: int) -> int	buf	Emit extracted decimal digits in forward order into stdout buffer.
+tools/gs-release/gs_release_verify.gs:240	out_dec	(b: int, val: int) -> int	buf	Append decimal representation of non-negative integer val to stdout buffer.
+tools/gs-release/gs_release_verify.gs:247	init_key_hashes	(b: int) -> int	buf	Store precomputed FNV-1a-64 hashes of the 7 required manifest keys at slots 1504..1552.
+tools/gs-release/gs_release_verify.gs:258	emit_pass	(b: int) -> int	buf, write	Emit "release_verify=pass elf_count=<N> tar_det=1 python_calls=0 internal_leaks=0 post_uninstall_files=0\n".
+tools/gs-release/gs_release_verify.gs:280	main	() -> int	mmap, openat, read, write, close	Entrypoint: open argv[1] release manifest, validate fields and leaks fail-closed.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:52	m32	(x:int) -> int	-	Masks integer x to an unsigned 32-bit value.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:56	eq_step	(b:int, i:int) -> int	buf	Compares byte i of two staged strings during intern lookup.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:65	grdw16_cp_step	(b:int, i:int) -> int	buf	Copies byte i of a string into the deduplicated rodata buffer.
