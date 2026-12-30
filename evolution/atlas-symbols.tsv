@@ -37280,6 +37280,94 @@ tools/gs-release/gs_canon_release_pipeline.gs:492	emit_ok	(b: int) -> int	buf, w
 tools/gs-release/gs_canon_release_pipeline.gs:512	emit_fail	(b: int, stage: int) -> int	buf, write	Emit PIPELINE_FAIL summary line with counters and stage code (1=canon,2=manifest,3=verify), return 1.
 tools/gs-release/gs_canon_release_pipeline.gs:527	run_manifest_and_verify	(b: int) -> int	buf, write	Run Stage 2 (manifest gen) + Stage 3 (manifest verify & leak scan) in memory.
 tools/gs-release/gs_canon_release_pipeline.gs:557	main	() -> int	mmap, openat, read, write, close	Entrypoint: pipeline <file.gs> <version> <elf_count> <sha256_64hex>.
+tools/gs-release/gs_cas_hardlink.gs:14	rd8	(p: int, off: int) -> int	buf	Read one unsigned byte at memory pointer p + off.
+tools/gs-release/gs_cas_hardlink.gs:18	rd16	(p: int, off: int) -> int	buf	Read one unsigned 16-bit LE integer at memory pointer p + off.
+tools/gs-release/gs_cas_hardlink.gs:22	rd32	(p: int, off: int) -> int	buf	Read one unsigned 32-bit LE integer at memory pointer p + off.
+tools/gs-release/gs_cas_hardlink.gs:26	wr8	(b: int, off: int, val: int) -> int	buf	Write one byte into arena[off] via aligned 8-byte masked RMW.
+tools/gs-release/gs_cas_hardlink.gs:35	put64	(b: int, off: int, v: int) -> int	buf	Store 64-bit word v at arena[off] and return arena base b.
+tools/gs-release/gs_cas_hardlink.gs:40	em1	(b: int, off: int, ch: int) -> int	buf	Emit one byte literal at arena[off] and return off+1.
+tools/gs-release/gs_cas_hardlink.gs:45	out_ch	(b: int, ch: int) -> int	buf	Append one byte to stdout buffer (arena[147456 + cur], cursor at 8).
+tools/gs-release/gs_cas_hardlink.gs:51	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed LE qword at arena[56] to stdout.
+tools/gs-release/gs_cas_hardlink.gs:55	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed LE qword qval to stdout.
+tools/gs-release/gs_cas_hardlink.gs:60	out_mem_step	(b: int, i: int) -> int	buf	Copy byte i of memory ptr (arena[40] + i) to stdout.
+tools/gs-release/gs_cas_hardlink.gs:64	out_mem	(b: int, p: int, n: int) -> int	buf	Append n bytes from memory pointer p to stdout.
+tools/gs-release/gs_cas_hardlink.gs:70	out_flush	(b: int) -> int	write, buf	Flush stdout buffer (fd=1) and reset cursor.
+tools/gs-release/gs_cas_hardlink.gs:75	err_ch	(b: int, ch: int) -> int	buf	Append one byte to stderr buffer (arena[212992 + cur], cursor at 16).
+tools/gs-release/gs_cas_hardlink.gs:81	err_q_step	(b: int, i: int) -> int	buf	Append byte i of packed LE qword at arena[56] to stderr.
+tools/gs-release/gs_cas_hardlink.gs:85	err_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed LE qword qval to stderr.
+tools/gs-release/gs_cas_hardlink.gs:90	err_flush	(b: int) -> int	write, buf	Flush stderr buffer (fd=2) and reset cursor.
+tools/gs-release/gs_cas_hardlink.gs:95	dec_step	(b: int, _i: int) -> int	buf	Decimal digit extraction step (val at 96, pos at 104, done at 112).
+tools/gs-release/gs_cas_hardlink.gs:107	out_dec	(b: int, val: int) -> int	buf	Append non-negative integer val as ASCII base-10 to stdout.
+tools/gs-release/gs_cas_hardlink.gs:117	err_dec_step	(b: int, i: int) -> int	buf	Append byte i from decimal scratch buffer to stderr.
+tools/gs-release/gs_cas_hardlink.gs:121	err_dec	(b: int, val: int) -> int	buf	Append non-negative integer val as ASCII base-10 to stderr.
+tools/gs-release/gs_cas_hardlink.gs:132	emit_cas_err	(b: int, code: int, msg_q: int, msg_n: int) -> int	write, buf	Emit "CAS_ERR code=<code> msg=<tag>\n" to stderr and return code.
+tools/gs-release/gs_cas_hardlink.gs:143	cstr_step	(b: int, i: int) -> int	buf	One step of bounded C-string length scan (ptr at 40, len at 72, done at 64).
+tools/gs-release/gs_cas_hardlink.gs:149	cstr_len	(b: int, p: int, maxn: int) -> int	buf	Compute NUL-terminated C-string length at pointer p up to maxn bytes.
+tools/gs-release/gs_cas_hardlink.gs:157	cpy_step	(b: int, i: int) -> int	buf	Copy byte i from ptr (arena[40]) to arena[arena[48] + i].
+tools/gs-release/gs_cas_hardlink.gs:161	mem_cpy	(b: int, src: int, dst_off: int, n: int) -> int	buf	Copy n bytes from pointer src into arena[dst_off..dst_off+n], returning dst_off+n.
+tools/gs-release/gs_cas_hardlink.gs:169	eq_step	(b: int, i: int) -> int	buf	Compare byte i of ptr1 (arena[40]) vs ptr2 (arena[80]), flag neq at 64.
+tools/gs-release/gs_cas_hardlink.gs:174	mem_eq	(b: int, p1: int, p2: int, n: int) -> int	buf	Return 1 if n bytes at p1 equal n bytes at p2, else 0.
+tools/gs-release/gs_cas_hardlink.gs:182	is_lhex	(ch: int) -> int	-	Return 1 if ch is lowercase hex [0-9a-f], else 0.
+tools/gs-release/gs_cas_hardlink.gs:186	sha_chk_step	(b: int, i: int) -> int	buf	One step of 64-byte lowercase hex validation (ptr at 40, bad at 64).
+tools/gs-release/gs_cas_hardlink.gs:190	is_valid_sha	(b: int, p: int, n: int) -> int	buf	Return 1 if ptr p (len n) is a valid 64-char lowercase SHA-256 hex digest.
+tools/gs-release/gs_cas_hardlink.gs:198	is_ref_ch	(ch: int) -> int	-	Return 1 if ch is allowed in ref name [A-Za-z0-9._-].
+tools/gs-release/gs_cas_hardlink.gs:205	ref_chk_step	(b: int, i: int) -> int	buf	One step of ref name character check.
+tools/gs-release/gs_cas_hardlink.gs:209	is_valid_ref	(b: int, p: int, n: int) -> int	buf	Return 1 if ref name at p (len n) matches ^[A-Za-z0-9._-]+$ and is not "." or "..".
+tools/gs-release/gs_cas_hardlink.gs:219	nib_hex	(v: int) -> int	-	Convert 4-bit nibble 0..15 to lowercase hex ASCII byte.
+tools/gs-release/gs_cas_hardlink.gs:223	ror32	(x: int, n: int) -> int	-	32-bit right rotate.
+tools/gs-release/gs_cas_hardlink.gs:228	k_set	(b: int, idx: int, val: int) -> int	buf	Store SHA-256 K constant at slot idx (base 1664).
+tools/gs-release/gs_cas_hardlink.gs:232	sha_init_k0	(b: int) -> int	buf	Initialize SHA-256 round constants K[0..31].
+tools/gs-release/gs_cas_hardlink.gs:252	sha_init_k1	(b: int) -> int	buf	Initialize SHA-256 round constants K[32..63].
+tools/gs-release/gs_cas_hardlink.gs:272	sha_reset	(b: int) -> int	buf	Reset SHA-256 initial state H[0..7], byte count, and block index.
+tools/gs-release/gs_cas_hardlink.gs:285	sha_wload_step	(b: int, i: int) -> int	buf	Load big-endian u32 word i from SHA block buffer (arena[2176]) into W[i] (arena[1152]).
+tools/gs-release/gs_cas_hardlink.gs:291	sha_wexp_step	(b: int, k: int) -> int	buf	Expand SHA-256 schedule word W[16 + k].
+tools/gs-release/gs_cas_hardlink.gs:302	sha_rnd_step	(b: int, i: int) -> int	buf	Perform one SHA-256 compression round i (working vars at arena[1088..1144]).
+tools/gs-release/gs_cas_hardlink.gs:327	sha_compress	(b: int) -> int	buf	Compress the 64-byte block in arena[2176..2239] into H[0..7].
+tools/gs-release/gs_cas_hardlink.gs:349	sha_feed_byte	(b: int, ch: int) -> int	buf	Feed one byte into SHA-256 streaming state.
+tools/gs-release/gs_cas_hardlink.gs:359	sha_feed_step	(b: int, i: int) -> int	buf	Feed byte i from pointer (arena[40] + i) into SHA-256.
+tools/gs-release/gs_cas_hardlink.gs:363	sha_update	(b: int, p: int, n: int) -> int	buf	Feed n bytes from memory pointer p into SHA-256.
+tools/gs-release/gs_cas_hardlink.gs:369	sha_pad_zero	(b: int, _i: int) -> int	buf	Feed one zero padding byte into SHA-256 block buffer (done flag at arena[64]).
+tools/gs-release/gs_cas_hardlink.gs:378	sha_hex_word	(b: int, i: int) -> int	buf	Format H[i] as 8 lowercase hex bytes into arena[2240 + i*8].
+tools/gs-release/gs_cas_hardlink.gs:391	sha_final	(b: int) -> int	buf	Finalize SHA-256 digest and write 64-byte lowercase hex to arena[2240..2303].
+tools/gs-release/gs_cas_hardlink.gs:411	mkdir_p_step	(b: int, i: int) -> int	mkdir, buf	Ensure prefix dir at arena[dst_off] by creating intermediate '/' directories.
+tools/gs-release/gs_cas_hardlink.gs:423	mkdir_p	(b: int, off: int, n: int) -> int	mkdir, buf	Create directory path at arena[off..off+n] (mkdir -p semantics).
+tools/gs-release/gs_cas_hardlink.gs:430	em_q_step	(b: int, i: int) -> int	buf	Append byte i of packed LE qword qval (arena[56]) at arena[arena[48]+i].
+tools/gs-release/gs_cas_hardlink.gs:434	em_q	(b: int, off: int, qval: int, n: int) -> int	buf	Append n bytes of packed LE qword qval at arena[off], return off+n.
+tools/gs-release/gs_cas_hardlink.gs:441	build_objects_dir	(b: int, sp: int, slen: int, dst_off: int) -> int	buf	Build "<store>/objects" into arena[dst_off], return len (NUL-terminated).
+tools/gs-release/gs_cas_hardlink.gs:448	build_refs_dir	(b: int, sp: int, slen: int, dst_off: int) -> int	buf	Build "<store>/refs" into arena[dst_off], return len (NUL-terminated).
+tools/gs-release/gs_cas_hardlink.gs:455	build_tmp_dir	(b: int, sp: int, slen: int, dst_off: int) -> int	buf	Build "<store>/tmp" into arena[dst_off], return len (NUL-terminated).
+tools/gs-release/gs_cas_hardlink.gs:462	build_obj_path	(b: int, sp: int, slen: int, shap: int, dst_off: int) -> int	buf	Build "<store>/objects/<hh>/<sha256>" into arena[dst_off], return len (NUL-terminated).
+tools/gs-release/gs_cas_hardlink.gs:474	build_ref_path	(b: int, sp: int, slen: int, rp: int, rlen: int) -> int	buf	Build "<store>/refs/<name>.ref" into arena[3584], return len (NUL-terminated).
+tools/gs-release/gs_cas_hardlink.gs:483	build_tmp_path	(b: int, sp: int, slen: int, dst_off: int) -> int	getpid, buf	Build "<store>/tmp/obj.<pid>.<cnt>" into arena[dst_off], return len (NUL-terminated).
+tools/gs-release/gs_cas_hardlink.gs:507	ensure_store_dirs	(b: int, sp: int, slen: int) -> int	mkdir, buf	Ensure <store>/objects, <store>/refs, <store>/tmp exist.
+tools/gs-release/gs_cas_hardlink.gs:517	rfind_slash_step	(b: int, i: int) -> int	buf	Find last '/' in path at arena[40] (len n).
+tools/gs-release/gs_cas_hardlink.gs:521	ensure_parent_dir	(b: int, p: int, n: int) -> int	mkdir, buf	Ensure parent directory of NUL-terminated path at p (len n) exists.
+tools/gs-release/gs_cas_hardlink.gs:533	stream_chunk_step	(b: int, _i: int) -> int	read, write, buf	Streaming read+hash(+optional write) chunk step (src_fd=480, tmp_fd=488, done=496, err=504).
+tools/gs-release/gs_cas_hardlink.gs:546	stat_is_reg	(b: int) -> int	buf	Return 1 if st_mode (arena[2560+24]) is regular file (S_IFREG=32768).
+tools/gs-release/gs_cas_hardlink.gs:550	stat_mode	(b: int) -> int	buf	Return permission bits (07777) from stat buffer at arena[2560].
+tools/gs-release/gs_cas_hardlink.gs:554	stat_size	(b: int) -> int	buf	Return st_size (i64) from stat buffer at arena[2560].
+tools/gs-release/gs_cas_hardlink.gs:558	stat_blocks	(b: int) -> int	buf	Return st_blocks (i64) from stat buffer at arena[2560].
+tools/gs-release/gs_cas_hardlink.gs:563	verify_object_at	(b: int, shap: int) -> int	openat, fstat, read, close, write, buf	Returns 0 on success (mode->408, size->416, blocks->424), 42 tamper, 43 safety.
+tools/gs-release/gs_cas_hardlink.gs:589	emit_verify_json	(b: int, shap: int, path_off: int, path_len: int) -> int	write, buf	Emit JSON for verify command.
+tools/gs-release/gs_cas_hardlink.gs:608	cmd_verify	(b: int) -> int	openat, fstat, read, close, write, buf	Execute verify subcommand.
+tools/gs-release/gs_cas_hardlink.gs:620	emit_put_json	(b: int, path_off: int, path_len: int) -> int	write, buf	Emit JSON for put command.
+tools/gs-release/gs_cas_hardlink.gs:643	cmd_put	(b: int) -> int	openat, fstat, read, write, fsync, mkdir, rename, unlink, close, getpid, buf	Execute put subcommand (store file into immutable CAS).
+tools/gs-release/gs_cas_hardlink.gs:685	emit_mat_json	(b: int, shap: int, dp_off: int, dp_len: int) -> int	write, buf	Emit JSON for materialize command (copy_nofollow fallback).
+tools/gs-release/gs_cas_hardlink.gs:710	cmd_materialize	(b: int) -> int	openat, fstat, read, write, fsync, mkdir, rename, unlink, close, getpid, buf	Execute materialize subcommand using verified O_NOFOLLOW copy + atomic rename.
+tools/gs-release/gs_cas_hardlink.gs:750	find_eq_step	(b: int, i: int) -> int	buf	Find '=' index in entry string (ptr at 40, idx at 72, done at 64).
+tools/gs-release/gs_cas_hardlink.gs:757	cmd_pin	(b: int) -> int	openat, write, fsync, mkdir, rename, unlink, close, getpid, clock_gettime, buf	Execute pin subcommand (single --entry logical=sha256).
+tools/gs-release/gs_cas_hardlink.gs:815	cmd_unpin	(b: int) -> int	unlink, write, buf	Execute unpin subcommand.
+tools/gs-release/gs_cas_hardlink.gs:835	gc_reach_add	(b: int, p: int) -> int	buf	Add a 64-byte SHA-256 key at p into GC reachable table (arena[294912]).
+tools/gs-release/gs_cas_hardlink.gs:842	gc_reach_has_step	(b: int, i: int) -> int	buf	Search GC reachable table for 64-byte SHA-256 key at arena[512] (found flag at 520).
+tools/gs-release/gs_cas_hardlink.gs:847	gc_reach_has	(b: int, p: int) -> int	buf	Return 1 if 64-byte key at p is in GC reachable table.
+tools/gs-release/gs_cas_hardlink.gs:856	gc_scan_ref_step	(b: int, i: int) -> int	buf	Scan ref manifest bytes at arena[229376..229376+mlen] for quoted 64-hex SHA-256 tokens.
+tools/gs-release/gs_cas_hardlink.gs:864	gc_ref_dirent_step	(b: int, _i: int) -> int	openat, fstat, read, close, write, buf	Parse one .ref dirent during GC phase 1 (fail-closed: bad/corrupt ref -> gc_err=44).
+tools/gs-release/gs_cas_hardlink.gs:897	gc_obj_dirent_step	(b: int, _i: int) -> int	openat, fstat, read, getdents64, unlink, unlinkat, close, write, buf	Walk one object shard directory during GC phase 2.
+tools/gs-release/gs_cas_hardlink.gs:926	gc_shard_dirent_step	(b: int, _i: int) -> int	openat, fstat, read, getdents64, unlink, unlinkat, close, write, buf	Iterate shard directory entries under <store>/objects/.
+tools/gs-release/gs_cas_hardlink.gs:959	cmd_gc	(b: int) -> int	openat, fstat, read, getdents64, unlink, unlinkat, close, write, buf	Execute fail-closed gc subcommand.
+tools/gs-release/gs_cas_hardlink.gs:1021	cmd_selftest	(b: int) -> int	write, buf	Self-contained selftest verifying SHA-256("abc") + key/ref validation.
+tools/gs-release/gs_cas_hardlink.gs:1048	parse_cli_step	(b: int, _i: int) -> int	buf	Parse one CLI flag/value step starting at index buf_u64(b, 392).
+tools/gs-release/gs_cas_hardlink.gs:1112	main	(argc_dummy: int) -> int	openat, fstat, read, write, fsync, mkdir, rename, unlink, unlinkat, getdents64, getpid, clock_gettime, close, mmap, exit_group	Program entry point dispatching CAS subcommands.
 tools/gs-release/gs_commit_queued.gs:8	cq_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off].
 tools/gs-release/gs_commit_queued.gs:12	cq_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
 tools/gs-release/gs_commit_queued.gs:21	cq_put64	(b: int, off: int, v: int) -> int	buf	Write one 64-bit word at arena[off] and return arena base.
@@ -37361,6 +37449,61 @@ tools/gs-release/gs_gemini_webscreen_core.gs:70	ws_selftest	() -> int	-	Run all 
 tools/gs-release/gs_gemini_webscreen_core.gs:97	ws_bench_step	(acc:int, i:int) -> int	-	Single iteration step exercising quality clamp, tab sort, WS framing, VK maps, and routing.
 tools/gs-release/gs_gemini_webscreen_core.gs:111	ws_bench_sum	(n:int) -> int	-	Execute n benchmark steps via iterate() (nargs=3 <= 6).
 tools/gs-release/gs_gemini_webscreen_core.gs:115	main	() -> int	-	Standalone entrypoint: return 0 on 24/24 selftest pass and exact Python parity checksum.
+tools/gs-release/gs_passport_resync.gs:24	pr_get	(b:int, off:int) -> int	buf	Read a 32-bit unsigned state slot.
+tools/gs-release/gs_passport_resync.gs:27	pr_set	(b:int, off:int, v:int) -> int	buf	Write a 32-bit unsigned state slot.
+tools/gs-release/gs_passport_resync.gs:30	pr_inc	(b:int, off:int) -> int	buf	Increment a 32-bit unsigned state slot.
+tools/gs-release/gs_passport_resync.gs:33	pr_is_hex	(c:int) -> int	-	Check whether byte c is a lowercase/uppercase ASCII hex digit.
+tools/gs-release/gs_passport_resync.gs:37	pr_low_hex	(c:int) -> int	-	Lowercase an ASCII hex byte.
+tools/gs-release/gs_passport_resync.gs:40	pr_copy_cstr_step	(acc:int, i:int, b:int) -> int	buf	Copy a NUL-terminated literal string into buffer offset dst, returning length.
+tools/gs-release/gs_passport_resync.gs:49	pr_copy_cstr	(b:int, dst:int, src:int) -> int	buf	Copy C-string src to b+dst (max 510 bytes), returning byte length.
+tools/gs-release/gs_passport_resync.gs:57	pr_memcpy_step	(acc:int, i:int, b:int) -> int	buf	Copy byte range from input/scratch into b+dst step.
+tools/gs-release/gs_passport_resync.gs:64	pr_memcpy	(b:int, dst:int, src:int, n:int) -> int	buf	Copy n bytes from absolute address src to dst.
+tools/gs-release/gs_passport_resync.gs:71	pr_match_step	(acc:int, i:int, b:int) -> int	buf	Compare literal bytes step.
+tools/gs-release/gs_passport_resync.gs:78	pr_match_lit	(b:int, pos:int, lim:int, s:int, slen:int) -> int	buf	Match literal s of length slen at b+pos within limit lim.
+tools/gs-release/gs_passport_resync.gs:85	pr_find_step	(acc:int, i:int, b:int) -> int	buf	Search for literal s in [start, end) step.
+tools/gs-release/gs_passport_resync.gs:97	pr_find_lit	(b:int, start:int, end:int, s:int, slen:int) -> int	buf	Search for literal s of length slen inside b[start..end).
+tools/gs-release/gs_passport_resync.gs:107	pr_nl_step	(acc:int, i:int, b:int) -> int	buf	Find newline byte in b[start..end) step.
+tools/gs-release/gs_passport_resync.gs:113	pr_find_nl	(b:int, start:int, end:int) -> int	buf	Find next newline byte in b[start..end), returning -1 if none.
+tools/gs-release/gs_passport_resync.gs:124	pr_skip_ws_step	(pos:int, i:int, b:int) -> int	buf	Skip ASCII spaces and tabs step.
+tools/gs-release/gs_passport_resync.gs:131	pr_skip_ws	(b:int, pos:int, lim:int) -> int	buf	Skip spaces/tabs starting at b+pos up to b+lim.
+tools/gs-release/gs_passport_resync.gs:136	pr_eq_hex64_step	(acc:int, i:int, b:int) -> int	buf	Compare 64-byte hex digest at b+240 with expected digest at b+5888.
+tools/gs-release/gs_passport_resync.gs:140	pr_fmt_u64_step	(v:int, i:int, b:int) -> int	buf	Format unsigned integer digits backwards into b+6131.
+tools/gs-release/gs_passport_resync.gs:146	pr_fmt_len_step	(acc:int, i:int, b:int) -> int	buf	Measure formatted unsigned integer digit length at b+6131.
+tools/gs-release/gs_passport_resync.gs:150	pr_fmt_u64	(b:int, v:int) -> int	buf	Clear b+6112..6131 and write formatted decimal integer v into b+6112..; returns len.
+tools/gs-release/gs_passport_resync.gs:160	pr_write_u64	(b:int, v:int) -> int	write, buf	Write decimal representation of v to stdout.
+tools/gs-release/gs_passport_resync.gs:166	pr_out_byte	(b:int, c:int) -> int	buf	Append byte c to output buffer at offset out_len stored in slot 6000.
+tools/gs-release/gs_passport_resync.gs:173	pr_out_slice	(b:int, src:int, n:int) -> int	buf	Append n bytes from b+src to output buffer.
+tools/gs-release/gs_passport_resync.gs:180	pr_hash_chunk_step	(tot:int, i:int, b:int) -> int	read, buf	Stream-read and SHA-256 hash a chunk from fd stored in slot 6104.
+tools/gs-release/gs_passport_resync.gs:190	pr_sc_h1_step	(h:int, i:int, b:int) -> int	buf	Compute FNV-1a-style 64-bit hash1 of rel_path b+4352 len plen step.
+tools/gs-release/gs_passport_resync.gs:195	pr_sc_h2_step	(h:int, i:int, b:int) -> int	buf	Compute secondary djb2-style 64-bit hash2 of rel_path b+4352 len plen step.
+tools/gs-release/gs_passport_resync.gs:200	pr_sc_cp64_step	(acc:int, i:int, b:int) -> int	buf	Copy 64-byte hex digest between b+src and b+dst step.
+tools/gs-release/gs_passport_resync.gs:207	pr_sc_cp64	(b:int, dst:int, src:int) -> int	buf	Copy 64 bytes from b+src to b+dst.
+tools/gs-release/gs_passport_resync.gs:213	pr_sc_hash_path	(b:int, plen:int) -> int	buf	Compute and store (h1, h2) for rel_path b+4352 of length plen.
+tools/gs-release/gs_passport_resync.gs:222	pr_sc_lookup_step	(hit:int, i:int, b:int) -> int	buf	Linear-probe lookup (16 probes) in GSPCRS01 table at b+4300032.
+tools/gs-release/gs_passport_resync.gs:238	pr_sc_store_step	(done:int, i:int, b:int) -> int	buf	Linear-probe insert/update (16 probes) in GSPCRS01 table at b+4300032.
+tools/gs-release/gs_passport_resync.gs:258	pr_sc_load	(b:int) -> int	openat, read, close, buf	Load GSPCRS01 stat cache from b+6304; initializes empty header on miss/bad magic.
+tools/gs-release/gs_passport_resync.gs:276	pr_sc_save	(b:int, clen:int) -> int	openat, write, fsync, close, rename, unlink, buf	Atomically persist GSPCRS01 stat cache when enabled and dirty.
+tools/gs-release/gs_passport_resync.gs:294	pr_hash_file	(b:int, path:int, plen:int) -> int	openat, read, close, buf	Returns byte size >= 0 on success, -1 on failure.
+tools/gs-release/gs_passport_resync.gs:327	pr_copy_path_step	(acc:int, i:int, b:int) -> int	buf	Copy quoted path string characters into b+4352 step.
+tools/gs-release/gs_passport_resync.gs:338	pr_extract_path_key	(b:int, ls:int, le:int, kptr:int, klen:int) -> int	buf	Returns length > 0 on success, 0 if missing.
+tools/gs-release/gs_passport_resync.gs:351	pr_parse_u64_step	(cnt:int, i:int, b:int) -> int	buf	Parse decimal digits at b+pos into slot 6072 (value) and return digit count.
+tools/gs-release/gs_passport_resync.gs:364	pr_extract_bytes	(b:int, ls:int, le:int) -> int	buf	Returns 1 on success, 0 if missing.
+tools/gs-release/gs_passport_resync.gs:380	pr_copy_hex_step	(acc:int, i:int, b:int) -> int	buf	Copy 64 hex bytes into b+5888 step.
+tools/gs-release/gs_passport_resync.gs:387	pr_extract_sha	(b:int, ls:int, le:int) -> int	buf	Returns 1 on success, 0 if missing.
+tools/gs-release/gs_passport_resync.gs:403	pr_emit_updated_line	(b:int, ls:int, le:int, sz:int) -> int	buf	Copy line with replaced source_bytes and source_sha256 into output buffer.
+tools/gs-release/gs_passport_resync.gs:425	pr_report_change	(b:int, plen:int, lno:int, sz:int) -> int	write, buf	Emit one drift/update report line for the current file.
+tools/gs-release/gs_passport_resync.gs:443	pr_process_line	(b:int, ls:int, le:int, lno:int) -> int	openat, read, close, write, buf	Process a single passport JSONL line b[ls..le).
+tools/gs-release/gs_passport_resync.gs:463	pr_line_step	(pos:int, i:int, b:int) -> int	openat, read, close, write, buf	Loop over passport lines step.
+tools/gs-release/gs_passport_resync.gs:472	pr_init_lits	(b:int) -> int	buf	Initialize literal JSON key strings in buffer scratch space b+6176..6287.
+tools/gs-release/gs_passport_resync.gs:483	pr_write_all	(fd:int, b:int, n:int) -> int	write, buf	Write n bytes from b+2170880 to fd, returning total bytes written.
+tools/gs-release/gs_passport_resync.gs:487	pr_build_tmp_path	(b:int, plen:int) -> int	buf	Build "<passport_path>.tmp.gs" into b+4864.
+tools/gs-release/gs_passport_resync.gs:493	pr_atomic_write	(b:int, plen:int) -> int	openat, write, fsync, close, rename, unlink, buf	Atomically write output buffer to passport path via tmp + fsync + rename.
+tools/gs-release/gs_passport_resync.gs:506	pr_read_passport	(b:int) -> int	openat, read, close, buf	Read passport file into b+73728 (max 2097151 B); returns bytes read or -1.
+tools/gs-release/gs_passport_resync.gs:514	pr_is_apply	(s:int) -> int	-	Check whether C-string s equals "--apply".
+tools/gs-release/gs_passport_resync.gs:520	pr_is_check	(s:int) -> int	-	Check whether C-string s equals "--check".
+tools/gs-release/gs_passport_resync.gs:526	pr_is_cache_flag	(s:int) -> int	-	Check whether C-string s equals "--cache".
+tools/gs-release/gs_passport_resync.gs:532	pr_arg_step	(plen:int, i:int, b:int) -> int	buf	Parse CLI args step: accepts --check, --apply, --cache <path>, and optional passport path.
+tools/gs-release/gs_passport_resync.gs:549	main	(argc_dummy:int) -> int	openat, read, close, write, fsync, rename, unlink, mmap, exit_group	Main entrypoint: --check (default) or --apply on optional passport path.
 tools/gs-release/gs_preflight_fpcheck.gs:8	w1_put64	(buf:int, off:int, v:int) -> int	buf	Store 64-bit little-endian value v at buf+off.
 tools/gs-release/gs_preflight_fpcheck.gs:16	w1_strlen_step	(acc:int, i:int, p:int) -> int	buf	Step function measuring NUL-terminated string length up to cap.
 tools/gs-release/gs_preflight_fpcheck.gs:20	w1_strlen	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p, bounded by cap.
