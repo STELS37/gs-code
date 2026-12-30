@@ -1574,6 +1574,99 @@ fn is_shard_verify(p:int) -> int =
     && buf_byte(p, 8) == 118 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 105
     && buf_byte(p, 12) == 102 && buf_byte(p, 13) == 121 && buf_byte(p, 14) == 0) ? 1 : 0;
 
+/// gs_passport_integrity: match arg "--shard-upsert" (p) -> int =.
+fn is_shard_upsert(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104
+    && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 100 && buf_byte(p, 7) == 45
+    && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 112 && buf_byte(p, 10) == 115 && buf_byte(p, 11) == 101
+    && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 && buf_byte(p, 14) == 0) ? 1 : 0;
+
+/// gs_passport_integrity: detect newline/CR inside candidate json row [effect(mmap)] (acc, i, b) -> int =.
+effect(mmap) fn row_has_nl_step(acc:int, i:int, b:int) -> int =
+  let c = buf_byte(b, 3213056 + i) in
+  (acc == 1 || c == 10 || c == 13) ? 1 : 0;
+
+/// gs_passport_integrity: upsert line scan step replacing first matching path and counting dups [effect(mmap)] (acc, iter, b) -> int =.
+effect(mmap) fn upsert_line_step(acc:int, iter:int, b:int) -> int =
+  st_get(b, 6100) == 1 ? acc :
+  let pos = st_get(b, 6092) in
+  let total = st_get(b, 6096) in
+  pos >= total ? (st_set(b, 6100, 1) & 0) + acc :
+  let nl = find_nl(b, 73728 + pos, 73728 + total) in
+  let le = nl >= 0 ? nl : (73728 + total) in
+  let ls = 73728 + pos in
+  let next_pos = nl >= 0 ? (nl - 73728 + 1) : total in
+  let _np = st_set(b, 6092, next_pos) in
+  le <= ls ? (acc + (_np & 0)) :
+  let ep = extract_path(b, ls, le) in
+  let plen = st_get(b, 5976) in
+  let tlen = st_get(b, 3211280) in
+  let is_match = (ep == 1 && plen == tlen) ? iterate(eq_target_step, tlen, 1, b) : 0 in
+  let rlen = st_get(b, 3211284) in
+  let _w = is_match == 1 ? (
+    let mc = st_inc(b, 3211272) in
+    mc == 1 ? (rw_append(b, 3213056, rlen) + (mc & 0)) : (mc & 0)
+  ) : rw_append(b, ls, le - ls) in
+  let _nl = rw_append(b, 3213056 + rlen, 1) in
+  acc + ((_np + _w + _nl) & 0);
+
+/// gs_passport_integrity: atomic single-shard upsert preserving compact json and invalidating stat cache [effect(openat, read, write, fsync, close, rename, unlink, mmap)] (b, dir_ptr, key_ptr, row_ptr) -> int =.
+effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_shard_upsert(b:int, dir_ptr:int, key_ptr:int, row_ptr:int) -> int =
+  let tlen = cstr_len(b, key_ptr, 510) in
+  (tlen <= 0 || tlen >= 500) ? (sys_write(2, "PASSPORT_SHARD_UPSERT=BAD_KEY\n", 30) & 0) + 1 :
+  let rlen = cstr_len(b, row_ptr, 65500) in
+  (rlen < 2 || rlen >= 65490) ? (sys_write(2, "PASSPORT_SHARD_UPSERT=BAD_ROW\n", 30) & 0) + 1 :
+  let _cr = copy_ptr(b, 3213056, row_ptr, rlen) in
+  let _rn = buf_set_byte(b, 3213056 + rlen, 10) in
+  let _rz = buf_set_byte(b, 3213056 + rlen + 1, 0) in
+  let b0 = buf_byte(b, 3213056) in
+  let b1 = buf_byte(b, 3213056 + rlen - 1) in
+  let has_nl = iterate(row_has_nl_step, rlen, 0, b) in
+  (b0 != 123 || b1 != 125 || has_nl == 1) ? (sys_write(2, "PASSPORT_SHARD_UPSERT=MALFORMED_ROW\n", 36) & 0) + 1 :
+  let _ct = copy_ptr(b, 3212416, key_ptr, tlen) in
+  let _tz = buf_set_byte(b, 3212416 + tlen, 0) in
+  let _tl = st_set(b, 3211280, tlen) in
+  let _rl = st_set(b, 3211284, rlen) in
+  let rep = extract_path(b, 3213056, 3213056 + rlen) in
+  let rplen = st_get(b, 5976) in
+  let req = (rep == 1 && rplen == tlen) ? iterate(eq_target_step, tlen, 1, b) : 0 in
+  req != 1 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=ROW_KEY_MISMATCH\n", 39) & 0) + 1 :
+  let sh = shard_of_path(b, tlen) in
+  let dlen = cstr_len(b, dir_ptr, 510) in
+  let _sp = build_shard_path(b, dir_ptr, dlen, sh) in
+  let fd = sys_openat(0 - 100, b + 3211392 + ((_cr + _rn + _rz + _ct + _tz + _tl + _rl + _sp) & 0), 131072, 0) in
+  let got = fd < 0 ? 0 : (
+    let fst = sys_fstat(fd, b + 4096) in
+    let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
+    let ok = (fst == 0 && sz >= 0 && sz <= 1048576) ? 1 : 0 in
+    let rd = (ok == 1 && sz > 0) ? sys_read(fd, b + 73728, sz) : 0 in
+    let _cl = sys_close(fd) in
+    (ok == 0 || rd != sz) ? ((0 - 1) + (_cl & 0)) : (rd + (_cl & 0))
+  ) in
+  got < 0 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=READ_FAIL\n", 32) & 0) + 1 :
+  let _f0 = st_set(b, 3211272, 0) in
+  let _o0 = st_set(b, 3211276, 0) in
+  let _p0 = st_set(b, 6092, 0) in
+  let _t0 = st_set(b, 6096, got) in
+  let _d0 = st_set(b, 6100, 0) in
+  let _sc = got > 0 ? iterate(upsert_line_step, 4096, 0, b) : 0 in
+  let mc = st_get(b, 3211272) in
+  mc > 1 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=DUP_ID\n", 29) & 0) + 1 :
+  let _ins = mc == 0 ? (rw_append(b, 3213056, rlen + 1)) : 0 in
+  let out_len = st_get(b, 3211276) in
+  let aw = atomic_write_buf(b, b + 3211392, 2162688, out_len) in
+  aw != 0 ? (sys_write(2, "PASSPORT_SHARD_UPSERT=WRITE_FAIL\n", 33) & 0) + 1 :
+  let _ip = sc_init_path(b) in
+  let _inv = sys_unlink(b + 3604544 + (_ip & 0)) in
+  let _h = sys_write(1, "PASSPORT_SHARD_UPSERT=PASS mode=", 32) in
+  let _m = mc == 1 ? sys_write(1, "update", 6) : sys_write(1, "insert", 6) in
+  let _p = sys_write(1, " path=", 6) in
+  let _wp = sys_write(1, b + 3212416, tlen) in
+  let _s = sys_write(1, " shard=", 7) in
+  let _ws = write_u64(b, sh) in
+  let _nl = sys_write(1, "\n", 1) in
+  0 + ((_f0 + _o0 + _p0 + _t0 + _d0 + _sc + _ins + _inv + _h + _m + _p + _wp + _s + _ws + _nl) & 0);
+
 /// gs_passport_integrity: match arg "--resync" (p) -> int =.
 fn is_resync(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 101
@@ -1637,5 +1730,6 @@ effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unl
   ) :
   (is_shard_migrate(a1) == 1 && ac >= 4) ? sys_exit(run_shard_migrate(b, cli_argv_ptr(2), cli_argv_ptr(3)) + (_is & 0)) :
   (is_shard_verify(a1) == 1 && ac >= 3) ? sys_exit(run_shard_verify(b, cli_argv_ptr(2)) + (_is & 0)) :
+  (is_shard_upsert(a1) == 1 && ac >= 5) ? sys_exit(run_shard_upsert(b, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) + (_is & 0)) :
   (is_resync(a1) == 1 && ac >= 4) ? sys_exit(run_resync(b, cli_argv_ptr(2), cli_argv_ptr(3)) + (_is & 0)) :
   sys_exit(run_verify_auto(b, a1 + (_is & 0)));
