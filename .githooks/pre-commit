@@ -8,6 +8,28 @@ if [ -x /usr/local/bin/gs-pre-commit ]; then
 fi
 # GS Code pre-commit hook (Phase 0 v2.0): content-addressed SHA-256 binary cache (<20ms warm).
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
+
+# GS-LINT-ADVISOR-GUARD (298810): lint newly staged .gs files (fail-closed; skip if binary absent for Goal #1 portability)
+_GS_LA_BIN="${GS_LINT_ADVISOR_BIN:-/usr/local/bin/gs-lint-advisor}"
+if [ -x "$_GS_LA_BIN" ]; then
+  _GS_NEW_GS="$(git diff --cached --name-only --diff-filter=A -- '*.gs' 2>/dev/null || true)"
+  if [ -n "$_GS_NEW_GS" ]; then
+    _GS_LA_RC=0
+    while IFS= read -r _gf; do
+      [ -n "$_gf" ] && [ -f "$_gf" ] || continue
+      if ! _gs_la_out="$("$_GS_LA_BIN" "$_gf" 2>&1)"; then
+        printf 'GS-LINT-ADVISOR FAIL: %s\n%s\n' "$_gf" "$_gs_la_out" >&2
+        _GS_LA_RC=1
+      fi
+    done <<_GS_LA_EOF
+$_GS_NEW_GS
+_GS_LA_EOF
+    if [ "$_GS_LA_RC" -ne 0 ]; then
+      exit 1
+    fi
+  fi
+fi
+
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
 CACHE_DIR="${GS_HOOK_CACHE_DIR:-/tmp/gs-hook-cache}"
 # Opt-in fail-closed L508 O32 emit gate / Build-CAS wrapper (default OFF)
@@ -1194,26 +1216,5 @@ if [ -f "$_af" ]; then
   done
 fi
 
-
-# GS-LINT-ADVISOR-GUARD (298810): lint newly staged .gs files (fail-closed; skip if binary absent for Goal #1 portability)
-_GS_LA_BIN="${GS_LINT_ADVISOR_BIN:-/usr/local/bin/gs-lint-advisor}"
-if [ -x "$_GS_LA_BIN" ]; then
-  _GS_NEW_GS="$(git diff --cached --name-only --diff-filter=A -- '*.gs' 2>/dev/null || true)"
-  if [ -n "$_GS_NEW_GS" ]; then
-    _GS_LA_RC=0
-    while IFS= read -r _gf; do
-      [ -n "$_gf" ] && [ -f "$_gf" ] || continue
-      if ! _gs_la_out="$("$_GS_LA_BIN" "$_gf" 2>&1)"; then
-        printf 'GS-LINT-ADVISOR FAIL: %s\n%s\n' "$_gf" "$_gs_la_out" >&2
-        _GS_LA_RC=1
-      fi
-    done <<_GS_LA_EOF
-$_GS_NEW_GS
-_GS_LA_EOF
-    if [ "$_GS_LA_RC" -ne 0 ]; then
-      exit 1
-    fi
-  fi
-fi
 
 exit 0
