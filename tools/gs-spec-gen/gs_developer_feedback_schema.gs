@@ -4,103 +4,104 @@ import "std/arena.gs"
 // submits a receipt, changes Atlas, or proves an observed execution.
 /// Resolve a canonical unescaped ASCII field name within its object context.
 fn qf_key(ctx:int,b:int,p:int,n:int) -> int =
+  let bp = b + p in
   ctx==1 ? (
-    n==14 && buf_u64(b,p+0)==8529643341743678323 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==114 && buf_byte(b,p+10)==115 && buf_byte(b,p+11)==105 && buf_byte(b,p+12)==111 && buf_byte(b,p+13)==110 ? 1 :
-    n==11 && buf_u64(b,p+0)==7809650151302066800 && buf_byte(b,p+8)==95 && buf_byte(b,p+9)==105 && buf_byte(b,p+10)==100 ? 2 :
-    n==12 && buf_u64(b,p+0)==6874019636378171493 && buf_byte(b,p+8)==111 && buf_byte(b,p+9)==110 && buf_byte(b,p+10)==108 && buf_byte(b,p+11)==121 ? 3 :
-    n==6 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==116 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==116 && buf_byte(b,p+4)==117 && buf_byte(b,p+5)==115 ? 4 :
-    n==10 && buf_u64(b,p+0)==7598543892948088179 && buf_byte(b,p+8)==111 && buf_byte(b,p+9)==110 ? 5 :
-    n==5 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==99 && buf_byte(b,p+2)==111 && buf_byte(b,p+3)==112 && buf_byte(b,p+4)==101 ? 6 :
-    n==6 && buf_byte(b,p+0)==116 && buf_byte(b,p+1)==97 && buf_byte(b,p+2)==114 && buf_byte(b,p+3)==103 && buf_byte(b,p+4)==101 && buf_byte(b,p+5)==116 ? 7 :
-    n==7 && buf_byte(b,p+0)==114 && buf_byte(b,p+1)==117 && buf_byte(b,p+2)==110 && buf_byte(b,p+3)==116 && buf_byte(b,p+4)==105 && buf_byte(b,p+5)==109 && buf_byte(b,p+6)==101 ? 8 :
-    n==7 && buf_byte(b,p+0)==112 && buf_byte(b,p+1)==114 && buf_byte(b,p+2)==111 && buf_byte(b,p+3)==98 && buf_byte(b,p+4)==108 && buf_byte(b,p+5)==101 && buf_byte(b,p+6)==109 ? 9 :
-    n==10 && buf_u64(b,p+0)==7166744811854128498 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==114 ? 10 :
-    n==8 && buf_u64(b,p+0)==7234316346693023845 ? 11 :
-    n==8 && buf_u64(b,p+0)==7234318610140979823 ? 12 :
-    n==15 && buf_u64(b,p+0)==7234315298905485936 && buf_byte(b,p+8)==95 && buf_byte(b,p+9)==99 && buf_byte(b,p+10)==104 && buf_byte(b,p+11)==97 && buf_byte(b,p+12)==110 && buf_byte(b,p+13)==103 && buf_byte(b,p+14)==101 ? 13 :
-    n==4 && buf_byte(b,p+0)==116 && buf_byte(b,p+1)==101 && buf_byte(b,p+2)==115 && buf_byte(b,p+3)==116 ? 14 :
-    n==6 && buf_byte(b,p+0)==105 && buf_byte(b,p+1)==109 && buf_byte(b,p+2)==112 && buf_byte(b,p+3)==97 && buf_byte(b,p+4)==99 && buf_byte(b,p+5)==116 ? 15 :
-    n==12 && buf_u64(b,p+0)==8386093285582599524 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==95 && buf_byte(b,p+10)==111 && buf_byte(b,p+11)==102 ? 16 :
-    n==6 && buf_byte(b,p+0)==114 && buf_byte(b,p+1)==101 && buf_byte(b,p+2)==118 && buf_byte(b,p+3)==105 && buf_byte(b,p+4)==101 && buf_byte(b,p+5)==119 ? 17 :
-    n==11 && buf_u64(b,p+0)==8386093285581682032 && buf_byte(b,p+8)==105 && buf_byte(b,p+9)==111 && buf_byte(b,p+10)==110 ? 18 :
+    n==14 && buf_u64(bp,0)==8529643341743678323 && buf_byte(bp,8)==101 && buf_byte(bp,9)==114 && buf_byte(bp,10)==115 && buf_byte(bp,11)==105 && buf_byte(bp,12)==111 && buf_byte(bp,13)==110 ? 1 :
+    n==11 && buf_u64(bp,0)==7809650151302066800 && buf_byte(bp,8)==95 && buf_byte(bp,9)==105 && buf_byte(bp,10)==100 ? 2 :
+    n==12 && buf_u64(bp,0)==6874019636378171493 && buf_byte(bp,8)==111 && buf_byte(bp,9)==110 && buf_byte(bp,10)==108 && buf_byte(bp,11)==121 ? 3 :
+    n==6 && buf_byte(bp,0)==115 && buf_byte(bp,1)==116 && buf_byte(bp,2)==97 && buf_byte(bp,3)==116 && buf_byte(bp,4)==117 && buf_byte(bp,5)==115 ? 4 :
+    n==10 && buf_u64(bp,0)==7598543892948088179 && buf_byte(bp,8)==111 && buf_byte(bp,9)==110 ? 5 :
+    n==5 && buf_byte(bp,0)==115 && buf_byte(bp,1)==99 && buf_byte(bp,2)==111 && buf_byte(bp,3)==112 && buf_byte(bp,4)==101 ? 6 :
+    n==6 && buf_byte(bp,0)==116 && buf_byte(bp,1)==97 && buf_byte(bp,2)==114 && buf_byte(bp,3)==103 && buf_byte(bp,4)==101 && buf_byte(bp,5)==116 ? 7 :
+    n==7 && buf_byte(bp,0)==114 && buf_byte(bp,1)==117 && buf_byte(bp,2)==110 && buf_byte(bp,3)==116 && buf_byte(bp,4)==105 && buf_byte(bp,5)==109 && buf_byte(bp,6)==101 ? 8 :
+    n==7 && buf_byte(bp,0)==112 && buf_byte(bp,1)==114 && buf_byte(bp,2)==111 && buf_byte(bp,3)==98 && buf_byte(bp,4)==108 && buf_byte(bp,5)==101 && buf_byte(bp,6)==109 ? 9 :
+    n==10 && buf_u64(bp,0)==7166744811854128498 && buf_byte(bp,8)==101 && buf_byte(bp,9)==114 ? 10 :
+    n==8 && buf_u64(bp,0)==7234316346693023845 ? 11 :
+    n==8 && buf_u64(bp,0)==7234318610140979823 ? 12 :
+    n==15 && buf_u64(bp,0)==7234315298905485936 && buf_byte(bp,8)==95 && buf_byte(bp,9)==99 && buf_byte(bp,10)==104 && buf_byte(bp,11)==97 && buf_byte(bp,12)==110 && buf_byte(bp,13)==103 && buf_byte(bp,14)==101 ? 13 :
+    n==4 && buf_byte(bp,0)==116 && buf_byte(bp,1)==101 && buf_byte(bp,2)==115 && buf_byte(bp,3)==116 ? 14 :
+    n==6 && buf_byte(bp,0)==105 && buf_byte(bp,1)==109 && buf_byte(bp,2)==112 && buf_byte(bp,3)==97 && buf_byte(bp,4)==99 && buf_byte(bp,5)==116 ? 15 :
+    n==12 && buf_u64(bp,0)==8386093285582599524 && buf_byte(bp,8)==101 && buf_byte(bp,9)==95 && buf_byte(bp,10)==111 && buf_byte(bp,11)==102 ? 16 :
+    n==6 && buf_byte(bp,0)==114 && buf_byte(bp,1)==101 && buf_byte(bp,2)==118 && buf_byte(bp,3)==105 && buf_byte(bp,4)==101 && buf_byte(bp,5)==119 ? 17 :
+    n==11 && buf_u64(bp,0)==8386093285581682032 && buf_byte(bp,8)==105 && buf_byte(bp,9)==111 && buf_byte(bp,10)==110 ? 18 :
     0) :
   ctx==2 ? (
-    n==6 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==116 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==116 && buf_byte(b,p+4)==117 && buf_byte(b,p+5)==115 ? 1 :
-    n==10 && buf_u64(b,p+0)==8241437120556066162 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==102 ? 2 :
+    n==6 && buf_byte(bp,0)==115 && buf_byte(bp,1)==116 && buf_byte(bp,2)==97 && buf_byte(bp,3)==116 && buf_byte(bp,4)==117 && buf_byte(bp,5)==115 ? 1 :
+    n==10 && buf_u64(bp,0)==8241437120556066162 && buf_byte(bp,8)==101 && buf_byte(bp,9)==102 ? 2 :
     0) :
   ctx==3 ? (
-    n==11 && buf_u64(b,p+0)==7885630733924131170 && buf_byte(b,p+8)==109 && buf_byte(b,p+9)==105 && buf_byte(b,p+10)==116 ? 1 :
-    n==10 && buf_u64(b,p+0)==8241417320907763571 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==102 ? 2 :
-    n==13 && buf_u64(b,p+0)==8313474914945691507 && buf_byte(b,p+8)==104 && buf_byte(b,p+9)==97 && buf_byte(b,p+10)==50 && buf_byte(b,p+11)==53 && buf_byte(b,p+12)==54 ? 3 :
-    n==11 && buf_u64(b,p+0)==7018986872800372083 && buf_byte(b,p+8)==50 && buf_byte(b,p+9)==53 && buf_byte(b,p+10)==54 ? 4 :
-    n==21 && buf_u64(b,p+0)==7020372283271246963 && buf_u64(b,p+8)==8313491476120496494 && buf_byte(b,p+16)==104 && buf_byte(b,p+17)==97 && buf_byte(b,p+18)==50 && buf_byte(b,p+19)==53 && buf_byte(b,p+20)==54 ? 5 :
-    n==17 && buf_u64(b,p+0)==8746658315437700211 && buf_u64(b,p+8)==7162245558415091060 && buf_byte(b,p+16)==107 ? 6 :
+    n==11 && buf_u64(bp,0)==7885630733924131170 && buf_byte(bp,8)==109 && buf_byte(bp,9)==105 && buf_byte(bp,10)==116 ? 1 :
+    n==10 && buf_u64(bp,0)==8241417320907763571 && buf_byte(bp,8)==101 && buf_byte(bp,9)==102 ? 2 :
+    n==13 && buf_u64(bp,0)==8313474914945691507 && buf_byte(bp,8)==104 && buf_byte(bp,9)==97 && buf_byte(bp,10)==50 && buf_byte(bp,11)==53 && buf_byte(bp,12)==54 ? 3 :
+    n==11 && buf_u64(bp,0)==7018986872800372083 && buf_byte(bp,8)==50 && buf_byte(bp,9)==53 && buf_byte(bp,10)==54 ? 4 :
+    n==21 && buf_u64(bp,0)==7020372283271246963 && buf_u64(bp,8)==8313491476120496494 && buf_byte(bp,16)==104 && buf_byte(bp,17)==97 && buf_byte(bp,18)==50 && buf_byte(bp,19)==53 && buf_byte(bp,20)==54 ? 5 :
+    n==17 && buf_u64(bp,0)==8746658315437700211 && buf_u64(bp,8)==7162245558415091060 && buf_byte(bp,16)==107 ? 6 :
     0) :
   ctx==4 ? (
-    n==9 && buf_u64(b,p+0)==7592915475646013812 && buf_byte(b,p+8)==100 ? 1 :
-    n==3 && buf_byte(b,p+0)==97 && buf_byte(b,p+1)==98 && buf_byte(b,p+2)==105 ? 2 :
-    n==16 && buf_u64(b,p+0)==7234298801751879273 && buf_u64(b,p+8)==7308613719082496607 ? 3 :
+    n==9 && buf_u64(bp,0)==7592915475646013812 && buf_byte(bp,8)==100 ? 1 :
+    n==3 && buf_byte(bp,0)==97 && buf_byte(bp,1)==98 && buf_byte(bp,2)==105 ? 2 :
+    n==16 && buf_u64(bp,0)==7234298801751879273 && buf_u64(bp,8)==7308613719082496607 ? 3 :
     0) :
   ctx==5 ? (
-    n==4 && buf_byte(b,p+0)==107 && buf_byte(b,p+1)==105 && buf_byte(b,p+2)==110 && buf_byte(b,p+3)==100 ? 1 :
-    n==7 && buf_byte(b,p+0)==104 && buf_byte(b,p+1)==111 && buf_byte(b,p+2)==115 && buf_byte(b,p+3)==116 && buf_byte(b,p+4)==95 && buf_byte(b,p+5)==111 && buf_byte(b,p+6)==115 ? 2 :
-    n==9 && buf_u64(b,p+0)==7165897019703390056 && buf_byte(b,p+8)==104 ? 3 :
-    n==7 && buf_byte(b,p+0)==118 && buf_byte(b,p+1)==101 && buf_byte(b,p+2)==114 && buf_byte(b,p+3)==115 && buf_byte(b,p+4)==105 && buf_byte(b,p+5)==111 && buf_byte(b,p+6)==110 ? 4 :
-    n==11 && buf_u64(b,p+0)==8390322045806929252 && buf_byte(b,p+8)==105 && buf_byte(b,p+9)==111 && buf_byte(b,p+10)==110 ? 5 :
+    n==4 && buf_byte(bp,0)==107 && buf_byte(bp,1)==105 && buf_byte(bp,2)==110 && buf_byte(bp,3)==100 ? 1 :
+    n==7 && buf_byte(bp,0)==104 && buf_byte(bp,1)==111 && buf_byte(bp,2)==115 && buf_byte(bp,3)==116 && buf_byte(bp,4)==95 && buf_byte(bp,5)==111 && buf_byte(bp,6)==115 ? 2 :
+    n==9 && buf_u64(bp,0)==7165897019703390056 && buf_byte(bp,8)==104 ? 3 :
+    n==7 && buf_byte(bp,0)==118 && buf_byte(bp,1)==101 && buf_byte(bp,2)==114 && buf_byte(bp,3)==115 && buf_byte(bp,4)==105 && buf_byte(bp,5)==111 && buf_byte(bp,6)==110 ? 4 :
+    n==11 && buf_u64(bp,0)==8390322045806929252 && buf_byte(bp,8)==105 && buf_byte(bp,9)==111 && buf_byte(bp,10)==110 ? 5 :
     0) :
   ctx==6 ? (
-    n==5 && buf_byte(b,p+0)==116 && buf_byte(b,p+1)==105 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==108 && buf_byte(b,p+4)==101 ? 1 :
-    n==7 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==117 && buf_byte(b,p+2)==109 && buf_byte(b,p+3)==109 && buf_byte(b,p+4)==97 && buf_byte(b,p+5)==114 && buf_byte(b,p+6)==121 ? 2 :
+    n==5 && buf_byte(bp,0)==116 && buf_byte(bp,1)==105 && buf_byte(bp,2)==116 && buf_byte(bp,3)==108 && buf_byte(bp,4)==101 ? 1 :
+    n==7 && buf_byte(bp,0)==115 && buf_byte(bp,1)==117 && buf_byte(bp,2)==109 && buf_byte(bp,3)==109 && buf_byte(bp,4)==97 && buf_byte(bp,5)==114 && buf_byte(bp,6)==121 ? 2 :
     0) :
   ctx==7 ? (
-    n==4 && buf_byte(b,p+0)==112 && buf_byte(b,p+1)==97 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==104 ? 1 :
-    n==10 && buf_u64(b,p+0)==8026385814515900784 && buf_byte(b,p+8)==112 && buf_byte(b,p+9)==101 ? 2 :
-    n==6 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==104 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==50 && buf_byte(b,p+4)==53 && buf_byte(b,p+5)==54 ? 3 :
-    n==4 && buf_byte(b,p+0)==116 && buf_byte(b,p+1)==111 && buf_byte(b,p+2)==111 && buf_byte(b,p+3)==108 ? 4 :
-    n==9 && buf_u64(b,p+0)==8028075772644520047 && buf_byte(b,p+8)==110 ? 5 :
-    n==14 && buf_u64(b,p+0)==8243113893085146979 && buf_byte(b,p+8)==95 && buf_byte(b,p+9)==102 && buf_byte(b,p+10)==108 && buf_byte(b,p+11)==97 && buf_byte(b,p+12)==103 && buf_byte(b,p+13)==115 ? 6 :
-    n==12 && buf_u64(b,p+0)==7954874742130894180 && buf_byte(b,p+8)==99 && buf_byte(b,p+9)==105 && buf_byte(b,p+10)==101 && buf_byte(b,p+11)==115 ? 7 :
-    n==5 && buf_byte(b,p+0)==105 && buf_byte(b,p+1)==110 && buf_byte(b,p+2)==112 && buf_byte(b,p+3)==117 && buf_byte(b,p+4)==116 ? 8 :
-    n==12 && buf_u64(b,p+0)==8313482602987020653 && buf_byte(b,p+8)==116 && buf_byte(b,p+9)==101 && buf_byte(b,p+10)==112 && buf_byte(b,p+11)==115 ? 9 :
+    n==4 && buf_byte(bp,0)==112 && buf_byte(bp,1)==97 && buf_byte(bp,2)==116 && buf_byte(bp,3)==104 ? 1 :
+    n==10 && buf_u64(bp,0)==8026385814515900784 && buf_byte(bp,8)==112 && buf_byte(bp,9)==101 ? 2 :
+    n==6 && buf_byte(bp,0)==115 && buf_byte(bp,1)==104 && buf_byte(bp,2)==97 && buf_byte(bp,3)==50 && buf_byte(bp,4)==53 && buf_byte(bp,5)==54 ? 3 :
+    n==4 && buf_byte(bp,0)==116 && buf_byte(bp,1)==111 && buf_byte(bp,2)==111 && buf_byte(bp,3)==108 ? 4 :
+    n==9 && buf_u64(bp,0)==8028075772644520047 && buf_byte(bp,8)==110 ? 5 :
+    n==14 && buf_u64(bp,0)==8243113893085146979 && buf_byte(bp,8)==95 && buf_byte(bp,9)==102 && buf_byte(bp,10)==108 && buf_byte(bp,11)==97 && buf_byte(bp,12)==103 && buf_byte(bp,13)==115 ? 6 :
+    n==12 && buf_u64(bp,0)==7954874742130894180 && buf_byte(bp,8)==99 && buf_byte(bp,9)==105 && buf_byte(bp,10)==101 && buf_byte(bp,11)==115 ? 7 :
+    n==5 && buf_byte(bp,0)==105 && buf_byte(bp,1)==110 && buf_byte(bp,2)==112 && buf_byte(bp,3)==117 && buf_byte(bp,4)==116 ? 8 :
+    n==12 && buf_u64(bp,0)==8313482602987020653 && buf_byte(bp,8)==116 && buf_byte(bp,9)==101 && buf_byte(bp,10)==112 && buf_byte(bp,11)==115 ? 9 :
     0) :
   ctx==8 ? (
-    n==5 && buf_byte(b,p+0)==112 && buf_byte(b,p+1)==104 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==115 && buf_byte(b,p+4)==101 ? 1 :
-    n==7 && buf_byte(b,p+0)==111 && buf_byte(b,p+1)==117 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==99 && buf_byte(b,p+4)==111 && buf_byte(b,p+5)==109 && buf_byte(b,p+6)==101 ? 2 :
-    n==9 && buf_u64(b,p+0)==7237112387833788517 && buf_byte(b,p+8)==101 ? 3 :
-    n==11 && buf_u64(b,p+0)==8390322045806929252 && buf_byte(b,p+8)==105 && buf_byte(b,p+9)==111 && buf_byte(b,p+10)==110 ? 4 :
+    n==5 && buf_byte(bp,0)==112 && buf_byte(bp,1)==104 && buf_byte(bp,2)==97 && buf_byte(bp,3)==115 && buf_byte(bp,4)==101 ? 1 :
+    n==7 && buf_byte(bp,0)==111 && buf_byte(bp,1)==117 && buf_byte(bp,2)==116 && buf_byte(bp,3)==99 && buf_byte(bp,4)==111 && buf_byte(bp,5)==109 && buf_byte(bp,6)==101 ? 2 :
+    n==9 && buf_u64(bp,0)==7237112387833788517 && buf_byte(bp,8)==101 ? 3 :
+    n==11 && buf_u64(bp,0)==8390322045806929252 && buf_byte(bp,8)==105 && buf_byte(bp,9)==111 && buf_byte(bp,10)==110 ? 4 :
     0) :
   ctx==9 ? (
-    n==5 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==116 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==116 && buf_byte(b,p+4)==101 ? 1 :
-    n==5 && buf_byte(b,p+0)==112 && buf_byte(b,p+1)==104 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==115 && buf_byte(b,p+4)==101 ? 2 :
-    n==7 && buf_byte(b,p+0)==111 && buf_byte(b,p+1)==117 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==99 && buf_byte(b,p+4)==111 && buf_byte(b,p+5)==109 && buf_byte(b,p+6)==101 ? 3 :
-    n==9 && buf_u64(b,p+0)==7237112387833788517 && buf_byte(b,p+8)==101 ? 4 :
-    n==10 && buf_u64(b,p+0)==8391173050692888932 && buf_byte(b,p+8)==105 && buf_byte(b,p+9)==99 ? 5 :
-    n==13 && buf_u64(b,p+0)==8313491484895901039 && buf_byte(b,p+8)==104 && buf_byte(b,p+9)==97 && buf_byte(b,p+10)==50 && buf_byte(b,p+11)==53 && buf_byte(b,p+12)==54 ? 6 :
-    n==5 && buf_byte(b,p+0)==110 && buf_byte(b,p+1)==111 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==101 && buf_byte(b,p+4)==115 ? 7 :
+    n==5 && buf_byte(bp,0)==115 && buf_byte(bp,1)==116 && buf_byte(bp,2)==97 && buf_byte(bp,3)==116 && buf_byte(bp,4)==101 ? 1 :
+    n==5 && buf_byte(bp,0)==112 && buf_byte(bp,1)==104 && buf_byte(bp,2)==97 && buf_byte(bp,3)==115 && buf_byte(bp,4)==101 ? 2 :
+    n==7 && buf_byte(bp,0)==111 && buf_byte(bp,1)==117 && buf_byte(bp,2)==116 && buf_byte(bp,3)==99 && buf_byte(bp,4)==111 && buf_byte(bp,5)==109 && buf_byte(bp,6)==101 ? 3 :
+    n==9 && buf_u64(bp,0)==7237112387833788517 && buf_byte(bp,8)==101 ? 4 :
+    n==10 && buf_u64(bp,0)==8391173050692888932 && buf_byte(bp,8)==105 && buf_byte(bp,9)==99 ? 5 :
+    n==13 && buf_u64(bp,0)==8313491484895901039 && buf_byte(bp,8)==104 && buf_byte(bp,9)==97 && buf_byte(bp,10)==50 && buf_byte(bp,11)==53 && buf_byte(bp,12)==54 ? 6 :
+    n==5 && buf_byte(bp,0)==110 && buf_byte(bp,1)==111 && buf_byte(bp,2)==116 && buf_byte(bp,3)==101 && buf_byte(bp,4)==115 ? 7 :
     0) :
   ctx==10 ? (
-    n==18 && buf_u64(b,p+0)==6873730456246905968 && buf_u64(b,p+8)==8241439323874026870 && buf_byte(b,p+16)==101 && buf_byte(b,p+17)==102 ? 1 :
-    n==8 && buf_u64(b,p+0)==8317145149216812899 ? 2 :
-    n==13 && buf_u64(b,p+0)==7091327050118426467 && buf_byte(b,p+8)==105 && buf_byte(b,p+9)==108 && buf_byte(b,p+10)==105 && buf_byte(b,p+11)==116 && buf_byte(b,p+12)==121 ? 3 :
+    n==18 && buf_u64(bp,0)==6873730456246905968 && buf_u64(bp,8)==8241439323874026870 && buf_byte(bp,16)==101 && buf_byte(bp,17)==102 ? 1 :
+    n==8 && buf_u64(bp,0)==8317145149216812899 ? 2 :
+    n==13 && buf_u64(bp,0)==7091327050118426467 && buf_byte(bp,8)==105 && buf_byte(bp,9)==108 && buf_byte(bp,10)==105 && buf_byte(bp,11)==116 && buf_byte(bp,12)==121 ? 3 :
     0) :
   ctx==11 ? (
-    n==6 && buf_byte(b,p+0)==109 && buf_byte(b,p+1)==101 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==114 && buf_byte(b,p+4)==105 && buf_byte(b,p+5)==99 ? 1 :
-    n==4 && buf_byte(b,p+0)==117 && buf_byte(b,p+1)==110 && buf_byte(b,p+2)==105 && buf_byte(b,p+3)==116 ? 2 :
-    n==8 && buf_u64(b,p+0)==7308895159548338530 ? 3 :
-    n==6 && buf_byte(b,p+0)==116 && buf_byte(b,p+1)==97 && buf_byte(b,p+2)==114 && buf_byte(b,p+3)==103 && buf_byte(b,p+4)==101 && buf_byte(b,p+5)==116 ? 4 :
-    n==11 && buf_u64(b,p+0)==7882832571554424173 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==110 && buf_byte(b,p+10)==116 ? 5 :
+    n==6 && buf_byte(bp,0)==109 && buf_byte(bp,1)==101 && buf_byte(bp,2)==116 && buf_byte(bp,3)==114 && buf_byte(bp,4)==105 && buf_byte(bp,5)==99 ? 1 :
+    n==4 && buf_byte(bp,0)==117 && buf_byte(bp,1)==110 && buf_byte(bp,2)==105 && buf_byte(bp,3)==116 ? 2 :
+    n==8 && buf_u64(bp,0)==7308895159548338530 ? 3 :
+    n==6 && buf_byte(bp,0)==116 && buf_byte(bp,1)==97 && buf_byte(bp,2)==114 && buf_byte(bp,3)==103 && buf_byte(bp,4)==101 && buf_byte(bp,5)==116 ? 4 :
+    n==11 && buf_u64(bp,0)==7882832571554424173 && buf_byte(bp,8)==101 && buf_byte(bp,9)==110 && buf_byte(bp,10)==116 ? 5 :
     0) :
   ctx==12 ? (
-    n==8 && buf_u64(b,p+0)==7957695010997232996 ? 1 :
-    n==9 && buf_u64(b,p+0)==7809644653626810738 && buf_byte(b,p+8)==101 ? 2 :
+    n==8 && buf_u64(bp,0)==7957695010997232996 ? 1 :
+    n==9 && buf_u64(bp,0)==7809644653626810738 && buf_byte(bp,8)==101 ? 2 :
     0) :
   ctx==13 ? (
-    n==9 && buf_u64(b,p+0)==7160553483302430066 && buf_byte(b,p+8)==105 ? 1 :
-    n==16 && buf_u64(b,p+0)==6874027268401554802 && buf_u64(b,p+8)==8386654023577793121 ? 2 :
+    n==9 && buf_u64(bp,0)==7160553483302430066 && buf_byte(bp,8)==105 ? 1 :
+    n==16 && buf_u64(bp,0)==6874027268401554802 && buf_u64(bp,8)==8386654023577793121 ? 2 :
     0) :
   ctx==14 ? (
-    n==4 && buf_byte(b,p+0)==112 && buf_byte(b,p+1)==97 && buf_byte(b,p+2)==116 && buf_byte(b,p+3)==104 ? 1 :
-    n==6 && buf_byte(b,p+0)==115 && buf_byte(b,p+1)==104 && buf_byte(b,p+2)==97 && buf_byte(b,p+3)==50 && buf_byte(b,p+4)==53 && buf_byte(b,p+5)==54 ? 2 :
+    n==4 && buf_byte(bp,0)==112 && buf_byte(bp,1)==97 && buf_byte(bp,2)==116 && buf_byte(bp,3)==104 ? 1 :
+    n==6 && buf_byte(bp,0)==115 && buf_byte(bp,1)==104 && buf_byte(bp,2)==97 && buf_byte(bp,3)==50 && buf_byte(bp,4)==53 && buf_byte(bp,5)==54 ? 2 :
     0) :
   0;
 
@@ -198,70 +199,71 @@ fn qf_required(ctx:int) -> int =
 
 /// Resolve one canonical enum value; zero means unknown.
 fn qf_enum(field:int,b:int,p:int,n:int) -> int =
+  let bp = b + p in
   field==36 ? (
-    n==8 && buf_u64(b,p+0)==4919429768087032400 ? 1 :
-    n==14 && buf_u64(b,p+0)==6216479671887152462 && buf_byte(b,p+8)==73 && buf_byte(b,p+9)==68 && buf_byte(b,p+10)==69 && buf_byte(b,p+11)==78 && buf_byte(b,p+12)==67 && buf_byte(b,p+13)==69 ? 2 :
-    n==8 && buf_u64(b,p+0)==4919434123066885458 ? 3 :
+    n==8 && buf_u64(bp,0)==4919429768087032400 ? 1 :
+    n==14 && buf_u64(bp,0)==6216479671887152462 && buf_byte(bp,8)==73 && buf_byte(bp,9)==68 && buf_byte(bp,10)==69 && buf_byte(bp,11)==78 && buf_byte(bp,12)==67 && buf_byte(bp,13)==69 ? 2 :
+    n==8 && buf_u64(bp,0)==4919434123066885458 ? 3 :
     0) :
   field==65 ? (
-    n==13 && buf_u64(b,p+0)==5567105905953361742 && buf_byte(b,p+8)==73 && buf_byte(b,p+9)==84 && buf_byte(b,p+10)==84 && buf_byte(b,p+11)==69 && buf_byte(b,p+12)==68 ? 1 :
-    n==20 && buf_u64(b,p+0)==4995710560466261331 && buf_u64(b,p+8)==4995159743829270340 && buf_byte(b,p+16)==86 && buf_byte(b,p+17)==73 && buf_byte(b,p+18)==69 && buf_byte(b,p+19)==87 ? 2 :
+    n==13 && buf_u64(bp,0)==5567105905953361742 && buf_byte(bp,8)==73 && buf_byte(bp,9)==84 && buf_byte(bp,10)==84 && buf_byte(bp,11)==69 && buf_byte(bp,12)==68 ? 1 :
+    n==20 && buf_u64(bp,0)==4995710560466261331 && buf_u64(bp,8)==4995159743829270340 && buf_byte(bp,16)==86 && buf_byte(bp,17)==73 && buf_byte(bp,18)==69 && buf_byte(bp,19)==87 ? 2 :
     0) :
   field==102 ? (
-    n==7 && buf_byte(b,p+0)==78 && buf_byte(b,p+1)==79 && buf_byte(b,p+2)==84 && buf_byte(b,p+3)==95 && buf_byte(b,p+4)==82 && buf_byte(b,p+5)==85 && buf_byte(b,p+6)==78 ? 1 :
-    n==8 && buf_u64(b,p+0)==4919418734198801750 ? 2 :
-    n==8 && buf_u64(b,p+0)==5207098233617336653 ? 3 :
+    n==7 && buf_byte(bp,0)==78 && buf_byte(bp,1)==79 && buf_byte(bp,2)==84 && buf_byte(bp,3)==95 && buf_byte(bp,4)==82 && buf_byte(bp,5)==85 && buf_byte(bp,6)==78 ? 1 :
+    n==8 && buf_u64(bp,0)==4919418734198801750 ? 2 :
+    n==8 && buf_u64(bp,0)==5207098233617336653 ? 3 :
     0) :
   field==129 ? (
-    n==18 && buf_u64(b,p+0)==7794943938178463864 && buf_u64(b,p+8)==7380385135322295913 && buf_byte(b,p+16)==54 && buf_byte(b,p+17)==52 ? 1 :
-    n==19 && buf_u64(b,p+0)==3257288252468650337 && buf_u64(b,p+8)==7810699124133489004 && buf_byte(b,p+16)==102 && buf_byte(b,p+17)==54 && buf_byte(b,p+18)==52 ? 2 :
-    n==10 && buf_u64(b,p+0)==7866999320547123575 && buf_byte(b,p+8)==118 && buf_byte(b,p+9)==112 ? 3 :
-    n==14 && buf_u64(b,p+0)==3275092674338515319 && buf_byte(b,p+8)==120 && buf_byte(b,p+9)==56 && buf_byte(b,p+10)==54 && buf_byte(b,p+11)==95 && buf_byte(b,p+12)==54 && buf_byte(b,p+13)==52 ? 4 :
-    n==11 && buf_u64(b,p+0)==8241918766877991277 && buf_byte(b,p+8)==109 && buf_byte(b,p+9)==54 && buf_byte(b,p+10)==52 ? 5 :
-    n==13 && buf_u64(b,p+0)==3270855156759293537 && buf_byte(b,p+8)==97 && buf_byte(b,p+9)==114 && buf_byte(b,p+10)==109 && buf_byte(b,p+11)==54 && buf_byte(b,p+12)==52 ? 6 :
-    n==9 && buf_u64(b,p+0)==3921916612209504105 && buf_byte(b,p+8)==52 ? 7 :
+    n==18 && buf_u64(bp,0)==7794943938178463864 && buf_u64(bp,8)==7380385135322295913 && buf_byte(bp,16)==54 && buf_byte(bp,17)==52 ? 1 :
+    n==19 && buf_u64(bp,0)==3257288252468650337 && buf_u64(bp,8)==7810699124133489004 && buf_byte(bp,16)==102 && buf_byte(bp,17)==54 && buf_byte(bp,18)==52 ? 2 :
+    n==10 && buf_u64(bp,0)==7866999320547123575 && buf_byte(bp,8)==118 && buf_byte(bp,9)==112 ? 3 :
+    n==14 && buf_u64(bp,0)==3275092674338515319 && buf_byte(bp,8)==120 && buf_byte(bp,9)==56 && buf_byte(bp,10)==54 && buf_byte(bp,11)==95 && buf_byte(bp,12)==54 && buf_byte(bp,13)==52 ? 4 :
+    n==11 && buf_u64(bp,0)==8241918766877991277 && buf_byte(bp,8)==109 && buf_byte(bp,9)==54 && buf_byte(bp,10)==52 ? 5 :
+    n==13 && buf_u64(bp,0)==3270855156759293537 && buf_byte(bp,8)==97 && buf_byte(bp,9)==114 && buf_byte(bp,10)==109 && buf_byte(bp,11)==54 && buf_byte(bp,12)==52 ? 6 :
+    n==9 && buf_u64(bp,0)==3921916612209504105 && buf_byte(bp,8)==52 ? 7 :
     0) :
   field==161 ? (
-    n==7 && buf_byte(b,p+0)==78 && buf_byte(b,p+1)==79 && buf_byte(b,p+2)==84 && buf_byte(b,p+3)==95 && buf_byte(b,p+4)==82 && buf_byte(b,p+5)==85 && buf_byte(b,p+6)==78 ? 1 :
-    n==6 && buf_byte(b,p+0)==78 && buf_byte(b,p+1)==65 && buf_byte(b,p+2)==84 && buf_byte(b,p+3)==73 && buf_byte(b,p+4)==86 && buf_byte(b,p+5)==69 ? 2 :
-    n==8 && buf_u64(b,p+0)==4919430807402401093 ? 3 :
-    n==2 && buf_byte(b,p+0)==86 && buf_byte(b,p+1)==77 ? 4 :
-    n==5 && buf_byte(b,p+0)==79 && buf_byte(b,p+1)==84 && buf_byte(b,p+2)==72 && buf_byte(b,p+3)==69 && buf_byte(b,p+4)==82 ? 5 :
+    n==7 && buf_byte(bp,0)==78 && buf_byte(bp,1)==79 && buf_byte(bp,2)==84 && buf_byte(bp,3)==95 && buf_byte(bp,4)==82 && buf_byte(bp,5)==85 && buf_byte(bp,6)==78 ? 1 :
+    n==6 && buf_byte(bp,0)==78 && buf_byte(bp,1)==65 && buf_byte(bp,2)==84 && buf_byte(bp,3)==73 && buf_byte(bp,4)==86 && buf_byte(bp,5)==69 ? 2 :
+    n==8 && buf_u64(bp,0)==4919430807402401093 ? 3 :
+    n==2 && buf_byte(bp,0)==86 && buf_byte(bp,1)==77 ? 4 :
+    n==5 && buf_byte(bp,0)==79 && buf_byte(bp,1)==84 && buf_byte(bp,2)==72 && buf_byte(bp,3)==69 && buf_byte(bp,4)==82 ? 5 :
     0) :
   field==226 ? (
-    n==15 && buf_u64(b,p+0)==5716274449201775954 && buf_byte(b,p+8)==82 && buf_byte(b,p+9)==89 && buf_byte(b,p+10)==95 && buf_byte(b,p+11)==82 && buf_byte(b,p+12)==79 && buf_byte(b,p+13)==79 && buf_byte(b,p+14)==84 ? 1 :
-    n==14 && buf_u64(b,p+0)==6869203607271720274 && buf_byte(b,p+8)==66 && buf_byte(b,p+9)==85 && buf_byte(b,p+10)==78 && buf_byte(b,p+11)==68 && buf_byte(b,p+12)==76 && buf_byte(b,p+13)==69 ? 2 :
+    n==15 && buf_u64(bp,0)==5716274449201775954 && buf_byte(bp,8)==82 && buf_byte(bp,9)==89 && buf_byte(bp,10)==95 && buf_byte(bp,11)==82 && buf_byte(bp,12)==79 && buf_byte(bp,13)==79 && buf_byte(bp,14)==84 ? 1 :
+    n==14 && buf_u64(bp,0)==6869203607271720274 && buf_byte(bp,8)==66 && buf_byte(bp,9)==85 && buf_byte(bp,10)==78 && buf_byte(bp,11)==68 && buf_byte(bp,12)==76 && buf_byte(bp,13)==69 ? 2 :
     0) :
   field==257 ? (
-    n==7 && buf_byte(b,p+0)==99 && buf_byte(b,p+1)==111 && buf_byte(b,p+2)==109 && buf_byte(b,p+3)==112 && buf_byte(b,p+4)==105 && buf_byte(b,p+5)==108 && buf_byte(b,p+6)==101 ? 1 :
-    n==4 && buf_byte(b,p+0)==108 && buf_byte(b,p+1)==105 && buf_byte(b,p+2)==110 && buf_byte(b,p+3)==107 ? 2 :
-    n==3 && buf_byte(b,p+0)==114 && buf_byte(b,p+1)==117 && buf_byte(b,p+2)==110 ? 3 :
-    n==11 && buf_u64(b,p+0)==7882832571554424173 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==110 && buf_byte(b,p+10)==116 ? 4 :
+    n==7 && buf_byte(bp,0)==99 && buf_byte(bp,1)==111 && buf_byte(bp,2)==109 && buf_byte(bp,3)==112 && buf_byte(bp,4)==105 && buf_byte(bp,5)==108 && buf_byte(bp,6)==101 ? 1 :
+    n==4 && buf_byte(bp,0)==108 && buf_byte(bp,1)==105 && buf_byte(bp,2)==110 && buf_byte(bp,3)==107 ? 2 :
+    n==3 && buf_byte(bp,0)==114 && buf_byte(bp,1)==117 && buf_byte(bp,2)==110 ? 3 :
+    n==11 && buf_u64(bp,0)==7882832571554424173 && buf_byte(bp,8)==101 && buf_byte(bp,9)==110 && buf_byte(bp,10)==116 ? 4 :
     0) :
   field==289 ? (
-    n==7 && buf_byte(b,p+0)==78 && buf_byte(b,p+1)==79 && buf_byte(b,p+2)==84 && buf_byte(b,p+3)==95 && buf_byte(b,p+4)==82 && buf_byte(b,p+5)==85 && buf_byte(b,p+6)==78 ? 1 :
-    n==8 && buf_u64(b,p+0)==4919430880466847058 ? 2 :
-    n==24 && buf_u64(b,p+0)==4921947653824335433 && buf_u64(b,p+8)==4995159773844622917 && buf_u64(b,p+16)==4919412201469465168 ? 3 :
+    n==7 && buf_byte(bp,0)==78 && buf_byte(bp,1)==79 && buf_byte(bp,2)==84 && buf_byte(bp,3)==95 && buf_byte(bp,4)==82 && buf_byte(bp,5)==85 && buf_byte(bp,6)==78 ? 1 :
+    n==8 && buf_u64(bp,0)==4919430880466847058 ? 2 :
+    n==24 && buf_u64(bp,0)==4921947653824335433 && buf_u64(bp,8)==4995159773844622917 && buf_u64(bp,16)==4919412201469465168 ? 3 :
     0) :
   field==290 ? (
-    n==7 && buf_byte(b,p+0)==99 && buf_byte(b,p+1)==111 && buf_byte(b,p+2)==109 && buf_byte(b,p+3)==112 && buf_byte(b,p+4)==105 && buf_byte(b,p+5)==108 && buf_byte(b,p+6)==101 ? 1 :
-    n==4 && buf_byte(b,p+0)==108 && buf_byte(b,p+1)==105 && buf_byte(b,p+2)==110 && buf_byte(b,p+3)==107 ? 2 :
-    n==3 && buf_byte(b,p+0)==114 && buf_byte(b,p+1)==117 && buf_byte(b,p+2)==110 ? 3 :
-    n==11 && buf_u64(b,p+0)==7882832571554424173 && buf_byte(b,p+8)==101 && buf_byte(b,p+9)==110 && buf_byte(b,p+10)==116 ? 4 :
+    n==7 && buf_byte(bp,0)==99 && buf_byte(bp,1)==111 && buf_byte(bp,2)==109 && buf_byte(bp,3)==112 && buf_byte(bp,4)==105 && buf_byte(bp,5)==108 && buf_byte(bp,6)==101 ? 1 :
+    n==4 && buf_byte(bp,0)==108 && buf_byte(bp,1)==105 && buf_byte(bp,2)==110 && buf_byte(bp,3)==107 ? 2 :
+    n==3 && buf_byte(bp,0)==114 && buf_byte(bp,1)==117 && buf_byte(bp,2)==110 ? 3 :
+    n==11 && buf_u64(bp,0)==7882832571554424173 && buf_byte(bp,8)==101 && buf_byte(bp,9)==110 && buf_byte(bp,10)==116 ? 4 :
     0) :
   field==385 ? (
-    n==12 && buf_u64(b,p+0)==5284487432854851406 && buf_byte(b,p+8)==69 && buf_byte(b,p+9)==87 && buf_byte(b,p+10)==69 && buf_byte(b,p+11)==68 ? 1 :
-    n==16 && buf_u64(b,p+0)==6869206888896087378 && buf_u64(b,p+8)==4990918871462008389 ? 2 :
-    n==9 && buf_u64(b,p+0)==6071207754764145988 && buf_byte(b,p+8)==69 ? 3 :
-    n==8 && buf_u64(b,p+0)==4919428681275163972 ? 4 :
-    n==8 && buf_u64(b,p+0)==4919424244691191108 ? 5 :
-    n==20 && buf_u64(b,p+0)==5928219566224068419 && buf_u64(b,p+8)==4706070704981755487 && buf_byte(b,p+16)==68 && buf_byte(b,p+17)==77 && buf_byte(b,p+18)==65 && buf_byte(b,p+19)==80 ? 6 :
+    n==12 && buf_u64(bp,0)==5284487432854851406 && buf_byte(bp,8)==69 && buf_byte(bp,9)==87 && buf_byte(bp,10)==69 && buf_byte(bp,11)==68 ? 1 :
+    n==16 && buf_u64(bp,0)==6869206888896087378 && buf_u64(bp,8)==4990918871462008389 ? 2 :
+    n==9 && buf_u64(bp,0)==6071207754764145988 && buf_byte(bp,8)==69 ? 3 :
+    n==8 && buf_u64(bp,0)==4919428681275163972 ? 4 :
+    n==8 && buf_u64(bp,0)==4919424244691191108 ? 5 :
+    n==20 && buf_u64(bp,0)==5928219566224068419 && buf_u64(bp,8)==4706070704981755487 && buf_byte(bp,16)==68 && buf_byte(bp,17)==77 && buf_byte(bp,18)==65 && buf_byte(bp,19)==80 ? 6 :
     0) :
   field==417 ? (
-    n==12 && buf_u64(b,p+0)==4995409320353222478 && buf_byte(b,p+8)==82 && buf_byte(b,p+9)==86 && buf_byte(b,p+10)==69 && buf_byte(b,p+11)==68 ? 1 :
+    n==12 && buf_u64(bp,0)==4995409320353222478 && buf_byte(bp,8)==82 && buf_byte(bp,9)==86 && buf_byte(bp,10)==69 && buf_byte(bp,11)==68 ? 1 :
     0) :
   field==418 ? (
-    n==12 && buf_u64(b,p+0)==4995409320353222478 && buf_byte(b,p+8)==82 && buf_byte(b,p+9)==86 && buf_byte(b,p+10)==69 && buf_byte(b,p+11)==68 ? 1 :
+    n==12 && buf_u64(bp,0)==4995409320353222478 && buf_byte(bp,8)==82 && buf_byte(bp,9)==86 && buf_byte(bp,10)==69 && buf_byte(bp,11)==68 ? 1 :
     0) :
   0;
 

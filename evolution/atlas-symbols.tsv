@@ -39385,54 +39385,54 @@ tools/gs-spec-gen/gs_compiler_decl.gs:16	EF_PROC	() -> int	-	Return the compiler
 tools/gs-spec-gen/gs_compiler_decl.gs:18	EF_NET_UDP	() -> int	-	Return the compiler effect bitmask flag for UDP networking (512).
 tools/gs-spec-gen/gs_compiler_decl.gs:22	gs_diag_code_count	() -> int	-	Return the total count of declared compiler diagnostic codes.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:6	qf_key	(ctx:int,b:int,p:int,n:int) -> int	-	Resolve a canonical unescaped ASCII field name within its object context.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:108	qf_type	(field:int) -> int	-	Return expected shape type for a context and field index.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:182	qf_required	(ctx:int) -> int	-	Return the required bit mask of a schema object.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:200	qf_enum	(field:int,b:int,p:int,n:int) -> int	-	Resolve one canonical enum value; zero means unknown.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:269	qf_get	(s:int,o:int) -> int	-	Read one state word.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:271	qf_put	(s:int,o:int,v:int) -> int	buf	Replace one state word.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:273	qf_bad	(s:int,r:int) -> int	buf	Preserve first failure reason (1 syntax,2 field,3 duplicate,4 limit,5 semantics).
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:275	qf_digit	(c:int) -> bool	-	Test a decimal digit.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:277	qf_hex	(c:int) -> int	-	Parse one hexadecimal digit.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:279	qf_ws	(c:int) -> bool	-	Canonical JSON whitespace excludes raw CR (LF receipt convention).
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:281	qf_punct	(c:int) -> int	-	Return a punctuation token kind or zero.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:283	qf_utf8_step	(st:int,i:int,b:int) -> int	-	Validate one byte of a strict UTF-8 input; pending state carries continuation bounds.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:297	qf_hex_step	(ok:int,i:int,b:int) -> int	-	Exact lowercase hash syntax.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:300	qf_hash	(b:int,p:int,n:int,w:int) -> int	-	Validate a canonical lowercase hexadecimal string of the required width.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:302	qf_id_step	(st:int,i:int,b:int) -> int	-	Nonempty canonical identifier segments.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:305	qf_id	(b:int,p:int,n:int) -> int	-	Validate a nonempty GS identifier with bounded canonical segments.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:308	qf_text_step	(ok:int,i:int,b:int) -> int	-	Nonblank raw text; lexical escapes are validated separately.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:310	qf_text	(b:int,p:int,n:int) -> int	-	Return whether a raw text field contains a nonblank character.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:312	qf_path_step	(ok:int,i:int,b:int,n:int) -> int	-	Relative path syntax; do not resolve or read a path named by a receipt.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:316	qf_path	(b:int,p:int,n:int) -> int	-	Check relative path syntax without resolving or reading the named path.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:319	qf_num_step	(st:int,i:int,b:int) -> int	-	JSON number grammar (integer, fraction, exponent); no numeric evaluation.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:332	qf_num	(b:int,p:int,n:int) -> int	-	Classify a complete JSON number token as integer or fractional.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:337	qf_atom_kind	(b:int,p:int,n:int) -> int	-	string=7 (raw interior), number=8, true=9, false=10, null=11.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:343	qf_scalar	(field:int,ty:int,k:int,b:int,p:int,n:int) -> int	-	Scalar shape checks. Structured identifiers, hashes, enums, paths use raw canonical form.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:362	qf_frame	(s:int) -> int	-	Return the address of the current parser stack frame.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:364	qf_kind	(s:int,f:int) -> int	-	Read the recorded token kind for a validated receipt field.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:366	qf_code	(s:int,f:int) -> int	-	Read the recorded enumeration or validation code for a receipt field.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:368	qf_push	(s:int,ctx:int) -> int	buf	Push a bounded parser frame for an object or array context.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:372	qf_pop	(s:int) -> int	buf	Close the current frame and mark root completion when appropriate.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:375	qf_save	(s:int,fr:int,field:int,k:int,code:int) -> int	buf	Record a field token and its validation code before advancing.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:378	qf_obj_close	(s:int,fr:int,ctx:int) -> int	buf	Validate a complete object token and its required fields before closing.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:381	qf_obj_key	(s:int,fr:int,ctx:int,b:int,p:int,n:int) -> int	buf	Recognize a field, reject unknown/duplicate names, and expect a colon.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:386	qf_obj_val	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a field value or enter its required nested object/array.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:392	qf_object	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Parse one object token; phase 0 first key,1 next key,2 colon,3 value,4 comma/end.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:399	qf_arr_close	(s:int,fr:int,ctx:int) -> int	buf	Close an array only when its required element count is present.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:402	qf_arr_value	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a single array element or open its required object frame.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:407	qf_array	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Advance the array grammar through value and delimiter phases.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:412	qf_emit	(s:int,b:int,k:int,p:int,n:int) -> int	buf	Send a lexer token to schema grammar state.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:418	qf_lex_struct	(s:int,b:int,i:int,c:int) -> int	buf	With no active token, process a delimiter or begin a string/atom.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:424	qf_finish_atom	(s:int,b:int,i:int) -> int	buf	Emit a completed literal/number atom.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:428	qf_ustart	(s:int,low:int) -> int	buf	Start a Unicode escape, optionally requiring a low surrogate.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:431	qf_uend	(s:int,v:int) -> int	buf	Validate a completed Unicode escape and any required surrogate pair.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:435	qf_uchar	(s:int,c:int) -> int	buf	Accumulate one hexadecimal Unicode escape digit.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:440	qf_scan	(s:int,i:int,b:int) -> int	buf	Lex one byte, respecting JSON escapes and paired Unicode surrogates.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:451	qf_semantics	(s:int) -> int	buf	Cross-field observation, submission, review and example-only consistency.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:462	qf_read_step	(s:int,i:int,b:int) -> int	read,buf	Read fixed bounded chunks; EOF is required, not just a full buffer.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:469	qf_finish	(s:int,b:int,n:int) -> int	buf	Finish the lexer, grammar and cross-field checks.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:475	qf_report	(r:int) -> int	write	Report only shape and never claim execution, submission or approval.
-tools/gs-spec-gen/gs_developer_feedback_schema.gs:485	main	(x:int) -> int	openat,read,close,mmap,write,exit_group	Single local JSON receipt path; no other path is read or resolved.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:109	qf_type	(field:int) -> int	-	Return expected shape type for a context and field index.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:183	qf_required	(ctx:int) -> int	-	Return the required bit mask of a schema object.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:201	qf_enum	(field:int,b:int,p:int,n:int) -> int	-	Resolve one canonical enum value; zero means unknown.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:271	qf_get	(s:int,o:int) -> int	-	Read one state word.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:273	qf_put	(s:int,o:int,v:int) -> int	buf	Replace one state word.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:275	qf_bad	(s:int,r:int) -> int	buf	Preserve first failure reason (1 syntax,2 field,3 duplicate,4 limit,5 semantics).
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:277	qf_digit	(c:int) -> bool	-	Test a decimal digit.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:279	qf_hex	(c:int) -> int	-	Parse one hexadecimal digit.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:281	qf_ws	(c:int) -> bool	-	Canonical JSON whitespace excludes raw CR (LF receipt convention).
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:283	qf_punct	(c:int) -> int	-	Return a punctuation token kind or zero.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:285	qf_utf8_step	(st:int,i:int,b:int) -> int	-	Validate one byte of a strict UTF-8 input; pending state carries continuation bounds.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:299	qf_hex_step	(ok:int,i:int,b:int) -> int	-	Exact lowercase hash syntax.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:302	qf_hash	(b:int,p:int,n:int,w:int) -> int	-	Validate a canonical lowercase hexadecimal string of the required width.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:304	qf_id_step	(st:int,i:int,b:int) -> int	-	Nonempty canonical identifier segments.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:307	qf_id	(b:int,p:int,n:int) -> int	-	Validate a nonempty GS identifier with bounded canonical segments.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:310	qf_text_step	(ok:int,i:int,b:int) -> int	-	Nonblank raw text; lexical escapes are validated separately.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:312	qf_text	(b:int,p:int,n:int) -> int	-	Return whether a raw text field contains a nonblank character.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:314	qf_path_step	(ok:int,i:int,b:int,n:int) -> int	-	Relative path syntax; do not resolve or read a path named by a receipt.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:318	qf_path	(b:int,p:int,n:int) -> int	-	Check relative path syntax without resolving or reading the named path.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:321	qf_num_step	(st:int,i:int,b:int) -> int	-	JSON number grammar (integer, fraction, exponent); no numeric evaluation.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:334	qf_num	(b:int,p:int,n:int) -> int	-	Classify a complete JSON number token as integer or fractional.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:339	qf_atom_kind	(b:int,p:int,n:int) -> int	-	string=7 (raw interior), number=8, true=9, false=10, null=11.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:345	qf_scalar	(field:int,ty:int,k:int,b:int,p:int,n:int) -> int	-	Scalar shape checks. Structured identifiers, hashes, enums, paths use raw canonical form.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:364	qf_frame	(s:int) -> int	-	Return the address of the current parser stack frame.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:366	qf_kind	(s:int,f:int) -> int	-	Read the recorded token kind for a validated receipt field.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:368	qf_code	(s:int,f:int) -> int	-	Read the recorded enumeration or validation code for a receipt field.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:370	qf_push	(s:int,ctx:int) -> int	buf	Push a bounded parser frame for an object or array context.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:374	qf_pop	(s:int) -> int	buf	Close the current frame and mark root completion when appropriate.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:377	qf_save	(s:int,fr:int,field:int,k:int,code:int) -> int	buf	Record a field token and its validation code before advancing.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:380	qf_obj_close	(s:int,fr:int,ctx:int) -> int	buf	Validate a complete object token and its required fields before closing.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:383	qf_obj_key	(s:int,fr:int,ctx:int,b:int,p:int,n:int) -> int	buf	Recognize a field, reject unknown/duplicate names, and expect a colon.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:388	qf_obj_val	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a field value or enter its required nested object/array.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:394	qf_object	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Parse one object token; phase 0 first key,1 next key,2 colon,3 value,4 comma/end.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:401	qf_arr_close	(s:int,fr:int,ctx:int) -> int	buf	Close an array only when its required element count is present.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:404	qf_arr_value	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Validate a single array element or open its required object frame.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:409	qf_array	(s:int,fr:int,k:int,b:int,p:int,n:int) -> int	buf	Advance the array grammar through value and delimiter phases.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:414	qf_emit	(s:int,b:int,k:int,p:int,n:int) -> int	buf	Send a lexer token to schema grammar state.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:420	qf_lex_struct	(s:int,b:int,i:int,c:int) -> int	buf	With no active token, process a delimiter or begin a string/atom.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:426	qf_finish_atom	(s:int,b:int,i:int) -> int	buf	Emit a completed literal/number atom.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:430	qf_ustart	(s:int,low:int) -> int	buf	Start a Unicode escape, optionally requiring a low surrogate.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:433	qf_uend	(s:int,v:int) -> int	buf	Validate a completed Unicode escape and any required surrogate pair.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:437	qf_uchar	(s:int,c:int) -> int	buf	Accumulate one hexadecimal Unicode escape digit.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:442	qf_scan	(s:int,i:int,b:int) -> int	buf	Lex one byte, respecting JSON escapes and paired Unicode surrogates.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:453	qf_semantics	(s:int) -> int	buf	Cross-field observation, submission, review and example-only consistency.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:464	qf_read_step	(s:int,i:int,b:int) -> int	read,buf	Read fixed bounded chunks; EOF is required, not just a full buffer.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:471	qf_finish	(s:int,b:int,n:int) -> int	buf	Finish the lexer, grammar and cross-field checks.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:477	qf_report	(r:int) -> int	write	Report only shape and never claim execution, submission or approval.
+tools/gs-spec-gen/gs_developer_feedback_schema.gs:487	main	(x:int) -> int	openat,read,close,mmap,write,exit_group	Single local JSON receipt path; no other path is read or resolved.
 tools/gs-spec-gen/gs_project_test_receipt.gs:11	pr_row	(t:int,r:int)->int	buf	One row occupies 288 bytes: 16 (ptr,len) cells, then raw row ptr/len.
 tools/gs-spec-gen/gs_project_test_receipt.gs:13	pr_cell	(t:int,r:int,c:int)->int	buf	Locate the fixed-width cell descriptor of a validated row.
 tools/gs-spec-gen/gs_project_test_receipt.gs:15	pr_ptr	(c:int)->int	buf	Read the absolute pointer stored in a validated cell.
