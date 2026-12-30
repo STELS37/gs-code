@@ -3,6 +3,9 @@
 /// Safety: fail-closed on invalid IR/type states; callers own state buffers and must check returned status codes.
 
 import "std/slice.gs"
+
+/// Returns stderr file descriptor (2) for structured error output.
+effect(pure) fn tir_stderr_fd() -> int = 2;
 // tools/gs-typed-ir/gs_typed_ir_compiler.gs
 // Phase 1: Unified Pure-GS Zero-Libc Typed SSA IR Multi-Arch Compiler (GS-TIR v1)
 // Pipeline: .gs (struct/i64/f32/ptr/v128) -> Lexer/Parser -> Typed SSA IR ->
@@ -2569,13 +2572,13 @@ effect(mmap, write) fn tir_diag_scalar_type_rc(m:int, rc:int, path:int) -> int =
    want == got || want < ty_i64() || want > ty_f32() || got < ty_i64() || got > ty_f32()) ? rc : (
     let lc = iterate(diag_line_col_s, pos, (1 << 32) | 1, m) in
     let _a = sys_write(2, "GS_TYPED_IR=FAIL code=E_TYPE_MISMATCH file=", 43) + sys_write(2, path, bslice_cstr_len(path, 4096)) in
-    let _b = sys_write(2, " line=", 6) + sys_write_i64(2, lc >> 32) + sys_write(2, " column=", 8) + sys_write_i64(2, lc & 4294967295) in
-    let _c = sys_write(2, " context=", 9) +
-      ((role == 1) ? sys_write(2, "let_initializer", 15) : (role == 2) ? sys_write(2, "return_value", 12) :
-       (role == 3) ? sys_write(2, "assign_value", 12) : sys_write(2, "assign_destination", 18)) in
-    let _d = sys_write(2, " expected=", 10) + ((want == ty_i64()) ? sys_write(2, "i64", 3) : sys_write(2, "f32", 3)) +
-             sys_write(2, " actual=", 8) + ((got == ty_i64()) ? sys_write(2, "i64", 3) : sys_write(2, "f32", 3)) in
-    let _e = sys_write(2, " token_bytes=", 13) + sys_write_i64(2, len) + sys_write(2, " token=", 7) + sys_write(2, m + pos, len) + sys_write(2, "\n", 1) in
+    let _b = sys_write(tir_stderr_fd(), " line=", 6) + sys_write_i64(2, lc >> 32) + sys_write(tir_stderr_fd(), " column=", 8) + sys_write_i64(2, lc & 4294967295) in
+    let _c = sys_write(tir_stderr_fd(), " context=", 9) +
+      ((role == 1) ? sys_write(tir_stderr_fd(), "let_initializer", 15) : (role == 2) ? sys_write(tir_stderr_fd(), "return_value", 12) :
+       (role == 3) ? sys_write(tir_stderr_fd(), "assign_value", 12) : sys_write(tir_stderr_fd(), "assign_destination", 18)) in
+    let _d = sys_write(tir_stderr_fd(), " expected=", 10) + ((want == ty_i64()) ? sys_write(tir_stderr_fd(), "i64", 3) : sys_write(tir_stderr_fd(), "f32", 3)) +
+             sys_write(tir_stderr_fd(), " actual=", 8) + ((got == ty_i64()) ? sys_write(tir_stderr_fd(), "i64", 3) : sys_write(tir_stderr_fd(), "f32", 3)) in
+    let _e = sys_write(tir_stderr_fd(), " token_bytes=", 13) + sys_write_i64(2, len) + sys_write(tir_stderr_fd(), " token=", 7) + sys_write(2, m + pos, len) + sys_write(2, "\n", 1) in
     rc + ((_a + _b + _c + _d + _e) & 0)
   );
 
@@ -2594,9 +2597,9 @@ effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
       (kind == 2) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_FIELD file=", 45) :
       sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_SYMBOL file=", 46) in
     let _b = sys_write(2, path, bslice_cstr_len(path, 4096)) in
-    let _c = sys_write(2, " line=", 6) + sys_write_i64(2, lc >> 32) in
-    let _d = sys_write(2, " column=", 8) + sys_write_i64(2, lc & 4294967295) in
-    let _e = sys_write(2, " symbol=", 8) + sys_write(2, m + pos, len) in
+    let _c = sys_write(tir_stderr_fd(), " line=", 6) + sys_write_i64(2, lc >> 32) in
+    let _d = sys_write(tir_stderr_fd(), " column=", 8) + sys_write_i64(2, lc & 4294967295) in
+    let _e = sys_write(tir_stderr_fd(), " symbol=", 8) + sys_write(2, m + pos, len) in
     let _n = sys_write(2, "\n", 1) in
     rc + ((_a + _b + _c + _d + _e + _n) & 0)
   );

@@ -1,4 +1,7 @@
 import "std/slice.gs"
+
+/// Returns stderr file descriptor (2) for structured error output.
+effect(pure) fn mhb_stderr_fd() -> int = 2;
 // Pure-GS zero-libc replacement for <root>/server-guard/linux/mesh_heartbeat.py
 // Location: tools/gs-fleet-monitor/mesh_heartbeat.gs (outside std/ moratorium).
 // Exact CLI & JSON contract:
@@ -421,7 +424,7 @@ effect(mmap, write) fn mhb_mh_selftest(b:int) -> int =
   let c10 = (ok_n2 == 1 && mh_cstr_eq(b, 33856, 14336, 16) == 1) ? 1 : 0 in
   let ok = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 in
   let zw = ok == 10 ? sys_write(1, "MESH_HEARTBEAT_SELFTEST=10/10 PASS\n", 35) :
-                      sys_write(2, "MESH_HEARTBEAT_SELFTEST=FAIL\n", 29) in
+                      sys_write(mhb_stderr_fd(), "MESH_HEARTBEAT_SELFTEST=FAIL\n", 29) in
   let mask = c1 + c2*2 + c3*4 + c4*8 + c5*16 + c6*32 + c7*64 + c8*128 + c9*256 + c10*512 in
   (ok == 10 ? 0 : mask) + (zw & 0);
 

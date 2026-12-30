@@ -20,6 +20,9 @@
 
 import "std/policy-eval.gs"
 
+/// Returns stderr file descriptor (2) for structured error output.
+effect(pure) fn wgk_stderr_fd() -> int = 2;
+
 /// Read unsigned byte from buffer at offset.
 effect(mmap) fn wgk_ub(b: int, o: int) -> int = buf_byte(b, o) & 255;
 /// Write unsigned byte into buffer at offset.
@@ -285,7 +288,7 @@ fn wgk_is_stdin(idx: int) -> int =
 
 /// Write invalid-input JSON diagnostic to stdout.
 effect(fs_rw) fn wgk_emit_invalid() -> int =
-  let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"code\":5,\"reason\":\"invalid_args\"}\n", 91) in
+  let o = sys_write(wgk_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"code\":5,\"reason\":\"invalid_args\"}\n", 91) in
   sys_exit(5 + (o & 0));
 
 /// Execute self-test mode and return exit status.
@@ -295,7 +298,7 @@ effect(fs_rw) fn wgk_run_selftest() -> int =
     let o = sys_write(1, "{\"ok\":true,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"selftest\":\"8/8\"}\n", 74) in
     sys_exit(0 + (o & 0))
   ) : (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"selftest\":\"fail\"}\n", 76) in
+    let o = sys_write(wgk_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"selftest\":\"fail\"}\n", 76) in
     sys_exit(1 + (o & 0))
   );
 
@@ -309,7 +312,7 @@ effect(fs_rw, mmap) fn wgk_run_stdin() -> int =
     let o = sys_write(1, "{\"ok\":true,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"reason\":\"all_peers_keepalive_ok\"}\n", 91) in
     sys_exit(0 + (o & 0))
   ) : (
-    let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"code\":2,\"reason\":\"peer_missing_keepalive\"}\n", 101) in
+    let o = sys_write(wgk_stderr_fd(), "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"code\":2,\"reason\":\"peer_missing_keepalive\"}\n", 101) in
     sys_exit(2 + (o & 0))
   );
 
@@ -483,7 +486,7 @@ effect(fs_rw, mmap) fn wgk_run_sg_selftest() -> int =
 
 /// Emit --salvage-gate bad_args error and exit 64.
 effect(fs_rw) fn wgk_sg_bad_args() -> int =
-  let o = sys_write(2, "status=error reason=bad_args\n", 29) in
+  let o = sys_write(wgk_stderr_fd(), "status=error reason=bad_args\n", 29) in
   sys_exit(64 + (o & 0));
 
 /// [wg_keepalive] Lowered while-loop step 8 for wgk_sg_check_dir.
@@ -505,7 +508,7 @@ effect(fs_rw, read) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 0 | 65536 | 131072 | 524288 = 720896
   let fd = sys_openat(0 - 100, dirp, 720896, 0) in
   (fd < 0) ? (
-    let o = sys_write(2, "status=error reason=open_failed\n", 32) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=open_failed\n", 32) in
     sys_exit(2 + (o & 0))
   ) : (
     let _st0 = wgk_s32(st, 64, 0) in
@@ -515,7 +518,7 @@ effect(fs_rw, read) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int
     let err = wgk_g32(st, 68) in
     let done = wgk_g32(st, 64) in
     (err != 0) ? (
-      let o = sys_write(2, "status=error reason=getdents_failed\n", 36) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=getdents_failed\n", 36) in
       sys_exit(3 + ((o + _cl) & 0))
     ) : (
       (done == 2) ? (
@@ -1110,7 +1113,7 @@ fn sc_st_badflag(b:int, off:int) -> int =
 /// Emits fail-closed rc=64 error for malformed --storage-convergence CLI arguments.
 effect(write)
 fn sc_emit_bad_args() -> int =
-  let u = sys_write(2, "STORAGE_CONVERGENCE=BAD_ARGS\n", 29) in
+  let u = sys_write(wgk_stderr_fd(), "STORAGE_CONVERGENCE=BAD_ARGS\n", 29) in
   64 + (u & 0);
 
 /// [wg_keepalive] Lowered while-loop step 10 for sc_argv_copy.
@@ -1704,7 +1707,7 @@ fn sc_app_out_swp(dst:int, pos:int) -> int =
 /// Emits fail-closed rc=3 error on atomic write failure.
 effect(write)
 fn sc_emit_write_fail() -> int =
-  let u = sys_write(2, "STORAGE_CONVERGENCE=WRITE_FAILED\n", 33) in
+  let u = sys_write(wgk_stderr_fd(), "STORAGE_CONVERGENCE=WRITE_FAILED\n", 33) in
   3 + (u & 0);
 
 /// Reads a 64-bit little-endian integer from b+o.
@@ -2015,7 +2018,7 @@ fn sc_selftest() -> int =
             c3_conv == 1 && c3_streak == 3 && c4_conv == 0 && c4_streak == 2 &&
             c5_conv == 0 && c6_streak == 1 && c7_streak == 1 && fb == 0) ? 1 : 0 in
   ok == 1 ? (let uw = sys_write(1, "STORAGE_CONVERGENCE_SELFTEST=PASS cases=8/8\n", 44) in sys_exit(uw & 0)) :
-            (let uw = sys_write(2, "STORAGE_CONVERGENCE_SELFTEST=FAIL\n", 34) in sys_exit(2 + (uw & 0)));
+            (let uw = sys_write(wgk_stderr_fd(), "STORAGE_CONVERGENCE_SELFTEST=FAIL\n", 34) in sys_exit(2 + (uw & 0)));
 
 /// [wg_keepalive] Lowered while-loop step 24 for sc_cli (packed ctx).
 effect(mmap) fn wgk_ws_24(_wc: int, _wi: int) -> int =
@@ -2256,7 +2259,7 @@ effect(fs_rw, read) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, 
     sys_exit(0 + (o & 0))
   ) : (
     (cls == 2) ? (
-      let o = sys_write(2, "status=error reason=slice_open_failed\n", 38) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=slice_open_failed\n", 38) in
       sys_exit(2 + (o & 0))
     ) : (
       let _st0 = wgk_s32(st, 64, 0) in
@@ -2266,7 +2269,7 @@ effect(fs_rw, read) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, 
       let err = wgk_g32(st, 68) in
       let done = wgk_g32(st, 64) in
       (err != 0) ? (
-        let o = sys_write(2, "status=error reason=slice_scan_failed\n", 38) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=slice_scan_failed\n", 38) in
         sys_exit(3 + ((o + _cl) & 0))
       ) : (
         (done == 2) ? (
@@ -2301,7 +2304,7 @@ effect(fs_rw, read) fn wgk_cp_exec(leasep: int, slicep: int, dents: int, st: int
     )
   ) : (
     (lcls == 2) ? (
-      let o = sys_write(2, "status=error reason=lease_open_failed\n", 38) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=lease_open_failed\n", 38) in
       sys_exit(2 + (o & 0))
     ) : wgk_cp_check_slice_dir(slicep, dents, st, dry)
   );
@@ -2529,20 +2532,20 @@ effect(fs_rw, read) fn wgk_cw_exec(cfgp: int, rdirp: int, rbuf: int, st: int, dr
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let cfd = sys_openat(0 - 100, cfgp, 655360, 0) in
   (cfd < 0) ? (
-    let o = sys_write(2, "status=error reason=config_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=config_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let nr = sys_read(cfd, rbuf, 4096) in
     let _cl = sys_close(cfd + (nr & 0)) in
     let okj = (nr > 0) ? wgk_cw_is_json_obj(rbuf, st, nr) : 0 in
     (okj == 0) ? (
-      let o = sys_write(2, "status=error reason=config_invalid\n", 35) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=config_invalid\n", 35) in
       sys_exit(3 + ((o + _cl) & 0))
     ) : (
       // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
       let rfd = sys_openat(0 - 100, rdirp, 720896, 0) in
       (rfd < 0) ? (
-        let o = sys_write(2, "status=error reason=runtime_dir_open_failed\n", 44) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=runtime_dir_open_failed\n", 44) in
         sys_exit(2 + ((o + _cl) & 0))
       ) : (
         let _cr = sys_close(rfd) in
@@ -2740,20 +2743,20 @@ effect(fs_rw, read) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry:
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let ifd = sys_openat(0 - 100, invp, 655360, 0) in
   (ifd < 0) ? (
-    let o = sys_write(2, "status=error reason=inventory_open_failed\n", 42) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=inventory_open_failed\n", 42) in
     sys_exit(2 + (o & 0))
   ) : (
     let ni = sys_read(ifd, rbuf, 4096) in
     let _ci = sys_close(ifd + (ni & 0)) in
     let oki = (ni > 0) ? wgk_cw_is_json_obj(rbuf, st, ni) : 0 in
     (oki == 0) ? (
-      let o = sys_write(2, "status=error reason=inventory_invalid\n", 38) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=inventory_invalid\n", 38) in
       sys_exit(3 + ((o + _ci) & 0))
     ) : (
       let sfd = sys_openat(0 - 100, stp, 655360, 0) in
       let scls = wgk_cp_classify_slice_fd(sfd) in
       (scls == 2) ? (
-        let o = sys_write(2, "status=error reason=state_open_failed\n", 38) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=state_open_failed\n", 38) in
         sys_exit(2 + ((o + _ci) & 0))
       ) : (
         (scls == 0) ? (
@@ -2764,7 +2767,7 @@ effect(fs_rw, read) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry:
           let _cs = sys_close(sfd + (ns & 0)) in
           let oks = (ns > 0) ? wgk_cw_is_json_obj(rbuf, st, ns) : 0 in
           (oks == 0) ? (
-            let o = sys_write(2, "status=error reason=state_invalid\n", 34) in
+            let o = sys_write(wgk_stderr_fd(), "status=error reason=state_invalid\n", 34) in
             sys_exit(3 + ((o + _ci + _cs) & 0))
           ) : (
             let o = (dry == 1) ?
@@ -2987,32 +2990,32 @@ effect(fs_rw, read) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, 
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let tfd = sys_openat(0 - 100, topop, 655360, 0) in
   (tfd < 0) ? (
-    let o = sys_write(2, "status=error reason=topology_open_failed\n", 41) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=topology_open_failed\n", 41) in
     sys_exit(2 + (o & 0))
   ) : (
     let nt = sys_read(tfd, rbuf, 4096) in
     let _ct = sys_close(tfd + (nt & 0)) in
     let okt = (nt > 0) ? wgk_cw_is_json_obj(rbuf, st, nt) : 0 in
     (okt == 0) ? (
-      let o = sys_write(2, "status=error reason=topology_invalid\n", 37) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=topology_invalid\n", 37) in
       sys_exit(3 + ((o + _ct) & 0))
     ) : (
       let cfd = sys_openat(0 - 100, catp, 655360, 0) in
       (cfd < 0) ? (
-        let o = sys_write(2, "status=error reason=catalog_open_failed\n", 40) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=catalog_open_failed\n", 40) in
         sys_exit(2 + ((o + _ct) & 0))
       ) : (
         let nc = sys_read(cfd, rbuf, 4096) in
         let _cc = sys_close(cfd + (nc & 0)) in
         let okc = (nc > 0) ? wgk_cw_is_json_obj(rbuf, st, nc) : 0 in
         (okc == 0) ? (
-          let o = sys_write(2, "status=error reason=catalog_invalid\n", 36) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=catalog_invalid\n", 36) in
           sys_exit(3 + ((o + _ct + _cc) & 0))
         ) : (
           let ofd = sys_openat(0 - 100, outp, 655360, 0) in
           let ocls = wgk_cp_classify_slice_fd(ofd) in
           (ocls == 2) ? (
-            let o = sys_write(2, "status=error reason=output_open_failed\n", 39) in
+            let o = sys_write(wgk_stderr_fd(), "status=error reason=output_open_failed\n", 39) in
             sys_exit(2 + ((o + _ct + _cc) & 0))
           ) : (
             (ocls == 0) ? (
@@ -3023,7 +3026,7 @@ effect(fs_rw, read) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, 
               let _co = sys_close(ofd + (no & 0)) in
               let oko = (no > 0) ? wgk_cw_is_json_obj(rbuf, st, no) : 0 in
               (oko == 0) ? (
-                let o = sys_write(2, "status=error reason=output_invalid\n", 35) in
+                let o = sys_write(wgk_stderr_fd(), "status=error reason=output_invalid\n", 35) in
                 sys_exit(3 + ((o + _ct + _cc + _co) & 0))
               ) : (
                 let o = (dry == 1) ?
@@ -3257,20 +3260,20 @@ effect(fs_rw, read) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let hfd = sys_openat(0 - 100, hostp, 655360, 0) in
   (hfd < 0) ? (
-    let o = sys_write(2, "status=error reason=host_file_open_failed\n", 42) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=host_file_open_failed\n", 42) in
     sys_exit(2 + (o & 0))
   ) : (
     let nh = sys_read(hfd, rbuf, 256) in
     let _ch = sys_close(hfd + (nh & 0)) in
     let okh = (nh > 0) ? wgk_cf_is_valid_host(rbuf, st, nh) : 0 in
     (okh == 0) ? (
-      let o = sys_write(2, "status=error reason=host_file_invalid\n", 38) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=host_file_invalid\n", 38) in
       sys_exit(3 + ((o + _ch) & 0))
     ) : (
       let efd = sys_openat(0 - 100, epp, 655360, 0) in
       let ecls = wgk_cp_classify_slice_fd(efd) in
       (ecls == 2) ? (
-        let o = sys_write(2, "status=error reason=endpoint_open_failed\n", 41) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=endpoint_open_failed\n", 41) in
         sys_exit(2 + ((o + _ch) & 0))
       ) : (
         (ecls == 0) ? (
@@ -3281,7 +3284,7 @@ effect(fs_rw, read) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry
           let _ce = sys_close(efd + (ne & 0)) in
           let oke = (ne > 0) ? wgk_cw_is_json_obj(rbuf, st, ne) : 0 in
           (oke == 0) ? (
-            let o = sys_write(2, "status=error reason=endpoint_invalid\n", 37) in
+            let o = sys_write(wgk_stderr_fd(), "status=error reason=endpoint_invalid\n", 37) in
             sys_exit(3 + ((o + _ch + _ce) & 0))
           ) : (
             let o = (dry == 1) ?
@@ -3481,7 +3484,7 @@ effect(fs_rw, read) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dr
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
   let dfd = sys_openat(0 - 100, dirp, 720896, 0) in
   (dfd < 0) ? (
-    let o = sys_write(2, "status=error reason=state_dir_open_failed\n", 42) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=state_dir_open_failed\n", 42) in
     sys_exit(2 + (o & 0))
   ) : (
     let _cd = sys_close(dfd) in
@@ -3489,7 +3492,7 @@ effect(fs_rw, read) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dr
     let sfd = sys_openat(0 - 100, statp, 655360, 0) in
     let scls = wgk_cp_classify_slice_fd(sfd) in
     (scls == 2) ? (
-      let o = sys_write(2, "status=error reason=status_open_failed\n", 39) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=status_open_failed\n", 39) in
       sys_exit(2 + ((o + _cd) & 0))
     ) : (
       (scls == 0) ? (
@@ -3500,7 +3503,7 @@ effect(fs_rw, read) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dr
         let _cs = sys_close(sfd + (ns & 0)) in
         let oks = (ns > 0) ? wgk_cw_is_json_obj(rbuf, st, ns) : 0 in
         (oks == 0) ? (
-          let o = sys_write(2, "status=error reason=status_invalid\n", 35) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=status_invalid\n", 35) in
           sys_exit(3 + ((o + _cd + _cs) & 0))
         ) : (
           let o = (dry == 1) ?
@@ -3692,12 +3695,12 @@ effect(fs_rw, read) fn wgk_pa_check_opt_json(pathp: int, rbuf: int, st: int) -> 
 
 /// Emit error or ok for --peer-access-gate result code.
 effect(fs_rw) fn wgk_pa_emit(code: int) -> int =
-  (code == 10) ? (let o = sys_write(2, "status=error reason=inventory_open_failed\n", 42) in sys_exit(2 + (o & 0))) :
-  (code == 11) ? (let o = sys_write(2, "status=error reason=inventory_invalid\n", 38) in sys_exit(3 + (o & 0))) :
-  (code == 20) ? (let o = sys_write(2, "status=error reason=state_open_failed\n", 38) in sys_exit(2 + (o & 0))) :
-  (code == 21) ? (let o = sys_write(2, "status=error reason=state_invalid\n", 34) in sys_exit(3 + (o & 0))) :
-  (code == 30) ? (let o = sys_write(2, "status=error reason=access_state_open_failed\n", 45) in sys_exit(2 + (o & 0))) :
-  (code == 31) ? (let o = sys_write(2, "status=error reason=access_state_invalid\n", 41) in sys_exit(3 + (o & 0))) :
+  (code == 10) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=inventory_open_failed\n", 42) in sys_exit(2 + (o & 0))) :
+  (code == 11) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=inventory_invalid\n", 38) in sys_exit(3 + (o & 0))) :
+  (code == 20) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=state_open_failed\n", 38) in sys_exit(2 + (o & 0))) :
+  (code == 21) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=state_invalid\n", 34) in sys_exit(3 + (o & 0))) :
+  (code == 30) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=access_state_open_failed\n", 45) in sys_exit(2 + (o & 0))) :
+  (code == 31) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=access_state_invalid\n", 41) in sys_exit(3 + (o & 0))) :
   (let o = sys_write(1, "status=ok executed=false reason=inventory_and_access_state_ready\n", 65) in sys_exit(0 + (o & 0)));
 
 /// Execute --peer-access-gate read-only check on NUL-terminated invp, stp, accp.
@@ -3844,12 +3847,12 @@ effect(fs_rw, read) fn wgk_wf_check_iface(pathp: int, rbuf: int) -> int =
 effect(fs_rw) fn wgk_wf_exec(if1p: int, if2p: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(if1p, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=if1_open_failed\n", 36) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=if1_open_failed\n", 36) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(if2p, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=if2_open_failed\n", 36) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=if2_open_failed\n", 36) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "status=ok executed=false reason=wg_ifaces_ready\n", 48) in
@@ -3986,12 +3989,12 @@ effect(fs_rw, read) fn wgk_ir_check_head(pathp: int, rbuf: int) -> int =
 
 /// Emit error or ok for --ippool-rep-gate result code.
 effect(fs_rw) fn wgk_ir_emit(code: int) -> int =
-  (code == 10) ? (let o = sys_write(2, "status=error reason=topology_open_failed\n", 41) in sys_exit(2 + (o & 0))) :
-  (code == 11) ? (let o = sys_write(2, "status=error reason=topology_invalid\n", 37) in sys_exit(3 + (o & 0))) :
-  (code == 20) ? (let o = sys_write(2, "status=error reason=source_open_failed\n", 39) in sys_exit(2 + (o & 0))) :
-  (code == 21) ? (let o = sys_write(2, "status=error reason=source_invalid\n", 35) in sys_exit(3 + (o & 0))) :
-  (code == 30) ? (let o = sys_write(2, "status=error reason=current_open_failed\n", 40) in sys_exit(2 + (o & 0))) :
-  (code == 31) ? (let o = sys_write(2, "status=error reason=current_invalid\n", 36) in sys_exit(3 + (o & 0))) :
+  (code == 10) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=topology_open_failed\n", 41) in sys_exit(2 + (o & 0))) :
+  (code == 11) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=topology_invalid\n", 37) in sys_exit(3 + (o & 0))) :
+  (code == 20) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=source_open_failed\n", 39) in sys_exit(2 + (o & 0))) :
+  (code == 21) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=source_invalid\n", 35) in sys_exit(3 + (o & 0))) :
+  (code == 30) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=current_open_failed\n", 40) in sys_exit(2 + (o & 0))) :
+  (code == 31) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=current_invalid\n", 36) in sys_exit(3 + (o & 0))) :
   (let o = sys_write(1, "status=ok executed=false reason=ippool_rep_inputs_ready\n", 56) in sys_exit(0 + (o & 0)));
 
 /// Execute --ippool-rep-gate read-only check on NUL-terminated topp, srcp, curp.
@@ -4116,10 +4119,10 @@ effect(fs_rw, mmap) fn wgk_run_ad_selftest() -> int =
 
 /// Emit error or ok for --anon-direct-gate result code.
 effect(fs_rw) fn wgk_ad_emit(code: int) -> int =
-  (code == 10) ? (let o = sys_write(2, "status=error reason=runtime_topology_open_failed\n", 49) in sys_exit(2 + (o & 0))) :
-  (code == 11) ? (let o = sys_write(2, "status=error reason=runtime_topology_invalid\n", 45) in sys_exit(3 + (o & 0))) :
-  (code == 20) ? (let o = sys_write(2, "status=error reason=health_open_failed\n", 39) in sys_exit(2 + (o & 0))) :
-  (code == 21) ? (let o = sys_write(2, "status=error reason=health_invalid\n", 35) in sys_exit(3 + (o & 0))) :
+  (code == 10) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=runtime_topology_open_failed\n", 49) in sys_exit(2 + (o & 0))) :
+  (code == 11) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=runtime_topology_invalid\n", 45) in sys_exit(3 + (o & 0))) :
+  (code == 20) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=health_open_failed\n", 39) in sys_exit(2 + (o & 0))) :
+  (code == 21) ? (let o = sys_write(wgk_stderr_fd(), "status=error reason=health_invalid\n", 35) in sys_exit(3 + (o & 0))) :
   (let o = sys_write(1, "status=ok executed=false reason=anon_direct_inputs_ready\n", 57) in sys_exit(0 + (o & 0)));
 
 /// Execute --anon-direct-gate read-only check on NUL-terminated rtp and hlp.
@@ -4242,12 +4245,12 @@ effect(fs_rw, mmap) fn wgk_run_ap_selftest() -> int =
 effect(fs_rw) fn wgk_ap_exec(scrp: int, prmp: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(prmp, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=prom_open_failed\n", 37) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=prom_open_failed\n", 37) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "status=ok executed=false reason=prom_apt_inputs_ready\n", 54) in
@@ -4361,12 +4364,12 @@ effect(fs_rw, mmap) fn wgk_run_pn_selftest() -> int =
 effect(fs_rw) fn wgk_pn_exec(scrp: int, prmp: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(prmp, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=prom_open_failed\n", 37) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=prom_open_failed\n", 37) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "status=ok executed=false reason=prom_nvme_inputs_ready\n", 55) in
@@ -4494,34 +4497,34 @@ effect(fs_rw, mmap) fn wgk_run_ei_selftest() -> int =
 effect(fs_rw) fn wgk_ei_exec(topop: int, cfgp: int, shlp: int, statep: int, rbuf: int, st: int) -> int =
   let c1 = wgk_pa_check_req_json(topop, rbuf, st) in
   (c1 == 2) ? (
-    let o = sys_write(2, "status=error reason=topology_open_failed\n", 41) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=topology_open_failed\n", 41) in
     sys_exit(2 + (o & 0))
   ) : (
     (c1 != 0) ? (
-      let o = sys_write(2, "status=error reason=topology_invalid\n", 37) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=topology_invalid\n", 37) in
       sys_exit(3 + (o & 0))
     ) : (
       let c2 = wgk_pa_check_req_json(cfgp, rbuf, st) in
       (c2 == 2) ? (
-        let o = sys_write(2, "status=error reason=server_cfg_open_failed\n", 43) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=server_cfg_open_failed\n", 43) in
         sys_exit(2 + (o & 0))
       ) : (
         (c2 != 0) ? (
-          let o = sys_write(2, "status=error reason=server_cfg_invalid\n", 39) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=server_cfg_invalid\n", 39) in
           sys_exit(3 + (o & 0))
         ) : (
           let c3 = wgk_wf_check_iface(shlp, rbuf) in
           (c3 != 0) ? (
-            let o = sys_write(2, "status=error reason=sharelink_open_failed\n", 42) in
+            let o = sys_write(wgk_stderr_fd(), "status=error reason=sharelink_open_failed\n", 42) in
             sys_exit(2 + (o & 0))
           ) : (
             let c4 = wgk_pa_check_req_json(statep, rbuf, st) in
             (c4 == 2) ? (
-              let o = sys_write(2, "status=error reason=state_open_failed\n", 38) in
+              let o = sys_write(wgk_stderr_fd(), "status=error reason=state_open_failed\n", 38) in
               sys_exit(2 + (o & 0))
             ) : (
               (c4 != 0) ? (
-                let o = sys_write(2, "status=error reason=state_invalid\n", 34) in
+                let o = sys_write(wgk_stderr_fd(), "status=error reason=state_invalid\n", 34) in
                 sys_exit(3 + (o & 0))
               ) : (
                 let o = sys_write(1, "status=ok executed=false reason=emerg_ingress_inputs_ready\n", 59) in
@@ -4660,16 +4663,16 @@ effect(fs_rw, mmap) fn wgk_run_scn_selftest() -> int =
 effect(fs_rw) fn wgk_scn_exec(scrp: int, repp: int, rbuf: int, st: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_pa_check_req_json(repp, rbuf, st) in
     (c2 == 2) ? (
-      let o = sys_write(2, "status=error reason=report_open_failed\n", 39) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=report_open_failed\n", 39) in
       sys_exit(2 + (o & 0))
     ) : (
       (c2 != 0) ? (
-        let o = sys_write(2, "status=error reason=report_invalid\n", 35) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=report_invalid\n", 35) in
         sys_exit(3 + (o & 0))
       ) : (
         let o = sys_write(1, "status=ok executed=false reason=sess_cont_inputs_ready\n", 55) in
@@ -4797,17 +4800,17 @@ effect(fs_rw, mmap) fn wgk_run_dg_selftest() -> int =
 effect(fs_rw) fn wgk_dg_exec(scrp: int, polp: int, wrpp: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(polp, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=policy_open_failed\n", 39) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=policy_open_failed\n", 39) in
       sys_exit(2 + (o & 0))
     ) : (
       let c3 = wgk_wf_check_iface(wrpp, rbuf) in
       (c3 != 0) ? (
-        let o = sys_write(2, "status=error reason=wrapper_open_failed\n", 40) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=wrapper_open_failed\n", 40) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "status=ok executed=false reason=docker_gc_inputs_ready\n", 55) in
@@ -4929,21 +4932,21 @@ effect(fs_rw, mmap) fn wgk_run_sgc_selftest() -> int =
 effect(fs_rw) fn wgk_sgc_exec(scrp: int, polp: int, stap: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(polp, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=policy_open_failed\n", 39) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=policy_open_failed\n", 39) in
       sys_exit(2 + (o & 0))
     ) : (
       let c3 = wgk_ir_check_head(stap, rbuf) in
       (c3 == 2) ? (
-        let o = sys_write(2, "status=error reason=status_open_failed\n", 39) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=status_open_failed\n", 39) in
         sys_exit(2 + (o & 0))
       ) : (
         (c3 != 0) ? (
-          let o = sys_write(2, "status=error reason=status_invalid\n", 35) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=status_invalid\n", 35) in
           sys_exit(3 + (o & 0))
         ) : (
           let o = sys_write(1, "status=ok executed=false reason=gc_auto_inputs_ready\n", 53) in
@@ -5092,21 +5095,21 @@ effect(fs_rw, mmap) fn wgk_run_lw_selftest() -> int =
 effect(fs_rw) fn wgk_lw_exec(scrp: int, jsonp: int, promp: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_ir_check_head(jsonp, rbuf) in
     (c2 == 2) ? (
-      let o = sys_write(2, "status=error reason=json_open_failed\n", 37) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=json_open_failed\n", 37) in
       sys_exit(2 + (o & 0))
     ) : (
       (c2 != 0) ? (
-        let o = sys_write(2, "status=error reason=json_invalid\n", 33) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=json_invalid\n", 33) in
         sys_exit(3 + (o & 0))
       ) : (
         let c3 = wgk_wf_check_iface(promp, rbuf) in
         (c3 != 0) ? (
-          let o = sys_write(2, "status=error reason=prom_open_failed\n", 37) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=prom_open_failed\n", 37) in
           sys_exit(2 + (o & 0))
         ) : (
           let o = sys_write(1, "status=ok executed=false reason=lmkd_watchdog_inputs_ready\n", 59) in
@@ -5253,17 +5256,17 @@ effect(fs_rw, mmap) fn wgk_run_mh_selftest() -> int =
 effect(fs_rw) fn wgk_mh_exec(cfgp: int, upp: int, tplp: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(cfgp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=config_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=config_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(upp, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=upstream_open_failed\n", 41) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=upstream_open_failed\n", 41) in
       sys_exit(2 + (o & 0))
     ) : (
       let c3 = wgk_wf_check_iface(tplp, rbuf) in
       (c3 != 0) ? (
-        let o = sys_write(2, "status=error reason=template_open_failed\n", 41) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=template_open_failed\n", 41) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "status=ok executed=false reason=mcp_hc_inputs_ready\n", 52) in
@@ -5386,12 +5389,12 @@ effect(fs_rw, mmap) fn wgk_run_mp_selftest() -> int =
 effect(fs_rw) fn wgk_mp_exec(scrp: int, unitp: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_wf_check_iface(unitp, rbuf) in
     (c2 != 0) ? (
-      let o = sys_write(2, "status=error reason=unit_open_failed\n", 37) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=unit_open_failed\n", 37) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "status=ok executed=false reason=mexc_park_inputs_ready\n", 55) in
@@ -5525,25 +5528,25 @@ effect(fs_rw, mmap) fn wgk_run_sw_selftest() -> int =
 effect(fs_rw) fn wgk_sw_exec(scrp: int, ru1p: int, ru2p: int, rbuf: int) -> int =
   let c1 = wgk_wf_check_iface(scrp, rbuf) in
   (c1 != 0) ? (
-    let o = sys_write(2, "status=error reason=script_open_failed\n", 39) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=script_open_failed\n", 39) in
     sys_exit(2 + (o & 0))
   ) : (
     let c2 = wgk_ir_check_head(ru1p, rbuf) in
     (c2 == 2) ? (
-      let o = sys_write(2, "status=error reason=ru1_cfg_open_failed\n", 40) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=ru1_cfg_open_failed\n", 40) in
       sys_exit(2 + (o & 0))
     ) : (
       (c2 != 0) ? (
-        let o = sys_write(2, "status=error reason=ru1_cfg_invalid\n", 36) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=ru1_cfg_invalid\n", 36) in
         sys_exit(3 + (o & 0))
       ) : (
         let c3 = wgk_ir_check_head(ru2p, rbuf) in
         (c3 == 2) ? (
-          let o = sys_write(2, "status=error reason=ru2_cfg_open_failed\n", 40) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=ru2_cfg_open_failed\n", 40) in
           sys_exit(2 + (o & 0))
         ) : (
           (c3 != 0) ? (
-            let o = sys_write(2, "status=error reason=ru2_cfg_invalid\n", 36) in
+            let o = sys_write(wgk_stderr_fd(), "status=error reason=ru2_cfg_invalid\n", 36) in
             sys_exit(3 + (o & 0))
           ) : (
             let o = sys_write(1, "status=ok executed=false reason=spaceweb_rec_inputs_ready\n", 58) in
@@ -5728,23 +5731,23 @@ effect(fs_rw, mmap) fn wgk_run_mm_selftest() -> int =
 /// Execute read-only O_DIRECTORY|O_NOFOLLOW preflight checks for mcp-webagents-maintenance.
 effect(fs_rw) fn wgk_mm_exec(rtp: int, aup: int, hsp: int, sqp: int, wmp: int) -> int =
   (wgk_mm_check_dir(rtp) != 0) ? (
-    let o = sys_write(2, "status=error reason=runtime_dir_open_failed\n", 44) in
+    let o = sys_write(wgk_stderr_fd(), "status=error reason=runtime_dir_open_failed\n", 44) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(aup) != 0) ? (
-      let o = sys_write(2, "status=error reason=audit_dir_open_failed\n", 42) in
+      let o = sys_write(wgk_stderr_fd(), "status=error reason=audit_dir_open_failed\n", 42) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(hsp) != 0) ? (
-        let o = sys_write(2, "status=error reason=hot_dir_open_failed\n", 40) in
+        let o = sys_write(wgk_stderr_fd(), "status=error reason=hot_dir_open_failed\n", 40) in
         sys_exit(2 + (o & 0))
       ) : (
         (wgk_mm_check_dir(sqp) != 0) ? (
-          let o = sys_write(2, "status=error reason=sqlite_dir_open_failed\n", 43) in
+          let o = sys_write(wgk_stderr_fd(), "status=error reason=sqlite_dir_open_failed\n", 43) in
           sys_exit(2 + (o & 0))
         ) : (
           (wgk_mm_check_dir(wmp) != 0) ? (
-            let o = sys_write(2, "status=error reason=metrics_dir_open_failed\n", 44) in
+            let o = sys_write(wgk_stderr_fd(), "status=error reason=metrics_dir_open_failed\n", 44) in
             sys_exit(2 + (o & 0))
           ) : (
             let o = sys_write(1, "status=ok executed=false reason=mcp_maint_inputs_ready\n", 55) in
@@ -5945,7 +5948,7 @@ effect(mmap, write) fn fw_run_selftest() -> int =
     let _w = sys_write(1, "FLEET_WRAPPER_PARITY_GATE_SELFTEST=PASS\n", 40) in
     sys_exit(0 + (_dep + (_w & 0)))
   ) : (
-    let _w = sys_write(2, "FLEET_WRAPPER_PARITY_GATE_SELFTEST=FAIL\n", 40) in
+    let _w = sys_write(wgk_stderr_fd(), "FLEET_WRAPPER_PARITY_GATE_SELFTEST=FAIL\n", 40) in
     sys_exit(1 + (_dep + (_w & 0)))
   );
 
@@ -6107,35 +6110,35 @@ effect(fs_rw) fn wgk_pf_ok_tail(ch: int) -> int =
 
 /// Emit shared preflight JSON error tail for indexed reason code.
 effect(fs_rw) fn wgk_pf_err_tail(rid: int) -> int =
-  (rid == 0) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
-  (rid == 1) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"cutover_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
-  (rid == 2) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
-  (rid == 3) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"env_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 80) :
-  (rid == 4) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"logs_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
-  (rid == 5) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
-  (rid == 6) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"meminfo_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
-  (rid == 7) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"state_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 86) :
-  (rid == 8) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
-  (rid == 9) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 87) :
-  (rid == 10) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"wg_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
-  (rid == 11) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"snapshot_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
-  (rid == 12) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"render_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
-  (rid == 13) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"policy_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
-  (rid == 14) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 80) :
+  (rid == 0) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 1) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"cutover_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 2) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 3) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"env_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 80) :
+  (rid == 4) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"logs_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (rid == 5) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 6) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"meminfo_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 7) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"state_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 86) :
+  (rid == 8) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (rid == 9) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 87) :
+  (rid == 10) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"wg_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 11) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"snapshot_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (rid == 12) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"render_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 13) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"policy_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 14) ? sys_write(wgk_stderr_fd(), "\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 80) :
   0;
 
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-webagents-edge-connector-watch (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_ecw_pf_exec(scrp: int, cutp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(cutp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(1) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(1) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_ok_tail(3) in
@@ -6217,15 +6220,15 @@ effect(fs_rw, mmap) fn wgk_run_ecw_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-server-ops-activity-sync (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_soa_pf_exec(envp: int, logsp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(envp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(3) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(3) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(logsp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(4) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(4) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_ok_tail(3) in
@@ -6408,15 +6411,15 @@ effect(fs_rw) fn wgk_wr_drm_std(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-webagents-canonical-auth-watch (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_caw_pf_exec(scrp: int, runp: int, etcp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(runp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(2) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(2) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(etcp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(5) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(5) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_ok_tail(3) in
@@ -6498,15 +6501,15 @@ effect(fs_rw, mmap) fn wgk_run_caw_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for slteshka-dev-resource-monitor (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_drm_pf_exec(scrp: int, memp: int, stdp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(memp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(6) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(6) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(stdp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(7) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(7) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_ok_tail(3) in
@@ -6679,15 +6682,15 @@ effect(fs_rw) fn wgk_wr_leg_egr(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for myvpn-direct-ws-bridge (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_dwb_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wrkp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_ok_tail(3) in
@@ -6769,15 +6772,15 @@ effect(fs_rw, mmap) fn wgk_run_dwb_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for myvpn-logical-egress-gateway (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_leg_pf_exec(scrp: int, egrp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(egrp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(9) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(9) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_ok_tail(3) in
@@ -6936,15 +6939,15 @@ effect(fs_rw) fn wgk_wr_vr_wrk(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 vpn-gateway-relay (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_vgr_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wrkp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_ok_tail(3) in
@@ -7026,15 +7029,15 @@ effect(fs_rw, mmap) fn wgk_run_vgr_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 vpn-relay (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_vr_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wrkp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_ok_tail(3) in
@@ -7174,15 +7177,15 @@ effect(fs_rw) fn wgk_wr_trw_wgd(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-fi1-socks (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_fi1_pf_exec(scrp: int, egrp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(egrp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(9) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(9) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_ok_tail(3) in
@@ -7264,15 +7267,15 @@ effect(fs_rw, mmap) fn wgk_run_fi1_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 tel-relay-wg0 (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_trw_pf_exec(scrp: int, wgp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wgp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(10) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(10) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_ok_tail(3) in
@@ -7533,11 +7536,11 @@ effect(fs_rw) fn wgk_wr_dws_bin(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 global-system-sms-delivery (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_sd_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_ok_tail(2) in
@@ -7609,11 +7612,11 @@ effect(fs_rw, mmap) fn wgk_run_sd_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 global-system-sms (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_si_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_ok_tail(2) in
@@ -7685,15 +7688,15 @@ effect(fs_rw, mmap) fn wgk_run_si_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-client-egress-broker (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_ceb_pf_exec(scrp: int, snapp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(snapp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(11) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(11) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(2) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_ok_tail(3) in
@@ -7775,15 +7778,15 @@ effect(fs_rw, mmap) fn wgk_run_ceb_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-direct-ws (0 bytes read, 0 writes, omits 600 config).
 effect(fs_rw) fn wgk_dws_pf_exec(renp: int, polp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(renp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(12) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(12) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(polp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(13) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(13) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(14) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_ok_tail(3) in
@@ -8063,11 +8066,11 @@ effect(fs_rw) fn wgk_wr_gcp_bin(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de3 client-requests-telegram-consumer (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_crt_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_ok_tail(2) in
@@ -8139,11 +8142,11 @@ effect(fs_rw, mmap) fn wgk_run_crt_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 ai-bug-status-monitor (omits config.json 640) (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_abm_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_ok_tail(2) in
@@ -8215,15 +8218,15 @@ effect(fs_rw, mmap) fn wgk_run_abm_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 ultracode-responses-compat (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_ucc_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(14) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_ok_tail(3) in
@@ -8305,15 +8308,15 @@ effect(fs_rw, mmap) fn wgk_run_ucc_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 gs-chat-proxy (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_gcp_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(14) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_ok_tail(3) in
@@ -8506,11 +8509,11 @@ effect(fs_rw) fn wgk_wr_pwn_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW dir preflight checks for de3 gemini-account-watchdog (omits config.json 640 and python3 symlink).
 effect(fs_rw) fn wgk_gwd_pf_exec(workp: int, etcp: int) -> int =
   (wgk_mm_check_dir(workp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_err_tail(8) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_err_tail(8) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(etcp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_err_tail(5) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_err_tail(5) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_ok_tail(2) in
@@ -8582,7 +8585,7 @@ effect(fs_rw, mmap) fn wgk_run_gwd_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW dir preflight check for de2 telega-bot (omits .venv/bin/python symlink and 1.py 600).
 effect(fs_rw) fn wgk_tlb_pf_exec(workp: int) -> int =
   (wgk_mm_check_dir(workp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"telega_bot_preflight", 29) + wgk_pf_err_tail(8) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"telega_bot_preflight", 29) + wgk_pf_err_tail(8) in
     sys_exit(2 + (o & 0))
   ) : (
     let o = sys_write(1, "{\"mode\":\"telega_bot_preflight", 29) + wgk_pf_ok_tail(1) in
@@ -8639,11 +8642,11 @@ effect(fs_rw, mmap) fn wgk_run_tlb_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-provider-warp-namespace (omits wg.conf 600).
 effect(fs_rw) fn wgk_pwn_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_ok_tail(2) in
@@ -8766,15 +8769,15 @@ effect(fs_rw) fn wgk_wr_omr_bin(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for omniroute.service (3/3 leaf checks, 0 bytes read).
 effect(fs_rw) fn wgk_omr_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(14) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_ok_tail(3) in
@@ -8888,15 +8891,15 @@ effect(fs_rw) fn wgk_wr_ctb_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for claude-telegram-bot-parallel*.service (3/3 checks, 0 bytes read).
 effect(fs_rw) fn wgk_ctb_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(14) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_ok_tail(3) in
@@ -9014,15 +9017,15 @@ effect(fs_rw) fn wgk_wr_aap_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for antigravity-auth-portal.service (3/3 checks, 0 bytes read).
 effect(fs_rw) fn wgk_aap_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(14) in
+        let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
         let o = sys_write(1, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_ok_tail(3) in
@@ -9162,11 +9165,11 @@ effect(fs_rw) fn wgk_wr_lbg_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for logistics-business-guardian@.service (2/2 checks, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
 effect(fs_rw) fn wgk_lbg_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_err_tail(8) in
+      let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       let o = sys_write(1, "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_ok_tail(2) in
@@ -9290,7 +9293,7 @@ effect(fs_rw) fn wgk_wr_ltg_scr(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for logistics-browser-topology-guard.service (1/1 check, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
 effect(fs_rw) fn wgk_ltg_pf_exec(scrp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"logistics_topology_guard_preflight", 43) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logistics_topology_guard_preflight", 43) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     let o = sys_write(1, "{\"mode\":\"logistics_topology_guard_preflight", 43) + wgk_pf_ok_tail(1) in
@@ -9381,7 +9384,7 @@ effect(fs_rw) fn wgk_wr_lor_scr(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for logistics-manager-onboarding-reconcile.service (1/1 check, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
 effect(fs_rw) fn wgk_lor_pf_exec(scrp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"logistics_onboarding_reconcile_preflight", 49) + wgk_pf_err_tail(0) in
+    let o = sys_write(wgk_stderr_fd(), "{\"mode\":\"logistics_onboarding_reconcile_preflight", 49) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     let o = sys_write(1, "{\"mode\":\"logistics_onboarding_reconcile_preflight", 49) + wgk_pf_ok_tail(1) in

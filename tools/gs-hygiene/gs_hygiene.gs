@@ -8,6 +8,9 @@ import "tools/gs-runner/gs_runner_ob_common.gs";
 
 import "std/slice.gs"
 
+/// Returns stderr file descriptor (2) for structured error output.
+effect(pure) fn gsh_stderr_fd() -> int = 2;
+
 // tools/gs-hygiene/gs_hygiene.gs — Pure-GS Zero-Libc Canonical Hygiene & Budget Enforcer
 // Migrated rd32/rd64/wr32/wr64 onto std/slice.gs (--dep std/slice.gs).
 // Usage:
@@ -1915,7 +1918,7 @@ effect(write, mmap) fn cva_run_selftest(base:int) -> int =
   let t6 = cva_docker_pending_cnt(b3, 7, sc) == 1 ? 1 : 0 in
   let pass = t1 + t2 + t3 + t4 + t5 + t6 + ((_0 + _1 + _2 + 0 + 0 + 0 + 0 + 0 + _a + _b) & 0) in
   pass == 6 ? (let w = sys_write(1, "CONVERGENCE_AUDIT_SELFTEST=PASS 6/6\n", 36) in 0 + (w & 0)) :
-              (let w = sys_write(2, "CONVERGENCE_AUDIT_SELFTEST=FAIL\n", 32) in 1 + (w & 0));
+              (let w = sys_write(gsh_stderr_fd(), "CONVERGENCE_AUDIT_SELFTEST=FAIL\n", 32) in 1 + (w & 0));
 
 /// Evaluate one hard backlog entry and bump hard_nonzero / hard_unknown slots.
 effect(mmap) fn cva_record_backlog(slots:int, val:int) -> int =
@@ -2376,14 +2379,14 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
   let _i2 = buf_set_u64(slots, 112, 0) + buf_set_u64(slots, 120, argc) in
   let _pa = argc > 2 ? iterate(cva_parse_arg_step, argc - 2, 0, st) : 0 in
   buf_u64(slots, 24) != 0 ? (
-    let w = sys_write(2, "CONVERGENCE_AUDIT=ERR code=64 msg=bad_args\n", 43) in
+    let w = sys_write(gsh_stderr_fd(), "CONVERGENCE_AUDIT=ERR code=64 msg=bad_args\n", 43) in
     64 + ((_i0 + _i1 + _i2 + _pa + w) & 0)
   ) :
   buf_u64(slots, 16) == 1 ? (cva_run_selftest(base) + ((_i0 + _i1 + _i2 + _pa) & 0)) : (
     let dl = buf_u64(slots, 0) in
     let dfd = sys_openat(0 - 100, base, 720896, 0) in
     dfd < 0 ? (
-      let w = sys_write(2, "CONVERGENCE_AUDIT=ERR code=64 msg=open_dir\n", 43) in
+      let w = sys_write(gsh_stderr_fd(), "CONVERGENCE_AUDIT=ERR code=64 msg=open_dir\n", 43) in
       64 + ((_i0 + _i1 + _i2 + _pa + w) & 0)
     ) : (
       let _cd = sys_close(dfd) in
@@ -2469,7 +2472,7 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
         let tlen = cva_fmt_track(obuf, sv, eff_st_streak, gv, eff_gn_streak, fsc) in
         let wr_tr = cva_write_atomic(base, kb, cva_s_exhaustive_convergence_track_json(kb), obuf, tlen) in
         wr_tr != 0 ? (
-          let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_track\n", 46) in
+          let ew = sys_write(gsh_stderr_fd(), "CONVERGENCE_AUDIT=ERR code=65 msg=write_track\n", 46) in
           65 + ((_cd + _fl1 + ew) & 0)
         ) : (
           let meta = base + 202064 in
@@ -2479,7 +2482,7 @@ effect(openat, read, close, write, mmap, clock_gettime, rename, unlinkat) fn cva
           let olen = cva_fmt_out(obuf, base, (dl + ((_m0 + _m1 + _m2) & 0)) + ((buf_set_u64(meta, 104, safe) + buf_set_u64(meta, 112, sv) + buf_set_u64(meta, 120, eff_st_streak) + buf_set_u64(meta, 128, gv) + buf_set_u64(meta, 136, eff_gn_streak)) & 0), now_ep, meta, fsc) in
           let wr_out = cva_write_atomic(base, kb, cva_s_out_json(kb), obuf, olen) in
           wr_out != 0 ? (
-            let ew = sys_write(2, "CONVERGENCE_AUDIT=ERR code=65 msg=write_out\n", 44) in
+            let ew = sys_write(gsh_stderr_fd(), "CONVERGENCE_AUDIT=ERR code=65 msg=write_out\n", 44) in
             65 + ((_cd + _fl1 + ew) & 0)
           ) : ((_cd + _r1 + _r2 + _r3 + _r4 + _r5 + _r6 + _r7 + _w0 + _fl0 + _w1 + _fl1 + dl) & 0)
         )
@@ -2622,7 +2625,7 @@ effect(write, mmap) fn gga_selftest(base:int) -> int =
     let w = sys_write(1, "GENERATIONS_GC_AUDIT_SELFTEST=PASS 4/4\n", 39) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "GENERATIONS_GC_AUDIT_SELFTEST=FAIL\n", 35) in
+    let w = sys_write(gsh_stderr_fd(), "GENERATIONS_GC_AUDIT_SELFTEST=FAIL\n", 35) in
     1 + (_s + (w & 0))
   );
 
@@ -3289,7 +3292,7 @@ effect(openat, read, close, write, mmap) fn dcp_run_selftest(base:int) -> int =
   let t6 = r6 < 0 ? 1 : 0 in
   let ok = t1 + t2 + t3 + t4 + t5 + t6 in
   let _w = ok == 6 ? sys_write(1, "DISK_CENSUS_PREFLIGHT_SELFTEST=PASS 6/6\n", 40) :
-           sys_write(2, "DISK_CENSUS_PREFLIGHT_SELFTEST=FAIL\n", 36) in
+           sys_write(gsh_stderr_fd(), "DISK_CENSUS_PREFLIGHT_SELFTEST=FAIL\n", 36) in
   (ok == 6 ? 0 : 1) + ((_f0 + _f1 + _f2 + _f3 + _f4 + _f5 + _f6 + _py + _pj + _mp + _w) & 0);
 
 /// Execute read-only --disk-census-preflight mode; returns 0 OK, 64 bad CLI, 65 policy I/O error.
@@ -3497,7 +3500,7 @@ effect(write, mmap) fn gba_selftest(base:int) -> int =
     let w = sys_write(1, "GC_BUILD_AUDIT_SELFTEST=PASS 4/4\n", 33) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "GC_BUILD_AUDIT_SELFTEST=FAIL\n", 29) in
+    let w = sys_write(gsh_stderr_fd(), "GC_BUILD_AUDIT_SELFTEST=FAIL\n", 29) in
     1 + (_s + (w & 0))
   );
 
@@ -3675,7 +3678,7 @@ effect(write, mmap) fn wpa_selftest(base:int) -> int =
     let w = sys_write(1, "WORKSPACE_PROTECT_AUDIT_SELFTEST=PASS 4/4\n", 42) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "WORKSPACE_PROTECT_AUDIT_SELFTEST=FAIL\n", 38) in
+    let w = sys_write(gsh_stderr_fd(), "WORKSPACE_PROTECT_AUDIT_SELFTEST=FAIL\n", 38) in
     1 + (_s + (w & 0))
   );
 
@@ -3847,7 +3850,7 @@ effect(write, mmap) fn mra_selftest(base:int) -> int =
     let w = sys_write(1, "MCP_RELEASE_AUDIT_SELFTEST=PASS 4/4\n", 36) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MCP_RELEASE_AUDIT_SELFTEST=FAIL\n", 32) in
+    let w = sys_write(gsh_stderr_fd(), "MCP_RELEASE_AUDIT_SELFTEST=FAIL\n", 32) in
     1 + (_s + (w & 0))
   );
 
@@ -4176,7 +4179,7 @@ effect(openat, write, mmap) fn wbp_selftest(base:int) -> int =
     let w = sys_write(1, "WORKSPACE_BRANCH_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "WORKSPACE_BRANCH_PREFLIGHT_SELFTEST=FAIL\n", 41) in
+    let w = sys_write(gsh_stderr_fd(), "WORKSPACE_BRANCH_PREFLIGHT_SELFTEST=FAIL\n", 41) in
     1 + (_s + (w & 0))
   );
 
@@ -4377,7 +4380,7 @@ effect(write, mmap) fn msa_selftest(base:int) -> int =
     let w = sys_write(1, "MYVPN_STAGING_AUDIT_SELFTEST=PASS 4/4\n", 38) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MYVPN_STAGING_AUDIT_SELFTEST=FAIL\n", 34) in
+    let w = sys_write(gsh_stderr_fd(), "MYVPN_STAGING_AUDIT_SELFTEST=FAIL\n", 34) in
     1 + (_s + (w & 0))
   );
 
@@ -4501,7 +4504,7 @@ effect(write, mmap) fn roa_selftest(base:int) -> int =
     let w = sys_write(1, "RECOVERY_ORPHAN_AUDIT_SELFTEST=PASS 4/4\n", 40) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "RECOVERY_ORPHAN_AUDIT_SELFTEST=FAIL\n", 36) in
+    let w = sys_write(gsh_stderr_fd(), "RECOVERY_ORPHAN_AUDIT_SELFTEST=FAIL\n", 36) in
     1 + (_s + (w & 0))
   );
 
@@ -4641,7 +4644,7 @@ effect(write, mmap) fn ict_selftest(base:int) -> int =
     let w = sys_write(1, "IO_CACHE_TUNER_AUDIT_SELFTEST=PASS 4/4\n", 39) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "IO_CACHE_TUNER_AUDIT_SELFTEST=FAIL\n", 35) in
+    let w = sys_write(gsh_stderr_fd(), "IO_CACHE_TUNER_AUDIT_SELFTEST=FAIL\n", 35) in
     1 + (_s + (w & 0))
   );
 
@@ -4814,7 +4817,7 @@ effect(write, mmap) fn gwc_selftest(base:int) -> int =
     let w = sys_write(1, "GITHUB_WS_CONVERGE_AUDIT_SELFTEST=PASS 4/4\n", 43) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "GITHUB_WS_CONVERGE_AUDIT_SELFTEST=FAIL\n", 39) in
+    let w = sys_write(gsh_stderr_fd(), "GITHUB_WS_CONVERGE_AUDIT_SELFTEST=FAIL\n", 39) in
     1 + (_s + (w & 0))
   );
 
@@ -5010,7 +5013,7 @@ effect(write, mmap) fn gso_selftest(base:int) -> int =
     let w = sys_write(1, "GITHUB_SALVAGE_OFFLOAD_AUDIT_SELFTEST=PASS 4/4\n", 47) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "GITHUB_SALVAGE_OFFLOAD_AUDIT_SELFTEST=FAIL\n", 43) in
+    let w = sys_write(gsh_stderr_fd(), "GITHUB_SALVAGE_OFFLOAD_AUDIT_SELFTEST=FAIL\n", 43) in
     1 + (_s + (w & 0))
   );
 
@@ -5178,7 +5181,7 @@ effect(write, mmap) fn hca_selftest(base:int) -> int =
     let w = sys_write(1, "HOST_CACHE_AUDIT_SELFTEST=PASS 4/4\n", 35) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "HOST_CACHE_AUDIT_SELFTEST=FAIL\n", 31) in
+    let w = sys_write(gsh_stderr_fd(), "HOST_CACHE_AUDIT_SELFTEST=FAIL\n", 31) in
     1 + (_s + (w & 0))
   );
 
@@ -5303,7 +5306,7 @@ effect(write, mmap) fn tra_selftest(base:int) -> int =
     let w = sys_write(1, "TMP_RESIDENCY_AUDIT_SELFTEST=PASS 4/4\n", 38) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "TMP_RESIDENCY_AUDIT_SELFTEST=FAIL\n", 34) in
+    let w = sys_write(gsh_stderr_fd(), "TMP_RESIDENCY_AUDIT_SELFTEST=FAIL\n", 34) in
     1 + (_s + (w & 0))
   );
 
@@ -5405,7 +5408,7 @@ effect(write, mmap) fn mdm_selftest(base:int) -> int =
     let w = sys_write(1, "MAIL_DELIV_AUDIT_SELFTEST=PASS 4/4\n", 35) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MAIL_DELIV_AUDIT_SELFTEST=FAIL\n", 31) in
+    let w = sys_write(gsh_stderr_fd(), "MAIL_DELIV_AUDIT_SELFTEST=FAIL\n", 31) in
     1 + (_s + (w & 0))
   );
 
@@ -5502,7 +5505,7 @@ effect(write, mmap) fn mgs_selftest(base:int) -> int =
     let w = sys_write(1, "MYVPN_GH_SRC_AUDIT_SELFTEST=PASS 4/4\n", 37) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MYVPN_GH_SRC_AUDIT_SELFTEST=FAIL\n", 33) in
+    let w = sys_write(gsh_stderr_fd(), "MYVPN_GH_SRC_AUDIT_SELFTEST=FAIL\n", 33) in
     1 + (_s + (w & 0))
   );
 
@@ -5603,7 +5606,7 @@ effect(write, mmap) fn wdc_selftest(base:int) -> int =
     let w = sys_write(1, "WS_DIRECT_AUDIT_SELFTEST=PASS 4/4\n", 34) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "WS_DIRECT_AUDIT_SELFTEST=FAIL\n", 30) in
+    let w = sys_write(gsh_stderr_fd(), "WS_DIRECT_AUDIT_SELFTEST=FAIL\n", 30) in
     1 + (_s + (w & 0))
   );
 
@@ -5702,7 +5705,7 @@ effect(write, mmap) fn mrp_selftest(base:int) -> int =
     let w = sys_write(1, "MBX_PRUNE_AUDIT_SELFTEST=PASS 4/4\n", 34) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MBX_PRUNE_AUDIT_SELFTEST=FAIL\n", 30) in
+    let w = sys_write(gsh_stderr_fd(), "MBX_PRUNE_AUDIT_SELFTEST=FAIL\n", 30) in
     1 + (_s + (w & 0))
   );
 
@@ -5805,7 +5808,7 @@ effect(write, mmap) fn lwa_selftest(base:int) -> int =
     let w = sys_write(1, "LMKD_WD_AUDIT_SELFTEST=PASS 4/4\n", 32) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "LMKD_WD_AUDIT_SELFTEST=FAIL\n", 28) in
+    let w = sys_write(gsh_stderr_fd(), "LMKD_WD_AUDIT_SELFTEST=FAIL\n", 28) in
     1 + (_s + (w & 0))
   );
 
@@ -5875,7 +5878,7 @@ effect(write, mmap) fn mxr_selftest(base:int) -> int =
     let w = sys_write(1, "MX2_CSR_AUDIT_SELFTEST=PASS 4/4\n", 32) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MX2_CSR_AUDIT_SELFTEST=FAIL\n", 28) in
+    let w = sys_write(gsh_stderr_fd(), "MX2_CSR_AUDIT_SELFTEST=FAIL\n", 28) in
     1 + (_s + (w & 0))
   );
 
@@ -5941,7 +5944,7 @@ effect(write, mmap) fn mip_selftest(base:int) -> int =
     let w = sys_write(1, "MEXC_IDLE_AUDIT_SELFTEST=PASS 4/4\n", 34) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "MEXC_IDLE_AUDIT_SELFTEST=FAIL\n", 30) in
+    let w = sys_write(gsh_stderr_fd(), "MEXC_IDLE_AUDIT_SELFTEST=FAIL\n", 30) in
     1 + (_s + (w & 0))
   );
 
@@ -6020,7 +6023,7 @@ effect(write, mmap) fn dea_selftest(base:int) -> int =
     let w = sys_write(1, "DESK_ENROLL_AUDIT_SELFTEST=PASS 4/4\n", 36) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "DESK_ENROLL_AUDIT_SELFTEST=FAIL\n", 32) in
+    let w = sys_write(gsh_stderr_fd(), "DESK_ENROLL_AUDIT_SELFTEST=FAIL\n", 32) in
     1 + (_s + (w & 0))
   );
 
@@ -6090,7 +6093,7 @@ effect(write, mmap) fn rcm_selftest(base:int) -> int =
     let w = sys_write(1, "RESTIC_CIPHER_AUDIT_SELFTEST=PASS 4/4\n", 38) in
     0 + (_s + (w & 0))
   ) : (
-    let w = sys_write(2, "RESTIC_CIPHER_AUDIT_SELFTEST=FAIL\n", 34) in
+    let w = sys_write(gsh_stderr_fd(), "RESTIC_CIPHER_AUDIT_SELFTEST=FAIL\n", 34) in
     1 + (_s + (w & 0))
   );
 
