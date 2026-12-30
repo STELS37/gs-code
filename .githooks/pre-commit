@@ -599,18 +599,22 @@ PYEOF
     _pi_full=1
   fi
   if [ "$_pi_full" -eq 1 ]; then
-    _pi_head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo NOHEAD)"
-    _pi_tree="$(git -C "$ROOT" write-tree 2>/dev/null || echo NOTREE)"
-    _pi_mono_sha="$(sha256sum "$ROOT/apps/pure-gs/gs.projects.jsonl" 2>/dev/null | cut -d" " -f1)"
-    _pi_full_key="${_pi_sha:-NOBIN}:${_pi_head}:${_pi_tree}:${_pi_mono_sha:-NOMONO}"
+    _pi_mono_stat="$(stat -c '%i:%s:%Y:%Z' "$ROOT/apps/pure-gs/gs.projects.jsonl" 2>/dev/null || echo NOSTAT)"
+    _pi_sc_stat="$(stat -c '%i:%s:%Y:%Z' "$ROOT/.gs-cache/gs_pi_stat_cache.bin" 2>/dev/null || echo NOSC)"
+    _pi_head="${_GS_HEAD:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo NOHEAD)}"
+    _pi_tree="${_GS_TREE:-$(git -C "$ROOT" write-tree 2>/dev/null || echo NOTREE)}"
+    _pi_full_key="V2:${_pi_sha:-NOBIN}:${_pi_head}:${_pi_tree}:${_pi_mono_stat}:${_pi_sc_stat}"
     _pi_full_stamp="$ROOT/.gs-cache/pi-full.stamp"
-    if [ -n "$_pi_sha" ] && [ -n "$_pi_mono_sha" ] && [ -f "$_pi_full_stamp" ] && [ "$(cat "$_pi_full_stamp" 2>/dev/null)" = "$_pi_full_key" ]; then
+    if [ -n "$_pi_sha" ] && [ "$_pi_mono_stat" != "NOSTAT" ] && [ -s "$_pi_full_stamp" ] && [ "$(cat "$_pi_full_stamp" 2>/dev/null || true)" = "$_pi_full_key" ]; then
       :
     else
-      (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; echo "  WHAT: apps/pure-gs/gs.projects.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN apps/pure-gs/gs.projects.jsonl to see drifted entries and re-sync." >&2; exit 1; }
-      if [ -n "$_pi_sha" ] && [ -n "$_pi_mono_sha" ]; then
+      (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; echo "  WHAT: apps/pure-gs/gs.projects.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH=\"\" $PI_BIN apps/pure-gs/gs.projects.jsonl to see drifted entries and re-sync." >&2; exit 1; }
+      if [ -n "$_pi_sha" ] && [ "$_pi_mono_stat" != "NOSTAT" ]; then
+        _pi_sc_stat="$(stat -c '%i:%s:%Y:%Z' "$ROOT/.gs-cache/gs_pi_stat_cache.bin" 2>/dev/null || echo NOSC)"
+        _pi_full_key="V2:${_pi_sha:-NOBIN}:${_pi_head}:${_pi_tree}:${_pi_mono_stat}:${_pi_sc_stat}"
         mkdir -p "$ROOT/.gs-cache"
-        printf "%s\n" "$_pi_full_key" > "$_pi_full_stamp"
+        _pi_st_tmp="${_pi_full_stamp}.tmp_$$"
+        printf '%s\n' "$_pi_full_key" > "$_pi_st_tmp" 2>/dev/null && mv -f "$_pi_st_tmp" "$_pi_full_stamp" 2>/dev/null || true
       fi
     fi
   fi
