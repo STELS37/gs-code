@@ -4484,8 +4484,8 @@ fn w30_pkg_work_4_init_wrk_pool(b:int) -> int =
 
 
 /// Work request helper: is lhex.
-effect(mmap)
 /// Work request helper: bytes eq.
+effect(mmap)
 effect(mmap)
 fn wrk_bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let z0 = wr64(b, 514048, 1) in

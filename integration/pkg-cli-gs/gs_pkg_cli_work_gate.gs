@@ -44,8 +44,8 @@ effect(proc)     fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 //   c + 320 .. 575 : K[0..63]
 //   c + 640 .. 895 : W[0..63]
 
-effect(mmap)
 /// Initializes p0.
+effect(mmap)
 fn init_p0(b:int) -> int =
   let _u1 = buf_set_u64(b, 0, 8386109769549901417) in
   let _u2 = buf_set_u64(b, 8, 3271701783884230505) in
@@ -69,8 +69,8 @@ fn init_p0(b:int) -> int =
   let _u20 = buf_set_u64(b, 152, 435711603827) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p1.
+effect(mmap)
 fn init_p1(b:int) -> int =
   let _u1 = buf_set_u64(b, 160, 6864968314219615047) in
   let _u2 = buf_set_u64(b, 168, 5928228362266693443) in
@@ -93,8 +93,8 @@ fn init_p1(b:int) -> int =
   let _u19 = buf_set_u64(b, 312, 8391162081212594032) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p2.
+effect(mmap)
 fn init_p2(b:int) -> int =
   let _u1 = buf_set_u64(b, 320, 8227906586399765295) in
   let _u2 = buf_set_u64(b, 328, 126956639712869) in
@@ -118,8 +118,8 @@ fn init_p2(b:int) -> int =
   let _u20 = buf_set_u64(b, 472, 110) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p3.
+effect(mmap)
 fn init_p3(b:int) -> int =
   let _u1 = buf_set_u64(b, 480, 6877954509372224559) in
   let _u2 = buf_set_u64(b, 488, 8391162081212594032) in
@@ -143,8 +143,8 @@ fn init_p3(b:int) -> int =
   let _u20 = buf_set_u64(b, 632, 8241996746272109359) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p4.
+effect(mmap)
 fn init_p4(b:int) -> int =
   let _u1 = buf_set_u64(b, 640, 7957705966470063463) in
   let _u2 = buf_set_u64(b, 656, 6877954509372224559) in
@@ -167,8 +167,8 @@ fn init_p4(b:int) -> int =
   let _u19 = buf_set_u64(b, 792, 2462396122508717929) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p5.
+effect(mmap)
 fn init_p5(b:int) -> int =
   let _u1 = buf_set_u64(b, 800, 7009963262660011378) in
   let _u2 = buf_set_u64(b, 808, 3617008573317539955) in
@@ -192,8 +192,8 @@ fn init_p5(b:int) -> int =
   let _u20 = buf_set_u64(b, 952, 3544668469065756977) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p6.
+effect(mmap)
 fn init_p6(b:int) -> int =
   let _u1 = buf_set_u64(b, 960, 3544668469065756977) in
   let _u2 = buf_set_u64(b, 968, 538970304817) in
@@ -217,8 +217,8 @@ fn init_p6(b:int) -> int =
   let _u20 = buf_set_u64(b, 1112, 2479358456530954612) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p7.
+effect(mmap)
 fn init_p7(b:int) -> int =
   let _u1 = buf_set_u64(b, 1120, 7089336938131497530) in
   let _u2 = buf_set_u64(b, 1128, 7089336938131513954) in
@@ -242,8 +242,8 @@ fn init_p7(b:int) -> int =
   let _u20 = buf_set_u64(b, 1272, 7089336938131513954) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p8.
+effect(mmap)
 fn init_p8(b:int) -> int =
   let _u1 = buf_set_u64(b, 1280, 7089336938131513954) in
   let _u2 = buf_set_u64(b, 1288, 7089336938131513954) in
@@ -267,8 +267,8 @@ fn init_p8(b:int) -> int =
   let _u20 = buf_set_u64(b, 1432, 3617008641903833650) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p9.
+effect(mmap)
 fn init_p9(b:int) -> int =
   let _u1 = buf_set_u64(b, 1440, 3617008641903833650) in
   let _u2 = buf_set_u64(b, 1448, 3205756108743520818) in
@@ -292,8 +292,8 @@ fn init_p9(b:int) -> int =
   let _u20 = buf_set_u64(b, 1592, 7089336938131513954) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p10.
+effect(mmap)
 fn init_p10(b:int) -> int =
   let _u1 = buf_set_u64(b, 1600, 8245918730096356386) in
   let _u2 = buf_set_u64(b, 1608, 2466321577946466404) in
@@ -317,8 +317,8 @@ fn init_p10(b:int) -> int =
   let _u20 = buf_set_u64(b, 1752, 3205756108743520818) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p11.
+effect(mmap)
 fn init_p11(b:int) -> int =
   let _u1 = buf_set_u64(b, 1760, 2478496513184985890) in
   let _u2 = buf_set_u64(b, 1768, 2965732644100645434) in
@@ -342,8 +342,8 @@ fn init_p11(b:int) -> int =
   let _u20 = buf_set_u64(b, 1912, 7089336938131513954) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p12.
+effect(mmap)
 fn init_p12(b:int) -> int =
   let _u1 = buf_set_u64(b, 1920, 7089336938131513954) in
   let _u2 = buf_set_u64(b, 1928, 7089336938131513954) in
@@ -367,8 +367,8 @@ fn init_p12(b:int) -> int =
   let _u20 = buf_set_u64(b, 2072, 3617008641903833650) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p13.
+effect(mmap)
 fn init_p13(b:int) -> int =
   let _u1 = buf_set_u64(b, 2080, 3617008641903833650) in
   let _u2 = buf_set_u64(b, 2088, 3617008641903833650) in
@@ -392,8 +392,8 @@ fn init_p13(b:int) -> int =
   let _u20 = buf_set_u64(b, 2232, 8245918730096356386) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p14.
+effect(mmap)
 fn init_p14(b:int) -> int =
   let _u1 = buf_set_u64(b, 2240, 2466321577946466404) in
   let _u2 = buf_set_u64(b, 2248, 7161677110969590627) in
@@ -417,8 +417,8 @@ fn init_p14(b:int) -> int =
   let _u20 = buf_set_u64(b, 2392, 7378707516632426530) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p15.
+effect(mmap)
 fn init_p15(b:int) -> int =
   let _u1 = buf_set_u64(b, 2400, 9670454452380745) in
   let _u2 = buf_set_u64(b, 2408, 7599372962108300578) in
@@ -442,8 +442,8 @@ fn init_p15(b:int) -> int =
   let _u20 = buf_set_u64(b, 2552, 7161677110969590627) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p16.
+effect(mmap)
 fn init_p16(b:int) -> int =
   let _u1 = buf_set_u64(b, 2560, 7161677110969590627) in
   let _u2 = buf_set_u64(b, 2568, 7161677110969590627) in
@@ -467,8 +467,8 @@ fn init_p16(b:int) -> int =
   let _u20 = buf_set_u64(b, 2712, 7016996765293437281) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p17.
+effect(mmap)
 fn init_p17(b:int) -> int =
   let _u1 = buf_set_u64(b, 2720, 7016996765293437281) in
   let _u2 = buf_set_u64(b, 2728, 7016996765293437281) in
@@ -492,8 +492,8 @@ fn init_p17(b:int) -> int =
   let _u20 = buf_set_u64(b, 2872, 3186079180944009587) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p18.
+effect(mmap)
 fn init_p18(b:int) -> int =
   let _u1 = buf_set_u64(b, 2880, 7598819836007117602) in
   let _u2 = buf_set_u64(b, 2888, 2466321577946466403) in
@@ -517,8 +517,8 @@ fn init_p18(b:int) -> int =
   let _u20 = buf_set_u64(b, 3032, 7161677110969590627) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p19.
+effect(mmap)
 fn init_p19(b:int) -> int =
   let _u1 = buf_set_u64(b, 3040, 8315173668810533922) in
   let _u2 = buf_set_u64(b, 3048, 3617008573317542761) in
@@ -542,8 +542,8 @@ fn init_p19(b:int) -> int =
   let _u20 = buf_set_u64(b, 3192, 2477368340903977313) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p20.
+effect(mmap)
 fn init_p20(b:int) -> int =
   let _u1 = buf_set_u64(b, 3200, 7307502048463957085) in
   let _u2 = buf_set_u64(b, 3208, 7306283603558943095) in
@@ -567,8 +567,8 @@ fn init_p20(b:int) -> int =
   let _u20 = buf_set_u64(b, 3352, 7089336938131513954) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p21.
+effect(mmap)
 fn init_p21(b:int) -> int =
   let _u1 = buf_set_u64(b, 3360, 7089336938131513954) in
   let _u2 = buf_set_u64(b, 3368, 7089336938131513954) in
@@ -592,8 +592,8 @@ fn init_p21(b:int) -> int =
   let _u20 = buf_set_u64(b, 3512, 3617008641903833650) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p22.
+effect(mmap)
 fn init_p22(b:int) -> int =
   let _u1 = buf_set_u64(b, 3520, 3617008641903833650) in
   let _u2 = buf_set_u64(b, 3528, 3617008641903833650) in
@@ -617,8 +617,8 @@ fn init_p22(b:int) -> int =
   let _u20 = buf_set_u64(b, 3672, 3544668469065756977) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p23.
+effect(mmap)
 fn init_p23(b:int) -> int =
   let _u1 = buf_set_u64(b, 3680, 3544668469065756977) in
   let _u2 = buf_set_u64(b, 3688, 3544668469065756977) in
@@ -642,8 +642,8 @@ fn init_p23(b:int) -> int =
   let _u20 = buf_set_u64(b, 3832, 7161677110969590627) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p24.
+effect(mmap)
 fn init_p24(b:int) -> int =
   let _u1 = buf_set_u64(b, 3840, 7161677110969590627) in
   let _u2 = buf_set_u64(b, 3848, 7161677110969590627) in
@@ -667,8 +667,8 @@ fn init_p24(b:int) -> int =
   let _u20 = buf_set_u64(b, 3992, 7016996765293437281) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p25.
+effect(mmap)
 fn init_p25(b:int) -> int =
   let _u1 = buf_set_u64(b, 4000, 7016996765293437281) in
   let _u2 = buf_set_u64(b, 4008, 7016996765293437281) in
@@ -692,8 +692,8 @@ fn init_p25(b:int) -> int =
   let _u20 = buf_set_u64(b, 4152, 3544668469065756977) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p26.
+effect(mmap)
 fn init_p26(b:int) -> int =
   let _u1 = buf_set_u64(b, 4160, 7020378939309433393) in
   let _u2 = buf_set_u64(b, 4168, 7526466365799625838) in
@@ -717,8 +717,8 @@ fn init_p26(b:int) -> int =
   let _u20 = buf_set_u64(b, 4312, 11206596638002) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p27.
+effect(mmap)
 fn init_p27(b:int) -> int =
   let _u1 = buf_set_u64(b, 4320, 6866102959148059472) in
   let _u2 = buf_set_u64(b, 4328, 6071212247283289943) in
@@ -726,8 +726,8 @@ fn init_p27(b:int) -> int =
   let _u4 = buf_set_u64(b, 4344, 1030776180) in
   b + b + b + b;
 
-effect(mmap)
 /// Initializes p28.
+effect(mmap)
 fn init_p28(b:int) -> int =
   let _u1 = buf_set_u64(b, 4400, 6877954509372224559) in
   let _u2 = buf_set_u64(b, 4408, 3344323372357482352) in
@@ -739,8 +739,8 @@ fn init_p28(b:int) -> int =
   let _u8 = buf_set_u64(b, 4456, 0) in
   b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes p29.
+effect(mmap)
 fn init_p29(b:int) -> int =
   let _u1 = buf_set_u64(b, 4464, 8028075772644649325) in
   let _u2 = buf_set_u64(b, 4472, 8747795266263199086) in
@@ -773,8 +773,8 @@ fn init_p29(b:int) -> int =
   let _u29 = buf_set_u64(b, 4712, 17477) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes pool.
+effect(mmap)
 fn init_pool(b:int) -> int =
   let p0 = init_p0(b) in
   let p1 = init_p1(b) in
@@ -810,15 +810,15 @@ fn init_pool(b:int) -> int =
 
 
 // --- Helpers ---
-effect(mmap)
 /// Implements step cp.
+effect(mmap)
 fn step_cp(b:int, i:int) -> int =
   let v = buf_byte(b, buf_u64(b, 85280) + i) in
   let _w = buf_set_byte(b, buf_u64(b, 85288) + i, v) in
   _w != 999999999 ? b : b;
 
-effect(mmap)
 /// Implements cp bytes.
+effect(mmap)
 fn cp_bytes(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b : (
     let _u1 = buf_set_u64(b, 85280, src) in
@@ -826,13 +826,13 @@ fn cp_bytes(b:int, dst:int, src:int, n:int) -> int =
     iterate(step_cp, n, b)
   );
 
-effect(mmap)
 /// Implements step eq.
+effect(mmap)
 fn step_eq(b:int, i:int) -> int =
   buf_byte(b, buf_u64(b, 85280) + i) == buf_byte(b, buf_u64(b, 85288) + i) ? b : (let _bsw24 = buf_set_u64(b, 85296, 0) in b);
 
-effect(mmap)
 /// Implements bytes eq.
+effect(mmap)
 fn bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let _u1 = buf_set_u64(b, 85280, a) in
   let _u2 = buf_set_u64(b, 85288, c) in
@@ -840,18 +840,18 @@ fn bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let z3 = iterate(step_eq, n, b) in
   buf_u64(z3, 85296);
 
-effect(mmap)
 /// Implements w32 pkg cli wo 8 buf contains.
+effect(mmap)
 fn w32_pkg_cli_wo_8_buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   bslice_rw_contains(b + hay, hl, b + nd, nl);
 
-effect(mmap)
 /// Implements buf contains big.
+effect(mmap)
 fn buf_contains_big(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   bslice_rw_contains(b + hay, hl, b + nd, nl);
 
-effect(openat, write, close)
 /// Writes file.
+effect(openat, write, close)
 fn write_file(b:int, path_off:int, src_off:int, n:int) -> int =
   let fd = fx_open_w(b + path_off) in
   fd < 0 ? 0 : (
@@ -860,8 +860,8 @@ fn write_file(b:int, path_off:int, src_off:int, n:int) -> int =
     (nw == n && cl == 0) ? 1 : 0
   );
 
-effect(openat, read, close)
 /// Reads out.
+effect(openat, read, close)
 fn read_out(b:int) -> int =
   let fd = bslice_open_ro_nf(b + 480) in
   fd < 0 ? (0 - 1) : (
@@ -870,8 +870,8 @@ fn read_out(b:int) -> int =
     cl != 999999999 ? nr : (0 - 1)
   );
 
-effect(mmap)
 /// Implements sha256 domain.
+effect(mmap)
 fn sha256_domain(b:int, tag:int, rev:int, req_off:int, req_len:int, dst_off:int) -> int =
   let c = b + 83200 in
   let _u3 = buf_set_u64(b, 84224, tag) in
@@ -882,8 +882,8 @@ fn sha256_domain(b:int, tag:int, rev:int, req_off:int, req_len:int, dst_off:int)
   let _f = s256_final_hex(c + (_u2 & 0)) in
   cp_bytes(b + (_f & 0), dst_off, 83440, 64);
 
-effect(mmap)
 /// Implements sha256 raw.
+effect(mmap)
 fn sha256_raw(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let c = b + 83200 in
   let _i = s256_init(c) in
@@ -891,8 +891,8 @@ fn sha256_raw(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let _f = s256_final_hex(c + (_u & 0)) in
   cp_bytes(b + (_f & 0), dst_off, 83440, 64);
 
-effect(mmap, openat, close, proc, exit_group)
 /// Runs mv.
+effect(mmap, openat, close, proc, exit_group)
 fn run_mv(b:int, full:int) -> int =
   let _u1 = buf_set_u64(b, 81920, b + 4400) in
   let _u2 = buf_set_u64(b, 81928, b + 4464) in
@@ -919,8 +919,8 @@ fn run_mv(b:int, full:int) -> int =
     )
   );
 
-effect(mmap, openat, write, close)
 /// Writes gsobj01.
+effect(mmap, openat, write, close)
 fn write_gsobj01(b:int, path_off:int, rev:int, meta_off:int, meta_len:int) -> int =
   let _u1 = buf_set_u64(b, 65536, 3544414555399148359) in
   let _u2 = buf_set_u64(b, 65544, rev) in
@@ -933,8 +933,8 @@ fn write_gsobj01(b:int, path_off:int, rev:int, meta_off:int, meta_len:int) -> in
   let z8 = cp_bytes(z3, 65592, meta_off, meta_len) in
   write_file(z8, path_off, 65536, 56 + meta_len);
 
-effect(mmap, openat, close, proc, exit_group)
 /// Implements w32 pkg cli wo 8 run child.
+effect(mmap, openat, close, proc, exit_group)
 fn w32_pkg_cli_wo_8_run_child(b:int, sub_off:int, req_arg:int, env_store_off:int) -> int =
   let _u1 = buf_set_u64(b, 81920, b + 4400) in
   let _u2 = buf_set_u64(b, 81928, b + 40) in
@@ -961,8 +961,8 @@ fn w32_pkg_cli_wo_8_run_child(b:int, sub_off:int, req_arg:int, env_store_off:int
     )
   );
 
-effect(write, exit_group)
 /// Reports failure for step.
+effect(write, exit_group)
 fn fail_step(b:int, step:int) -> int =
   let w1 = fx_write(2, b + 4320, 28) in
   let d = buf_set_byte(b + (w1 & 0), 85320, 48 + (step / 10)) in
@@ -987,8 +987,8 @@ fn check_dag_and_ttl(dummy:int) -> int =
   let d_ok = (((ac & 1) == 0) && ((cy & 1) != 0)) ? 1 : 0 in
   (l1 + l2 + l3 + d_ok) == 4 ? 1 : 0;
 
-effect(mmap)
 /// Initializes cn 0.
+effect(mmap)
 fn init_cn_0(b:int) -> int =
   let _u1 = buf_set_u64(b, 700000, 7310601558543463778) in
   let _u2 = buf_set_u64(b, 700008, 2983184430646714920) in
@@ -1013,8 +1013,8 @@ fn init_cn_0(b:int) -> int =
   let _u21 = buf_set_u64(b, 700160, 2699831) in
   _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21;
 
-effect(mmap)
 /// Initializes cn 1.
+effect(mmap)
 fn init_cn_1(b:int) -> int =
   let _u1 = buf_set_u64(b, 700168, 4548688538668638318) in
   let _u2 = buf_set_u64(b, 700176, 975188000) in
@@ -1050,8 +1050,8 @@ fn init_cn_1(b:int) -> int =
   let _u32 = buf_set_u64(b, 700416, 58) in
   _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32;
 
-effect(mmap)
 /// Initializes cn 2.
+effect(mmap)
 fn init_cn_2(b:int) -> int =
   let _u1 = buf_set_u64(b, 700424, 7310575179022492022) in
   let _u2 = buf_set_u64(b, 700432, 7092992866052696671) in
@@ -1094,8 +1094,8 @@ fn init_cn_2(b:int) -> int =
   let _u39 = buf_set_u64(b, 700728, 58) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes cn 3.
+effect(mmap)
 fn init_cn_3(b:int) -> int =
   let _u1 = buf_set_u64(b, 700736, 8241436020876470568) in
   let _u2 = buf_set_u64(b, 700744, 7073026838426120549) in
@@ -1146,8 +1146,8 @@ fn init_cn_3(b:int) -> int =
   let _u47 = buf_set_u64(b, 701104, 10547) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes cn extra.
+effect(mmap)
 fn init_cn_extra(b:int) -> int =
   let _u1 = buf_set_u64(b, 705000, 8386109769549901417) in
   let _u2 = buf_set_u64(b, 705008, 3271701783884230505) in
@@ -1182,8 +1182,8 @@ fn init_cn_extra(b:int) -> int =
   let _u31 = buf_set_u64(b, 705312, 6712421) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap, read)
 /// Implements step read src.
+effect(mmap, read)
 fn step_read_src(b:int, i:int) -> int =
   let fd = buf_u64(b, 85304) in
   let pos = buf_u64(b, 85312) in
@@ -1192,8 +1192,8 @@ fn step_read_src(b:int, i:int) -> int =
     n <= 0 ? b : (let _bsw25 = buf_set_u64(b, 85312, pos + n) in b)
   );
 
-effect(mmap)
 /// Initializes cn split.
+effect(mmap)
 fn init_cn_split(b:int) -> int =
   let _u1 = buf_set_u64(b, 706000, 8386109769549901417) in
   let _u2 = buf_set_u64(b, 706008, 3271701783884230505) in
@@ -1238,8 +1238,8 @@ fn init_cn_split(b:int) -> int =
   let _u40 = buf_set_u64(sp_707064_0, 707352, 29543) in
   sp_707064_0;
 
-effect(mmap, openat, read, close)
 /// Scans src mask.
+effect(mmap, openat, read, close)
 fn scan_src_mask(b:int, path_off:int) -> int =
   let fd = bslice_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
@@ -1253,9 +1253,9 @@ fn scan_src_mask(b:int, path_off:int) -> int =
     (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 19) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 73) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 702000, 57) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 702080, 55) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
   );
 
+/// Initializes cn v3 dedup.
 effect(mmap, openat, read, close)
 effect(mmap)
-/// Initializes cn v3 dedup.
 fn init_cn_v3_dedup(b:int) -> int =
   let _u1 = buf_set_u64(b, 702000, 2323049405783437921) in
   let _u2 = buf_set_u64(b, 702008, 8391736798316798004) in
@@ -1288,8 +1288,8 @@ fn check_source_contracts(b:int) -> int =
    scan_src_mask(b0, 707192) | scan_src_mask(b0, 707256) | scan_src_mask(b0, 707320)) == 1048575 ? 1 : 0;
 
 
-effect(mmap, openat, close, proc, exit_group)
 /// Runs argv3.
+effect(mmap, openat, close, proc, exit_group)
 fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
   let _u1 = buf_set_u64(b, 81920, b + 4400) in
   let _u2 = buf_set_u64(b, 81928, b + a1_off) in
@@ -1315,8 +1315,8 @@ fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
     )
   );
 
-effect(mmap, openat, close, proc, exit_group)
 /// Runs mv gs.
+effect(mmap, openat, close, proc, exit_group)
 fn run_mv_gs(b:int) -> int =
   let _u1 = buf_set_u64(b, 81920, b + 4400) in
   let _u2 = buf_set_u64(b, 81928, b + 4464) in
@@ -1342,8 +1342,8 @@ fn run_mv_gs(b:int) -> int =
       (st >> 8) & 255
     )
   );
-effect(mmap, openat, mkdirat, unlinkat, read, write, close, proc, exit_group)
 /// Runs all.
+effect(mmap, openat, mkdirat, unlinkat, read, write, close, proc, exit_group)
 fn run_all(b:int) -> int =
   // Setup /tmp/gs_pwg_test/store/commits
   let m0 = fx_mkdir(b + 224) in
@@ -1514,8 +1514,8 @@ fn run_all(b:int) -> int =
     )
   );
 
-effect(mmap)
 /// Initializes parity10.
+effect(mmap)
 fn init_parity10(b:int) -> int =
   let _u1 = buf_set_u64(b, 705616, 1953719668) in
   let _u2 = buf_set_u64(b, 705624, 126948300911731) in
@@ -1549,8 +1549,8 @@ fn init_parity10(b:int) -> int =
   let _u30 = buf_set_u64(b, 705600, 28271) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes banner21.
+effect(mmap)
 fn init_banner21(b:int) -> int =
   let _u1 = buf_set_u64(b, 4264, 6866102959148059472) in
   let _u2 = buf_set_u64(b, 4272, 6071212247283289943) in
@@ -1561,8 +1561,8 @@ fn init_banner21(b:int) -> int =
   let _u7 = buf_set_u64(b, 4312, 11206596638002) in
   b + b + b + b + b + b + b;
 
-effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, getdents64, read, write, fsync, rename, unlinkat, close, exit_group)
 /// CLI entry point.
+effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, getdents64, read, write, fsync, rename, unlinkat, close, exit_group)
 fn main() -> int =
   let b = fx_mmap() in
   b <= 0 ? sys_exit(127) : (

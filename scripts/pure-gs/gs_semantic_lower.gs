@@ -87,8 +87,8 @@ fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
 
 
 // --- Output helpers ---
-effect(write)
 /// W22 gs semantic lower 619967 wr slice (fd, b, off, len) -> int.
+effect(write)
 fn w22_gs_semantic_lower_619967_wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
@@ -102,8 +102,8 @@ effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
   let u1 = buf_set_byte(b, 1024 + (23 - i), 48 + d) in
   acc + 1 + (u0 + u1) * 0;
 
-effect(write, mmap)
 /// Write int (fd, b, val) -> int.
+effect(write, mmap)
 fn wr_int(fd:int, b:int, val:int) -> int =
   val == 0 ? sys_write(fd, "0", 1) :
   let neg = val < 0 ? 1 : 0 in
@@ -423,8 +423,8 @@ fn app_l14(b:int, cur_slot:int) -> int =
   let x3 = buf_app_byte(b, cur_slot, 110) in
   buf_app_byte(b, cur_slot, 32) + (x0 + x1 + x2 + x3) * 0;
 
-effect(write, exit_group)
 /// Die s0 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s0(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate enum variant: ", 24) in
@@ -432,8 +432,8 @@ fn die_s0(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s1 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s1(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid enum value: ", 20) in
@@ -441,8 +441,8 @@ fn die_s1(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s2 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s2(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid enum variant name: ", 27) in
@@ -450,8 +450,8 @@ fn die_s2(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s3 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s3(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid machine state: ", 23) in
@@ -459,8 +459,8 @@ fn die_s3(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s4 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s4(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate state: ", 17) in
@@ -468,8 +468,8 @@ fn die_s4(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s5 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s5(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed transition: ", 22) in
@@ -477,8 +477,8 @@ fn die_s5(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s6 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s6(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown statement in machine: ", 30) in
@@ -486,8 +486,8 @@ fn die_s6(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die t7 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_t7(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid node name: ", 19) in
@@ -495,8 +495,8 @@ fn die_t7(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die t8 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_t8(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed edge: ", 16) in
@@ -504,8 +504,8 @@ fn die_t8(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die t9 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_t9(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed forbid: ", 18) in
@@ -513,8 +513,8 @@ fn die_t9(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die t10 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_t10(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown statement in topology: ", 31) in
@@ -522,8 +522,8 @@ fn die_t10(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s11 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s11(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine transition source undeclared: ", 38) in
@@ -531,8 +531,8 @@ fn die_s11(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s12 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s12(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine transition target undeclared: ", 38) in
@@ -540,8 +540,8 @@ fn die_s12(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s13 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s13(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine has unreachable state: ", 31) in
@@ -549,8 +549,8 @@ fn die_s13(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s14 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s14(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine has deadlock non-terminal state: ", 41) in
@@ -558,8 +558,8 @@ fn die_s14(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s15 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s15(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine missing initial state: ", 31) in
@@ -567,8 +567,8 @@ fn die_s15(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s16 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s16(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine initial state undeclared: ", 34) in
@@ -576,8 +576,8 @@ fn die_s16(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die t17 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_t17(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "fn assigned to undeclared node: ", 32) in
@@ -585,8 +585,8 @@ fn die_t17(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s18 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s18(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate enum: ", 16) in
@@ -594,8 +594,8 @@ fn die_s18(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s19 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s19(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate machine: ", 19) in
@@ -603,8 +603,8 @@ fn die_s19(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s20 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s20(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown machine in can_transition: ", 35) in
@@ -612,8 +612,8 @@ fn die_s20(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s21 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s21(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed can_transition args: ", 31) in
@@ -621,8 +621,8 @@ fn die_s21(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s22 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s22(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown enum variant: ", 22) in
@@ -630,8 +630,8 @@ fn die_s22(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s23 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s23(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "non-exhaustive match missing variant: ", 38) in
@@ -639,8 +639,8 @@ fn die_s23(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s24 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s24(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed match arm (missing =>): ", 34) in
@@ -648,8 +648,8 @@ fn die_s24(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s25 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s25(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate wildcard _ in match", 29) in
@@ -657,8 +657,8 @@ fn die_s25(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s26 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s26(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown enum in match: ", 23) in
@@ -666,8 +666,8 @@ fn die_s26(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s27 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s27(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown enum variant in match: ", 31) in
@@ -675,8 +675,8 @@ fn die_s27(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s28 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s28(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "mixed enums in match: ", 22) in
@@ -684,8 +684,8 @@ fn die_s28(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s29 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s29(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unsupported match pattern: ", 27) in
@@ -693,8 +693,8 @@ fn die_s29(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s30 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s30(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "non-exhaustive match on enum, missing: ", 39) in
@@ -702,8 +702,8 @@ fn die_s30(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s31 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s31(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unterminated match scrutinee", 28) in
@@ -711,8 +711,8 @@ fn die_s31(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s32 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s32(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "expected { after match scrutinee", 32) in
@@ -720,8 +720,8 @@ fn die_s32(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s33 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s33(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unterminated match { ... } block", 32) in
@@ -729,8 +729,8 @@ fn die_s33(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s34 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s34(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "empty match block", 17) in
@@ -738,8 +738,8 @@ fn die_s34(b:int, s_off:int, s_len:int) -> int =
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
-effect(write, exit_group)
 /// Die s35 (b, s_off, s_len) -> int.
+effect(write, exit_group)
 fn die_s35(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "non-exhaustive integer match without _", 38) in
@@ -1070,8 +1070,8 @@ fn w22_gs_semantic_lower_619967_add_enum(b:int, off:int, len:int) -> int =
   let r4 = bslice_put_u32_le(b, 16, idx + 1) in
   idx + (r0 + r1 + r2 + r3 + r4) * 0;
 
-effect(write, exit_group, mmap)
 /// Add evar (b, ei, off, len, val) -> int.
+effect(write, exit_group, mmap)
 fn add_evar(b:int, ei:int, off:int, len:int, val:int) -> int =
   let dup = find_evar(b, ei, off, len) in
   dup >= 0 ? die_s0(b, off, len) :
@@ -1149,8 +1149,8 @@ fn add_fn_edge(b:int, u:int, v:int) -> int =
   r0 + r1 + r2;
 
 // --- Block body parsers ---
-effect(write, exit_group, mmap)
 /// W22 gs semantic lower 619967 parse enum item (b, ei, off, len) -> int.
+effect(write, exit_group, mmap)
 fn w22_gs_semantic_lower_619967_parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
   let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
@@ -1185,8 +1185,8 @@ fn w22_gs_semantic_lower_619967_parse_enum_item(b:int, ei:int, off:int, len:int)
   );
 
 // Split on ',' or ';' iterating through body
-effect(write, exit_group, mmap)
 /// Parse enum body step (pos, i, b) -> int.
+effect(write, exit_group, mmap)
 fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 204) in
   let blen = bslice_get_u32_le(b, 208) in
@@ -1195,8 +1195,8 @@ fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
   let c = buf_byte(b, base + i) in
   (c == 44 || c == 59) ? (let r = w22_gs_semantic_lower_619967_parse_enum_item(b, ei, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
-effect(write, exit_group, mmap)
 /// Parse enum body (b, ei, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = bslice_put_u32_le(b, 204, off) in
@@ -1205,8 +1205,8 @@ fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
   iterate(parse_enum_body_step, len + 1 + (u0 + u1 + u2) * 0, 0, b);
 
 // Machine state list parser (comma separated)
-effect(write, exit_group, mmap)
 /// Parse mstate item (b, mi, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_mstate_item(b:int, mi:int, off:int, len:int) -> int =
   let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
@@ -1245,8 +1245,8 @@ fn parse_mterm_item(b:int, mi:int, off:int, len:int) -> int =
   let si = find_mstate(b, mi, s, l) in
   si < 0 ? 0 : bslice_put_u32_le(b, mstate_addr(si) + 16, 1);
 
-effect(write, exit_group, mmap)
 /// Parse mlist step (pos, i, b) -> int.
+effect(write, exit_group, mmap)
 fn parse_mlist_step(pos:int, i:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 300) in
   let blen = bslice_get_u32_le(b, 304) in
@@ -1260,8 +1260,8 @@ fn parse_mlist_step(pos:int, i:int, b:int) -> int =
     i + 1 + r * 0
   ) : pos;
 
-effect(write, exit_group, mmap)
 /// Parse mach stmt (b, mi, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
   let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
@@ -1323,8 +1323,8 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
     r0 + r1 + r2 + r3 + r4 + r5 + r6
   ) : die_s6(b, s, l);
 
-effect(write, exit_group, mmap)
 /// Parse mach body step (pos, i, b) -> int.
+effect(write, exit_group, mmap)
 fn parse_mach_body_step(pos:int, i:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 204) in
   let blen = bslice_get_u32_le(b, 208) in
@@ -1332,8 +1332,8 @@ fn parse_mach_body_step(pos:int, i:int, b:int) -> int =
   i == blen ? (parse_mach_stmt(b, mi, base + pos, i - pos) * 0 + blen) :
   buf_byte(b, base + i) == 59 ? (let r = parse_mach_stmt(b, mi, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
-effect(write, exit_group, mmap)
 /// Parse mach body (b, mi, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_mach_body(b:int, mi:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = bslice_put_u32_le(b, 204, off) in
@@ -1342,8 +1342,8 @@ fn parse_mach_body(b:int, mi:int, off:int, len:int) -> int =
   iterate(parse_mach_body_step, len + 1 + (u0 + u1 + u2) * 0, 0, b);
 
 // Topology statements parser
-effect(write, exit_group, mmap)
 /// Parse topo stmt (b, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_topo_stmt(b:int, off:int, len:int) -> int =
   let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
@@ -1386,16 +1386,16 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
     add_tforb(b, ls, ll, rs, rl)
   ) : die_t10(b, s, l);
 
-effect(write, exit_group, mmap)
 /// Parse topo body step (pos, i, b) -> int.
+effect(write, exit_group, mmap)
 fn parse_topo_body_step(pos:int, i:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 204) in
   let blen = bslice_get_u32_le(b, 208) in
   i == blen ? (parse_topo_stmt(b, base + pos, i - pos) * 0 + blen) :
   buf_byte(b, base + i) == 59 ? (let r = parse_topo_stmt(b, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
-effect(write, exit_group, mmap)
 /// Parse topo body (b, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_topo_body(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = bslice_put_u32_le(b, 204, off) in
@@ -1403,8 +1403,8 @@ fn parse_topo_body(b:int, off:int, len:int) -> int =
   iterate(parse_topo_body_step, len + 1 + (u0 + u1) * 0, 0, b);
 
 // Dispatch body according to block_kind (1=enum, 2=machine, 3=topology, 4=law)
-effect(write, exit_group, mmap)
 /// Parse block body (b, kind, bidx, off, len) -> int.
+effect(write, exit_group, mmap)
 fn parse_block_body(b:int, kind:int, bidx:int, off:int, len:int) -> int =
   kind == 1 ? parse_enum_body(b, bidx, off, len) :
   kind == 2 ? parse_mach_body(b, bidx, off, len) :
@@ -1415,8 +1415,8 @@ fn parse_block_body(b:int, kind:int, bidx:int, off:int, len:int) -> int =
 fn vm_clear_step(acc:int, i:int, b:int) -> int =
   acc + buf_set_byte(b, 49152 + i, 0) + bslice_put_u16_le(b, 50176 + i * 2, 0);
 
-effect(write, exit_group, mmap)
 /// Vm check trans step (acc, ti, b) -> int.
+effect(write, exit_group, mmap)
 fn vm_check_trans_step(acc:int, ti:int, b:int) -> int =
   let mi = bslice_get_u32_le(b, 156) in
   let ta = mtrans_addr(ti) in
@@ -1445,8 +1445,8 @@ fn vm_relax_step(acc:int, ti:int, b:int) -> int =
 fn vm_reach_iter(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 : iterate(vm_relax_step, bslice_get_u32_le(b, 44), 0, b);
 
-effect(write, exit_group, mmap)
 /// Vm check state step (acc, si, b) -> int.
+effect(write, exit_group, mmap)
 fn vm_check_state_step(acc:int, si:int, b:int) -> int =
   let mi = bslice_get_u32_le(b, 156) in
   let sa = mstate_addr(si) in
@@ -1457,8 +1457,8 @@ fn vm_check_state_step(acc:int, si:int, b:int) -> int =
   buf_byte(b, 49152 + sid) == 0 ? die_s13(b, no, nl) :
   (bslice_get_u16_le(b, 50176 + sid * 2) == 0 && bslice_get_u32_le(b, sa + 16) == 0) ? die_s14(b, no, nl) : acc;
 
-effect(write, exit_group, mmap)
 /// Verify one mach (acc, mi, b) -> int.
+effect(write, exit_group, mmap)
 fn verify_one_mach(acc:int, mi:int, b:int) -> int =
   let ma = mach_addr(mi) in
   let il = bslice_get_u32_le(b, ma + 12) in
@@ -1475,14 +1475,14 @@ fn verify_one_mach(acc:int, mi:int, b:int) -> int =
   let r4 = iterate(vm_check_state_step, bslice_get_u32_le(b, 40) + r3 * 0, 0, b) in
   acc + r4;
 
-effect(write, exit_group, mmap)
 /// Verify machines (b) -> int.
+effect(write, exit_group, mmap)
 fn verify_machines(b:int) -> int =
   iterate(verify_one_mach, bslice_get_u32_le(b, 20), 0, b);
 
 // --- Verify topology ---
-effect(write, exit_group, mmap)
 /// Topo check node step (acc, fi, b) -> int.
+effect(write, exit_group, mmap)
 fn topo_check_node_step(acc:int, fi:int, b:int) -> int =
   let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   let nl = bslice_get_u32_le(b, fa + 12) in
@@ -1629,8 +1629,8 @@ fn bfs_push_cur_step(acc:int, ei:int, b:int) -> int =
   let r3 = bslice_put_u32_le(b, 148, qt + 1) in
   acc + (r0 + r1 + r2 + r3) * 0;
 
-effect(write, exit_group, mmap)
 /// W22 gs semantic lower 619967 bfs pop step (acc, k, b) -> int.
+effect(write, exit_group, mmap)
 fn w22_gs_semantic_lower_619967_bfs_pop_step(acc:int, k:int, b:int) -> int =
   let qh = bslice_get_u32_le(b, 144) in
   let qt = bslice_get_u32_le(b, 148) in
@@ -1666,8 +1666,8 @@ fn w22_gs_semantic_lower_619967_bfs_pop_step(acc:int, k:int, b:int) -> int =
     acc + r * 0
   );
 
-effect(write, exit_group, mmap)
 /// Topo bfs one fn (acc, fi, b) -> int.
+effect(write, exit_group, mmap)
 fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   bslice_get_u32_le(b, fa + 12) <= 0 ? acc :
@@ -1679,8 +1679,8 @@ fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let r3 = iterate(w22_gs_semantic_lower_619967_bfs_pop_step, bslice_get_u32_le(b, 60) + r2 * 0, 0, b) in
   acc + r3 * 0;
 
-effect(write, exit_group, mmap)
 /// Verify topology (b) -> int.
+effect(write, exit_group, mmap)
 fn verify_topology(b:int) -> int =
   bslice_get_u32_le(b, 28) == 0 ? 0 :
   let r0 = iterate(topo_check_node_step, bslice_get_u32_le(b, 60), 0, b) in
@@ -1726,8 +1726,8 @@ fn append_fn_body(b:int, fi:int, off:int, len:int) -> int =
   let u2 = bslice_put_u32_le(b, 84, (dst - 1310720) + nl + (s + c) * 0) in
   u0 + u1 + u2;
 
-effect(write, exit_group, mmap)
 /// W21 619967 process line (b, raw_off, raw_len0, is_prim) -> int.
+effect(write, exit_group, mmap)
 fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
   let raw_len = (raw_len0 > 0 && buf_byte(b, raw_off + raw_len0 - 1) == 13) ? (raw_len0 - 1) : raw_len0 in
   let no_cmt = strip_comment(b, raw_off, raw_len) in
@@ -1861,8 +1861,8 @@ fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int
     (is_prim == 1 ? emit_src_line(b, raw_off, raw_len) : 0) + r * 0
   );
 
-effect(write, exit_group, mmap)
 /// W22 gs semantic lower 619967 parse file lines step (pos, i, b) -> int.
+effect(write, exit_group, mmap)
 fn w22_gs_semantic_lower_619967_parse_file_lines_step(pos:int, i:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 192) in
   let flen = bslice_get_u32_le(b, 124) in
@@ -1875,8 +1875,8 @@ fn w22_gs_semantic_lower_619967_parse_file_lines_step(pos:int, i:int, b:int) -> 
     i + 1 + r * 0
   ) : pos;
 
-effect(openat, read, write, close, exit_group, mmap)
 /// W21 619967 parse file (b, path_ptr, is_prim) -> int.
+effect(openat, read, write, close, exit_group, mmap)
 fn w21_619967_parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   let fd = sys_openat(-100, path_ptr, 655360, 0) in
   fd < 0 ? (
@@ -1921,8 +1921,8 @@ fn emit_mtrans_cond_step(acc:int, ti:int, b:int) -> int =
   acc + 1 + (sep + w0 + w1) * 0;
 
 // Expand from src_off/src_len (at 204/208) into work_buf_a (7602176, cursor @ 68)
-effect(write, exit_group, mmap)
 /// Expand mcalls step (pos, k, b) -> int.
+effect(write, exit_group, mmap)
 fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 204) in
   let slen = bslice_get_u32_le(b, 208) in
@@ -1959,8 +1959,8 @@ fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
   ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap);
 
 // --- Pass 2: expand Enum::Variant (ignoring record/view :: projections) ---
-effect(write, exit_group, mmap)
 /// Expand enums step (pos, k, b) -> int.
+effect(write, exit_group, mmap)
 fn expand_enums_step(pos:int, k:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 204) in
   let slen = bslice_get_u32_le(b, 208) in
@@ -2023,15 +2023,15 @@ fn split_match_arms_step(pos:int, i:int, b:int) -> int =
 /// Clear seen step (acc, i, b) -> int.
 fn clear_seen_step(acc:int, i:int, b:int) -> int = acc + buf_set_byte(b, 190464 + i, 0);
 
-effect(write, exit_group, mmap)
 /// Check enum seen step (acc, vi, b) -> int.
+effect(write, exit_group, mmap)
 fn check_enum_seen_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
   bslice_get_u32_le(b, a) != bslice_get_u32_le(b, 224) ? acc :
   buf_byte(b, 190464 + acc) == 0 ? die_s23(b, bslice_get_u32_le(b, a + 4), bslice_get_u32_le(b, a + 8)) : (acc + 1);
 
-effect(write, exit_group, mmap)
 /// Process match arm step (acc, k, b) -> int.
+effect(write, exit_group, mmap)
 fn process_match_arm_step(acc:int, k:int, b:int) -> int =
   let ao = bslice_get_u32_le(b, 191744 + k * 8) in
   let al = bslice_get_u32_le(b, 191744 + k * 8 + 4) in
@@ -2102,15 +2102,15 @@ fn mark_enum_var_seen_step(acc:int, vi:int, b:int) -> int =
   bslice_get_u32_le(b, a) != bslice_get_u32_le(b, 224) ? acc :
   acc + 1;
 
-effect(write, exit_group, mmap)
 /// Check match exhaust step (acc, vi, b) -> int.
+effect(write, exit_group, mmap)
 fn check_match_exhaust_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
   bslice_get_u32_le(b, a) != bslice_get_u32_le(b, 224) ? acc :
   buf_byte(b, 190464 + (vi % 256)) == 0 ? die_s30(b, bslice_get_u32_le(b, a + 4), bslice_get_u32_le(b, a + 8)) : acc;
 
-effect(write, exit_group, mmap)
 /// Expand matches step (pos, k, b) -> int.
+effect(write, exit_group, mmap)
 fn expand_matches_step(pos:int, k:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 204) in
   let slen = bslice_get_u32_le(b, 208) in
@@ -2163,8 +2163,8 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
   ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap);
 
 // --- CLI schema parser ---
-effect(openat, read, write, close, exit_group, mmap)
 /// W22 gs semantic lower 619967 parse schemas step (acc, i, b) -> int.
+effect(openat, read, write, close, exit_group, mmap)
 fn w22_gs_semantic_lower_619967_parse_schemas_step(acc:int, i:int, b:int) -> int =
   let ptr = cli_argv_ptr(3 + i) in
   acc + w21_619967_parse_file(b, ptr, 0);
@@ -2178,8 +2178,8 @@ fn init_arena(b:int, mode:int) -> int =
   let u4 = bslice_put_u32_le(b, 56, 0) + bslice_put_u32_le(b, 60, 0) + bslice_put_u32_le(b, 76, 0) + bslice_put_u32_le(b, 88, 0) in
   u1 + u2 + u3 + u4;
 
-effect(write, mmap)
 /// W21 619967 emit result (b, mode, in_ptr, in_len, len3) -> int.
+effect(write, mmap)
 fn w21_619967_emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int =
   mode == 1 ? (
     let o0 = sys_write(1, "GS_SEMANTIC_CHECK=PASS enums=", 29) + wr_int(1, b, bslice_get_u32_le(b, 88)) in
@@ -2195,8 +2195,8 @@ fn w21_619967_emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> 
     o0 + o1
   ) : w22_gs_semantic_lower_619967_wr_slice(1, b, 7602176, len3);
 
-effect(write, exit_group, mmap)
 /// Run passes (b, src_len) -> int.
+effect(write, exit_group, mmap)
 fn run_passes(b:int, src_len:int) -> int =
   let p1u = bslice_put_u32_le(b, 204, 5505024) + bslice_put_u32_le(b, 208, src_len) + bslice_put_u32_le(b, 68, 7602176) in
   let p1r = iterate(expand_mcalls_step, src_len + 1 + p1u * 0, 0, b) in
@@ -2208,8 +2208,8 @@ fn run_passes(b:int, src_len:int) -> int =
   let p3r = iterate(expand_enums_step, len2 + 1 + p3u * 0, 0, b) in
   (bslice_get_u32_le(b, 68) - 7602176) + p3r * 0;
 
-effect(openat, read, write, close, exit_group, mmap)
 /// Run sem (b, argc, mode, in_ptr, in_len) -> int.
+effect(openat, read, write, close, exit_group, mmap)
 fn run_sem(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int =
   let ini = init_arena(b, mode) in
   let nsch = argc > 3 ? (argc - 3) : 0 in
@@ -2223,8 +2223,8 @@ fn run_sem(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int =
   sys_exit(out * 0);
 
 // --- Main ---
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for gs_semantic_lower.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let argc = cli_argc() + x * 0 in
   argc < 3 ? (

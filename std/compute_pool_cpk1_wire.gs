@@ -20,20 +20,20 @@ fn cw_fnv_u32(h:int, v:int) -> int =
   let h2 = cw_fnv_step(h1, (v >> 16) & 255) in
   cw_fnv_step(h2, (v >> 24) & 255);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw fnv q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a 32-bit step).
+effect(mmap)
 fn cw_fnv_q_step(h:int, i:int, ptr:int) -> int =
   let w = buf_u64(ptr, i << 3) in
   let h0 = cw_fnv_u32(h, w) in
   cw_fnv_u32(h0, w >> 32);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw fnv b step. Params: (h, i, ptr). Returns: int (byte tail FNV-1a 32-bit step).
+effect(mmap)
 fn cw_fnv_b_step(h:int, i:int, ptr:int) -> int =
   cw_fnv_step(h, buf_byte(ptr, i) & 255);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw fnv buf. Params: (buf, off, len, ctx). Returns: int (exact 32-bit FNV-1a CRC, 8-byte unrolled).
+effect(mmap)
 fn cw_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
   len <= 0 ? (2166136261 + (ctx & 0)) :
   let base = buf + off + (ctx & 0) in
@@ -87,8 +87,8 @@ fn cw_wal_append(wal:int, off_seq:int, pr_th:int, wid_ep:int, gen_lid:int, fctx:
   let _11 = k_put_u32_le(wal, off + 44, 0) in
   nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw ckpt write. Params: (buf, last_seq, root, cur_ep, min_gen, fctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn cw_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:int) -> int =
   let _0 = k_put_u32_le(buf, 0, 1129335601) in
   let _1 = k_put_u32_le(buf, 4, last_seq) in
@@ -103,13 +103,13 @@ fn cw_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:
   let _9 = k_put_u32_le(buf, 36, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw copy bytes. Params: (dst, src, len, ctx). Returns: int (copied byte count).
+effect(mmap)
 fn cw_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
   len <= 0 ? 0 : (len + ((std_bin_copy_u64(dst, src, len) + (ctx & 0)) & 0));
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw tail step. Params: (count, i, rctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn cw_tail_step(count:int, i:int, rctx:int) -> int =
   let err = k_get_u32_le(rctx, 24) in
   let off = k_get_u32_le(rctx, 12) in
@@ -141,8 +141,8 @@ fn cw_tail_step(count:int, i:int, rctx:int) -> int =
   let _nr = k_put_u32_le(rctx, 28, rec_root) in
   (count + 1) + ((_no + _nr) & 0);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw verify cpk1. Params: (buf, sz, rctx, fctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn cw_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, buf) in
   let _1 = k_put_u32_le(rctx, 8, sz) in
@@ -162,8 +162,8 @@ fn cw_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _5 = k_put_u32_le(rctx, 28, root) in
   iterate(cw_tail_step, 8, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw init wal path. Params: (dst, tag). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn cw_init_wal_path(dst:int, tag:int) -> int =
   let _00 = ksb(dst, 0, 47) in
   let _01 = ksb(dst, 1, 116) in
@@ -201,8 +201,8 @@ fn cw_init_wal_path(dst:int, tag:int) -> int =
     let _22 = ksb(dst, 22, 0) in
     23 + ((_00+_01+_02+_03+_04+_05+_06+_07+_08+_09+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22) & 0);
 
-effect(mmap, openat, write, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw save cold path. Params: (path, buf, sz, ioctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, openat, write, fsync, close, unlinkat)
 fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
   let _u = sys_unlinkat(0 - 100, path, 0) in
   let fd = sys_openat(0 - 100, path, 655937, 420) in
@@ -211,30 +211,30 @@ fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && wn == sz && fs == 0 && cl == 0) ? 1 + (_u & 0) : 0;
 
-effect(mmap, openat, read, close)
 /// [compute pool cpk1 wire] cw load cold path. Params: (path, buf, max_sz, ioctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, openat, read, close)
 fn cw_load_cold_path(path:int, buf:int, max_sz:int, ioctx:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let rn = fd >= 0 ? k_ctx_read_exact(fd, buf, max_sz, ioctx) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && cl == 0) ? rn : (0 - 1);
 
-effect(mmap, openat, write, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw save cold. Params: (buf, sz, ioctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, openat, write, fsync, close, unlinkat)
 fn cw_save_cold(buf:int, sz:int, ioctx:int) -> int =
   let path = ioctx + 512 in
   let _ip = cw_init_wal_path(path, 0) in
   cw_save_cold_path(path, buf, sz, ioctx) + (_ip & 0);
 
-effect(mmap, openat, read, close)
 /// [compute pool cpk1 wire] cw load cold. Params: (buf, max_sz, ioctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, openat, read, close)
 fn cw_load_cold(buf:int, max_sz:int, ioctx:int) -> int =
   let path = ioctx + 512 in
   let _ip = cw_init_wal_path(path, 0) in
   cw_load_cold_path(path, buf, max_sz, ioctx) + (_ip & 0);
 
-effect(mmap, write)
 /// [compute pool cpk1 wire] cw put hex step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, write)
 fn cw_put_hex_step(acc:int, i:int, ctx:int) -> int =
   let v = k_get_u32_le(ctx, 0) in
   let out = k_get_u64_le(ctx, 8) in
@@ -244,16 +244,16 @@ fn cw_put_hex_step(acc:int, i:int, ctx:int) -> int =
   let _w = ksb(out, i, ch) in
   (acc + 1) + (_w & 0);
 
-effect(mmap, write)
 /// [compute pool cpk1 wire] cw print hex32. Params: (v, out, ctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, write)
 fn cw_print_hex32(v:int, out:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, v) in
   let _1 = k_put_u64_le(ctx, 8, out) in
   let _2 = iterate(cw_put_hex_step, 8, 0, ctx) in
   sys_write(1, out, 8) + ((_0 + _1 + _2) & 0);
 
-effect(mmap, net_tcp)
 /// [compute pool cpk1 wire] cw build addr. Params: (addr, ip0, ip1, ip2, ip3, port). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp)
 fn cw_build_addr(addr:int, ip0:int, ip1:int, ip2:int, ip3:int, port:int) -> int =
   let _z0 = k_put_u64_le(addr, 0, 0) in
   let _z1 = k_put_u64_le(addr, 8, 0) in
@@ -284,8 +284,8 @@ fn cw_srv_open(addr:int, alen:int, ip_packed:int, port:int) -> int =
     let _c = sys_close(srv) in
     (0 - 1) + (_c & 0);
 
-effect(mmap, net_tcp, write, read, close)
 /// [compute pool cpk1 wire] cw cli rpc. Params: (addr, hdr, pay, pay_len, resp, ioctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, write, read, close)
 fn cw_cli_rpc(addr:int, hdr:int, pay:int, pay_len:int, resp:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   cli < 0 ? (0 - 1) :
@@ -296,8 +296,8 @@ fn cw_cli_rpc(addr:int, hdr:int, pay:int, pay_len:int, resp:int, ioctx:int) -> i
   let _c = sys_close(cli) in
   rr == 16 ? k_get_u32_le(resp, 0) + (_c & 0) : (0 - 1) + (_c & 0);
 
-effect(mmap)
 /// [compute pool cpk1 wire] cw build cpk1 payload. Params: (pay, fctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn cw_build_cpk1_payload(pay:int, fctx:int) -> int =
   let r0 = 1001 in
   let r1 = cw_wal_append(pay, ((40 & 4294967295) | ((1 & 4294967295) << 32)), ((r0 & 4294967295) | ((101 & 4294967295) << 32)), ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((1 & 4294967295) | ((11 & 4294967295) << 32)), fctx) in
@@ -337,8 +337,8 @@ fn cw_handle_repl_a(srv:int, state:int, rctx:int, fctx:int, ioctx:int) -> int =
   let _cl = sys_close(cfd) in
   1 + ((vcnt + _cp + _ss + _sl + _sv + _w0 + _w1 + _w2 + _w3 + _wr + _cl) & 0);
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw replica a srv. Params: (srv, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 fn cw_replica_a_srv(srv:int, mem:int, print_out:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -432,8 +432,8 @@ fn cw_handle_repl_b(srv:int, state:int, rctx:int, fctx:int, ioctx:int) -> int =
   let _cl = sys_close(cfd) in
   1 + ((_rj + _w0 + _w1 + _w2 + _w3 + _wr + _cl) & 0);
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw replica b srv. Params: (srv, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 fn cw_replica_b_srv(srv:int, mem:int, print_out:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -476,8 +476,8 @@ fn cw_replica_b_srv(srv:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " rej=3\n", 7) : 0 in
   saved == 1 ? 0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _cs + _p0 + _p1 + _p2) & 0) : 1;
 
-effect(mmap, net_tcp, write, read, close)
 /// [compute pool cpk1 wire] cw client a addr. Params: (addr, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, write, read, close)
 fn cw_client_a_addr(addr:int, mem:int, print_out:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -505,8 +505,8 @@ fn cw_client_a_addr(addr:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " trunc=422 crc=422\n", 19) : 0 in
   ok ? 0 + ((_h0 + _h1 + _h2 + _h3 + _t1 + _fb + _c1 + _rb + _p0 + _p1 + _p2) & 0) : 1;
 
-effect(mmap, net_tcp, write, read, close)
 /// [compute pool cpk1 wire] cw client b addr. Params: (addr, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, write, read, close)
 fn cw_client_b_addr(addr:int, mem:int, print_out:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -541,20 +541,20 @@ fn cw_client_b_addr(addr:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " rev=401 stale=409 mac=401\n", 27) : 0 in
   ok ? 0 + ((_pr0 + _pr1 + _pr2 + _pr3 + _d0 + _d1 + _rv + _st + _mc + _bm + _bc + _p0 + _p1 + _p2) & 0) : 1;
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw child a. Params: (srv, mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_child_a(srv:int, mem:int) -> int =
   let r = cw_replica_a_srv(srv, mem, 0) in
   sys_exit(r);
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw child b. Params: (srv, mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_child_b(srv:int, mem:int) -> int =
   let r = cw_replica_b_srv(srv, mem, 0) in
   sys_exit(r);
 
-effect(mmap, fork, wait4, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw selftest. Params: (mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, fork, wait4, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_selftest(mem:int) -> int =
   let addr = mem + 0 in
   let alen = mem + 32 in
@@ -579,8 +579,8 @@ fn cw_selftest(mem:int) -> int =
   ok ? 0 + ((_ca + _wa + _cb + _wb + _ul + _p) & 0) : 1;
 
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw q3 f2 srv. Params: (srv, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 fn cw_q3_f2_srv(srv:int, mem:int, print_out:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -628,8 +628,8 @@ fn cw_q3_f2_srv(srv:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " wal=328B rej=4\n", 16) : 0 in
   saved == 1 ? 0 + ((_ip + _s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _h7 + _h8 + _h9 + _ha + _cs + _p0 + _p1 + _p2) & 0) : 1;
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 /// [compute pool cpk1 wire] cw q3 f3 srv. Params: (srv, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 fn cw_q3_f3_srv(srv:int, mem:int, print_out:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -673,8 +673,8 @@ fn cw_q3_f3_srv(srv:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " wal=328B catchup=192B\n", 23) : 0 in
   saved == 1 ? 0 + ((_ip + _s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _sv0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _cs + _p0 + _p1 + _p2) & 0) : 1;
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw q3 leader n1. Params: (srv, mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_q3_leader_n1(srv:int, mem:int) -> int =
   let hdr = mem + 64 in
   let pay = mem + 128 in
@@ -713,15 +713,15 @@ fn cw_rpc_promote(addr:int, ep_gen:int, hdr:int, pay:int, resp:int, ioctx:int) -
   let _3 = k_put_u32_le(hdr, 12, min_gen) in
   cw_cli_rpc(addr, hdr, pay, 0, resp, ioctx) + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap, net_tcp, write, read, close)
 /// [compute pool cpk1 wire] cw rpc append. Params: (addr, hdr, pay, resp, ioctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, write, read, close)
 fn cw_rpc_append(addr:int, hdr:int, pay:int, resp:int, ioctx:int) -> int =
   let _0 = k_put_u32_le(hdr, 0, 3) in
   let _1 = k_put_u32_le(hdr, 4, 48) in
   cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) + ((_0 + _1) & 0);
 
-effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw q3 coord. Params: (addr_f2, addr_f3, mem, print_out). Returns: int (negative/non-zero signals contract error).
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_q3_coord(addr_f2:int, addr_f3:int, mem:int, print_out:int) -> int =
   let addr_n1 = mem + 2176 in
   let alen = mem + 32 in
@@ -802,18 +802,18 @@ fn cw_q3_coord(addr_f2:int, addr_f3:int, mem:int, print_out:int) -> int =
   let _p2 = print_out != 0 ? sys_write(1, " q=3/3->2/3 killed=1 rot=1->2->3 rev1=401 rev2=401 stale=409 mac=401 catchup=192B\n", 82) : 0 in
   ok ? 0 + ((_cn1 + _h0 + _h1 + _h2 + _h3 + _rv1 + _rv2 + _st + _mc + _bm + _bc + _c5 + _c6 + _c7 + _c8 + _p0 + _p1 + _p2) & 0) : 1;
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw q3 child f2. Params: (srv, mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_q3_child_f2(srv:int, mem:int) -> int =
   sys_exit(cw_q3_f2_srv(srv, mem, 0));
 
-effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw q3 child f3. Params: (srv, mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_q3_child_f3(srv:int, mem:int) -> int =
   sys_exit(cw_q3_f3_srv(srv, mem, 0));
 
-effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] cw q3 selftest. Params: (mem). Returns: int (negative/non-zero signals contract error).
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn cw_q3_selftest(mem:int) -> int =
   let addr_f2 = mem + 2112 in
   let addr_f3 = mem + 2144 in
@@ -837,8 +837,8 @@ fn cw_q3_selftest(mem:int) -> int =
   let _u3 = sys_unlinkat(0 - 100, mem + 2048, 0) in
   rc_q == 0 ? 0 + ((_cf2 + _cf3 + _wf2 + _wf3 + _ip2 + _u2 + _ip3 + _u3) & 0) : 1;
 
-effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// [compute pool cpk1 wire] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   let _ai = arena_init(mem, 16384) in
@@ -892,8 +892,8 @@ fn cw_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
   cw_fnv_step(acc, kb(buf, off + i));
 
 /// FNV-1a one-byte step over ctx={ptr:u64, off:u32} for iterate().
-effect(mmap)
 /// Loop step helper accumulating fnv ctx state.
+effect(mmap)
 fn cw_fnv_ctx_step(acc:int, i:int, ctx:int) -> int =
   let p = k_get_u64_le(ctx, 0) in
   let off = k_get_u32_le(ctx, 8) in
@@ -923,8 +923,8 @@ fn cw_fill_vctx(vctx:int, mg_ep:int, cr_th:int, lid:int, outp:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 /// [cpk1 wire] Check whether a lease ID is already present in the idempotency table.
-effect(mmap)
 /// Loop step helper accumulating idem seen state.
+effect(mmap)
 fn cw_idem_seen_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let tbl = k_get_u64_le(ctx, 0) in
@@ -932,14 +932,14 @@ fn cw_idem_seen_step(acc:int, i:int, ctx:int) -> int =
   k_get_u32_le(tbl, i * 4) == lid ? 1 : 0;
 
 /// [cpk1 wire] Record a lease ID in the idempotency table slot.
-effect(mmap)
 /// Compute idem mark from the given arguments.
+effect(mmap)
 fn cw_idem_mark(tbl:int, slot:int, lid:int) -> int =
   k_put_u32_le(tbl, slot * 4, lid);
 
 /// [cpk1 wire] Append a 48-byte signed WAL frame with Merkle root and FNV-1a CRC.
-effect(mmap)
 /// Compute wal append out from the given arguments.
+effect(mmap)
 fn cw_wal_append_out(wal:int, off_seq:int, pr_th:int, dh_lid:int, outp:int, fctx:int) -> int =
   let off = off_seq & 4294967295 in
   let seq = (off_seq >> 32) & 4294967295 in
@@ -967,8 +967,8 @@ fn cw_wal_append_out(wal:int, off_seq:int, pr_th:int, dh_lid:int, outp:int, fctx
   off + 48 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 
 /// [cpk1 wire] Pack a 24-byte compute-pool RPC request header.
-effect(mmap)
 /// Compute pack req from the given arguments.
+effect(mmap)
 fn cw_pack_req(cbuf:int, cmd_th:int, dh_gen:int, lid_pr:int) -> int =
   let cmd = cmd_th & 4294967295 in
   let task_h = (cmd_th >> 32) & 4294967295 in
@@ -985,8 +985,8 @@ fn cw_pack_req(cbuf:int, cmd_th:int, dh_gen:int, lid_pr:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
 
 /// [compute pool cpk1 wire] Copy len bytes from src to dst via ctx (+0=dst, +8=src, +16=len).
-effect(mmap)
 /// Loop step helper accumulating copy state.
+effect(mmap)
 fn cw_copy_step(acc:int, i:int, ctx:int) -> int =
   let len = k_get_u32_le(ctx, 16) in
   i >= len ? acc :
@@ -996,8 +996,8 @@ fn cw_copy_step(acc:int, i:int, ctx:int) -> int =
   (acc + 1) + (_w & 0);
 
 /// [compute pool cpk1 wire] Compute FNV-1a u32 hash over [ptr+off, ptr+off+len) using ctx.
-effect(mmap)
 /// Compute digest state for fnv range.
+effect(mmap)
 fn cw_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
   let _1 = k_put_u32_le(ctx, 8, off) in
@@ -1005,8 +1005,8 @@ fn cw_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
   h + ((_0 + _1) & 0);
 
 /// [compute pool cpk1 wire] Return non-zero if lid is present in 8-slot idempotency table.
-effect(mmap)
 /// Compute idem seen from the given arguments.
+effect(mmap)
 fn cw_idem_seen(tbl:int, lid:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, tbl) in
   let _1 = k_put_u32_le(ctx, 8, lid) in

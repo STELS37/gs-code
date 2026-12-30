@@ -38,28 +38,28 @@ effect(mmap) fn bp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn bp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Write little-endian 64-bit integer into bridge probe buffer.
 
-effect(mmap)
 /// Return NUL-terminated length capped at cap via std/slice.gs:bslice_cstr_len.
+effect(mmap)
 fn bp_cstr_len(p:int, cap:int) -> int = bslice_cstr_len(p, cap);
 
-effect(mmap)
 /// Compare n bytes of a and b via std/slice.gs:bslice_cmp_n (returns 1 if equal).
+effect(mmap)
 fn bp_streq_n(a:int, b:int, n:int, sc:int) -> int =
   n <= 0 ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 // Full \0-terminated exact CLI flag comparison (fail-closed against prefix/truncation spoofing)
-effect(mmap)
 /// Compare bridge probe buffer slice against NUL-terminated C string.
+effect(mmap)
 fn bp_streq_cstr(a:int, b:int, n:int, sc:int) -> int =
   (buf_byte(a, n) != 0 || buf_byte(b, n) != 0) ? 0 : bp_streq_n(a, b, n, sc);
 
-effect(mmap)
 /// Copy n bytes from src to dst via std/slice.gs:bslice_copy_n.
+effect(mmap)
 fn bp_copy(dst:int, src:int, n:int, sc:int) -> int =
   n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
-effect(mmap)
 /// Parses a strict unsigned decimal integer in [min_v..max_v] via std/arena.gs:k_parse_i64 (fail-closed on leading 0, '-', or non-digit).
+effect(mmap)
 fn bp_parse_uint(p:int, min_v:int, max_v:int, scr:int) -> int =
   let n = bp_cstr_len(p, 16) in
   (n <= 0 || n >= 10 || buf_byte(p, 0) == 45 || (n > 1 && buf_byte(p, 0) == 48)) ? (0 - 1) : (
@@ -68,48 +68,48 @@ fn bp_parse_uint(p:int, min_v:int, max_v:int, scr:int) -> int =
 
 // Strict unit name validation: first char [A-Za-z0-9_] (blocks systemctl flag injection),
 // remaining [A-Za-z0-9_.@-], length 1..127, no ".." substring.
-effect(mmap)
 /// Validate first character of systemd service name.
+effect(mmap)
 fn bp_svc_first_ok(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
-effect(mmap)
 /// Validate subsequent character of systemd service name.
+effect(mmap)
 fn bp_svc_char_ok(c:int) -> int =
   (bp_svc_first_ok(c) == 1 || c == 45 || c == 46 || c == 64) ? 1 : 0;
 
-effect(mmap)
 /// Check one character position in systemd service name validation.
+effect(mmap)
 fn bp_svc_ok_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (
     let c = buf_byte(p, i) in
     bp_svc_char_ok(c) == 0 ? 0 : (
       (i > 0 && c == 46 && buf_byte(p, i - 1) == 46) ? 0 : 1));
 
-effect(mmap)
 /// Return 1 if systemd service name contains only safe characters.
+effect(mmap)
 fn bp_svc_valid(p:int) -> int =
   let n = bp_cstr_len(p, 128) in
   (n <= 0 || n >= 128) ? 0 : (
     bp_svc_first_ok(buf_byte(p, 0)) == 0 ? 0 : iterate(bp_svc_ok_step, n, 1, p));
 
 // Check for complete HTTP header terminator "\r\n\r\n" within [0..n-4]
-effect(mmap)
 /// Check one offset for HTTP header terminator CRLFCRLF.
+effect(mmap)
 fn bp_has_crlfcrlf_step(acc:int, i:int, buf:int) -> int =
   acc == 1 ? 1 : (
     (buf_byte(buf, i) == 13 && buf_byte(buf, i + 1) == 10 &&
      buf_byte(buf, i + 2) == 13 && buf_byte(buf, i + 3) == 10) ? 1 : 0);
 
-effect(mmap)
 /// Return 1 if HTTP response buffer contains CRLFCRLF terminator.
+effect(mmap)
 fn bp_has_crlfcrlf(buf:int, n:int) -> int =
   n < 4 ? 0 : iterate(bp_has_crlfcrlf_step, n - 3, 0, buf);
 
 // Strict HTTP status line check: "HTTP/1.x 200" followed by ' ', '\r', or '\n',
 // AND complete header terminator "\r\n\r\n" in the received buffer.
-effect(mmap)
 /// Return 1 if HTTP response status line indicates 200 OK.
+effect(mmap)
 fn bp_http_is_200(buf:int, n:int) -> int =
   n < 17 ? 0 : (
     ((buf_u64(buf, 0) & 72057594037927935) == 13001928209617992 && (buf_byte(buf, 7) == 49 || buf_byte(buf, 7) == 48) &&
@@ -118,8 +118,8 @@ fn bp_http_is_200(buf:int, n:int) -> int =
       bp_has_crlfcrlf(buf, n) : 0);
 
 // Pure string builders in arena
-effect(mmap)
 /// Write --check flag string into bridge probe buffer.
+effect(mmap)
 fn bp_put_flag_chk(p:int) -> int =
   // "--check-myvpn-gateway-bridge\0" (28 chars)
   let z0 = buf_set_u64(p, 0, 3272818841408974125) in
@@ -128,39 +128,39 @@ fn bp_put_flag_chk(p:int) -> int =
   let z3 = (buf_set_u64(p, 24, 1701274729) & 0) in
   (z0 + z1 + z2 + z3) & 0;
 
-effect(mmap)
 /// Write --selftest flag string into bridge probe buffer.
+effect(mmap)
 fn bp_put_flag_self(p:int) -> int =
   // "--selftest\0" (10 chars)
   let z0 = buf_set_u64(p, 0, 7310580710873705773) in
   let z1 = buf_set_u64(p, 8, 29811) in
   (z0 + z1) & 0;
 
-effect(mmap)
 /// Write --service flag string into bridge probe buffer.
+effect(mmap)
 fn bp_put_flag_svc(p:int) -> int =
   // "--service\0" (9 chars)
   let z0 = buf_set_u64(p, 0, 7163386916009880877) in
   let z1 = buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 0) in
   (z0 + z1) & 0;
 
-effect(mmap)
 /// Write --port flag string into bridge probe buffer.
+effect(mmap)
 fn bp_put_flag_port(p:int) -> int =
   // "--port\0" (6 chars)
   let z0 = (buf_set_u64(p, 0, 128034844716333) & 0) in
   z0 & 0;
 
-effect(mmap)
 /// Write --timeout flag string into bridge probe buffer.
+effect(mmap)
 fn bp_put_flag_tmo(p:int) -> int =
   // "--timeout-ms\0" (12 chars)
   let z0 = buf_set_u64(p, 0, 8462093745447513389) in
   let z1 = (buf_set_u64(p, 8, 1936534900) & 0) in
   (z0 + z1) & 0;
 
-effect(mmap)
 /// Write default bridge systemd service name into buffer.
+effect(mmap)
 fn bp_put_def_svc(p:int) -> int =
   // "myvpn-gateway-bridge.service\0" (28 chars)
   let z0 = buf_set_u64(p, 0, 7018628496636672365) in
@@ -169,8 +169,8 @@ fn bp_put_def_svc(p:int) -> int =
   let z3 = (buf_set_u64(p, 24, 1701013878) & 0) in
   (z0 + z1 + z2 + z3) & 0;
 
-effect(mmap)
 /// Write /usr/bin/systemctl path literal into buffer.
+effect(mmap)
 fn bp_put_systemctl_usr(p:int) -> int =
   // "/usr/bin/systemctl\0"
   let z0 = buf_set_u64(p, 0, 7955998172649846063) in
@@ -178,24 +178,24 @@ fn bp_put_systemctl_usr(p:int) -> int =
   let z2 = buf_set_u64(p, 16, 27764) in
   (z0 + z1 + z2) & 0;
 
-effect(mmap)
 /// Write /bin/systemctl path literal into buffer.
+effect(mmap)
 fn bp_put_systemctl_bin(p:int) -> int =
   // "/bin/systemctl\0"
   let z0 = buf_set_u64(p, 0, 8320808434096759343) in
   let z1 = (buf_set_u64(p, 8, 119247140119924) & 0) in
   (z0 + z1) & 0;
 
-effect(mmap)
 /// Write systemctl is-active argument literal into buffer.
+effect(mmap)
 fn bp_put_arg_isactive(p:int) -> int =
   // "is-active\0"
   let z0 = buf_set_u64(p, 0, 8532478939211068265) in
   let z1 = buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 0) in
   (z0 + z1) & 0;
 
-effect(mmap)
 /// Write systemctl --quiet argument literal into buffer.
+effect(mmap)
 fn bp_put_arg_quiet(p:int) -> int =
   // "--quiet\0"
   let z0 = buf_set_u64(p, 0, 32762600914758957) in
@@ -203,8 +203,8 @@ fn bp_put_arg_quiet(p:int) -> int =
 
 // Check systemd unit active state via fork+execve systemctl is-active --quiet <svc>
 // Returns 1 if active (rc==0), 0 otherwise (fail-closed, NO restart).
-effect(proc, mmap, fs_rw)
 /// Check whether target systemd service is active via execve.
+effect(proc, mmap, fs_rw)
 fn bp_systemctl_is_active(mem:int, svc_ptr:int) -> int =
   let p_usr = mem + 1024 in
   let p_bin = mem + 1056 in
@@ -237,8 +237,8 @@ fn bp_systemctl_is_active(mem:int, svc_ptr:int) -> int =
   );
 
 // Poll helper: returns 1 if fd ready for events mask within timeout_ms, 0 timeout, -1 error
-effect(fs_rw, mmap)
 /// Wait for socket descriptor readiness using poll with timeout.
+effect(fs_rw, mmap)
 fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
   let pfd = mem + 1408 in
   let z = bp_sb(pfd, 0, fd & 255) + bp_sb(pfd, 1, (fd >> 8) & 255) +
@@ -253,8 +253,8 @@ fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
 
 // Direct zero-libc HTTP/1.1 GET /health probe on 127.0.0.1:<port>
 // Returns: 0 = HTTP 200 with complete headers, 11 = connect fail, 12 = HTTP status/IO fail, 13 = timeout
-effect(net_tcp, mmap, fs_rw, read)
 /// Perform bounded HTTP health probe against localhost bridge port.
+effect(net_tcp, mmap, fs_rw, read)
 fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let rx = mem + 4096 in
@@ -303,8 +303,8 @@ fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
     )
   );
 
-effect(proc, net_tcp, mmap, fs_ro, fs_rw, openat, read)
 /// Run combined systemd and HTTP health check for bridge service.
+effect(proc, net_tcp, mmap, fs_ro, fs_rw, openat, read)
 fn bp_run_bridge_check(mem:int, svc_ptr:int, port:int, timeout_ms:int) -> int =
   let active = bp_systemctl_is_active(mem, svc_ptr) in
   active != 1 ? (
@@ -333,8 +333,8 @@ fn bp_run_bridge_check(mem:int, svc_ptr:int, port:int, timeout_ms:int) -> int =
 
 // Parse optional args starting at idx=2: --service <unit>, --port <1..65535>, --timeout-ms <1..30000>
 // State in mem+1536: [0]=svc_ptr, [8]=port, [16]=timeout_ms, [24]=err, [32]=idx, [40]=seen_mask
-effect(fs_rw, mmap)
 /// Parse one CLI option token for bridge probe mode.
+effect(fs_rw, mmap)
 fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
   let st = mem + 1536 in
   let err = buf_u64(st, 24) in
@@ -386,8 +386,8 @@ fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
     )
   );
 
-effect(fs_rw, mmap)
 /// Execute built-in self-test for HTTP response parsing.
+effect(fs_rw, mmap)
 fn bp_selftest_http(mem:int) -> int =
   let b = mem + 2048 in
   let sc = mem + 64 in
@@ -433,86 +433,86 @@ fn bp_selftest_http(mem:int) -> int =
 //    intentionally NOT faked without a pure-GS TLS 1.3 client.
 // =====================================================================
 
-effect(mmap)
 /// Write --stack-check flag string into stack probe buffer.
+effect(mmap)
 fn st_put_flag_stack(p:int) -> int =
   let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 8391100483077831021) + (buf_set_u64(p, 16, 7037793) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write /dev/null path literal into stack probe buffer.
+effect(mmap)
 fn st_put_cstr_devnull(p:int) -> int =
   let z = buf_set_u64(p, 0, 7815273878500238383) + buf_set_u64(p, 2, 30518549100328549) in
   z & 0;
 
-effect(mmap)
 /// Write WireGuard temporary output path into buffer.
+effect(mmap)
 fn st_put_cstr_wgtmp(p:int) -> int =
   let z = buf_set_u64(p, 0, 8315666018247472175) + buf_set_u64(p, 8, 7887320682406049631) + buf_set_u64(p, 10, 31645548354154599) in
   z & 0;
 
-effect(mmap)
 /// Write wg binary path literal into buffer.
+effect(mmap)
 fn st_put_wg_bin(p:int) -> int =
   let z = buf_set_u64(p, 0, 7955998172649846063) + (buf_set_u64(p, 8, 6780719) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write "show" subcommand literal for wg.
+effect(mmap)
 fn st_put_wg_show(p:int) -> int =
   let z = (buf_set_u64(p, 0, 2003789939) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write "wg0" interface name literal.
+effect(mmap)
 fn st_put_wg_wg0(p:int) -> int =
   let z = (buf_set_u64(p, 0, 3172215) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write "dump" argument literal for wg show.
+effect(mmap)
 fn st_put_wg_dump(p:int) -> int =
   let z = (buf_set_u64(p, 0, 1886221668) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write ip binary path literal into buffer.
+effect(mmap)
 fn st_put_ip_bin(p:int) -> int =
   let z = buf_set_u64(p, 0, 7593758569320903983) + (buf_set_u64(p, 8, 1885941614) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write "route" subcommand literal for ip.
+effect(mmap)
 fn st_put_ip_route(p:int) -> int =
   let z = (buf_set_u64(p, 0, 435745550194) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write "get" subcommand literal for ip route.
+effect(mmap)
 fn st_put_ip_get(p:int) -> int =
   let z = (buf_set_u64(p, 0, 7628135) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write target destination IP literal for route check.
+effect(mmap)
 fn st_put_ip_dst(p:int) -> int =
   let z = buf_set_u64(p, 0, 13843062622072369) in
   z & 0;
 
-effect(mmap)
 /// Write "mark" keyword literal for ip route.
+effect(mmap)
 fn st_put_ip_mark_kw(p:int) -> int =
   let z = (buf_set_u64(p, 0, 1802658157) & 0) in
   z & 0;
 
-effect(mmap)
 /// Write fwmark value literal for policy route check.
+effect(mmap)
 fn st_put_ip_mark_val(p:int) -> int =
   let z = (buf_set_u64(p, 0, 3289137) & 0) in
   z & 0;
 
-effect(mmap)
 /// Check whether slice at offset matches default IPv4 pattern.
+effect(mmap)
 fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
   off + 9 > end ? 0 : (
     buf_byte(buf, off) == 48 && buf_u64(buf, off + 1) == 3472046812660903982 ? (
@@ -521,8 +521,8 @@ fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
     ) : 0
   );
 
-effect(mmap)
 /// Advance scan searching for default IPv4 marker.
+effect(mmap)
 fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
   acc == 1 ? 1 : (
     let buf = buf_u64(st, 0) in
@@ -535,8 +535,8 @@ fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
     )
   );
 
-effect(mmap)
 /// Return 1 if buffer contains default IPv4 route marker.
+effect(mmap)
 fn st_has_def_ip4(buf:int, start:int, end:int, sc:int) -> int =
   let len = end - start in
   len < 9 ? 0 : (
@@ -545,8 +545,8 @@ fn st_has_def_ip4(buf:int, start:int, end:int, sc:int) -> int =
     iterate(st_has_def_ip4_step, cap, 0, sc) + (z & 0)
   );
 
-effect(mmap)
 /// Accumulate one decimal digit in stack probe parser.
+effect(mmap)
 fn st_dec_step(acc:int, i:int, sc:int) -> int =
   acc < 0 ? acc : (
     let buf = buf_u64(sc, 0) in
@@ -559,8 +559,8 @@ fn st_dec_step(acc:int, i:int, sc:int) -> int =
     )
   );
 
-effect(mmap)
 /// Parse unsigned decimal integer from stack probe buffer.
+effect(mmap)
 fn st_parse_dec(buf:int, start:int, end:int, sc:int) -> int =
   let len = end - start in
   (len <= 0 || len > 18) ? (0 - 1) : (
@@ -568,8 +568,8 @@ fn st_parse_dec(buf:int, start:int, end:int, sc:int) -> int =
     iterate(st_dec_step, len, 0, sc) + (z & 0)
   );
 
-effect(mmap)
 /// Scan one byte of wg show dump output.
+effect(mmap)
 fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
   let buf = buf_u64(psc, 0) in
   let n = buf_u64(psc, 8) in
@@ -596,8 +596,8 @@ fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
     ) : psc
   );
 
-effect(mmap)
 /// Verify WireGuard dump output shows active healthy peer.
+effect(mmap)
 fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
   n <= 0 ? 0 : (
     let cap = n > 4096 ? 4096 : n in
@@ -612,8 +612,8 @@ fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
     (def_cnt == 1 && hs > 0 && age >= 0 && age <= max_age) ? (1 + ((z + p2) & 0)) : (0 + ((z + p2) & 0))
   );
 
-effect(proc, mmap, fs_rw, read)
 /// Execute wg0 dump inspection for tunnel readiness.
+effect(proc, mmap, fs_rw, read)
 fn st_check_wg0(mem:int, max_age:int) -> int =
   let ts = mem + 3072 in
   let zts = buf_set_u64(ts, 0, 0) + buf_set_u64(ts, 8, 0) in
@@ -672,8 +672,8 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
     )
   );
 
-effect(proc, mmap, fs_rw, read)
 /// Verify fwmark policy route exists via ip route get.
+effect(proc, mmap, fs_rw, read)
 fn st_check_marked_route(mem:int) -> int =
   let p_dev = mem + 3104 in
   let p_ip  = mem + 3136 in
@@ -713,8 +713,8 @@ fn st_check_marked_route(mem:int) -> int =
     )
   );
 
-effect(net_tcp, mmap, fs_rw, read)
 /// Probe local SOCKS5 listener on port 18086.
+effect(net_tcp, mmap, fs_rw, read)
 fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let tx = mem + 3584 in
@@ -753,8 +753,8 @@ fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
     )
   );
 
-effect(net_tcp, mmap, fs_rw)
 /// Verify TCP egress reachability over marked route.
+effect(net_tcp, mmap, fs_rw)
 fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let opt = mem + 3616 in
@@ -778,8 +778,8 @@ fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
     )
   );
 
-effect(proc, net_tcp, mmap, fs_rw)
 /// Run full WireGuard/route/SOCKS5 stack health check.
+effect(proc, net_tcp, mmap, fs_rw)
 fn st_run_stack_check(mem:int) -> int =
   st_check_wg0(mem, 180) != 1 ? (
     let w = sys_write(1, "STACK_HEALTH=FAIL reason=wg0_handshake shadow=1 restart=0\n", 58) in
@@ -804,8 +804,8 @@ fn st_run_stack_check(mem:int) -> int =
     )
   );
 
-effect(mmap)
 /// Execute built-in self-test for WireGuard dump parser.
+effect(mmap)
 fn st_selftest_wg(mem:int) -> int =
   let b = mem + 3712 in
   let psc = mem + 3360 in
@@ -818,33 +818,33 @@ fn st_selftest_wg(mem:int) -> int =
   (ok_fresh == 1 && bad_stale == 0 && bad_empty == 0 && bad_nopeer == 0) ? (1 + ((z1 + z2) & 0)) : 0;
 
 
-effect(mmap)
 /// Write --disk-guard flag string into disk guard buffer.
+effect(mmap)
 fn dg_put_flag_disk(p:int) -> int =
   buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 3272836450704258418) + (buf_set_u64(p, 16, 431415719271) & 0);
 
-effect(mmap)
 /// Write df temporary output path literal into buffer.
+effect(mmap)
 fn dg_put_cstr_dftmp(p:int) -> int =
   buf_set_u64(p, 0, 8315666018247472175) + buf_set_u64(p, 8, 32780218500801631);
 
-effect(mmap)
 /// Write df binary path literal into buffer.
+effect(mmap)
 fn dg_put_df_bin(p:int) -> int =
   buf_set_u64(p, 0, 7955998172649846063) + (buf_set_u64(p, 8, 6710319) & 0);
 
-effect(mmap)
 /// Write "-P" POSIX format flag literal for df.
+effect(mmap)
 fn dg_put_df_P(p:int) -> int =
   buf_set_u64(p, 0, 20525);
 
-effect(mmap)
 /// Write "/" root mount target literal for df.
+effect(mmap)
 fn dg_put_df_root(p:int) -> int =
   buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 0);
 
-effect(mmap)
 /// Scan one byte of df -P output to locate capacity field.
+effect(mmap)
 fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
   let buf = buf_u64(psc, 0) in
   let n = buf_u64(psc, 8) in
@@ -884,8 +884,8 @@ fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
     )
   );
 
-effect(mmap)
 /// Parse root filesystem usage percentage from df -P output.
+effect(mmap)
 fn dg_parse_df(buf:int, n:int, psc:int) -> int =
   n <= 0 ? (0 - 1) : (
     let cap = n > 2048 ? 2048 : n in
@@ -899,8 +899,8 @@ fn dg_parse_df(buf:int, n:int, psc:int) -> int =
     (mnt_ok == 1 && pct >= 0 && pct <= 100) ? (pct + ((z + p2) & 0)) : ((0 - 1) + ((z + p2) & 0))
   );
 
-effect(proc, write)
 /// Emit formatted disk guard usage and status report.
+effect(proc, write)
 fn dg_report(pct:int) -> int =
   pct < 0 ? (
     let w = sys_write(1, "DISK_GUARD=FAIL reason=df_parse shadow=1 restart=0\n", 51) in
@@ -916,8 +916,8 @@ fn dg_report(pct:int) -> int =
     0 + (w & 0)
   );
 
-effect(proc, mmap, fs_rw, read)
 /// Run df -P disk usage guard against threshold.
+effect(proc, mmap, fs_rw, read)
 fn dg_run_disk_guard(mem:int) -> int =
   let p_tmp = mem + 3104 in
   let p_bin = mem + 3136 in
@@ -977,8 +977,8 @@ fn dg_run_disk_guard(mem:int) -> int =
     )
   );
 
-effect(mmap)
 /// Execute built-in self-test for df -P parser.
+effect(mmap)
 fn dg_selftest_df(mem:int) -> int =
   let b = mem + 5120 in
   let psc = mem + 5632 in
@@ -995,8 +995,8 @@ fn dg_selftest_df(mem:int) -> int =
   let bad_101 = dg_parse_df(b, 17, psc) in
   (ok47 == 47 && ok82 == 82 && ok90 == 90 && bad_mnt < 0 && bad_emp < 0 && bad_101 < 0) ? (1 + ((z1 + z2 + z3 + z4 + z5) & 0)) : 0;
 
-effect(proc, mmap, fs_rw)
 /// Dispatch --disk-guard mode if requested in CLI args.
+effect(proc, mmap, fs_rw)
 fn dg_try_dispatch(mem:int, argc:int, sc:int) -> int =
   let f_dsk = mem + 512 in
   let zd = dg_put_flag_disk(f_dsk) in
@@ -1025,39 +1025,39 @@ fn dg_try_dispatch(mem:int, argc:int, sc:int) -> int =
 //   13 = HTTP timeout
 //   14 = invalid CLI args
 
-effect(mmap)
 /// Write --edge-watch flag string into mesh watch buffer.
+effect(mmap)
 fn mw_put_flag_edge(p:int) -> int =
   buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7306919306148733805) + (buf_set_u64(p, 16, 114776363595565) & 0);
 
-effect(mmap)
 /// Write --auth-watch flag string into mesh watch buffer.
+effect(mmap)
 fn mw_put_flag_auth(p:int) -> int =
   buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7526769937477559149) + (buf_set_u64(p, 16, 114776363595565) & 0);
 
-effect(mmap)
 /// Write edge service unit name literal into buffer.
+effect(mmap)
 fn mw_put_svc_edge(p:int) -> int =
   buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7234238350338450791) + buf_set_u64(p, 16, 7308900669953238375) + buf_set_u64(p, 24, 8386115018217714787) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_u64(p, 35, 28538277257700723);
 
-effect(mmap)
 /// Write auth service unit name literal into buffer.
+effect(mmap)
 fn mw_put_svc_auth(p:int) -> int =
   buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7017502618271245671) + buf_set_u64(p, 16, 3273098108790009710) + buf_set_u64(p, 24, 8386115018050270561) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_u64(p, 35, 28538277257700723);
 
-effect(mmap)
 /// Write edge HTTP ready endpoint path into buffer.
+effect(mmap)
 fn mw_put_path_edge(p:int) -> int =
   buf_set_u64(p, 0, 8098436605426364975) + buf_set_u64(p, 8, 7954877984780154669) + buf_set_u64(p, 16, 3271134385246532468) + buf_set_u64(p, 24, 8031153322804014947) + buf_set_u64(p, 32, 3344032074825149810) + (buf_set_u64(p, 40, 1852797802) & 0);
 
-effect(mmap)
 /// Write auth HTTP ready endpoint path into buffer.
+effect(mmap)
 fn mw_put_path_auth(p:int) -> int =
   buf_set_u64(p, 0, 8098436605426364975) + buf_set_u64(p, 8, 7954877984780154669) + buf_set_u64(p, 16, 7957700431141892980) + buf_set_u64(p, 24, 8391720328394531689) + buf_set_u64(p, 32, 8534159018751831400) + buf_set_u64(p, 40, 31084788931523173);
 
 // Strict match for `"healthy":true` followed by JSON delimiter (',', '}', or ws)
-effect(mmap)
 /// Check whether slice at offset matches healthy JSON marker.
+effect(mmap)
 fn mw_healthy_at(buf:int, off:int, n:int) -> int =
   off + 14 > n ? 0 : (
     let ok = (buf_u64(buf, off) == 8748370285006514210 &&
@@ -1072,8 +1072,8 @@ fn mw_healthy_at(buf:int, off:int, n:int) -> int =
     )
   );
 
-effect(mmap)
 /// Scan one offset for healthy status marker in JSON body.
+effect(mmap)
 fn mw_has_healthy_step(found:int, i:int, psc:int) -> int =
   found == 1 ? 1 : (
     let buf = buf_u64(psc, 0) in
@@ -1081,8 +1081,8 @@ fn mw_has_healthy_step(found:int, i:int, psc:int) -> int =
     i + 14 > n ? 0 : mw_healthy_at(buf, i, n)
   );
 
-effect(mmap)
 /// Return 1 if response body reports healthy:true.
+effect(mmap)
 fn mw_has_healthy_true(buf:int, n:int, psc:int) -> int =
   n < 14 ? 0 : (
     let z = buf_set_u64(psc, 0, buf) + buf_set_u64(psc, 8, n) in
@@ -1090,8 +1090,8 @@ fn mw_has_healthy_true(buf:int, n:int, psc:int) -> int =
     r + (z & 0)
   );
 
-effect(net_tcp, mmap, fs_rw, read)
 /// Perform HTTP readiness probe against mesh watch endpoint.
+effect(net_tcp, mmap, fs_rw, read)
 fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
   let rx = mem + 4096 in
@@ -1139,8 +1139,8 @@ fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
     )
   );
 
-effect(proc, mmap, fs_rw, read)
 /// Run edge service health and readiness check.
+effect(proc, mmap, fs_rw, read)
 fn mw_run_edge_watch(mem:int) -> int =
   let svc = mem + 608 in
   let pth = mem + 736 in
@@ -1174,8 +1174,8 @@ fn mw_run_edge_watch(mem:int) -> int =
     )
   );
 
-effect(proc, net_tcp, mmap, fs_rw, read)
 /// Run auth service health and readiness check.
+effect(proc, net_tcp, mmap, fs_rw, read)
 fn mw_run_auth_watch(mem:int) -> int =
   let svc = mem + 672 in
   let pth = mem + 800 in
@@ -1209,8 +1209,8 @@ fn mw_run_auth_watch(mem:int) -> int =
     )
   );
 
-effect(mmap)
 /// Execute built-in self-test for mesh watch JSON parser.
+effect(mmap)
 fn mw_selftest(mem:int) -> int =
   let b = mem + 6208 in
   let psc = mem + 6144 in
@@ -1225,8 +1225,8 @@ fn mw_selftest(mem:int) -> int =
   let bad_emp = mw_has_healthy_true(b, 0, psc) in
   (ok1 == 1 && ok2 == 1 && bad_bnd == 0 && bad_false == 0 && bad_emp == 0) ? (1 + ((z1 + z2 + z3 + z4) & 0)) : 0;
 
-effect(proc, net_tcp, mmap, fs_rw)
 /// Dispatch edge-watch or auth-watch mode if requested.
+effect(proc, net_tcp, mmap, fs_rw)
 fn mw_try_dispatch(mem:int, argc:int, sc:int) -> int =
   let f_edge = mem + 544 in
   let f_auth = mem + 576 in
@@ -1251,8 +1251,8 @@ fn mw_try_dispatch(mem:int, argc:int, sc:int) -> int =
     ) : (0 - 1 + (zm & 0))
   );
 
-effect(proc, net_tcp, mmap, fs_rw)
 /// Parse CLI arguments and dispatch mail, bridge, stack, disk, or watch probes.
+effect(proc, net_tcp, mmap, fs_rw)
 fn main() -> int =
   let mem = sys_mmap_rw(8192) in
   mem < 0 ? sys_exit(98) : (

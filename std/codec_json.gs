@@ -776,8 +776,8 @@ fn std_json_stream_validate_run(s:ints, in_off:int, in_len:int) -> ints =
 // --- Mission 4.2: zero-copy ByteSlice JSON bounds & max-nesting-depth validator ---
 // Packed state integer: (depth << 16) | (in_str << 8) | (esc << 4) | err_flag
 // err codes: 0=ok, 1=depth exceeded, 2=unmatched closer, 3=unclosed string/container, 4=bad arg.
-effect(mmap)
 /// [JSON codec] std json bs step. Params: (st, i, ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_json_bs_step(st:int, i:int, ptr:int, len:int, max_depth:int) -> int =
   let err = st & 15 in
   err != 0 ? st :
@@ -799,8 +799,8 @@ fn std_json_bs_step(st:int, i:int, ptr:int, len:int, max_depth:int) -> int =
     st
   );
 
-effect(mmap)
 /// [JSON codec] std json bs fast step. Params: (st, _i, ptr, len, max_depth). Returns: int (packed pos<<32 | depth<<16 | flags).
+effect(mmap)
 fn std_json_bs_fast_step(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int =
   let err = st & 15 in
   err != 0 ? st :
@@ -828,8 +828,8 @@ fn std_json_bs_fast_step(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int
     (((np + 1) << 32) | (depth << 16))
   );
 
-effect(mmap)
 /// [JSON codec] std json bs run4. Params: (st, ptr, len, max_depth). Returns: int.
+effect(mmap)
 fn std_json_bs_run4(st:int, ptr:int, len:int, max_depth:int) -> int =
   ((st & 15) != 0 || (st >> 32) >= len) ? st :
   let s1 = std_json_bs_fast_step(st, 0, ptr, len, max_depth) in
@@ -840,8 +840,8 @@ fn std_json_bs_run4(st:int, ptr:int, len:int, max_depth:int) -> int =
   ((s3 & 15) != 0 || (s3 >> 32) >= len) ? s3 :
   std_json_bs_fast_step(s3, 0, ptr, len, max_depth);
 
-effect(mmap)
 /// [JSON codec] std json bs run16. Params: (st, ptr, len, max_depth). Returns: int.
+effect(mmap)
 fn std_json_bs_run16(st:int, ptr:int, len:int, max_depth:int) -> int =
   ((st & 15) != 0 || (st >> 32) >= len) ? st :
   let s1 = std_json_bs_run4(st, ptr, len, max_depth) in
@@ -852,8 +852,8 @@ fn std_json_bs_run16(st:int, ptr:int, len:int, max_depth:int) -> int =
   ((s3 & 15) != 0 || (s3 >> 32) >= len) ? s3 :
   std_json_bs_run4(s3, ptr, len, max_depth);
 
-effect(mmap)
 /// [JSON codec] std json bs run64. Params: (st, ptr, len, max_depth). Returns: int.
+effect(mmap)
 fn std_json_bs_run64(st:int, ptr:int, len:int, max_depth:int) -> int =
   ((st & 15) != 0 || (st >> 32) >= len) ? st :
   let s1 = std_json_bs_run16(st, ptr, len, max_depth) in
@@ -864,14 +864,14 @@ fn std_json_bs_run64(st:int, ptr:int, len:int, max_depth:int) -> int =
   ((s3 & 15) != 0 || (s3 >> 32) >= len) ? s3 :
   std_json_bs_run16(s3, ptr, len, max_depth);
 
-effect(mmap)
 /// [JSON codec] std json bs chunk64. Params: (st, _i, ptr, len, max_depth). Returns: int.
+effect(mmap)
 fn std_json_bs_chunk64(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int =
   ((st & 15) != 0 || (st >> 32) >= len) ? st :
   std_json_bs_run64(st, ptr, len, max_depth);
 
-effect(mmap)
 /// [JSON codec] std json bslice validate depth. Params: (ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_json_bslice_validate_depth(ptr:int, len:int, max_depth:int) -> int =
   (ptr <= 0 || len <= 0 || max_depth <= 0 || max_depth > 1024) ? (0 - 4) :
   let chunks = (len + 63) >> 6 in
@@ -880,8 +880,8 @@ fn std_json_bslice_validate_depth(ptr:int, len:int, max_depth:int) -> int =
   err != 0 ? (0 - err) :
   (((st >> 16) & 65535) != 0 || ((st >> 8) & 1) != 0) ? (0 - 3) : 0;
 
-effect(mmap)
 /// [JSON codec] std json skip ws8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_ws8_step(st:int, _i:int, ptr:int, len:int) -> int =
   let stop = st >> 32 in
   let pos = st & 4294967295 in
@@ -901,16 +901,16 @@ fn std_json_skip_ws8_step(st:int, _i:int, ptr:int, len:int) -> int =
      (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32)))) :
     (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32))));
 
-effect(mmap)
 /// [JSON codec] std json skip ws tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_ws_tail_step(st:int, _i:int, ptr:int, len:int) -> int =
   let stop = st >> 32 in
   let pos = st & 4294967295 in
   (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
   (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32)));
 
-effect(mmap)
 /// [JSON codec] std json skip ws8 r8. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_ws8_r8(st:int, ptr:int, len:int) -> int =
   (st >> 32) != 0 ? st :
   let s1 = std_json_skip_ws8_step(st, 0, ptr, len) in (s1 >> 32) != 0 ? s1 :
@@ -922,8 +922,8 @@ fn std_json_skip_ws8_r8(st:int, ptr:int, len:int) -> int =
   let s7 = std_json_skip_ws8_step(s6, 0, ptr, len) in (s7 >> 32) != 0 ? s7 :
   std_json_skip_ws8_step(s7, 0, ptr, len);
 
-effect(mmap)
 /// [JSON codec] std json skip ws8 r64. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_ws8_r64(st:int, ptr:int, len:int) -> int =
   (st >> 32) != 0 ? st :
   let s1 = std_json_skip_ws8_r8(st, ptr, len) in (s1 >> 32) != 0 ? s1 :
@@ -935,13 +935,13 @@ fn std_json_skip_ws8_r64(st:int, ptr:int, len:int) -> int =
   let s7 = std_json_skip_ws8_r8(s6, ptr, len) in (s7 >> 32) != 0 ? s7 :
   std_json_skip_ws8_r8(s7, ptr, len);
 
-effect(mmap)
 /// [JSON codec] std json skip ws8 chunk64. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_ws8_chunk64(st:int, _i:int, ptr:int, len:int) -> int =
   (st >> 32) != 0 ? st : std_json_skip_ws8_r64(st, ptr, len);
 
-effect(mmap)
 /// [JSON codec] std json skip ws u64. Params: (ptr, len, pos). Returns: int (first non-ws offset or len).
+effect(mmap)
 fn std_json_skip_ws_u64(ptr:int, len:int, pos:int) -> int =
   (ptr <= 0 || pos >= len) ? len :
   let start = pos < 0 ? 0 : pos in
@@ -952,8 +952,8 @@ fn std_json_skip_ws_u64(ptr:int, len:int, pos:int) -> int =
   (p1 >= len || std_json_ws(buf_byte(ptr, p1)) == 0) ? p1 :
   (iterate(std_json_skip_ws_tail_step, 8, p1, ptr, len) & 4294967295);
 
-effect(mmap)
 /// [JSON codec] std json skip str8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_str8_step(st:int, _i:int, ptr:int, len:int) -> int =
   let stop = st >> 32 in
   let pos = st & 4294967295 in
@@ -968,8 +968,8 @@ fn std_json_skip_str8_step(st:int, _i:int, ptr:int, len:int) -> int =
      (m & -9187201950435737472) != 0 ? (pos | (1 << 32)) : (pos + 8)) :
     (pos | (1 << 32)));
 
-effect(mmap)
 /// [JSON codec] std json skip str tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_str_tail_step(st:int, _i:int, ptr:int, len:int) -> int =
   let stop = st >> 32 in
   let pos = st & 4294967295 in
@@ -977,8 +977,8 @@ fn std_json_skip_str_tail_step(st:int, _i:int, ptr:int, len:int) -> int =
   (let c = buf_byte(ptr, pos) in
    (c == 34 || c == 92 || c < 32) ? (pos | (1 << 32)) : (pos + 1));
 
-effect(mmap)
 /// [JSON codec] std json skip str8 r8. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_str8_r8(st:int, ptr:int, len:int) -> int =
   (st >> 32) != 0 ? st :
   let s1 = std_json_skip_str8_step(st, 0, ptr, len) in (s1 >> 32) != 0 ? s1 :
@@ -990,8 +990,8 @@ fn std_json_skip_str8_r8(st:int, ptr:int, len:int) -> int =
   let s7 = std_json_skip_str8_step(s6, 0, ptr, len) in (s7 >> 32) != 0 ? s7 :
   std_json_skip_str8_step(s7, 0, ptr, len);
 
-effect(mmap)
 /// [JSON codec] std json skip str8 r64. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_str8_r64(st:int, ptr:int, len:int) -> int =
   (st >> 32) != 0 ? st :
   let s1 = std_json_skip_str8_r8(st, ptr, len) in (s1 >> 32) != 0 ? s1 :
@@ -1003,13 +1003,13 @@ fn std_json_skip_str8_r64(st:int, ptr:int, len:int) -> int =
   let s7 = std_json_skip_str8_r8(s6, ptr, len) in (s7 >> 32) != 0 ? s7 :
   std_json_skip_str8_r8(s7, ptr, len);
 
-effect(mmap)
 /// [JSON codec] std json skip str8 chunk64. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn std_json_skip_str8_chunk64(st:int, _i:int, ptr:int, len:int) -> int =
   (st >> 32) != 0 ? st : std_json_skip_str8_r64(st, ptr, len);
 
-effect(mmap)
 /// [JSON codec] std json skip str u64. Params: (ptr, len, pos). Returns: int (first quote/backslash/ctrl offset or len).
+effect(mmap)
 fn std_json_skip_str_u64(ptr:int, len:int, pos:int) -> int =
   (ptr <= 0 || pos >= len) ? len :
   let start = pos < 0 ? 0 : pos in
@@ -1025,8 +1025,8 @@ fn std_json_skip_str_u64(ptr:int, len:int, pos:int) -> int =
 // and streaming JsonWriter (jw_kv_str, jw_kv_i64) over StrBuf.
 // Pure-GS zero-libc; iterate(fn, n, acc, ctx).
 
-effect(mmap)
 /// [JSON codec] j key match s. Params: (bp, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn j_key_match_s(bp:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 16) != 0 ? 0 :
     let key = k_get_u64_le(scr, 8) in
@@ -1038,8 +1038,8 @@ fn j_key_match_s(bp:int, i:int, scr:int) -> int =
     kb(bp, i) != kc ? k_put_u32_le(scr, 16, 2) : 0 in
   bp + (_u & 0);
 
-effect(mmap)
 /// [JSON codec] j find key s. Params: (b, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn j_find_key_s(b:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 4294967295 ? 0 :
     let len = k_get_u32_le(scr, 4) in
@@ -1051,15 +1051,15 @@ fn j_find_key_s(b:int, i:int, scr:int) -> int =
       k_put_u32_le(scr, 0, i + 1 + k_get_u32_le(scr, 20)) : 0 in
   b + (_u & 0);
 
-effect(mmap)
 /// [JSON codec] j klen b step. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn j_klen_b_step(st:int, _i:int, key:int) -> int =
   (st >> 32) != 0 ? st :
   let pos = st & 4294967295 in
   buf_byte(key, pos) == 0 ? (pos | (1 << 32)) : (pos + 1);
 
-effect(mmap)
 /// [JSON codec] j klen r8. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
+effect(mmap)
 fn j_klen_r8(st:int, _i:int, key:int) -> int =
   (st >> 32) != 0 ? st :
   let s1 = j_klen_b_step(st, 0, key) in (s1 >> 32) != 0 ? s1 :
@@ -1071,13 +1071,13 @@ fn j_klen_r8(st:int, _i:int, key:int) -> int =
   let s7 = j_klen_b_step(s6, 0, key) in (s7 >> 32) != 0 ? s7 :
   j_klen_b_step(s7, 0, key);
 
-effect(mmap)
 /// [JSON codec] j kmatch b s. Params: (ok, i, bp, key). Returns: int (1 if matched, else 0).
+effect(mmap)
 fn j_kmatch_b_s(ok:int, i:int, bp:int, key:int) -> int =
   ok == 0 ? 0 : (buf_byte(bp, i) == buf_byte(key, i) ? 1 : 0);
 
-effect(mmap)
 /// [JSON codec] j kmatch at. Params: (b, q, len, key, klen). Returns: int (1 if matched, else 0).
+effect(mmap)
 fn j_kmatch_at(b:int, q:int, len:int, key:int, klen:int) -> int =
   q + klen + 2 >= len ? 0 :
   (buf_byte(b, q + 1 + klen) != 34 || buf_byte(b, q + 2 + klen) != 58) ? 0 :
@@ -1087,8 +1087,8 @@ fn j_kmatch_at(b:int, q:int, len:int, key:int, klen:int) -> int =
      (klen == 8 ? 1 : iterate(j_kmatch_b_s, klen - 8, 1, b + q + 9, key + 8))) :
     iterate(j_kmatch_b_s, klen, 1, b + q + 1, key));
 
-effect(mmap)
 /// [JSON codec] j find key swar step. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos). Matches top-level (depth==1) unescaped object keys only; skips string literals including backslash escapes and nested objects/arrays.
+effect(mmap)
 fn j_find_key_swar_step(st:int, _i:int, b:int, scr:int) -> int =
   (st >> 50) != 0 ? st :
   let pos = st & 4294967295 in
@@ -1120,8 +1120,8 @@ fn j_find_key_swar_step(st:int, _i:int, b:int, scr:int) -> int =
       ((pos + 1) | (depth << 32) | (1 << 48))) :
   ((pos + 1) | (depth << 32));
 
-effect(mmap)
 /// [JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos).
+effect(mmap)
 fn j_find_key_swar_r8(st:int, _i:int, b:int, scr:int) -> int =
   (st >> 50) != 0 ? st :
   let s1 = j_find_key_swar_step(st, 0, b, scr) in (s1 >> 50) != 0 ? s1 :
@@ -1133,8 +1133,8 @@ fn j_find_key_swar_r8(st:int, _i:int, b:int, scr:int) -> int =
   let s7 = j_find_key_swar_step(s6, 0, b, scr) in (s7 >> 50) != 0 ? s7 :
   j_find_key_swar_step(s7, 0, b, scr);
 
-effect(mmap)
 /// [JSON codec] json find val off. Params: (sl, key, scr). Returns: int (byte offset immediately after top-level "key": or -1 if missing, invalid, nested-only, or key lacks NUL terminator within 256 B).
+effect(mmap)
 fn json_find_val_off(sl:int, key:int, scr:int) -> int =
   let b = slice_ptr(sl) in
   let len = slice_len(sl) in
@@ -1151,13 +1151,13 @@ fn json_find_val_off(sl:int, key:int, scr:int) -> int =
   let r = k_get_u32_le(scr, 0 + (_it & 0)) in
   r == 4294967295 ? (0 - 1) : r;
 
-effect(mmap)
 /// [JSON codec] j skip ws at. Params: (b, off, end, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn j_skip_ws_at(b:int, off:int, end:int, scr:int) -> int =
   off >= end ? off : std_json_skip_ws_u64(b + (scr & 0), end, off);
 
-effect(mmap)
 /// [JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn json_get_i64(sl:int, key:int, scr:int) -> int =
   let _m = k_put_u32_le(scr, 28, 0) in
   let voff0 = json_find_val_off(sl, key, scr + (_m & 0)) in
@@ -1170,8 +1170,8 @@ fn json_get_i64(sl:int, key:int, scr:int) -> int =
   let _h = k_put_u32_le(scr, 28, ok == 1 ? 1 : 0) in
   v + (_h & 0);
 
-effect(mmap)
 /// [JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn j_copy_qstr_s(src:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 12) != 0 ? 0 :
     let cap = k_get_u32_le(scr, 16) in
@@ -1183,8 +1183,8 @@ fn j_copy_qstr_s(src:int, i:int, scr:int) -> int =
     k_put_u32_le(scr, 20, i + 1 + (_w & 0)) in
   src + (_u & 0);
 
-effect(mmap)
 /// [JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
   let voff0 = json_find_val_off(sl, key, scr) in
   voff0 < 0 ? (0 - 1) :
@@ -1255,15 +1255,15 @@ effect(mmap) fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
   _1 < 0 ? (0 - 1) :
   sb_push_byte(sb + (_1 & 0), 34);
 
-effect(mmap)
 /// [JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn jw_kv_str(sb:int, key:int, val:int, scr:int) -> int =
   let _0 = jw_push_qstr(sb, key, scr) in
   let _1 = sb_push_byte(sb + (_0 & 0), 58) in
   jw_push_qstr(sb + (_1 & 0), val, scr);
 
-effect(mmap)
 /// [JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn jw_kv_i64(sb:int, key:int, val:int, scr:int) -> int =
   let _0 = jw_push_qstr(sb, key, scr) in
   let _1 = sb_push_byte(sb + (_0 & 0), 58) in

@@ -31,46 +31,46 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 /// Checks whether ws.
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
-effect(write)
 /// Stores s.
+effect(write)
 fn put_s(b:int, off:int, n:int) -> int =
   let w = fx_write(1, b + off, n) in
   w != 999999999 ? 0 : 1;
 
-effect(write)
 /// Stores e.
+effect(write)
 fn put_e(b:int, off:int, n:int) -> int =
   let w = fx_write(2, b + off, n) in
   w != 999999999 ? 0 : 1;
 
-effect(mmap)
 /// Implements step zero.
+effect(mmap)
 fn step_zero(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 157216) + i, 0) in
   z != 999999999 ? b : b;
 
-effect(mmap)
 /// Implements zero mem.
+effect(mmap)
 fn zero_mem(b:int, dst:int, n:int) -> int =
   let _u1 = buf_set_u64(b, 157216, dst) in
   iterate(step_zero, n, b);
 
-effect(mmap)
 /// Implements step copy.
+effect(mmap)
 fn step_copy(b:int, i:int) -> int =
   let c = buf_byte(b, buf_u64(b, 157224) + i) in
   let z = buf_set_byte(b, buf_u64(b, 157216) + i, c) in
   z != 999999999 ? b : b;
 
-effect(mmap)
 /// Copies mem.
+effect(mmap)
 fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
   let _u1 = buf_set_u64(b, 157216, dst) in
   let _u2 = buf_set_u64(b, 157224, src) in
   iterate(step_copy, n, b);
 
-effect(mmap)
 /// Implements step copy cstr.
+effect(mmap)
 fn step_copy_cstr(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, buf_u64(b, 157224) + i) in
@@ -78,8 +78,8 @@ fn step_copy_cstr(b:int, i:int) -> int =
     c == 0 ? (z != 999999999 ? (let _bsu0 = buf_set_u64(b, 157264, 1) in b) : b) : (z != 999999999 ? b : b)
   );
 
-effect(mmap)
 /// Copies cstr.
+effect(mmap)
 fn copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
   let _u1 = buf_set_u64(b, 157216, dst) in
   let _u2 = buf_set_u64(b, 157224, src) in
@@ -88,8 +88,8 @@ fn copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
   let z4 = buf_set_byte(z3, dst + cap - 1, 0) in
   z4 != 999999999 ? 0 : 1;
 
-effect(mmap)
 /// Implements step load argv.
+effect(mmap)
 fn step_load_argv(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     let c = cli_argv_byte(buf_u64(b, 157240), i) in
@@ -97,8 +97,8 @@ fn step_load_argv(b:int, i:int) -> int =
     c == 0 ? (z != 999999999 ? (let _bsu1 = buf_set_u64(b, 157264, 1) in b) : b) : (z != 999999999 ? b : b)
   );
 
-effect(mmap)
 /// Loads argv.
+effect(mmap)
 fn load_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let _u1 = buf_set_u64(b, 157240, idx) in
   let _u2 = buf_set_u64(b, 157216, dst) in
@@ -107,15 +107,15 @@ fn load_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let z4 = buf_set_byte(z3, dst + cap - 1, 0) in
   z4 != 999999999 ? 0 : 1;
 
-effect(mmap)
 /// Implements step st len.
+effect(mmap)
 fn step_st_len(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     buf_byte(b, buf_u64(b, 157224) + i) == 0 ? (let _bsu2 = buf_set_u64(b, 157264, 1) in b) : (let _bsu3 = buf_set_u64(b, 157256, i + 1) in b)
   );
 
-effect(mmap)
 /// Runs self-test check for len.
+effect(mmap)
 fn st_len(b:int, off:int) -> int =
   let _u1 = buf_set_u64(b, 157224, off) in
   let _u2 = buf_set_u64(b, 157264, 0) in
@@ -123,13 +123,13 @@ fn st_len(b:int, off:int) -> int =
   let z3 = iterate(step_st_len, 1024, b) in
   buf_u64(z3, 157256);
 
-effect(mmap, write)
 /// Stores cstr.
+effect(mmap, write)
 fn put_cstr(b:int, off:int) -> int =
   put_s(b, off, st_len(b, off));
 
-effect(mmap)
 /// Implements step st eq.
+effect(mmap)
 fn step_st_eq(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     let ba = buf_byte(b, buf_u64(b, 157272) + i) in
@@ -139,8 +139,8 @@ fn step_st_eq(b:int, i:int) -> int =
     )
   );
 
-effect(mmap)
 /// Runs self-test check for eq.
+effect(mmap)
 fn st_eq(b:int, a:int, c:int) -> int =
   let _u1 = buf_set_u64(b, 157272, a) in
   let _u2 = buf_set_u64(b, 157280, c) in
@@ -149,8 +149,8 @@ fn st_eq(b:int, a:int, c:int) -> int =
   let z4 = iterate(step_st_eq, 1024, b) in
   buf_u64(z4, 157256);
 
-effect(mmap)
 /// Implements step st starts.
+effect(mmap)
 fn step_st_starts(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     let bp = buf_byte(b, buf_u64(b, 157280) + i) in
@@ -159,8 +159,8 @@ fn step_st_starts(b:int, i:int) -> int =
     )
   );
 
-effect(mmap)
 /// Runs self-test check for starts.
+effect(mmap)
 fn st_starts(b:int, s:int, pfx:int) -> int =
   let _u1 = buf_set_u64(b, 157272, s) in
   let _u2 = buf_set_u64(b, 157280, pfx) in
@@ -169,8 +169,8 @@ fn st_starts(b:int, s:int, pfx:int) -> int =
   let z4 = iterate(step_st_starts, 1024, b) in
   buf_u64(z4, 157256);
 
-effect(mmap)
 /// Implements step fsub in.
+effect(mmap)
 fn step_fsub_in(b:int, j:int) -> int =
   buf_u64(b, 157740) == 0 ? b : (
     let bc = buf_byte(b, buf_u64(b, 157700) + buf_u64(b, 157748) + j) in
@@ -178,8 +178,8 @@ fn step_fsub_in(b:int, j:int) -> int =
     bc != nc ? (let _bsu10 = buf_set_u64(b, 157740, 0) in b) : b
   );
 
-effect(mmap)
 /// Implements step fsub out.
+effect(mmap)
 fn step_fsub_out(b:int, i:int) -> int =
   buf_u64(b, 157732) != 0 ? b : (
     let _u1 = buf_set_u64(b, 157748, i) in
@@ -188,8 +188,8 @@ fn step_fsub_out(b:int, i:int) -> int =
     buf_u64(z2, 157740) == 1 ? (let _bsu11 = buf_set_u64(z2, 157732, 1) in z2) : z2
   );
 
-effect(mmap)
 /// Finds sub.
+effect(mmap)
 fn find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
     hlen < nlen ? 0 : (
@@ -203,8 +203,8 @@ fn find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements step digits.
+effect(mmap)
 fn step_digits(b:int, k:int) -> int =
   let x = buf_u64(b, 157760) in
   x <= 0 ? b : (
@@ -215,16 +215,16 @@ fn step_digits(b:int, k:int) -> int =
     (z + b) != 999999999 ? b : b
   );
 
-effect(mmap)
 /// Implements step rev digits.
+effect(mmap)
 fn step_rev_digits(b:int, j:int) -> int =
   let ln = buf_u64(b, 157768) in
   let c = buf_byte(b, 156880 + (ln - 1 - j)) in
   let z = buf_set_byte(b, 156880 + 32 + j, c) in
   z != 999999999 ? b : b;
 
-effect(mmap, write)
 /// Stores u64.
+effect(mmap, write)
 fn put_u64(b:int, v:int) -> int =
   v == 0 ? (
     let z = buf_set_byte(b, 156880, 48) in
@@ -238,8 +238,8 @@ fn put_u64(b:int, v:int) -> int =
     put_s(z3, 156880 + 32, ln)
   );
 
-effect(mmap)
 /// Implements step hex.
+effect(mmap)
 fn step_hex(b:int, i:int) -> int =
   let v = buf_u64(b, 157248) in
   let nib = (v >> ((15 - i) * 4)) & 15 in
@@ -247,30 +247,30 @@ fn step_hex(b:int, i:int) -> int =
   let z = buf_set_byte(b, 156944 + i, ch) in
   z != 999999999 ? b : b;
 
-effect(mmap, write)
 /// Stores hex64.
+effect(mmap, write)
 fn put_hex64(b:int, v:int) -> int =
   let _u1 = buf_set_u64(b, 157248, v) in
   let z1 = iterate(step_hex, 16, b) in
   put_s(z1, 156944, 16);
 
-effect(mmap)
 /// Implements step fnv.
+effect(mmap)
 fn step_fnv(b:int, i:int) -> int =
   let c = buf_byte(b, buf_u64(b, 157224) + i) in
   let h = (buf_u64(b, 157256) ^ c) * 1099511628211 in
   (let _bsu12 = buf_set_u64(b, 157256, h) in b);
 
-effect(mmap)
 /// Implements fnv1a 64.
+effect(mmap)
 fn fnv1a_64(b:int, off:int, n:int) -> int =
   let _u1 = buf_set_u64(b, 157224, off) in
   let _u2 = buf_set_u64(b, 157256, 0 - 3750763034362895579) in
   let z2 = iterate(step_fnv, n, b) in
   buf_u64(z2, 157256);
 
-effect(mmap)
 /// Implements step parse u64.
+effect(mmap)
 fn step_parse_u64(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, buf_u64(b, 157224) + i) in
@@ -283,8 +283,8 @@ fn step_parse_u64(b:int, i:int) -> int =
     )
   );
 
-effect(mmap)
 /// Parses u64.
+effect(mmap)
 fn parse_u64(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? (0 - 1) : (
     let _u1 = buf_set_u64(b, 157224, off) in
@@ -294,8 +294,8 @@ fn parse_u64(b:int, off:int) -> int =
     buf_u64(z3, 157256)
   );
 
-effect(mmap)
 /// Implements step dd.
+effect(mmap)
 fn step_dd(b:int, i:int) -> int =
   buf_u64(b, 157256) != 0 ? b : (
     let off = buf_u64(b, 157224) in
@@ -309,8 +309,8 @@ fn step_dd(b:int, i:int) -> int =
     ) : b
   );
 
-effect(mmap)
 /// Checks whether dotdot.
+effect(mmap)
 fn has_dotdot(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 1 : (
     let n = st_len(b, off) in
@@ -321,8 +321,8 @@ fn has_dotdot(b:int, off:int) -> int =
     buf_u64(z3, 157256)
   );
 
-effect(mmap)
 /// Implements join path.
+effect(mmap)
 fn join_path(b:int, dst:int, a:int, c:int) -> int =
   let la = st_len(b, a) in
   let lb = st_len(b, c) in
@@ -336,8 +336,8 @@ fn join_path(b:int, dst:int, a:int, c:int) -> int =
     z != 999999999 ? 1 : 0
   );
 
-effect(mmap, read)
 /// Implements step read file.
+effect(mmap, read)
 fn step_read_file(b:int, k:int) -> int =
   buf_u64(b, 157540) != 0 ? b : (
     let tot = buf_u64(b, 157524) in
@@ -350,8 +350,8 @@ fn step_read_file(b:int, k:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Reads file nofollow.
+effect(mmap, openat, read, close)
 fn read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
   has_dotdot(b, path) != 0 ? (0 - 22) : (
     let fd = fx_open_nf(b + path) in
@@ -371,15 +371,15 @@ fn read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements step skip ws jpos.
+effect(mmap)
 fn step_skip_ws_jpos(b:int, step:int) -> int =
   let p = buf_u64(b, 157316) in
   let ln = buf_u64(b, 157308) in
   (p < ln && is_ws(buf_byte(b, buf_u64(b, 157300) + p)) == 1) ? (let _bsu26 = buf_set_u64(b, 157316, p + 1) in b) : b;
 
-effect(mmap)
 /// Implements step key scan.
+effect(mmap)
 fn step_key_scan(b:int, step:int) -> int =
   buf_u64(b, 157404) != 0 ? b : (
     let kp = buf_u64(b, 157388) in
@@ -394,15 +394,15 @@ fn step_key_scan(b:int, step:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements step key ws.
+effect(mmap)
 fn step_key_ws(b:int, step:int) -> int =
   let kp = buf_u64(b, 157388) in
   let ln = buf_u64(b, 157308) in
   (kp < ln && is_ws(buf_byte(b, buf_u64(b, 157300) + kp)) == 1) ? (let _bsu35 = buf_set_u64(b, 157388, kp + 1) in b) : b;
 
-effect(mmap)
 /// Implements step json.
+effect(mmap)
 fn step_json(b:int, step:int) -> int =
   buf_u64(b, 157380) != 0 ? b : (
     let p = buf_u64(b, 157316) in
@@ -477,8 +477,8 @@ fn step_json(b:int, step:int) -> int =
     )
   );
 
-effect(mmap)
 /// Validates json object.
+effect(mmap)
 fn validate_json_object(b:int, buf:int, blen:int) -> int =
   let _u1 = buf_set_u64(b, 157300, buf) in
   let _u2 = buf_set_u64(b, 157308, blen) in
@@ -502,8 +502,8 @@ fn validate_json_object(b:int, buf:int, blen:int) -> int =
     ) : 0
   );
 
-effect(mmap)
 /// Implements step docname.
+effect(mmap)
 fn step_docname(b:int, i:int) -> int =
   buf_u64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, buf_u64(b, 157224) + i) in
@@ -512,8 +512,8 @@ fn step_docname(b:int, i:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements valid doc name.
+effect(mmap)
 fn valid_doc_name(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 0 : (
     (st_eq(b, off, 160154) == 1 || st_eq(b, off, 160160) == 1) ? 0 : (
@@ -525,14 +525,14 @@ fn valid_doc_name(b:int, off:int) -> int =
     )
   );
 
-effect(write)
 /// Implements cmd list.
+effect(write)
 fn cmd_list(b:int) -> int =
   let a = put_s(b, 160281, 54) + put_s(b, 160336, 46) + put_s(b, 160383, 57) + put_s(b, 160441, 59) + put_s(b, 160501, 57) + put_s(b, 160559, 69) + put_s(b, 160629, 57) + put_s(b, 160687, 67) + put_s(b, 160755, 73) in
   a != 999999999 ? 0 : 1;
 
-effect(mmap, openat, read, close)
 /// Implements step docs inner.
+effect(mmap, openat, read, close)
 fn step_docs_inner(b:int, step:int) -> int =
   let pos = buf_u64(b, 157484) in
   let nread = buf_u64(b, 157476) in
@@ -559,8 +559,8 @@ fn step_docs_inner(b:int, step:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Implements step docs outer.
+effect(mmap, openat, read, close)
 fn step_docs_outer(b:int, outer:int) -> int =
   buf_u64(b, 157468) != 0 ? b : (
     let nread = fx_getdents64(buf_u64(b, 157428), b + 131072, 16384) in
@@ -573,8 +573,8 @@ fn step_docs_outer(b:int, outer:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close)
 /// Implements cmd docs.
+effect(mmap, openat, read, write, close)
 fn cmd_docs(b:int, dir_off:int) -> int =
   has_dotdot(b, dir_off) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
     let dfd = fx_open_dir(b + dir_off) in
@@ -598,8 +598,8 @@ fn cmd_docs(b:int, dir_off:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close)
 /// Implements cmd analyze.
+effect(mmap, openat, read, write, close)
 fn cmd_analyze(b:int, path_off:int) -> int =
   let sz = read_file_nofollow(b, path_off, 0, 65536) in
   sz < 0 ? (put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
@@ -621,8 +621,8 @@ fn cmd_analyze(b:int, path_off:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Implements step impact.
+effect(mmap, openat, read, close)
 fn step_impact(b:int, k:int) -> int =
   buf_u64(b, 157592) != 0 ? b : (
     let i = 3 + k in
@@ -641,8 +641,8 @@ fn step_impact(b:int, k:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close)
 /// Implements cmd impact.
+effect(mmap, openat, read, write, close)
 fn cmd_impact(b:int, argc:int) -> int =
   argc < 4 ? (put_e(b, 161132, 16) != 999999999 ? 2 : 1) : (
     let lm = load_argv(b, 2, 149504, 1024) in
@@ -671,8 +671,8 @@ fn cmd_impact(b:int, argc:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close)
 /// Implements cmd demo.
+effect(mmap, openat, read, write, close)
 fn cmd_demo(b:int, path_off:int) -> int =
   let sz = read_file_nofollow(b, path_off, 0, 65536) in
   sz < 0 ? (put_e(b, 161251, 16) != 999999999 ? 3 : 1) : (
@@ -682,8 +682,8 @@ fn cmd_demo(b:int, path_off:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close)
 /// Implements cmd test http.
+effect(mmap, openat, read, write, close)
 fn cmd_test_http(b:int, dir_off:int) -> int =
   join_path(b, 148480, dir_off, 160141) != 1 ? (put_e(b, 161451, 9) != 999999999 ? 3 : 1) : (
     let sz = read_file_nofollow(b, 148480, 0, 65536) in
@@ -698,8 +698,8 @@ fn cmd_test_http(b:int, dir_off:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements step bootstrap.
+effect(mmap)
 fn step_bootstrap(b:int, k:int) -> int =
   buf_u64(b, 157648) != 0 ? b : (
     let i = 2 + k * 2 in
@@ -732,8 +732,8 @@ fn step_bootstrap(b:int, k:int) -> int =
     )
   );
 
-effect(mmap, write)
 /// Implements cmd bootstrap.
+effect(mmap, write)
 fn cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
   let _u1 = buf_set_u64(b, 157600, argc) in
   let _u2 = buf_set_u64(b, 157608, 0) in
@@ -760,8 +760,8 @@ fn cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements step test args.
+effect(mmap)
 fn step_test_args(b:int, k:int) -> int =
   buf_u64(b, 157676) != 0 ? b : (
     let i = 2 + k in
@@ -778,8 +778,8 @@ fn step_test_args(b:int, k:int) -> int =
     )
   );
 
-effect(mmap, proc, openat, fstat, read, write, close)
 /// Implements cmd test.
+effect(mmap, proc, openat, fstat, read, write, close)
 fn cmd_test(b:int, argc:int) -> int =
   argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
   let cp0 = copy_cstr(b, 155648, 160084, 1024) in
@@ -821,8 +821,8 @@ fn cmd_test(b:int, argc:int) -> int =
     )
   ));
 
-effect(mmap, write)
 /// Implements cmd selftest.
+effect(mmap, write)
 fn cmd_selftest(b:int) -> int =
   (validate_json_object(b, 160184, 26) == 0 || buf_u64(b, 157200) != 3) ? (
     put_e(b, 161900, 24) != 999999999 ? 1 : 1
@@ -858,31 +858,31 @@ effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 // --- Shared evj writer helpers (salt=102801) ---
 
-effect(mmap)
 /// Implements evj wr reset.
+effect(mmap)
 fn evj_wr_reset(b:int, dst:int) -> int =
   let _u1 = buf_set_u64(b, 342016, dst) in
   let _u2 = buf_set_u64(b, 342024, 0) in
   buf_u64(b, 342024);
 
-effect(mmap)
 /// Implements evj wr byte.
+effect(mmap)
 fn evj_wr_byte(b:int, c:int) -> int =
   let pos = buf_u64(b, 342024) in
   let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, c & 255) in
   let z1 = z0 != 999999999 ? (let _bsu94 = buf_set_u64(b, 342024, pos + 1) in b) : b in
   buf_u64(z1, 342024);
 
-effect(mmap)
 /// Implements step evj wr bytes.
+effect(mmap)
 fn step_evj_wr_bytes(b:int, i:int) -> int =
   let pos = buf_u64(b, 342024) in
   let c = buf_byte(b, buf_u64(b, 342032) + i) in
   let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, c) in
   z0 != 999999999 ? (let _bsu95 = buf_set_u64(b, 342024, pos + 1) in b) : b;
 
-effect(mmap)
 /// Implements evj wr bytes.
+effect(mmap)
 fn evj_wr_bytes(b:int, src:int, n:int) -> int =
   n <= 0 ? buf_u64(b, 342024) : (
     let _u1 = buf_set_u64(b, 342032, src) in
@@ -890,8 +890,8 @@ fn evj_wr_bytes(b:int, src:int, n:int) -> int =
     buf_u64(z1, 342024)
   );
 
-effect(mmap)
 /// Implements step evj wr cstr.
+effect(mmap)
 fn step_evj_wr_cstr(b:int, i:int) -> int =
   buf_u64(b, 342040) != 0 ? b : (
     let c = buf_byte(b, buf_u64(b, 342032) + i) in
@@ -902,16 +902,16 @@ fn step_evj_wr_cstr(b:int, i:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements evj wr cstr.
+effect(mmap)
 fn evj_wr_cstr(b:int, src:int) -> int =
   let _u1 = buf_set_u64(b, 342032, src) in
   let _u2 = buf_set_u64(b, 342040, 0) in
   let z2 = iterate(step_evj_wr_cstr, 1024, b) in
   buf_u64(z2, 342024);
 
-effect(mmap)
 /// Implements step evj wr pad16.
+effect(mmap)
 fn step_evj_wr_pad16(b:int, i:int) -> int =
   let v = buf_u64(b, 342136) in
   let d = v % 10 in
@@ -919,16 +919,16 @@ fn step_evj_wr_pad16(b:int, i:int) -> int =
   let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, 48 + d) in
   z0 != 999999999 ? (let _bsu98 = buf_set_u64(b, 342136, v / 10) in b) : b;
 
-effect(mmap)
 /// Implements evj wr pad16.
+effect(mmap)
 fn evj_wr_pad16(b:int, v:int) -> int =
   let _u1 = buf_set_u64(b, 342136, v) in
   let z1 = iterate(step_evj_wr_pad16, 16, b) in
   let _u2 = buf_set_u64(z1, 342024, buf_u64(z1, 342024) + 16) in
   buf_u64(z1, 342024);
 
-effect(mmap)
 /// Implements evj build commits dir.
+effect(mmap)
 fn evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
   let _0 = evj_wr_reset(b, dst) in
   let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
@@ -936,8 +936,8 @@ fn evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
   let _3 = _2 != 999999999 ? evj_wr_byte(b, 0) : 0 in
   _3;
 
-effect(mmap)
 /// Implements evj build commit path.
+effect(mmap)
 fn evj_build_commit_path(b:int, store_off:int, rev:int, dst:int) -> int =
   let _0 = evj_wr_reset(b, dst) in
   let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
