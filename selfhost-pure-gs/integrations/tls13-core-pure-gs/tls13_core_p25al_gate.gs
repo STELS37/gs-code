@@ -4412,7 +4412,7 @@ fn finalize_summary(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s50, 7943, 1412510567); // 0x54313367 "T13g"
 
 /// TLS 1.3 core P25AL gate entrypoint executing all test groups and writing the summary record.
-fn main(s:ints) -> ints =
+effect(pure) fn main(s:ints) -> ints =
   let z = w22_tls13_core_p25al_gate_8f31bc_zero_range(s, 7936, 1344) in
   let a = run_g1(z) in
   let b = run_g2b(run_g2a(a)) in

@@ -135,4 +135,4 @@ fn gur_selftest(seed:int) -> int =
   c1 | c2 | c3 | d1 | d2 | d3 | m1 | m2 | m3;
 
 /// [gs unified router] main. Params: (x). Returns: int (negative/non-zero signals contract error).
-fn main(x:int) -> int = gur_selftest(x);
+effect(pure) fn main(x:int) -> int = gur_selftest(x);

@@ -1501,7 +1501,7 @@ fn run_g70b(s:ints) -> ints =
   acc(s, 127, (p25bt_end_state_alert(1, 1, 3, 0, 99, 64)==10) ? 1 : 0);
 
 /// Executes main (1 arg) -> ints.
-fn main(s:ints) -> ints =
+effect(pure) fn main(s:ints) -> ints =
   let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 460), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1), 126, 1), 127, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in

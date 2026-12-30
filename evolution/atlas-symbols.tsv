@@ -11976,7 +11976,7 @@ selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4308	r
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4326	run_g47b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 47b and update pass/fail counters.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4344	run_g47c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 47c and update pass/fail counters.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4359	finalize_summary	(s:ints) -> ints	-	Aggregate TLS 1.3 P25AL gate pass/fail counters and commit the final summary header.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4415	main	(s:ints) -> ints	-	TLS 1.3 core P25AL gate entrypoint executing all test groups and writing the summary record.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4415	main	(s:ints) -> ints	pure	TLS 1.3 core P25AL gate entrypoint executing all test groups and writing the summary record.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:19	wr	(s:ints, i:int, v:int) -> ints	-	Implements wr (3 args) -> ints.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:21	rd	(s:ints, i:int) -> int	-	Implements rd (2 args) -> int.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:25	p25aw_ech_alert	(outer_ok:int, inner_ok:int, enc_len:int, payload_len:int, offered:int, packed56:int) -> int	-	Implements p25aw ech alert (7 args) -> int.
@@ -12079,7 +12079,7 @@ selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:14
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:1452	p25bt_end_state_alert	(fin_ok:int, transcript_ok:int, ccs_cnt:int, eof_after_fin:int, key_epoch:int, max_epoch:int) -> int	-	Implements p25bt end state alert (6 args) -> int.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:1458	run_g70a	(s:ints) -> ints	-	Executes run g70a (1 arg) -> ints.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:1481	run_g70b	(s:ints) -> ints	-	Executes run g70b (1 arg) -> ints.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:1504	main	(s:ints) -> ints	-	Executes main (1 arg) -> ints.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:1504	main	(s:ints) -> ints	pure	Executes main (1 arg) -> ints.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:5	wr_b	(p:int, o:int, v:int) -> int	buf	Write a single byte into arena memory at the given offset.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:9	wr_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Write an 8-byte little-endian packed word into arena memory.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:15	rd32	(p:int, o:int) -> int	buf	Read an unsigned 32-bit little-endian integer from arena memory.
@@ -19372,7 +19372,7 @@ std/gs_cli_router.gs:175	gs_cli_canon8_check_flags	(c8:int, flag_mask:int) -> in
 std/gs_cli_router.gs:184	gs_cli_canon8_route	(c8:int, argc:int, flag_mask:int, has_target:int, sec_mode:int) -> int	-	CLI subcommand router: gs cli canon8 route. params: (c8:int, argc:int, flag_mask:int, has_target:int, sec_mode:int); returns `int` (pure/det
 std/gs_cli_router.gs:196	gs_cli_canon8_selftest	(seed:int) -> int	-	CLI subcommand router: gs cli canon8 selftest. params: (seed:int); returns `int` (pure/deterministic contract; check caller bounds).
 std/gs_cli_router.gs:209	gs_cli_router_selftest	(seed:int) -> int	-	CLI subcommand router: gs cli router selftest. params: (seed:int); returns `int` (pure/deterministic contract; check caller bounds).
-std/gs_cli_router.gs:226	main	(x:int) -> int	-	CLI subcommand router: main. params: (x:int); returns `int` (pure/deterministic contract; check caller bounds).
+std/gs_cli_router.gs:226	main	(x:int) -> int	pure	CLI subcommand router: main. params: (x:int); returns `int` (pure/deterministic contract; check caller bounds).
 std/gs_multicall.gs:6	gmc_emit_cmd_ok	(st:int, cmd_ptr:int, slot:int) -> int	-	Multicall binary dispatcher: gmc emit cmd ok. params: (st:int, cmd_ptr:int, slot:int); returns `int` (pure/deterministic contract; check cal
 std/gs_multicall.gs:25	gmc_emit_unknown	(st:int) -> int	-	Multicall binary dispatcher: gmc emit unknown. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 std/gs_multicall.gs:37	gmc_emit_help	(st:int) -> int	-	Multicall binary dispatcher: gmc emit help. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -19473,7 +19473,7 @@ std/gs_unified_router.gs:97	gur_dispatch	(cmd:int, argc:int, flags:int, sec_mode
 std/gs_unified_router.gs:109	gur_mcp_method_valid	(mid:int) -> int	-	[gs unified router] gur mcp method valid. Params: (mid). Returns: int (negative/non-zero signals contract error).
 std/gs_unified_router.gs:113	gur_mcp_check_req	(jsonrpc_v2:int, has_id:int, is_notif:int, mid:int, sec_mode:int) -> int	-	[gs unified router] gur mcp check req. Params: (jsonrpc_v2, has_id, is_notif, mid, sec_mode). Returns: int (negative/non-zero signals contra
 std/gs_unified_router.gs:124	gur_selftest	(seed:int) -> int	-	[gs unified router] gur selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
-std/gs_unified_router.gs:138	main	(x:int) -> int	-	[gs unified router] main. Params: (x). Returns: int (negative/non-zero signals contract error).
+std/gs_unified_router.gs:138	main	(x:int) -> int	pure	[gs unified router] main. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/gsd_admission_exporter.gs:5	admit_policy_flags	(foreign_cnt: int, elf_count: int, flags: int) -> int	-	[gsd admission exporter] admit policy flags. Params: (foreign_cnt, elf_count, flags). Returns: int (negative/non-zero signals contract error
 std/gsd_admission_exporter.gs:9	mf	(prev_hash: int, tx_seq: int, sym_hash: int) -> int	-	[gsd admission exporter] mf. Params: (prev_hash, tx_seq, sym_hash). Returns: int (negative/non-zero signals contract error).
 std/gsd_admission_exporter.gs:13	export_epoch_descriptor	(batch_txs: int, tree_head: int, prev_hash: int, foreign_cnt: int, elf_count: int, flags: int) -> int	-	[gsd admission exporter] export epoch descriptor. Params: (batch_txs, tree_head, prev_hash, foreign_cnt, elf_count, flags). Returns: int (ne
@@ -19963,7 +19963,7 @@ std/ir_core.gs:103	ir_seccomp_check_narrow	(parent_mask:int, child_mask:int) -> 
 std/ir_core.gs:110	ir_law_check_witness	(law_id:int, witness_count:int, verified_count:int) -> int	-	[ir core] ir law check witness. Params: (law_id, witness_count, verified_count). Returns: int (negative/non-zero signals contract error).
 std/ir_core.gs:117	ir_check_module_header	(node_count:int, ssa_count:int, region_count:int, eff_mask:int, law_count:int, witness_count:int) -> int	-	[ir core] ir check module header. Params: (node_count, ssa_count, region_count, eff_mask, law_count, witness_count). Returns: int (negative/
 std/ir_core.gs:127	ir_core_selftest	(seed:int) -> int	-	[ir core] ir core selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
-std/ir_core.gs:148	main	(x:int) -> int	-	[ir core] main. Params: (x). Returns: int (negative/non-zero signals contract error).
+std/ir_core.gs:148	main	(x:int) -> int	pure	[ir core] main. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/kv_wal_core.gs:22	kv_cc_is_ctrl	(b:int) -> int	-	KV write-ahead log (WAL) core: kv cc is ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 std/kv_wal_core.gs:24	kv_cc_is_ws	(b:int) -> int	-	KV write-ahead log (WAL) core: kv cc is ws. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 std/kv_wal_core.gs:26	kv_cc_is_bad_ctrl	(b:int) -> int	-	KV write-ahead log (WAL) core: kv cc is bad ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).

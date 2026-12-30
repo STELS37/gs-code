@@ -223,4 +223,4 @@ fn gs_cli_router_selftest(seed:int) -> int =
   c1 | c2 | c3 | c4 | u1 | p1 | p2 | f1 | d1 | d2 | a1 | e1 | gs_cli_canon8_selftest(seed);
 
 /// CLI subcommand router: main. params: (x:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn main(x:int) -> int = gs_cli_router_selftest(x);
+effect(pure) fn main(x:int) -> int = gs_cli_router_selftest(x);

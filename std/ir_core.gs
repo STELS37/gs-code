@@ -145,4 +145,4 @@ fn ir_core_selftest(seed:int) -> int =
   k1 | k2 | k3 | k4 | k5 | s1 | s2 | s3 | r1 | r2 | r3 | r4 | e1 | e2 | l1 | h1;
 
 /// [ir core] main. Params: (x). Returns: int (negative/non-zero signals contract error).
-fn main(x:int) -> int = ir_core_selftest(x);
+effect(pure) fn main(x:int) -> int = ir_core_selftest(x);
