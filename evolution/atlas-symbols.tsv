@@ -24535,6 +24535,59 @@ tools/gs-atlas/gs_atlas_query_fast_v2.gs:491	run_query	(b: int, total_read: int,
 tools/gs-atlas/gs_atlas_query_fast_v2.gs:516	boot_scan_step	(b: int, i: int) -> int	buf	Boot scan step: collect up to 5 lines capped at 720 B.
 tools/gs-atlas/gs_atlas_query_fast_v2.gs:532	run_boot	(b: int, total_read: int) -> int	buf, write	Execute compact boot subcommand (max 5 lines, max 720 B).
 tools/gs-atlas/gs_atlas_query_fast_v2.gs:545	main	() -> int	mmap, openat, read, close, write	CLI entrypoint: gs_atlas_query_fast_v2 <symbol|callers|roadmap|boot> [query].
+tools/gs-atlas/gs_eco_catalog.gs:6	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-atlas/gs_eco_catalog.gs:10	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena at byte offset off (RMW u64).
+tools/gs-atlas/gs_eco_catalog.gs:19	to_lower	(ch: int) -> int	-	Lowercase ASCII byte ch (A-Z -> a-z).
+tools/gs-atlas/gs_eco_catalog.gs:23	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to output buffer at arena[21037056 + cur], cursor at 0.
+tools/gs-atlas/gs_eco_catalog.gs:30	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[8].
+tools/gs-atlas/gs_eco_catalog.gs:34	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to output buffer.
+tools/gs-atlas/gs_eco_catalog.gs:39	out_slice_step	(b: int, i: int) -> int	buf	Copy byte i of arena[arena[16] + i] into output buffer.
+tools/gs-atlas/gs_eco_catalog.gs:43	out_slice	(b: int, off: int, slen: int) -> int	buf	Append arena[off .. off + slen) to output buffer.
+tools/gs-atlas/gs_eco_catalog.gs:49	dec_push	(b: int, i: int) -> int	buf	Push decimal digit onto scratch stack at arena[512..671].
+tools/gs-atlas/gs_eco_catalog.gs:60	dec_pop	(b: int, i: int) -> int	buf	Pop decimal digit from scratch stack into output buffer.
+tools/gs-atlas/gs_eco_catalog.gs:66	out_dec	(b: int, val: int) -> int	buf	Emit signed integer val as ASCII base-10.
+tools/gs-atlas/gs_eco_catalog.gs:77	argv_step	(b: int, i: int) -> int	buf	Copy byte i of cli_argv(arena[40]) to arena[arena[48] + i].
+tools/gs-atlas/gs_eco_catalog.gs:86	copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn], storing len at 64.
+tools/gs-atlas/gs_eco_catalog.gs:96	lower_q_step	(b: int, i: int) -> int	buf	Lowercase one byte of QUERY_BUF at offset 3072 + i.
+tools/gs-atlas/gs_eco_catalog.gs:100	parse_topk_step	(b: int, i: int) -> int	buf	Parse one decimal digit of TOPK_BUF at 3584 + i.
+tools/gs-atlas/gs_eco_catalog.gs:107	parse_topk	(b: int, ln: int) -> int	buf	Parse decimal top_k argument clamped to [1, 64], defaulting to 10.
+tools/gs-atlas/gs_eco_catalog.gs:116	read_loop_step	(b: int, i: int) -> int	buf, read	Read one chunk from arena[104] into arena[112 + 128] up to arena[120].
+tools/gs-atlas/gs_eco_catalog.gs:126	slurp_file	(b: int, path_off: int, dst_off: int, maxn: int) -> int	buf, openat, read, close	Open path at path_off and read up to maxn bytes into dst_off; return bytes read.
+tools/gs-atlas/gs_eco_catalog.gs:139	find_nl_step	(b: int, i: int) -> int	buf	Advance line end finder until newline (10) or arena[232].
+tools/gs-atlas/gs_eco_catalog.gs:147	find_nl	(b: int, start: int, end_off: int) -> int	buf	Find byte offset of next newline or end in arena[start..end).
+tools/gs-atlas/gs_eco_catalog.gs:155	find_tab_step	(b: int, i: int) -> int	buf	Advance tab finder until byte 9 or arena[232].
+tools/gs-atlas/gs_eco_catalog.gs:163	find_tab	(b: int, start: int, end_off: int) -> int	buf	Find byte offset of next tab or end in arena[start..end).
+tools/gs-atlas/gs_eco_catalog.gs:171	find_colon_step	(b: int, i: int) -> int	buf	Advance colon finder until byte 58 (':') or arena[232].
+tools/gs-atlas/gs_eco_catalog.gs:179	find_colon	(b: int, start: int, end_off: int) -> int	buf	Find byte offset of ':' in location field or end_off.
+tools/gs-atlas/gs_eco_catalog.gs:187	cmp_q_step	(b: int, i: int) -> int	buf	Compare query byte i against lowercased arena[arena[336] + i].
+tools/gs-atlas/gs_eco_catalog.gs:194	match_at	(b: int, pos: int, qlen: int) -> int	buf	Test case-insensitive match of QUERY_BUF at arena[pos..pos+qlen).
+tools/gs-atlas/gs_eco_catalog.gs:202	ci_has_step	(b: int, i: int) -> int	buf	Scan haystack position for case-insensitive query match.
+tools/gs-atlas/gs_eco_catalog.gs:211	ci_contains	(b: int, start: int, end_off: int) -> int	buf	Return 1 if arena[start..end) contains QUERY_BUF (case-insensitive), else 0.
+tools/gs-atlas/gs_eco_catalog.gs:223	is_lib_path	(b: int, loc_s: int, loc_e: int) -> int	buf	Return 1 if location starts with "std/" or "tools/".
+tools/gs-atlas/gs_eco_catalog.gs:230	top_shift_step	(b: int, i: int) -> int	buf	Shift top-K slot j right by one to make room at arena[320].
+tools/gs-atlas/gs_eco_catalog.gs:246	top_find_step	(b: int, i: int) -> int	buf	Find insertion index in descending TOP_TABLE for score arena[288].
+tools/gs-atlas/gs_eco_catalog.gs:253	top_insert	(b: int, score: int, ls: int, le: int, plen: int) -> int	buf	Insert (score, ls, le, path_len) into TOP_TABLE if it qualifies for top_k.
+tools/gs-atlas/gs_eco_catalog.gs:277	process_sym_line	(b: int, ls: int, le: int) -> int	buf	Process one line of atlas-symbols.tsv and update counts and TOP_TABLE.
+tools/gs-atlas/gs_eco_catalog.gs:305	scan_syms_step	(b: int, i: int) -> int	buf	Scan step over atlas-symbols.tsv lines starting at arena[144].
+tools/gs-atlas/gs_eco_catalog.gs:314	scan_pass_step	(b: int, i: int) -> int	buf	Count JSONL passport rows (lines beginning with '{') in PASS_BUF.
+tools/gs-atlas/gs_eco_catalog.gs:324	eq_path_step	(b: int, i: int) -> int	buf	Compare exact byte i of path arena[arena[336]+i] vs PASS_BUF[arena[344]+i].
+tools/gs-atlas/gs_eco_catalog.gs:331	exact_at	(b: int, p_off: int, off: int, p_len: int) -> int	buf	Check if needle arena[p_off..p_off+p_len) occurs at PASS_BUF offset off.
+tools/gs-atlas/gs_eco_catalog.gs:340	has_pass_step	(b: int, i: int) -> int	buf	Scan PASS_BUF chunk for exact path match preceded by quote (34) and followed by quote (34).
+tools/gs-atlas/gs_eco_catalog.gs:351	has_pass_blk	(b: int, blk: int) -> int	buf	Outer block loop checking PASS_BUF for quoted exact path string.
+tools/gs-atlas/gs_eco_catalog.gs:360	has_passport	(b: int, p_off: int, p_len: int) -> int	buf	Return 1 if quoted path arena[p_off..p_off+p_len) exists in PASS_BUF.
+tools/gs-atlas/gs_eco_catalog.gs:370	emit_usage	(b: int) -> int	buf	Emit CLI usage text.
+tools/gs-atlas/gs_eco_catalog.gs:382	emit_hdr1	(b: int) -> int	buf	Emit GS_ECO_CATALOG header prefix.
+tools/gs-atlas/gs_eco_catalog.gs:388	emit_hdr2	(b: int) -> int	buf	Emit syms= label.
+tools/gs-atlas/gs_eco_catalog.gs:392	emit_hdr3	(b: int) -> int	buf	Emit passports= label.
+tools/gs-atlas/gs_eco_catalog.gs:397	emit_hdr4	(b: int) -> int	buf	Emit matched= label.
+tools/gs-atlas/gs_eco_catalog.gs:402	emit_hdr5	(b: int) -> int	buf	Emit shown= label.
+tools/gs-atlas/gs_eco_catalog.gs:406	emit_cols	(b: int) -> int	buf	Emit TSV column header row.
+tools/gs-atlas/gs_eco_catalog.gs:417	emit_yes	(b: int) -> int	buf	Emit YES passport marker.
+tools/gs-atlas/gs_eco_catalog.gs:421	emit_no	(b: int) -> int	buf	Emit NO passport marker.
+tools/gs-atlas/gs_eco_catalog.gs:425	emit_open_err	(b: int) -> int	buf	Emit file open error prefix.
+tools/gs-atlas/gs_eco_catalog.gs:431	emit_row_step	(b: int, idx: int) -> int	buf	Emit one ranked catalog row from TOP_TABLE[idx].
+tools/gs-atlas/gs_eco_catalog.gs:444	flush_rc	(b: int, fd: int, rc: int) -> int	write	Write output buffer to stdout fd and return exit code rc.
+tools/gs-atlas/gs_eco_catalog.gs:449	main	() -> int	mmap, openat, read, write, close	Entrypoint: parse argv, load Atlas symbols and passports, rank, and emit TSV catalog.
 tools/gs-atlas/gs_fed_transport.gs:87	pq_gb	(b:int, o:int) -> int	buf	Read one unsigned byte at offset o from arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:91	pq_sb	(b:int, o:int, v:int) -> int	buf	Write one masked unsigned byte v at offset o in arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:95	pq_g64	(b:int, o:int) -> int	buf	Read one 64-bit word at offset o from arena buffer b.
