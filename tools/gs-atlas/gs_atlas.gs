@@ -2785,15 +2785,14 @@ effect(mmap) fn ga_z_find_nl(buf:int, pos:int, flen:int, sc:int) -> int =
     e2 >= flen ? (0 - 1) : ga_find_ch(buf, e2, flen, 10, sc)
   );
 
-/// Write only non-DONE roadmap rows (bounded to 2048 bytes) into boot capsule fd.
+/// Emit only complete compact non-DONE rows that fit the 2048-byte boot sample.
 effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_active_roadmap_step(st:int, i:int, rm_buf:int) -> int =
   let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in
   let fd = buf_u64(st, 16) in let emitted = buf_u64(st, 24) in
-  let sc = buf_u64(st, 32) in
-  (pos >= rn || emitted >= 2048) ? st : (
+  let sc = buf_u64(st, 32) in let err = buf_u64(st, 40) in
+  (pos >= rn || emitted >= 2048 || err != 0) ? st : (
     let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in
-    let le = nl < 0 ? rn : nl in
-    let ll = le - pos in
+    let le = nl < 0 ? rn : nl in let ll = le - pos in
     let is_hdr = (ll <= 0 || buf_byte(rm_buf, pos) == 35) ? 1 : 0 in
     let t1 = is_hdr == 1 ? (0 - 1) : ga_find_ch(rm_buf, pos, le, 9, sc) in
     let is_done = (t1 >= 0 && t1 + 5 <= le &&
@@ -2804,149 +2803,89 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_active_roadmap_step(st:int,
     let t3 = t2 >= 0 ? ga_find_ch(rm_buf, t2 + 1, le, 9, sc) : (0 - 1) in
     let t4 = t3 >= 0 ? ga_find_ch(rm_buf, t3 + 1, le, 9, sc) : (0 - 1) in
     let plen = t4 >= 0 ? (t4 - pos) : ll in
-    let do_w = (is_hdr == 0 && is_done == 0 && ll > 0) ? 1 : 0 in
-    let w = do_w == 1 ? sys_write(fd, rm_buf + pos, plen) + sys_write(fd, "\n", 1) : 0 in
-    let npos = nl < 0 ? rn : (nl + 1) in
-    let u = ga_put64(st, 0, npos) + ga_put64(st, 24, emitted + (do_w == 1 ? (plen + 1) : 0)) in
-    st + ((w + u) & 0)
+    let active = (is_hdr == 0 && is_done == 0 && ll > 0) ? 1 : 0 in
+    let fits = plen + 1 <= 2048 - emitted ? 1 : 0 in
+    let take = active * fits in
+    let w0 = take == 1 ? sys_write(fd, rm_buf + pos, plen) : 0 in
+    let w1 = (take == 1 && w0 == plen) ? sys_write(fd, "\n", 1) : 0 in
+    let bad = (take == 1 && (w0 != plen || w1 != 1)) ? 1 : 0 in
+    let stop = (active == 1 && fits == 0) || bad != 0 ? 1 : 0 in
+    let npos = (stop == 1 || nl < 0) ? rn : (nl + 1) in
+    let u = ga_put64(st, 0, npos) + ga_put64(st, 24, emitted + (take == 1 && bad == 0 ? plen + 1 : 0)) +
+            ga_put64(st, 40, bad) in
+    st + ((w0 + w1 + u) & 0)
   );
 
-/// Emit compact non-DONE roadmap rows for evolution/atlas-boot.txt (<2K-token budget).
+/// Emit the compact active prefix with complete rows, bounded bytes and explicit output failure.
 effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_active_roadmap(fd:int, rm_buf:int, rn:int, sc:int) -> int =
   rn <= 0 ? 0 : (
     let st = sc + 64 in
     let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, fd) +
-            ga_put64(st, 24, 0) + ga_put64(st, 32, sc) in
-    let r = iterate(ga_write_active_roadmap_step, 256, st + (u & 0), rm_buf) in
-    buf_u64(r, 24) & 0
+            ga_put64(st, 24, 0) + ga_put64(st, 32, sc) + ga_put64(st, 40, 0) in
+    let r = iterate(ga_write_active_roadmap_step, 4096, st + (u & 0), rm_buf) in
+    buf_u64(r, 40)
   );
 
-/// Return start index of col-th tab-separated field (0-based) within [pos, le).
-effect(mmap) fn ga_rm_col_start_step(st:int, i:int, rm_buf:int) -> int =
-  let p = buf_u64(st, 0) in let le = buf_u64(st, 8) in let sc = buf_u64(st, 16) in
-  p < 0 ? st : (
-    let t = ga_find_ch(rm_buf, p, le, 9, sc) in
-    let u = ga_put64(st, 0, t < 0 ? (0 - 1) : (t + 1)) in
-    st + (u & 0)
-  );
-
-/// Return whether roadmap row [pos, le) has status DONE (col 1).
-effect(mmap) fn ga_rm_row_is_done(rm_buf:int, pos:int, le:int, sc:int) -> int =
-  let t1 = ga_find_ch(rm_buf, pos, le, 9, sc) in
-  (t1 >= 0 && t1 + 5 <= le &&
-   buf_byte(rm_buf, t1 + 1) == 68 && buf_byte(rm_buf, t1 + 2) == 79 &&
-   buf_byte(rm_buf, t1 + 3) == 78 && buf_byte(rm_buf, t1 + 4) == 69 &&
-   (t1 + 5 == le || buf_byte(rm_buf, t1 + 5) == 9)) ? 1 : 0;
-
-/// Step over roadmap rows to check if target id [id_ptr, id_ptr+id_len) has status DONE.
-effect(mmap) fn ga_rm_id_done_step(st:int, i:int, rm_buf:int) -> int =
-  let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in let found = buf_u64(st, 16) in
-  (pos >= rn || found != 0) ? st : (
-    let sc = buf_u64(st, 24) in
-    let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in
-    let le = nl < 0 ? rn : nl in
-    let is_hdr = (le <= pos || buf_byte(rm_buf, pos) == 35) ? 1 : 0 in
-    let t1 = is_hdr == 1 ? (0 - 1) : ga_find_ch(rm_buf, pos, le, 9, sc) in
-    let id_ptr = buf_u64(st, 32) in let id_len = buf_u64(st, 40) in
-    let eq = (t1 >= 0 && (t1 - pos) == id_len && ga_slices_eq(st, rm_buf + pos, id_ptr, id_len) == 1) ? 1 : 0 in
-    let done = (eq == 1 && ga_rm_row_is_done(rm_buf, pos, le, sc) == 1) ? 1 : 0 in
-    let npos = nl < 0 ? rn : (nl + 1) in
-    let u = ga_put64(st, 0, npos) + ga_put64(st, 16, done) in
-    st + (u & 0)
-  );
-
-/// Return 1 if roadmap id [id_ptr, id_ptr+id_len) exists and has status DONE.
-effect(mmap) fn ga_rm_id_is_done(rm_buf:int, rn:int, id_ptr:int, id_len:int, sc:int) -> int =
-  let st = sc + 160 in
+/// Collect the complete DONE index using the same bounded roadmap pass as wildcard next.
+effect(mmap) fn ga_boot_done_complete(rm_buf:int, rn:int, done_arr:int, work:int) -> int =
+  let st = work + 512 in let cols = work + 1024 in
   let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, 0) +
-          ga_put64(st, 24, sc) + ga_put64(st, 32, id_ptr) + ga_put64(st, 40, id_len) in
-  let r = iterate(ga_rm_id_done_step, 256, st + (u & 0), rm_buf) in
-  buf_u64(r, 16);
+          ga_put64(st, 24, cols) + ga_put64(st, 32, work) + ga_put64(st, 40, done_arr) in
+  let r = iterate(ga_nx_rm_p1_step, 4096, st + (u & 0), rm_buf) in
+  buf_u64(r, 0) == rn ? buf_u64(r, 16) : (0 - 1);
 
-/// Check each comma-separated dependency id inside [dep_s, dep_e).
-effect(mmap) fn ga_rm_deps_step(st:int, i:int, rm_buf:int) -> int =
-  let p = buf_u64(st, 0) in let dep_e = buf_u64(st, 8) in let ok = buf_u64(st, 16) in
-  (p >= dep_e || ok == 0) ? st : (
-    let sc = buf_u64(st, 24) in let rn = buf_u64(st, 32) in
-    let cm = ga_find_ch(rm_buf, p, dep_e, 44, sc) in
-    let e = cm < 0 ? dep_e : cm in
-    let ilen = e - p in
-    let id_ok = (ilen == 0 || (ilen == 1 && buf_byte(rm_buf, p) == 45)) ? 1 : ga_rm_id_is_done(rm_buf, rn, rm_buf + p, ilen, sc) in
-    let u = ga_put64(st, 0, cm < 0 ? dep_e : (cm + 1)) + ga_put64(st, 16, id_ok) in
-    st + (u & 0)
-  );
-
-/// Return 1 if depends_on slice [dep_s, dep_e) is "-" or all comma-separated ids are DONE.
-effect(mmap) fn ga_rm_deps_done(rm_buf:int, rn:int, dep_s:int, dep_e:int, sc:int) -> int =
-  let dlen = dep_e - dep_s in
-  (dlen <= 0 || (dlen == 1 && buf_byte(rm_buf, dep_s) == 45)) ? 1 : (
-    let st = sc + 224 in
-    let u = ga_put64(st, 0, dep_s) + ga_put64(st, 8, dep_e) + ga_put64(st, 16, 1) +
-            ga_put64(st, 24, sc) + ga_put64(st, 32, rn) in
-    let r = iterate(ga_rm_deps_step, 16, st + (u & 0), rm_buf) in
-    buf_u64(r, 16)
-  );
-
-/// Find first unlocked OPEN/IN_PROGRESS roadmap row with all depends_on DONE and emit NEXT_READY.
+/// Select a boot-ready row using the exact next dependency and unlocked priority semantics.
 effect(mmap, fs_rw) fn ga_next_ready_step(st:int, i:int, rm_buf:int) -> int =
   let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in
   pos >= rn ? st : (
     let sc = buf_u64(st, 24) in
-    let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in
-    let le = nl < 0 ? rn : nl in
-    let is_hdr = (le <= pos || buf_byte(rm_buf, pos) == 35) ? 1 : 0 in
-    let t1 = is_hdr == 1 ? (0 - 1) : ga_find_ch(rm_buf, pos, le, 9, sc) in
-    let t2 = t1 < 0 ? (0 - 1) : ga_find_ch(rm_buf, t1 + 1, le, 9, sc) in
-    let t3 = t2 < 0 ? (0 - 1) : ga_find_ch(rm_buf, t2 + 1, le, 9, sc) in
-    let t4 = t3 < 0 ? (0 - 1) : ga_find_ch(rm_buf, t3 + 1, le, 9, sc) in
-    let is_open = (t1 >= 0 && t2 == t1 + 5 &&
-                   buf_byte(rm_buf, t1 + 1) == 79 && buf_byte(rm_buf, t1 + 2) == 80 &&
-                   buf_byte(rm_buf, t1 + 3) == 69 && buf_byte(rm_buf, t1 + 4) == 78) ? 1 : 0 in
-    let is_ip = (t1 >= 0 && t2 == t1 + 12 &&
-                 buf_byte(rm_buf, t1 + 1) == 73 && buf_byte(rm_buf, t1 + 2) == 78 &&
-                 buf_byte(rm_buf, t1 + 3) == 95 && buf_byte(rm_buf, t1 + 4) == 80) ? 1 : 0 in
-    let cs = sc + 288 in
-    let u0 = ga_put64(cs, 0, pos) + ga_put64(cs, 8, le) + ga_put64(cs, 16, sc) in
-    let r8 = iterate(ga_rm_col_start_step, 8, cs + (u0 & 0), rm_buf) in
-    let dep_s = buf_u64(r8, 0) in
-    let dep_e = dep_s < 0 ? (0 - 1) : ga_find_ch(rm_buf, dep_s, le, 9, sc) in
-    let own_s = dep_e < 0 ? (0 - 1) : (dep_e + 1) in
-    let own_t = own_s < 0 ? (0 - 1) : ga_find_ch(rm_buf, own_s, le, 9, sc) in
-    let own_e = own_t < 0 ? le : own_t in
-    let d_ok = (dep_s >= 0 && dep_e > dep_s && ga_rm_deps_done(rm_buf, rn, dep_s, dep_e, sc) == 1) ? 1 : 0 in
-    let unlk = (own_s >= 0 && own_e == own_s + 1 && buf_byte(rm_buf, own_s) == 45) ? 1 : 0 in
-    let prio = d_ok == 0 ? 3 : (unlk == 0 ? 2 : (is_open == 1 ? 0 : 1)) in
-    let best_p = buf_u64(st, 16) in
-    let take = ((is_open == 1 || is_ip == 1) && t4 > t3 && prio < 2 && prio < best_p) ? 1 : 0 in
-    // Keep the saved winner beyond nested dependency comparison scratch (sc+400..423).
-    let win = sc + 448 in
-    let ub = take == 1 ? (
-      ga_put64(st, 16, prio) + ga_put64(win, 0, pos) + ga_put64(win, 8, t1) +
-      ga_put64(win, 16, t2) + ga_put64(win, 24, t3) + ga_put64(win, 32, t4)
-    ) : 0 in
+    let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in let le = nl < 0 ? rn : nl in
     let npos = nl < 0 ? rn : (nl + 1) in
+    let ub = (le <= pos || buf_byte(rm_buf, pos) == 35) ? 0 : (
+      let cols = sc + 1024 in let cs = sc + 384 in
+      let u = ga_put64(cs, 0, pos) + ga_put64(cs, 8, le) + ga_put64(cs, 16, cols) + ga_put64(cs, 24, sc) in
+      let _cr = iterate(ga_nx_col_step, 10, cs + (u & 0), rm_buf) in
+      let soff = buf_u64(cols, 16) in let slen = buf_u64(cols, 24) in
+      let is_open = (slen == 4 && buf_byte(rm_buf, soff) == 79 && buf_byte(rm_buf, soff + 1) == 80 &&
+                     buf_byte(rm_buf, soff + 2) == 69 && buf_byte(rm_buf, soff + 3) == 78) ? 1 : 0 in
+      let is_ip = (slen == 11 && buf_byte(rm_buf, soff) == 73 && buf_byte(rm_buf, soff + 1) == 78 &&
+                   buf_byte(rm_buf, soff + 2) == 95 && buf_byte(rm_buf, soff + 3) == 80 &&
+                   buf_byte(rm_buf, soff + 4) == 82 && buf_byte(rm_buf, soff + 5) == 79 &&
+                   buf_byte(rm_buf, soff + 6) == 71 && buf_byte(rm_buf, soff + 7) == 82 &&
+                   buf_byte(rm_buf, soff + 8) == 69 && buf_byte(rm_buf, soff + 9) == 83 &&
+                   buf_byte(rm_buf, soff + 10) == 83) ? 1 : 0 in
+      let eligible = is_open + is_ip in
+      let d_ok = ga_nx_deps_ready(rm_buf, buf_u64(cols, 128), buf_u64(cols, 136), buf_u64(st, 40), buf_u64(st, 48), sc) in
+      let unlk = ga_nx_is_dash(rm_buf + buf_u64(cols, 144), buf_u64(cols, 152)) in
+      let prio = (eligible == 0 || d_ok == 0) ? 3 : (unlk == 0 ? 2 : (is_open == 1 ? 0 : 1)) in
+      let best_p = buf_u64(st, 16) in
+      let win = sc + 448 in
+      (prio < 2 && prio < best_p) ? (
+        ga_put64(st, 16, prio) + ga_put64(win, 0, buf_u64(cols, 0)) + ga_put64(win, 8, buf_u64(cols, 8)) +
+        ga_put64(win, 16, buf_u64(cols, 32)) + ga_put64(win, 24, buf_u64(cols, 40)) +
+        ga_put64(win, 32, buf_u64(cols, 48)) + ga_put64(win, 40, buf_u64(cols, 56))
+      ) : 0
+    ) in
     let u = ga_put64(st, 0, npos) in
     st + ((ub + u) & 0)
   );
 
-/// Emit highest-priority ready unlocked roadmap task (matching next P0>P1>P2>P3 rule).
-effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:int, rn:int, sc:int) -> int =
+/// Emit a complete ready task tuple only after the full bounded selection pass.
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:int, rn:int, sc:int, done_arr:int, done_cnt:int) -> int =
   rn <= 0 ? 0 : (
     let st = sc + 96 in
     let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, 99) +
-            ga_put64(st, 24, sc) + ga_put64(st, 32, fd) in
-    let r = iterate(ga_next_ready_step, 256, st + (u & 0), rm_buf) in
-    buf_u64(r, 16) >= 2 ? 0 : (
+            ga_put64(st, 24, sc) + ga_put64(st, 32, fd) + ga_put64(st, 40, done_arr) + ga_put64(st, 48, done_cnt) in
+    let r = iterate(ga_next_ready_step, 4096, st + (u & 0), rm_buf) in
+    buf_u64(r, 0) != rn ? 1 : (buf_u64(r, 16) >= 2 ? 0 : (
       let win = sc + 448 in
-      let bp = buf_u64(win, 0) in let bt1 = buf_u64(win, 8) in let bt2 = buf_u64(win, 16) in
-      let bt3 = buf_u64(win, 24) in let bt4 = buf_u64(win, 32) in
-      (sys_write(fd, "\n  NEXT_READY: ", 15) +
-       sys_write(fd, rm_buf + bp, bt1 - bp) +
-       sys_write(fd, " | ", 3) +
-       sys_write(fd, rm_buf + bt2 + 1, bt3 - bt2 - 1) +
-       sys_write(fd, " | ", 3) +
-       sys_write(fd, rm_buf + bt3 + 1, bt4 - bt3 - 1)) & 0
-    )
+      let il = buf_u64(win, 8) in let tl = buf_u64(win, 24) in let gl = buf_u64(win, 40) in
+      let w = sys_write(fd, "\n  NEXT_READY: ", 15) +
+              sys_write(fd, rm_buf + buf_u64(win, 0), il) + sys_write(fd, " | ", 3) +
+              sys_write(fd, rm_buf + buf_u64(win, 16), tl) + sys_write(fd, " | ", 3) +
+              sys_write(fd, rm_buf + buf_u64(win, 32), gl) in
+      w == 21 + il + tl + gl ? 0 : 1
+    ))
   );
 
 /// Write canonical implemented command list (single source for boot capsule and --help usage).
@@ -2955,7 +2894,7 @@ effect(fs_rw) fn ga_write_cmd_surface(fd:int) -> int =
 
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
-effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int) -> int =
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int, done_arr:int, done_cnt:int) -> int =
   let mem = buf_u64(wctx, 144) in let sc = mem + 1052672 + 16384 in
   let fd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 0), 131649, 420) in
   fd < 0 ? 1 : (
@@ -2979,12 +2918,13 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ro
              sys_write(fd, " REVIEW=", 8) + ga_write_u64(fd, rrev, sc) +
              sys_write(fd, " BLOCKED=", 9) + ga_write_u64(fd, rblk, sc) +
              sys_write(fd, " OPEN=", 6) + ga_write_u64(fd, ropen, sc) +
-             (rv10 == 1 ? sys_write(fd, " | schema=v10", 13) : sys_write(fd, " | schema=v6", 12)) + ga_write_next_ready(fd, rm_buf, rn, sc) in
-    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)\n  Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): guards before bytes/ms.\n  Invariant #9 (Revolutionary Engineer Mindset): fix bug classes at root.\nDumb-Agent-Proof Context Contract: see AGENTS.md (Zero-MD start, WHAT|WHY|FIX, pre-commit bans).\nCopy-Ready Skeletons: `fn: /// <doc>. -> fn f(a:int)->int=a;` | `cli: buf_byte(p,0)==45&&...==0` | `err: WHAT|WHY|FIX`.\nActive Roadmap (4-col; full: gs-atlas roadmap):\n", 653) +
-             ga_write_active_roadmap(fd, rm_buf, rn, sc) +
-             sys_write(fd, "Ext: gs-atlas sync\n", 19) in
+             (rv10 == 1 ? sys_write(fd, " | schema=v10", 13) : sys_write(fd, " | schema=v6", 12)) in
+    let wready = ga_write_next_ready(fd, rm_buf, rn, sc, done_arr, done_cnt) in
+    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)\n  Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): guards before bytes/ms.\n  Invariant #9 (Revolutionary Engineer Mindset): fix bug classes at root.\nDumb-Agent-Proof Context Contract: see AGENTS.md (Zero-MD start, WHAT|WHY|FIX, pre-commit bans).\nCopy-Ready Skeletons: `fn: /// <doc>. -> fn f(a:int)->int=a;` | `cli: buf_byte(p,0)==45&&...==0` | `err: WHAT|WHY|FIX`.\nActive Roadmap (4-col; full: gs-atlas roadmap):\n", 653) in
+    let wactive = ga_write_active_roadmap(fd, rm_buf, rn, sc) in
+    let wx = sys_write(fd, "Ext: gs-atlas sync\n", 19) in
     let fin = ga_stage_finish(fd) in
-    fin + ((w0 + w1 + w2) & 0)
+    fin + wready + wactive + ((w0 + w1 + w2 + wx) & 0)
   );
 
 /// Check whether argv[2..ac-1] contains a "--<c2>..." flag.
@@ -3316,7 +3256,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
   let ctx = mem in let sc = mem + 1052672 + 16384 in
   let dbuf = mem + 1118208 in let sym_buf = mem + 4591616 in
-  let dt_buf = mem + 3543040 in let rm_buf = mem + 3280896 in
+  let dt_buf = mem + 3543040 in
   let now_ts = ga_now_epoch(mem) in let i0 = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) + ga_put64(ctx, 16, 0) + ga_put64(ctx, 24, 0) in
   let i1 = ga_put64(ctx, 32, 0) + ga_put64(ctx, 40, 0) + ga_put64(ctx, 48, 0) + ga_put64(ctx, 56, 0) in
   let i2 = ga_put64(ctx, 64, 0) + ga_put64(ctx, 72, 0) + ga_put64(ctx, 80, 0) + ga_put64(ctx, 88, 0) in
@@ -3340,8 +3280,15 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
       let rfd0 = sys_openat(0 - 100, ga_path_kind(p, 1), 131649, 420) in
       rfd0 < 0 ? 1 : (let rw = sys_write(rfd0, "# id\tstatus\ttarget_path\tgate\tgoal\tmetric_target\n", 48) in let rc0 = sys_close(rfd0) in (rw + rc0) & 0)
     ) : 0 in
-    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
-    let rcl = rfd >= 0 ? sys_close(rfd) : 0 in let rst = mem + 1536 in
+    // Separate snapshot, 64 KiB DONE index and 4 KiB scratch; no overlap with debt or symbol arenas.
+    let rm_buf = sys_mmap_rw(4263936) in
+    rm_buf <= 0 ? (let wa = sys_write(2, "E_ATLAS_ROADMAP_INCOMPLETE\n  WHAT: Roadmap snapshot allocation failed.\n  WHY:  Boot priority requires one complete validated snapshot.\n  FIX:  Retry with sufficient local memory.\n", 179) in 1 + (wa & 0)) : (
+    let done_arr = rm_buf + 4194304 in let rm_work = done_arr + 65536 in
+    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in
+    let rn = rfd >= 0 ? ga_nx_rm_read(rfd, rm_buf, 4194304, rm_work + 64) : (0 - 1) in
+    let done_cnt = rn > 0 ? ga_boot_done_complete(rm_buf, rn, done_arr, rm_work) : (0 - 1) in
+    done_cnt < 0 ? (let we = sys_write(2, "E_ATLAS_ROADMAP_INCOMPLETE\n  WHAT: Roadmap read failed or exceeded byte or row capacity.\n  WHY:  Partial rows cannot establish canonical NEXT_READY or counters.\n  FIX:  Verify complete bounded roadmap input before Atlas sync.\n", 226) in 1 + (we & 0)) : (
+    let rcl = 0 in let rst = mem + 1536 in
     let rtbuf = mem + 768 in let ru0 = ga_put64(rst, 0, rn) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) + ga_put64(rst, 24, 0) in
     let ru1 = ga_put64(rst, 32, 0) + ga_put64(rst, 40, 1) + ga_put64(rst, 48, rtbuf) + ga_put64(rst, 56, 0) in
     let ru2 = ga_put64(rst, 64, 0) + ga_put64(rst, 72, 0) + ga_put64(rst, 80, 0) + ga_put64(rst, 88, 0) + ga_put64(rst, 96, 0) + ga_put64(rst, 104, 0) in
@@ -3383,7 +3330,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     let upul = ga_put64(fctx, 296, pulen_ok) + ga_put64(fctx, 304, 0) + ga_build_prev_ht(fctx, pulen_ok) in
     let uctx = iterate(ga_unused_file_step, buf_u64(fctx, 264), fctx + ((usref + pucl + upul) & 0), mem + 44259840) in
     let wu = ga_write_unused_tsv(mem, p, uctx) in let wsum = ga_emit_summary(uctx, rdone, ropen, dang, sc) in
-    let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in let wboot = ga_emit_boot(uctx + (urs & 0), rdone, ropen, dang, rm_buf, rn) in
+    let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in let wboot = ga_emit_boot(uctx + (urs & 0), rdone, ropen, dang, rm_buf, rn, done_arr, done_cnt) in
     let wout = ga_print_sync_or_gc(is_gc, wctx, fctx, uctx, dang, sc) in let ovf = buf_u64(uctx, 584) in
     let uov_msg = ovf != 0 ? (
       sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n  WHAT: One or more gs-atlas sync arena buffers overflowed.\n  WHY:  fail-closed overflow guard prevents silently truncated atlas indexes.\n  FIX:  Check mask bits or expand the corresponding arena buffer in gs_atlas.gs.\n", 220)
@@ -3401,6 +3348,8 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     let ufp = (is_gc == 0 && err == 0 && fp_ok == 1) ? ga_fp_save(mem, pcnt, wctx, fctx, uctx, dang) : 0 in
     let nr = no_reload == 1 ? 0 : ga_notify_gsd_reload(mem) in
     (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + uov_msg + ufp + nr) & 0)
+    )
+    )
   )
   );
 

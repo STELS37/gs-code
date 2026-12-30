@@ -3,7 +3,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=803 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=41823 (documented=41823, doc_cov=100.0%) | debt_tags=0 | callers=141533 | dangling_refs=0 | unused=3
+  symbols=41818 (documented=41818, doc_cov=100.0%) | debt_tags=0 | callers=141525 | dangling_refs=0 | unused=3
   roadmap: DONE=290 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=327 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
@@ -44,5 +44,4 @@ GS-MYVPN-P6	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
 GS-MYVPN-P7	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
 GS-SPEC-LIVE-SEMANTICS	OPEN	tools/gs-spec-gen/gs_spec_gen.gs	gs-spec-drift-gate
 GS-SEED-DIAGNOSTIC-PRECISION	OPEN	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	gs-atlas check
-GS-SURFACE-EXHAUSTIVE-MATCH	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-atlas check
 Ext: gs-atlas sync
