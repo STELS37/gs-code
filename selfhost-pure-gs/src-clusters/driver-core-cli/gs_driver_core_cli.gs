@@ -3399,7 +3399,7 @@ effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bn
                  stg == 3 ? lit_gserr_s3(b + p0) :
                  stg == 5 ? lit_gserr_s5(b + p0) : lit_gserr_s4(b + p0)) in
   let p2 = p1 + (buf_set_byte(b, p1, 124) & 0) + 1 in
-  let rec=use_bnd==1&&rc1>=111&&rc1<=116?sm_lookup(m):0 in
+  let rec=use_bnd==1&&((rc1>=111&&rc1<=116)||(rc1==1&&stg==1))?sm_lookup(m):0 in
   let p4=(ik==1||ik==2)?bnd_format_import_loc(m,b,p2,srcp):sm_format_loc(m,b,p2,srcp,rec) in
   let p5 = p4 + (ik==2?lit_gserr_hs1(b+p4):ik!=0?lit_gserr_hmdep(b+p4):rc1 == 111 ? lit_hint_name(b + p4) : rc1 == 112 ? lit_hint_arity(b + p4) : rc1 == 113 ? lit_hint_type(b + p4) : rc1 == 114 ? lit_hint_dup(b + p4) : rc1 == 115 ? lit_hint_int_bool(b + p4) : rc1 == 116 ? lit_hint_bool_int(b + p4) : rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
                  use_bnd < 0 ? lit_gserr_hmdep(b + p4) :

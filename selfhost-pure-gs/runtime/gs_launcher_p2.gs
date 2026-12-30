@@ -942,7 +942,7 @@ effect(fs_rw, mmap) fn emit_stage_diag(m:int, b:int, n:int, code:int) -> int =
   let tmp = o_ctx(m) in
   (pos < 0 || pos >= n) ? 0 :
   let _f = iterate(fmt_pid_hex_step,8,tmp,pos) in
-  let w0 = (code==111||code==112||code==114) ? sys_write(2,"GS_S1_DIAG|bundle_byte_hex=",27) : sys_write(2,"GS_S2_DIAG|bundle_byte_hex=",27) in
+  let w0 = (code==111||code==112||code==114||code==117) ? sys_write(2,"GS_S1_DIAG|bundle_byte_hex=",27) : sys_write(2,"GS_S2_DIAG|bundle_byte_hex=",27) in
   let w1 = sys_write(2,tmp+(_f & 0),8) in
   let w2 = (code == 111 || code == 114) && len>0 && len<=255 && len<=n-pos ?
     (let w = sys_write(2,"|name=",6) in sys_write(2,rd64(m,144)+pos+(w & 0),len)) : 0 in
@@ -983,7 +983,7 @@ effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> in
   !stage_pub_ok(s1_out,s1_out_len,61423) ?
     (let d = s1_out_len >= 8192 ? rd_i32(s1_out, 0) : 0 in
     let code = d == -111 ? 111 : d == -112 ? 112 : d == -114 ? 114 : 1 in
-    let detail = code != 1 ? emit_stage_diag(m,s1_out,src_len,code) : 0 in
+    let detail = d == -117 ? emit_stage_diag(m,s1_out,src_len,117) : code != 1 ? emit_stage_diag(m,s1_out,src_len,code) : 0 in
     die(S_ERR_S1(m),code,m+(detail&0))) :
   let ordinal=rd64(m,0) in
   let entry_byte=rd_i32(s1_out,8180)-1 in
