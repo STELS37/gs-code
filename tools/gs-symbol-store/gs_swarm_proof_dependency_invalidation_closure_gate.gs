@@ -17,6 +17,7 @@ fn eb23_1_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 1) % 1000000007;
 
 /// Run all GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE contract checks.
+effect(pure)
 fn main() -> int =
   eb23_1_check_ok(2300 + 1, 31, 7) != 1 ? 1 :
   eb23_1_check_ok(89 + 1, 97, 17) != 1 ? 2 :

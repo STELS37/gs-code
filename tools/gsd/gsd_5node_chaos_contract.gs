@@ -28,5 +28,6 @@ fn neg5_ok() -> int =
   (n_canon == 0 && n_bytes == 0 && n_tx == 0 && n_dup == 0 && n_fd == 0 && n_rss == 0) ? 1 : 0;
 
 /// Entry point evaluating the 5-node gsd chaos contract.
+effect(pure)
 fn main() -> int =
   (cluster5_ok(cluster5_writes_ok(50, 100, 50, 2), 1, 1, 200, 0, 8) == 1 && neg5_ok() == 1) ? 0 : 1;

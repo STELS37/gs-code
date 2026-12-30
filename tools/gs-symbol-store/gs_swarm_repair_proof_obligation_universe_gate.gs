@@ -17,6 +17,7 @@ fn eb22_1_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 1) % 1000000007;
 
 /// Run all GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE contract checks.
+effect(pure)
 fn main() -> int =
   eb22_1_check_ok(2200 + 1, 29, 7) != 1 ? 1 :
   eb22_1_check_ok(83 + 1, 97, 13) != 1 ? 2 :

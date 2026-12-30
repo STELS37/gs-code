@@ -17,6 +17,7 @@ fn eb22_3_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 3) % 1000000007;
 
 /// Run all GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN contract checks.
+effect(pure)
 fn main() -> int =
   eb22_3_check_ok(2200 + 3, 29, 7) != 1 ? 1 :
   eb22_3_check_ok(83 + 3, 97, 13) != 1 ? 2 :

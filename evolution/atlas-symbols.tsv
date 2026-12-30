@@ -42099,7 +42099,7 @@ tools/gs-symbol-store/gs_swarm_occ_lease.gs:2150	main	(x:int) -> int	mmap, fs_rw
 tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:5	eb23_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE verification.
 tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:9	eb23_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE.
 tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:16	eb23_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE inputs.
-tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE contract checks.
+tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE contract checks.
 tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:5	eb23_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-EXACT-CURRENT-BINDING verification.
 tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:9	eb23_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-EXACT-CURRENT-BINDING.
 tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:16	eb23_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-EXACT-CURRENT-BINDING inputs.
@@ -42128,7 +42128,7 @@ tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:27	m
 tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:5	eb22_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN verification.
 tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:9	eb22_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN.
 tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:16	eb22_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN inputs.
-tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:20	main	() -> int	-	Run all GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN contract checks.
+tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN contract checks.
 tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:5	eb22_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST verification.
 tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:9	eb22_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST.
 tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:16	eb22_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST inputs.
@@ -42136,7 +42136,7 @@ tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:21
 tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:5	eb22_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE verification.
 tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:9	eb22_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE.
 tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:16	eb22_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE inputs.
-tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:20	main	() -> int	-	Run all GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE contract checks.
+tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE contract checks.
 tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:5	eb21_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY verification.
 tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:9	eb21_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY.
 tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:16	eb21_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY inputs.
@@ -44211,11 +44211,11 @@ tools/gsd/gs_unified_rpc_sandbox_gate.gs:133	main	() -> int	write, mmap, exit_gr
 tools/gsd/gsd_3node_chaos_contract.gs:11	node3_waves_ok	(w1:int, w2:int, w3:int, catchup_dup:int, sigkill_dup:int) -> int	-	Verify 3-node chaos wave write counts and catch-up/SIGKILL duplicate replies.
 tools/gsd/gsd_3node_chaos_contract.gs:15	node_parity_ok	(waves_ok:int, wal_parity:int, corrupt_safe:int, fd_delta:int, rss_delta_kb:int) -> int	-	Verify 3-node chaos parity across wave result, WAL parity, corruption, FD, and RSS deltas.
 tools/gsd/gsd_3node_chaos_contract.gs:19	neg_checks_ok	() -> int	-	Verify negative chaos inputs are rejected by the 3-node contract.
-tools/gsd/gsd_3node_chaos_contract.gs:30	main	() -> int	-	Entry point evaluating the 3-node gsd chaos contract.
+tools/gsd/gsd_3node_chaos_contract.gs:31	main	() -> int	pure	Entry point evaluating the 3-node gsd chaos contract.
 tools/gsd/gsd_5node_chaos_contract.gs:11	cluster5_writes_ok	(w1:int, w2:int, w3:int, rejoin_dup:int) -> int	-	Verify 5-node writer totals and rejoin duplicate count.
 tools/gsd/gsd_5node_chaos_contract.gs:15	cluster5_ok	(writes_ok:int, uniq_canon:int, uniq_bytes:int, tx_cnt:int, fd_delta:int, rss_delta_kb:int) -> int	-	Verify 5-node chaos parity across canonical counts, TX total, FD, and RSS deltas.
 tools/gsd/gsd_5node_chaos_contract.gs:20	neg5_ok	() -> int	-	Verify negative chaos inputs are rejected by the 5-node contract.
-tools/gsd/gsd_5node_chaos_contract.gs:31	main	() -> int	-	Entry point evaluating the 5-node gsd chaos contract.
+tools/gsd/gsd_5node_chaos_contract.gs:32	main	() -> int	pure	Entry point evaluating the 5-node gsd chaos contract.
 tools/gsd/gsd_chaos_1000.gs:7	put_u5	(b:int, pos:int, x:int) -> int	buf	Stores a 5-byte ASCII/binary tag into the buffer.
 tools/gsd/gsd_chaos_1000.gs:20	wr_path	(b:int, off:int) -> int	buf	Writes a shard/fixture file path into the buffer.
 tools/gsd/gsd_chaos_1000.gs:27	wr_pf	(b:int, off:int, ok:int) -> int	buf	Writes a path prefix into the buffer.

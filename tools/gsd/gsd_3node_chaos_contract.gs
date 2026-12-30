@@ -27,6 +27,7 @@ fn neg_checks_ok() -> int =
   (n_part == 0 && n_dup == 0 && n_wal == 0 && n_fd == 0 && n_rss == 0 && n_cor == 0) ? 1 : 0;
 
 /// Entry point evaluating the 3-node gsd chaos contract.
+effect(pure)
 fn main() -> int =
   let pos = node_parity_ok(node3_waves_ok(50, 50, 20, 1, 1), 1, 1, 0, 12) in
   let neg = neg_checks_ok() in
