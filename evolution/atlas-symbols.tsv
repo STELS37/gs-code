@@ -24830,6 +24830,31 @@ tools/gs-atlas/gs_fed_transport.gs:3143	fdt_cli_file_chunk_step	(acc:int, i:int,
 tools/gs-atlas/gs_fed_transport.gs:3166	fdt_cmd_send	(a:int) -> int	buf, fs_ro, net	CLI client command (--send): stream --file, compute SHA-256, connect to --host:--port, send remaining chunks, wait for verified FT_OK.
 tools/gs-atlas/gs_fed_transport.gs:3237	fdt_parse_args_step	(acc:int, i:int, a:int, argc:int) -> int	buf	Parse one argv token step into fdt_off_cli_cfg() and path buffers.
 tools/gs-atlas/gs_fed_transport.gs:3307	main	() -> int	mmap, fs_ro, fs_rw, net	Entry point: allocate single 4 MiB anonymous mmap arena and dispatch --selftest, --listen, --serve, or --send.
+tools/gs-atlas/gs_migration_frontier.gs:10	rd_u8	(b: int, off: int) -> int	buf	Read one byte from arena offset off.
+tools/gs-atlas/gs_migration_frontier.gs:14	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena offset off (preserving neighbors).
+tools/gs-atlas/gs_migration_frontier.gs:24	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[16384 + cur] (cap 65000).
+tools/gs-atlas/gs_migration_frontier.gs:32	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed LE qword at arena[4104].
+tools/gs-atlas/gs_migration_frontier.gs:36	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed LE qword qval to stdout buffer.
+tools/gs-atlas/gs_migration_frontier.gs:41	out_slice_step	(b: int, i: int) -> int	buf	Copy byte i from arena[src_base + i] to stdout buffer.
+tools/gs-atlas/gs_migration_frontier.gs:45	out_slice	(b: int, base: int, ln: int) -> int	buf	Emit slice arena[base..base+ln] to stdout buffer.
+tools/gs-atlas/gs_migration_frontier.gs:51	uint_dig_step	(b: int, i: int) -> int	buf	Extract one decimal digit step for unsigned integer formatting.
+tools/gs-atlas/gs_migration_frontier.gs:62	uint_emit_step	(b: int, i: int) -> int	buf	Emit reversed decimal digits from arena[8192..8192+pos].
+tools/gs-atlas/gs_migration_frontier.gs:67	out_uint	(b: int, val: int) -> int	buf	Append non-negative integer val in base-10 ASCII to stdout buffer.
+tools/gs-atlas/gs_migration_frontier.gs:75	copy_argv_step	(b: int, i: int) -> int	buf	Copy byte i of argv[arena[4128]] into arena[arena[4144]+i].
+tools/gs-atlas/gs_migration_frontier.gs:85	copy_argv_to	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated argv[idx] into arena[dst..dst+maxn]; return length.
+tools/gs-atlas/gs_migration_frontier.gs:97	pat_reset	(b: int) -> int	buf	Reset pattern buffer length at arena[4160].
+tools/gs-atlas/gs_migration_frontier.gs:102	pat_q_step	(b: int, i: int) -> int	buf	Append byte i of packed LE qword at arena[4104] to pattern buffer.
+tools/gs-atlas/gs_migration_frontier.gs:109	pat_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed LE qword qval to pattern buffer.
+tools/gs-atlas/gs_migration_frontier.gs:114	cmp_pat_step	(b: int, i: int) -> int	buf	Byte comparison step for substring match at arena[match_base + match_len].
+tools/gs-atlas/gs_migration_frontier.gs:121	find_pat_step	(b: int, i: int) -> int	buf	Scan haystack position i for pattern at arena[2048..2048+pat_len].
+tools/gs-atlas/gs_migration_frontier.gs:132	contains_pat	(b: int, base: int, hlen: int) -> int	buf	Return 1 if pattern arena[2048..+pat_len] occurs in arena[base..+hlen], else 0.
+tools/gs-atlas/gs_migration_frontier.gs:142	pat_load_target_step	(b: int, i: int) -> int	buf	Copy target string (arg1) into pattern buffer for line matching.
+tools/gs-atlas/gs_migration_frontier.gs:149	classify_line	(b: int, lstart: int, llen: int) -> int	buf	Codes: 1=PURE_GS, 2=LEGACY_PY, 3=LEGACY_SH, 4=LEGACY_UNIT, 5=OTHER.
+tools/gs-atlas/gs_migration_frontier.gs:176	handle_line	(b: int, lstart: int, llen: int) -> int	buf	Process one complete line [lstart..lstart+llen].
+tools/gs-atlas/gs_migration_frontier.gs:227	scan_buf_step	(b: int, i: int) -> int	buf	Scan file buffer byte i, triggering handle_line on '\n'.
+tools/gs-atlas/gs_migration_frontier.gs:236	scan_file	(b: int, path_off: int, is_host: int) -> int	buf, openat, read, close	Open path at arena[path_off], read up to 384 KiB into arena[131072], scan lines.
+tools/gs-atlas/gs_migration_frontier.gs:250	emit_report	(b: int) -> int	buf, write	Emit summary header, counters, and GS-privileges agent nudge block.
+tools/gs-atlas/gs_migration_frontier.gs:442	main	() -> int	mmap, openat, read, write, close	Entrypoint: gs_atlas_migration_frontier <target> <callers_tsv> [host_edges_file]
 tools/gs-atlas/gs_projection_snapshot_pilot.gs:10	gp_hash	(c:int,p:int,n:int) -> int	buf	Compute canonical existing native SHA256 of exact input bytes.
 tools/gs-atlas/gs_projection_snapshot_pilot.gs:14	gp_copy_step	(dst:int,i:int,src:int) -> int	buf	Copy one byte into the bounded output.
 tools/gs-atlas/gs_projection_snapshot_pilot.gs:17	gp_add	(dst:int,pos:int,src:int,n:int) -> int	buf	Append exact bytes without overwriting beyond the pilot projection cap.
