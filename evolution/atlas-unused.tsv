@@ -1,6 +1,1 @@
 # path	first_seen_unused_ts	refs	protected	reason
-benchmarks/agentic-arena/blind_arena_launcher.gs	1798326000	0	1	dynamic_keep
-src/selfhost/context-membership.gs	1798584259	0	0	zero_ref
-src/selfhost/linear-refutation.gs	1798584259	0	0	zero_ref
-src/selfhost/unified-type-graph-6stage.gs	1798584259	0	0	zero_ref
-src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
