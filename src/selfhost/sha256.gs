@@ -138,8 +138,9 @@ fn sha256_digest_word(s:ints,i:int,dst:int)->ints
 fn sha256_le_mask(n:int)->int
   = n<=0?0:n>=4?4294967295:u32_sub(u32_shl(1,8*n),1);
 /// Computes updated state for sha256 SHA-256 tail word.
-fn sha256_tail_word(s:ints,i:int,src:int,remain:int,total:int,count:int)->ints
+fn sha256_tail_word(s:ints,i:int,src:int,remain:int,total:int)->ints
   =
+    let count=remain<56?16:32 in
     let left=remain-4*i in
     let w=i==count-2?sha256_bswap(u32_shr(total,29)):
       i==count-1?sha256_bswap(u32_shl(total,3)):
@@ -153,7 +154,7 @@ fn sha256_finish_range(s:ints,src:int,size:int,prefix:int)->ints
     let remain=u32_and(size,63) in
     let count=remain<56?16:32 in
     let chained=sha256_chain_range(s,src,blocks) in
-    let padded=iterate(sha256_tail_word,count,chained,src+16*blocks,remain,prefix+size,count) in
+    let padded=iterate(sha256_tail_word,count,chained,src+16*blocks,remain,prefix+size) in
     sha256_chain_range(padded,136,u32_shr(count,4));
 /// Computes updated state for sha256 SHA-256 hash range.
 fn sha256_hash_range(s:ints,src:int,size:int)->ints
@@ -196,11 +197,14 @@ fn sha256_expand_step(s:ints,i:int,info:int,size:int,length:int)->ints
     let digest=sha256_hmac_range(framed,i==0?info:info-8,size+1+(i==0?0:32)) in
     let previous=iterate(sha256_digest_word,8,digest,info-8) in
     iterate(sha256_output_word,8,previous,8*i,length);
-/// Computes updated state for sha256 SHA-256 hkdf range.
-fn sha256_hkdf_range(s:ints,key:int,keyBytes:int,data:int,dataBytes:int,info:int,infoBytes:int,length:int)->ints
+/// Computes updated state for sha256 SHA-256 hkdf extract.
+fn sha256_hkdf_extract(s:ints,key:int,keyBytes:int,data:int,dataBytes:int)->ints
   =
     let extracted=sha256_hmac_range(sha256_load_key(s,key,keyBytes),data,dataBytes) in
-    let normalized=iterate(sha256_digest_word,8,iterate(arena_zero_at,16,extracted,104),104) in
+    iterate(sha256_digest_word,8,iterate(arena_zero_at,16,extracted,104),104);
+/// Computes updated state for sha256 SHA-256 hkdf range.
+fn sha256_hkdf_range(normalized:ints,info:int,infoBytes:int,length:int)->ints
+  =
     iterate(sha256_expand_step,u32_shr(length,5)+(u32_and(length,31)==0?0:1),normalized,info,infoBytes,length);
 /// Computes updated state for sha256 SHA-256 protocol publish.
 fn sha256_protocol_publish(s:ints,key:int,length:int)->ints
@@ -222,5 +226,5 @@ fn sha256_protocol(s:ints,mode:int,keyBytes:int,dataBytes:int,infoBytes:int,leng
     let init=sha256_save_iv(s) in
     let computed=mode==0?iterate(sha256_output_word,8,sha256_hash_range(init,data,dataBytes),0,length):
       mode==1?iterate(sha256_output_word,8,sha256_hmac_range(sha256_load_key(init,key,keyBytes),data,dataBytes),0,length):
-      sha256_hkdf_range(init,key,keyBytes,data,dataBytes,info,infoBytes,length) in
+      sha256_hkdf_range(sha256_hkdf_extract(init,key,keyBytes,data,dataBytes),info,infoBytes,length) in
     sha256_protocol_publish(computed,key,length);

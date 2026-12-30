@@ -67,12 +67,11 @@ fn source_view_offset_finish(p:int,ranges:ints,offset:int,length:int)->int
   ensures result==source_view_offset_clamp(p<0?offset:source_view_offset_position(offset,
     ints_get(ranges,4*p,0),ints_get(ranges,4*p+1,0),ints_get(ranges,4*p+3,0)),length);
 /// Walks splice ranges to translate an output offset back to input space.
-fn source_view_offset_walk(p:int,i:int,ranges:ints,count:int,offset:int,length:int)->int
-  ensures result==(i<32?source_view_offset_step(p,i,ranges,count,offset):
-    source_view_offset_finish(p,ranges,offset,length));
+fn source_view_offset_walk(p:int,i:int,ranges:ints,count:int,offset:int)->int
+  ensures result==source_view_offset_step(p,i,ranges,count,offset);
 /// Translates an offset in spliced text back to the original input offset.
 fn source_view_original_offset(ranges:ints,count:int,offset:int,input_length:int)->int
-  ensures result==iterate(source_view_offset_walk,33,-1,ranges,count,offset,input_length);
+  ensures result==source_view_offset_finish(iterate(source_view_offset_walk,32,-1,ranges,count,offset),ranges,offset,input_length);
 
 // Canonical multilingual vocabulary, one table owned by GS.
 /// Returns the canonical list of built-in language vocabulary identifiers.
