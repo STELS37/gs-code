@@ -3,13 +3,13 @@ gs_files	973
 std_modules	109
 parts_dirs	0
 foreign_files	0
-symbols	43177
-documented_symbols	43177
+symbols	43178
+documented_symbols	43178
 code_debt_tags	0
 roadmap_done	643
 roadmap_open	0
 dangling_roadmap_refs	0
-callers	143323
+callers	143324
 unused_files	0
 north_star	PROJECT_P0_MILESTONES
 peripheral_std_moratorium	OFF

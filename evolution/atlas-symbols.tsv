@@ -13264,20 +13264,21 @@ selfhost-pure-gs/subsystems/subsystems_bundle.gs:511	sha256_save_iv	(s:ints)->in
 selfhost-pure-gs/subsystems/subsystems_bundle.gs:513	sha256_reset_iv	(s:ints)->ints	-	Implements sha256 reset iv.
 selfhost-pure-gs/subsystems/subsystems_bundle.gs:515	sha256_digest_word	(s:ints,i:int,dst:int)->ints	-	Implements sha256 digest word.
 selfhost-pure-gs/subsystems/subsystems_bundle.gs:518	sha256_le_mask	(n:int)->int	-	Implements sha256 le mask.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:521	sha256_tail_word	(s:ints,i:int,src:int,remain:int,total:int,count:int)->ints	-	Implements sha256 tail word.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:530	sha256_finish_range	(s:ints,src:int,size:int,prefix:int)->ints	-	Implements sha256 finish range.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:539	sha256_hash_range	(s:ints,src:int,size:int)->ints	-	Implements sha256 hash range.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:542	sha256_key_word	(s:ints,i:int,src:int,size:int)->ints	-	Implements sha256 key word.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:545	sha256_load_key	(s:ints,src:int,size:int)->ints	-	Implements sha256 load key.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:550	sha256_pad_word	(s:ints,i:int,mask:int)->ints	-	Implements sha256 pad word.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:553	sha256_keyed_prefix	(s:ints,mask:int)->ints	-	Implements sha256 keyed prefix.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:556	sha256_hmac_range	(s:ints,src:int,size:int)->ints	-	Implements sha256 hmac range.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:562	sha256_output_word	(s:ints,i:int,offset:int,length:int)->ints	-	Implements sha256 output word.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:567	sha256_expand_counter	(s:ints,info:int,size:int,counter:int)->ints	-	Implements sha256 expand counter.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:573	sha256_expand_step	(s:ints,i:int,info:int,size:int,length:int)->ints	-	Implements sha256 expand step.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:580	sha256_hkdf_range	(s:ints,key:int,keyBytes:int,data:int,dataBytes:int,info:int,infoBytes:int,length:int)->ints	-	Implements sha256 hkdf range.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:586	sha256_protocol_publish	(s:ints,key:int,length:int)->ints	-	Implements sha256 protocol publish.
-selfhost-pure-gs/subsystems/subsystems_bundle.gs:591	sha256_protocol	(s:ints,mode:int,keyBytes:int,dataBytes:int,infoBytes:int,length:int)->ints	-	Implements sha256 protocol.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:521	sha256_tail_word	(s:ints,i:int,src:int,remain:int,total:int)->ints	-	Implements sha256 tail word.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:531	sha256_finish_range	(s:ints,src:int,size:int,prefix:int)->ints	-	Implements sha256 finish range.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:540	sha256_hash_range	(s:ints,src:int,size:int)->ints	-	Implements sha256 hash range.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:543	sha256_key_word	(s:ints,i:int,src:int,size:int)->ints	-	Implements sha256 key word.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:546	sha256_load_key	(s:ints,src:int,size:int)->ints	-	Implements sha256 load key.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:551	sha256_pad_word	(s:ints,i:int,mask:int)->ints	-	Implements sha256 pad word.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:554	sha256_keyed_prefix	(s:ints,mask:int)->ints	-	Implements sha256 keyed prefix.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:557	sha256_hmac_range	(s:ints,src:int,size:int)->ints	-	Implements sha256 hmac range.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:563	sha256_output_word	(s:ints,i:int,offset:int,length:int)->ints	-	Implements sha256 output word.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:568	sha256_expand_counter	(s:ints,info:int,size:int,counter:int)->ints	-	Implements sha256 expand counter.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:574	sha256_expand_step	(s:ints,i:int,info:int,size:int,length:int)->ints	-	Implements sha256 expand step.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:581	sha256_hkdf_extract	(s:ints,key:int,keyBytes:int,data:int,dataBytes:int)->ints	-	Extracts and normalizes HKDF-SHA256 pseudorandom key state.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:586	sha256_hkdf_range	(normalized:ints,info:int,infoBytes:int,length:int)->ints	-	Implements sha256 hkdf range.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:590	sha256_protocol_publish	(s:ints,key:int,length:int)->ints	-	Implements sha256 protocol publish.
+selfhost-pure-gs/subsystems/subsystems_bundle.gs:595	sha256_protocol	(s:ints,mode:int,keyBytes:int,dataBytes:int,infoBytes:int,length:int)->ints	-	Implements sha256 protocol.
 src/pure-gs/gs_bindings_gse4_policy.gs:11	w22_gs_bindings_gse4_policy_496afb_fx_write	(fd:int, buf:int, n:int) -> int	write	Writes/updates w22 gs bindings gse4 policy 496afb fx write (3 args) -> int.
 src/pure-gs/gs_bindings_gse4_policy.gs:17	w21_496afb_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Writes/updates w21 496afb emit str (4 args) -> int.
 src/pure-gs/gs_bindings_gse4_policy.gs:23	w21_496afb__init_c0	(b:int) -> int	buf	Initializes w21 496afb init c0 (1 arg) -> int.
