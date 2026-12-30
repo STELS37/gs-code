@@ -9,6 +9,7 @@
 ///   +16 + idx * 8 : field[idx] (u64)
 /// Modes (argv[1] first char):
 ///   (none) or 't' : run positive + negative selftests, emit summary, exit 0 on PASS.
+///   'p'           : benchmark base-shifted ctx_ptr path (buf_u64(ctx_ptr, <const>), 2 ABI args, 200000 iters).
 ///   'd'           : benchmark direct-offset lowered ctx-struct path (200000 iters).
 ///   'l'           : benchmark helper-call lowered ctx-struct path (200000 iters).
 ///   's'           : benchmark legacy manual scratch-slot path (200000 iters).
@@ -74,6 +75,26 @@ effect(mmap) fn ctx_get_checked(b: int, ctx_off: int, idx: int, dst_off: int) ->
 fn mix_step(acc: int, v: int) -> int =
   let h = (acc ^ v) + 2654435761 in
   (h << 5) ^ (h >> 3);
+
+/// Base-shifted ctx_ptr 10-field function: caller passes b + ctx_off (2 ABI args).
+/// Every field load is buf_u64(ctx_ptr, <const>), matching manual scratch-slot codegen.
+effect(mmap) fn eval_10field_ctxptr(ctx_ptr: int, salt: int) -> int =
+  let a0 = mix_step(salt, buf_u64(ctx_ptr, 16)) in
+  let a1 = mix_step(a0, buf_u64(ctx_ptr, 24)) in
+  let a2 = mix_step(a1, buf_u64(ctx_ptr, 32)) in
+  let a3 = mix_step(a2, buf_u64(ctx_ptr, 40)) in
+  let a4 = mix_step(a3, buf_u64(ctx_ptr, 48)) in
+  let a5 = mix_step(a4, buf_u64(ctx_ptr, 56)) in
+  let a6 = mix_step(a5, buf_u64(ctx_ptr, 64)) in
+  let a7 = mix_step(a6, buf_u64(ctx_ptr, 72)) in
+  let a8 = mix_step(a7, buf_u64(ctx_ptr, 80)) in
+  mix_step(a8, buf_u64(ctx_ptr, 88));
+
+/// Benchmark iteration step for base-shifted ctx_ptr path (zero per-field offset add).
+effect(mmap) fn bench_ctxptr_step(b: int, i: int) -> int =
+  let prev = buf_u64(b, 64) in
+  let v = eval_10field_ctxptr(b + 256, prev + i) in
+  let _w = buf_set_u64(b, 64, v) in b;
 
 /// Direct-offset lowered 10-field context function: inline ctx_off + <const> loads (3 ABI args).
 effect(mmap) fn eval_10field_direct(b: int, ctx_off: int, salt: int) -> int =
@@ -194,14 +215,16 @@ effect(mmap, write) fn emit_fail(b: int) -> int =
 effect(mmap, write) fn run_selftest(b: int) -> int =
   let p_low = ctx_check_lowering(10, 3) in
   let p_sz = ctx_byte_size(10) in
+  let r_ptr1 = eval_10field_ctxptr(b + 256, 42) in
   let r_dir1 = eval_10field_direct(b, 256, 42) in
   let r_low1 = eval_10field_lowered(b, 256, 42) in
   let r_scr1 = eval_10field_scratch(b, 42) in
+  let r_ptr2 = eval_10field_ctxptr(b + 256, 99991) in
   let r_dir2 = eval_10field_direct(b, 256, 99991) in
   let r_low2 = eval_10field_lowered(b, 256, 99991) in
   let r_scr2 = eval_10field_scratch(b, 99991) in
   let r_neg = run_neg_tests(b) in
-  (p_low == 0 && p_sz == 96 && r_dir1 == r_low1 && r_low1 == r_scr1 && r_dir2 == r_low2 && r_low2 == r_scr2 && r_neg == 0) ?
+  (p_low == 0 && p_sz == 96 && r_ptr1 == r_dir1 && r_dir1 == r_low1 && r_low1 == r_scr1 && r_ptr2 == r_dir2 && r_dir2 == r_low2 && r_low2 == r_scr2 && r_neg == 0) ?
     emit_pass(b) : emit_fail(b);
 
 /// Entrypoint dispatching selftest, direct/lowered/scratch benchmarks, or negative probe.
@@ -210,6 +233,10 @@ effect(mmap, write) fn main() -> int =
   let b1 = populate_fixtures(b0) in
   let argc = cli_argc() in
   let mode = argc >= 2 ? cli_argv_byte(1, 0) : 116 in
+  mode == 112 ?
+    (let _z = buf_set_u64(b1, 64, 42) in
+     let b2 = iterate(bench_ctxptr_step, 200000, b1) in
+     buf_u64(b2, 64) == 0 ? 1 : 0) :
   mode == 100 ?
     (let _z = buf_set_u64(b1, 64, 42) in
      let b2 = iterate(bench_direct_step, 200000, b1) in
