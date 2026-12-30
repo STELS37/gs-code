@@ -395,3 +395,4 @@
 .gs-cache/cas/std_civil_epoch_roundtrip.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_civil_epoch_roundtrip.gs.txt	.gs-cache/cas/std_civil_epoch_roundtrip.elf	--cli	--regions	0	--scalars	0	--dep	std/time_core.gs	--dep	std/math.gs	--dep	src/stdlib/datetime.gs
 .gs-cache/cas/std_ascii_lower_lanes.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_ascii_lower_lanes.gs.txt	.gs-cache/cas/std_ascii_lower_lanes.elf	--cli	--regions	0	--scalars	0	--dep	std/binary.gs
 .gs-cache/cas/std_base64_length_counts.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_base64_length_counts.gs.txt	.gs-cache/cas/std_base64_length_counts.elf	--cli	--regions	0	--scalars	0	--dep	std/codec_base.gs	--dep	std/math.gs	--dep	std/hdr_status.gs
+.gs-cache/cas/gs_qa_affected_execution_receipt_binding.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/qa_affected_execution_receipt_v1.gs.txt	.gs-cache/cas/gs_qa_affected_execution_receipt_binding.elf	--cli	--regions	0	--scalars	0

@@ -146,3 +146,69 @@ effect(mmap) fn drc_parse(st:int,k:int,n:int)->int=
   n<h||n>(k==2?2097152:8388608)||drc_eq(p+(reset&0),h,q,h)!=1||buf_byte(p,n-1)!=10?10:
   let a=iterate(drc_line_step,n-h,0,st,p+h,k) in
   let rc=a<0?0-a:a==n-h?0:10 in rc==0?0:rc+(drc_reset(st,k)&0);
+
+// GSAR1 v1, 640 bytes: eight LE u64 header fields, nine lowercase SHA-256 fields.
+// The trusted caller supplies a DISJOINT 416-byte observation record assembled
+// from the exact staged plan/typed recipe and independently observed child
+// results and bytes. This module cannot execute, certify recipes, or authorize
+// a release. A successful comparison is one bound gate observation only.
+// 1=DET2_ELF_NORMAL_RC, 2=DET2_COMPILE_ONLY, 3=DET2_ELF_STATIC_ARGV_NORMAL_RC,
+// 4=DET2_ELF_STATIC_ARGV_EXACT_OUTPUT. Flags 1=pair,2=ELF,4=run,8=argv,16=output.
+
+/// Require the full evidence profile, not a subset of its observed operations.
+fn ar_profile_mask(p:int)->int=p==1?7:p==2?3:p==3?15:p==4?31:0;
+/// Compare one exact observed byte; no string termination semantics.
+effect(mmap) fn ar_eq_step(ok:int,i:int,a:int,b:int)->int=ok==1&&buf_byte(a,i)==buf_byte(b,i)?1:0;
+/// Compare one full word without reading beyond the declared complete word count.
+effect(mmap) fn ar_eq_word_step(ok:int,i:int,a:int,b:int)->int=ok==1&&buf_u64(a,i*8)==buf_u64(b,i*8)?1:0;
+/// Compare exact bounded words and remaining bytes, including output/zero size.
+effect(mmap) fn ar_eq(a:int,b:int,n:int)->int=
+  let w=n/8 in let ok=iterate(ar_eq_word_step,w,1,a,b) in
+  ok!=1?0:iterate(ar_eq_step,n-w*8,1,a+w*8,b+w*8);
+/// Validate lowercase ASCII hex; trusted identity spelling cannot be arbitrary.
+effect(mmap) fn ar_hex_step(ok:int,i:int,p:int)->int=
+  let c=buf_byte(p,i) in ok==1&&((c>=48&&c<=57)||(c>=97&&c<=102))?1:0;
+/// Validate one fixed-size digest field.
+effect(mmap) fn ar_hex(p:int)->int=iterate(ar_hex_step,64,1,p);
+/// Verify one identity against the independently supplied binding.
+effect(mmap) fn ar_id_step(ok:int,i:int,r:int,o:int)->int=
+  ok==1&&ar_hex(o+160+i*64)==1&&ar_eq(r+64+i*64,o+160+i*64,64)==1?1:0;
+/// Recompute one digest from actual observed bytes, using independent SHA state.
+effect(mmap) fn ar_hash_match(c:int,p:int,n:int,d:int)->int=
+  let a=s256_init(c) in let b=s256_update(c+(a&0),p,n) in let f=s256_final_hex(c+(b&0)) in
+  ar_eq(c+240+(f&0),d,64);
+/// Require exact normal status, bound ordinal, version and full typed profile.
+effect(mmap) fn ar_header(r:int,o:int)->int=
+  let p=buf_u64(o,0) in let i=buf_u64(o,8) in let want=buf_u64(o,16) in
+  let got=buf_u64(o,24) in let w=buf_u64(o,32) in let mask=ar_profile_mask(p) in
+  mask==0||i<0||i>=4096||want<0||want>255||got!=want||w!=1||
+  (p==2&&want!=0)||buf_u64(o,40)!=mask||buf_u64(o,112)!=1||buf_u64(o,152)!=0?0:
+  buf_u64(r,0)==211833410375&&buf_u64(r,8)==1&&buf_u64(r,16)==p&&buf_u64(r,24)==i&&
+  buf_u64(r,32)==want&&buf_u64(r,40)==got&&buf_u64(r,48)==w&&buf_u64(r,56)==mask?1:0;
+/// Check bounded observation lengths before accessing bytes.
+effect(mmap) fn ar_extent(o:int)->int=
+  let a=buf_u64(o,48) in let b=buf_u64(o,56) in let d=buf_u64(o,64) in
+  let t=buf_u64(o,72) in let want=buf_u64(o,120) in let got=buf_u64(o,128) in
+  a<=0||a>4194304||b!=a||d!=a||t<0||t>4194304||got<0||got>1048576||
+  buf_u64(o,80)<=0||buf_u64(o,88)<=0||buf_u64(o,96)<=0||(t>0&&buf_u64(o,104)<=0)||
+  (got>0&&buf_u64(o,144)<=0)?0:
+  buf_u64(o,0)==4 ? (want==got&&want>=0&&(want==0||buf_u64(o,136)>0)?1:0) : want==0?1:0;
+/// Exact build-pair and unchanged-artifact equality, plus exact-output profile.
+effect(mmap) fn ar_bytes(o:int)->int=
+  let a=buf_u64(o,80) in let b=buf_u64(o,88) in let c=buf_u64(o,96) in let n=buf_u64(o,48) in
+  ar_eq(a,b,n)!=1||ar_eq(a,c,n)!=1?0:
+  buf_u64(o,0)==4?ar_eq(buf_u64(o,136),buf_u64(o,144),buf_u64(o,120)):1;
+/// Compare five independently hashed artifact/transcript/output observations.
+effect(mmap) fn ar_hashes(r:int,o:int,c:int)->int=
+  ar_hash_match(c,buf_u64(o,80),buf_u64(o,48),r+320)!=1?0:
+  ar_hash_match(c,buf_u64(o,88),buf_u64(o,56),r+384)!=1?0:
+  ar_hash_match(c,buf_u64(o,96),buf_u64(o,64),r+448)!=1?0:
+  ar_hash_match(c,buf_u64(o,104),buf_u64(o,72),r+512)!=1?0:
+  ar_hash_match(c,buf_u64(o,144),buf_u64(o,128),r+576);
+/// Return 1 for one bound observation, never for plan shape or release readiness.
+/// r and o are distinct caller-owned bounded buffers, c is 1024 writable bytes.
+effect(mmap) fn ar_check(r:int,n:int,o:int,m:int,c:int)->int=
+  n!=640||m!=416||r<=0||o<=0||c<=0||r==o?0:
+  ar_header(r,o)!=1||ar_extent(o)!=1?0:
+  iterate(ar_id_step,4,1,r,o)!=1||ar_bytes(o)!=1?0:
+  ar_hashes(r,o,c);

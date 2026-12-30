@@ -1,0 +1,131 @@
+import "tools/gs-canon/gs_direct_registry_core.gs"
+
+/// Set one byte in a fixture region.
+effect(mmap) fn art_zero(a:int,i:int,p:int)->int=a+(buf_set_byte(p,i,0)&0);
+/// Copy one fixture byte from an explicit bounded literal.
+effect(mmap) fn art_copy_step(a:int,i:int,d:int,s:int)->int=a+(buf_set_byte(d,i,buf_byte(s,i))&0);
+/// Copy exact bytes.
+effect(mmap) fn art_cp(d:int,s:int,n:int)->int=iterate(art_copy_step,n,0,d,s);
+/// Initialize one of four distinct synthetic trusted identity values.
+effect(mmap) fn art_id(a:int,i:int,r:int,o:int)->int=
+  let p=o+160+64*i in let z=iterate(art_fill,64,0,p,48+i) in a+(art_cp(r+64+64*i,p+(z&0),64)&0);
+/// Fill a bounded buffer with one ASCII byte.
+effect(mmap) fn art_fill(a:int,i:int,p:int,v:int)->int=a+(buf_set_byte(p,i,v)&0);
+/// Materialize exact known fixture bytes (43).
+effect(mmap) fn art_fox(p:int)->int=(
+  buf_set_u64(p,0,7163385811044755540)+
+  buf_set_u64(p,8,2336936577195974763)+
+  buf_set_u64(p,16,8101260403381137254)+
+  buf_set_u64(p,24,8367813887758639219)+
+  buf_set_u64(p,32,2340036040240162152)+
+  buf_set_byte(p,40,100)+
+  buf_set_byte(p,41,111)+
+  buf_set_byte(p,42,103))&0;
+/// Materialize exact known fixture bytes (4).
+effect(mmap) fn art_transcript(p:int)->int=(
+  buf_set_byte(p,0,116)+
+  buf_set_byte(p,1,101)+
+  buf_set_byte(p,2,115)+
+  buf_set_byte(p,3,116))&0;
+/// Materialize exact known fixture bytes (5).
+effect(mmap) fn art_hello(p:int)->int=(
+  buf_set_byte(p,0,104)+
+  buf_set_byte(p,1,101)+
+  buf_set_byte(p,2,108)+
+  buf_set_byte(p,3,108)+
+  buf_set_byte(p,4,111))&0;
+/// Materialize exact known fixture bytes (64).
+effect(mmap) fn art_fox_sha(p:int)->int=(
+  buf_set_u64(p,0,3702630034824050532)+
+  buf_set_u64(p,8,3763091981650376496)+
+  buf_set_u64(p,16,7161393256547432758)+
+  buf_set_u64(p,24,7364622557023055970)+
+  buf_set_u64(p,32,3775477967232525368)+
+  buf_set_u64(p,40,3906699385067758646)+
+  buf_set_u64(p,48,7377512346483188786)+
+  buf_set_u64(p,56,3618982484439676723))&0;
+/// Materialize exact known fixture bytes (64).
+effect(mmap) fn art_transcript_sha(p:int)->int=(
+  buf_set_u64(p,0,3546637913518794297)+
+  buf_set_u64(p,8,3834362321802901560)+
+  buf_set_u64(p,16,3486174674695643449)+
+  buf_set_u64(p,24,3832897965554742627)+
+  buf_set_u64(p,32,7075548864817804129)+
+  buf_set_u64(p,40,7147830776337293874)+
+  buf_set_u64(p,48,3832953843129594212)+
+  buf_set_u64(p,56,4048842924604403810))&0;
+/// Materialize exact known fixture bytes (64).
+effect(mmap) fn art_hello_sha(p:int)->int=(
+  buf_set_u64(p,0,7017281344743301938)+
+  buf_set_u64(p,8,7291384289229432373)+
+  buf_set_u64(p,16,7003768342643553842)+
+  buf_set_u64(p,24,7293916481839052131)+
+  buf_set_u64(p,32,7148731245557539377)+
+  buf_set_u64(p,40,7292790371445204529)+
+  buf_set_u64(p,48,3618135645650694967)+
+  buf_set_u64(p,56,3761130457919927097))&0;
+/// Materialize exact known fixture bytes (64).
+effect(mmap) fn art_empty_sha(p:int)->int=(
+  buf_set_u64(p,0,3617574001303499621)+
+  buf_set_u64(p,8,3760896227603265593)+
+  buf_set_u64(p,16,4063148903160504633)+
+  buf_set_u64(p,24,3761131733592193337)+
+  buf_set_u64(p,32,3775477963728959282)+
+  buf_set_u64(p,40,7148394830097888310)+
+  buf_set_u64(p,48,7075499407444620385)+
+  buf_set_u64(p,56,3834032652176144439))&0;
+/// Build one independent fixed fixture, using known SHA values from FIPS inputs.
+effect(mmap) fn art_init(a:int,p:int)->int=
+  let z=iterate(art_zero,4800,0,a) in let o=a+1024+(z&0) in
+  let x=a+4096 in let y=a+4160 in let d=a+4224 in let t=a+4288 in let out=a+4352 in let want=a+4416 in
+  let h=buf_set_u64(a,0,211833410375)+buf_set_u64(a,8,1)+buf_set_u64(a,16,p)+buf_set_u64(a,24,3)+
+    buf_set_u64(a,48,1)+buf_set_u64(a,56,ar_profile_mask(p)) in
+  let k=buf_set_u64(o+(h&0),0,p)+buf_set_u64(o,8,3)+buf_set_u64(o,32,1)+buf_set_u64(o,40,ar_profile_mask(p))+
+    buf_set_u64(o,48,43)+buf_set_u64(o,56,43)+buf_set_u64(o,64,43)+buf_set_u64(o,72,4)+
+    buf_set_u64(o,80,x)+buf_set_u64(o,88,y)+buf_set_u64(o,96,d)+buf_set_u64(o,104,t)+buf_set_u64(o,112,1)+
+    buf_set_u64(o,120,p==4?5:0)+buf_set_u64(o,128,5)+buf_set_u64(o,136,want)+buf_set_u64(o,144,out) in
+  let j=iterate(art_id,4,0,a,o+(k&0)) in
+  let v=art_fox(x+(j&0))+art_fox(y)+art_fox(d)+art_transcript(t)+art_hello(out)+art_hello(want) in
+  let q=art_fox_sha(a+320+(v&0))+
+    art_fox_sha(a+384)+
+    art_fox_sha(a+448)+
+    art_transcript_sha(a+512)+
+    art_hello_sha(a+576) in q&0;
+/// Run positive evidence profile controls, failing explicitly.
+effect(mmap) fn art_pos(ok:int,i:int,a:int)->int=
+  ok==0?0:let z=art_init(a,i<4?i+1:1) in let o=a+1024+(z&0) in
+  let m=i==4?buf_set_u64(a,32,7)+buf_set_u64(a,40,7)+buf_set_u64(o,16,7)+buf_set_u64(o,24,7):
+    i==5?buf_set_u64(o,72,0)+buf_set_u64(o,104,0)+art_empty_sha(a+512):0 in
+  ar_check(a+(m&0),640,o,416,a+2048);
+/// Mutate one receipt or trusted observation field, always independently reinitialize.
+effect(mmap) fn art_mut(a:int,o:int,i:int)->int=
+  i>=2&&i<=9 ? buf_set_u64(a,(i-2)*8,999):
+  i>=10&&i<=18 ? buf_set_byte(a,(i-9)*64,102):
+  i==19?buf_set_byte(a,4160,122):
+  i==20?buf_set_byte(a,4224,122):
+  i==21?buf_set_byte(a,4288,122):
+  i==22?buf_set_byte(a,4352,122):
+  i==23?buf_set_u64(o,112,0):
+  i==24?buf_set_u64(o,24,1):
+  i==25?buf_set_u64(o,32,2):
+  i==26?buf_set_u64(o,40,15):
+  i==27?buf_set_byte(a,4416,122):
+  i==29?buf_set_u64(o,56,2):
+  i==30?buf_set_u64(o,24,1)+buf_set_u64(a,40,1):
+  i==31?buf_set_u64(o,40,15)+buf_set_u64(a,56,15):
+  i==32?buf_set_u64(o,80,0):
+  i==33?buf_set_byte(o,160,71)+buf_set_byte(a,64,71):
+  i==34?buf_set_u64(o,120,4):
+  i==35?buf_set_u64(o,8,0-1)+buf_set_u64(a,24,0-1):
+  i==36?buf_set_u64(a,32,1)+buf_set_u64(a,40,1)+buf_set_u64(o,16,1)+buf_set_u64(o,24,1):
+  i==39?buf_set_u64(o,48,4194305)+buf_set_u64(o,56,4194305)+buf_set_u64(o,64,4194305):0;
+/// Return first false acceptance via a one-based negative test number.
+effect(mmap) fn art_neg(bad:int,i:int,a:int)->int=
+  bad!=0?bad:let z=art_init(a,i==36?2:4) in let o=a+1024+(z&0) in let m=art_mut(a,o,i) in
+  ar_check(a+(m&0),i==0?639:i==1?641:640,i==38?a:o,i==28?415:i==37?417:416,a+2048)==0?0:i+1;
+/// Explicit and independently observable normal exit, no pure-main false PASS.
+effect(mmap,write,exit_group) fn main(x:int)->int=
+  let a=sys_mmap_rw(8192) in a<=0?sys_exit(103):let p=iterate(art_pos,6,1,a) in p!=1?sys_exit(101):
+  let q=iterate(art_neg,40,0,a) in q!=0?sys_exit(q):
+  let w=sys_write(1,"GS_AFFECTED_RECEIPT_BINDING=PASS pos=6 neg=40 release_ready=0\n",62) in
+  sys_exit(w==62?0:102);

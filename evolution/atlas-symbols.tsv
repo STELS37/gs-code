@@ -24011,6 +24011,19 @@ tools/gs-canon/gs_direct_registry_core.gs:123	drc_clear_row	(r:int)->int	buf	Zer
 tools/gs-canon/gs_direct_registry_core.gs:127	drc_store	(st:int,p:int,n:int,k:int)->int	buf	Store schema-valid exact registry row; aliases have fixed four-field identity records.
 tools/gs-canon/gs_direct_registry_core.gs:138	drc_line_step	(a:int,i:int,st:int,p:int,k:int)->int	buf	Scan only printable ASCII/tab data and exact LF records.
 tools/gs-canon/gs_direct_registry_core.gs:142	drc_parse	(st:int,k:int,n:int)->int	buf	Parse exact selected registry buffer; failure leaves no accepted rows for this kind.
+tools/gs-canon/gs_direct_registry_core.gs:159	ar_profile_mask	(p:int)->int	-	Require the full evidence profile, not a subset of its observed operations.
+tools/gs-canon/gs_direct_registry_core.gs:161	ar_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare one exact observed byte; no string termination semantics.
+tools/gs-canon/gs_direct_registry_core.gs:163	ar_eq_word_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare one full word without reading beyond the declared complete word count.
+tools/gs-canon/gs_direct_registry_core.gs:165	ar_eq	(a:int,b:int,n:int)->int	buf	Compare exact bounded words and remaining bytes, including output/zero size.
+tools/gs-canon/gs_direct_registry_core.gs:169	ar_hex_step	(ok:int,i:int,p:int)->int	buf	Validate lowercase ASCII hex; trusted identity spelling cannot be arbitrary.
+tools/gs-canon/gs_direct_registry_core.gs:172	ar_hex	(p:int)->int	buf	Validate one fixed-size digest field.
+tools/gs-canon/gs_direct_registry_core.gs:174	ar_id_step	(ok:int,i:int,r:int,o:int)->int	buf	Verify one identity against the independently supplied binding.
+tools/gs-canon/gs_direct_registry_core.gs:177	ar_hash_match	(c:int,p:int,n:int,d:int)->int	buf	Recompute one digest from actual observed bytes, using independent SHA state.
+tools/gs-canon/gs_direct_registry_core.gs:181	ar_header	(r:int,o:int)->int	buf	Require exact normal status, bound ordinal, version and full typed profile.
+tools/gs-canon/gs_direct_registry_core.gs:189	ar_extent	(o:int)->int	buf	Check bounded observation lengths before accessing bytes.
+tools/gs-canon/gs_direct_registry_core.gs:197	ar_bytes	(o:int)->int	buf	Exact build-pair and unchanged-artifact equality, plus exact-output profile.
+tools/gs-canon/gs_direct_registry_core.gs:202	ar_hashes	(r:int,o:int,c:int)->int	buf	Compare five independently hashed artifact/transcript/output observations.
+tools/gs-canon/gs_direct_registry_core.gs:210	ar_check	(r:int,n:int,o:int,m:int,c:int)->int	buf	r and o are distinct caller-owned bounded buffers, c is 1024 writable bytes.
 tools/gs-canon/gs_direct_transitive_impact.gs:10	ti_g	(st:int,k:int)->int	buf	Private scalar slots outside shared catalog and registry arenas.
 tools/gs-canon/gs_direct_transitive_impact.gs:12	ti_s	(st:int,k:int,v:int)->int	buf	Store private state.
 tools/gs-canon/gs_direct_transitive_impact.gs:14	ti_lit	(st:int,k:int)->int	-	Fixed reviewed literals.
