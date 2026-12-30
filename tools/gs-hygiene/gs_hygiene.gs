@@ -1,3 +1,9 @@
+// Module: tools/gs-hygiene/gs_hygiene.gs
+// Role: Pure-GS zero-libc canonical hygiene & budget enforcer (--selftest, audit-tmp, audit-tree).
+// Returns: Exit code 0 when repo/tmp budgets pass; non-zero on hygiene or budget violation.
+// Effects: Reads newline-delimited repo paths from stdin via std/slice.gs and gs_runner_ob_common.gs.
+// Safety: Strict max_gs_entries, max_elf, max_py, max_c, and max_mjs threshold enforcement; zero libc.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "tools/gs-runner/gs_runner_ob_common.gs";
 
 import "std/slice.gs"

@@ -1,3 +1,9 @@
+// Module: tools/gs-native-authoring/gs_autofix.gs
+// Role: Pure-GS zero-libc Authoring Kernel v2 CLI (replaces tools/gs-native-authoring/gs-autofix.sh).
+// Returns: Exit code 0 on passing check/repair/build/selftest/classify; non-zero on error.
+// Effects: Reads/repairs target .gs files (or stdin '-') with bounded --max-passes N; zero libc, zero sh.
+// Safety: Uses std/slice.gs and gs_file_io_common.gs with explicit --deterministic/--check gating.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "tools/gs-arena/gs_file_io_common.gs";
 
 import "std/slice.gs"

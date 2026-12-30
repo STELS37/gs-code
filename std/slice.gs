@@ -1,3 +1,10 @@
+// Module: std/slice.gs
+// Role: std/slice.gs — Canonical Contour 4 Byte-Slice {ptr, len} & Byte-Buffer helpers.
+// Returns: Deterministic scalar/status result or updated immutable/region state handle.
+// Effects: Pure-GS zero-libc computation with no hidden global mutation or libc calls.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // std/slice.gs — Canonical Contour 4 Byte-Slice {ptr, len} & Byte-Buffer helpers.
 // Pure-GS zero-libc; zero symbol collisions with std/arena.gs (all prefixed bslice_*).
 // Typed effects: effect(mmap) for byte-buffer memory access, pure arithmetic for bounds checks.

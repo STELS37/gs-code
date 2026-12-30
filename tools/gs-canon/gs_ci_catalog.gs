@@ -1,3 +1,9 @@
+// Module: tools/gs-canon/gs_ci_catalog.gs
+// Role: Pure-GS zero-libc CI catalog validator for ci/checks.tsv and ci/direct-build.tsv.
+// Returns: Exit code 0 when schema_version==gs-ci-catalog/v1, non-empty checks[], unique ids pass.
+// Effects: Single-pass O(N) JSON parser over catalog inputs using gs_ob_common.gs and std/slice.gs.
+// Safety: Fail-closed schema, uniqueness, and manifest consistency validation; zero libc.
+// Invariants: DET=1 zero_libc=1 ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "gs_ob_common.gs"
 import "std/slice.gs"
 

@@ -1,3 +1,9 @@
+// Module: std/codec_json.gs
+// Role: Consolidated pure-GS JSON domain module (integer, query, json, io, patch, pointer, validate).
+// Returns: Integer status/boolean/value (negative or non-zero signals contract error).
+// Effects: Pure in-memory JSON parsing/validation via std/slice.gs and std/binary.gs; zero libc.
+// Safety: Canonical ABI v1 scalar contract facade with bounded slice reads and error codes.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 // Consolidated pure-GS domain module: std/codec_json.gs
 // Members: std/json-integer.gs, std/json-query.gs, std/json.gs, std/json_io.gs, std/json_patch.gs, std/json_pointer.gs, std/validate.gs

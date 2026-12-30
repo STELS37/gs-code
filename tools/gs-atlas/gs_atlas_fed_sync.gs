@@ -1,3 +1,10 @@
+// Module: tools/gs-atlas/gs_atlas_fed_sync.gs
+// Role: Pure-GS Zero-Libc Federated Atlas Sync Core.
+// Returns: Deterministic status word or structured exit code (0 on success, non-zero fail-closed).
+// Effects: Bounded pure-GS zero-libc operations; explicit caller-owned buffers only.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // Pure-GS Zero-Libc Federated Atlas Sync Core
 // Phase 3.2: GS-SSH-REPLACEMENT close final Python dependency (salt 226540..226549)
 // Standalone zero-libc W^X ELF64 core for /usr/local/bin/gs-atlas-fed-sync

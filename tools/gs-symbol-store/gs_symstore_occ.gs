@@ -1,3 +1,9 @@
+// Module: tools/gs-symbol-store/gs_symstore_occ.gs
+// Role: Pure-GS zero-libc transactional OCC symbol store (init, lease, release, commit, materialize, gc, land).
+// Returns: Exit code 0 on passing command or selftest; non-zero on lease/CAS/flock conflict or error.
+// Effects: Flat 8 MiB mmap arena, FIPS 180-4 SHA-256, O_CREAT|O_EXCL atomic leases, kernel flock; zero libc.
+// Safety: Optimistic concurrency checks via gs_symstore_cas_common.gs and bounded std/slice.gs ops.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 import "std/arena.gs"
 import "gs_symstore_io_common.gs"

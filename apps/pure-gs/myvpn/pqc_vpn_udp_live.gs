@@ -1,3 +1,9 @@
+// Module: apps/pure-gs/myvpn/pqc_vpn_udp_live.gs
+// Role: Live PQC-Only VPN (GS-PURE-VPN-44) UDP loopback tunnel & security gate (ML-KEM + ML-DSA).
+// Returns: Exit code 0 when 1,000 encrypted UDP packets, anti-replay, tamper & epoch tests pass.
+// Effects: Real AF_INET SOCK_DGRAM loopback (127.0.0.1:44701 <-> 44702) via sys_fork; zero libc.
+// Safety: Strict PQC-only (zero classical X25519/RSA/ECDSA); 1-bit tamper reject and anti-replay.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "../../../tools/gs-canon/gs_pqc_keccak_lib.gs"
 import "../../../tools/gs-canon/gs_mlkem1024_gate.gs"
 import "../../../tools/gs-canon/gs_mldsa87_gate.gs"

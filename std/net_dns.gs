@@ -1,3 +1,9 @@
+// Module: std/net_dns.gs
+// Role: Consolidated pure-GS DNS domain module (dns, dns_hdr_flags, dns_rr_parse, dns_wire; ABI v1).
+// Returns: Integer RFC 1035 validation/parse status codes (0 on valid packet; non-zero on reject).
+// Effects: Pure in-memory DNS header/question/label/pointer/RDATA checks via std/slice, std/hdr_status.
+// Safety: Bounded RFC 1035 label and compression-pointer validation reusing submodules (zero duplication).
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 // Consolidated pure-GS domain module: std/net_dns.gs
 // Members: std/dns.gs, std/dns_hdr_flags.gs, std/dns_rr_parse.gs, std/dns_wire.gs

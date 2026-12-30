@@ -1,3 +1,10 @@
+// Module: tools/gs-fleet-monitor/smtp_spaceweb_probe.gs
+// Role: Pure-GS zero-libc fleet monitor probes (outside std/ moratorium).
+// Returns: Deterministic status word or structured exit code (0 on success, non-zero fail-closed).
+// Effects: Bounded pure-GS zero-libc operations; explicit caller-owned buffers only.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // Pure-GS zero-libc fleet monitor probes (outside std/ moratorium).
 // 1) SpaceWeb SMTP & provider-checks baseline probe (argc == 1 -> rc=2, unchanged).
 // 2) Tier 1 read-only OnFailure=-ready probe: --check-myvpn-gateway-bridge

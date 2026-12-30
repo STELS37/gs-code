@@ -1,3 +1,9 @@
+// Module: std/http_core.gs
+// Role: Consolidated pure-GS HTTP domain module (server, http, contract, engine, service).
+// Returns: Integer HTTP parse/contract/service status codes (negative/non-zero signals error).
+// Effects: Pure in-memory buffer handling via std/slice, std/hdr_status, std/codec_bin_wire, std/binary.
+// Safety: Shared header-status framing and bounded slice checks across merged HTTP submodules.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 import "std/hdr_status.gs"
 import "std/codec_bin_wire.gs"

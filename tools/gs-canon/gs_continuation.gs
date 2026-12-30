@@ -1,3 +1,9 @@
+// Module: tools/gs-canon/gs_continuation.gs
+// Role: Pure-GS zero-libc Continuation & Swarm Handoff Ledger v2 CLI (v1/v2 owner_lock, depends_on).
+// Returns: Exit code 0 on passing --selftest/check/next/claim/release; non-zero on schema/lock failure.
+// Effects: Reads JSONL ledger paths and performs atomic unlock/claim rewrites via gs_ob_common.gs; zero libc.
+// Safety: Fail-closed schema verification, depends_on gate, owner check, and lock TTL validation.
+// Invariants: DET=1 zero_libc=1 ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "gs_ob_common.gs"
 // tools/gs-canon/gs_continuation.gs
 // Pure-GS Zero-Libc Continuation & Swarm Handoff Ledger v2 (DET=1, zero_libc=1)

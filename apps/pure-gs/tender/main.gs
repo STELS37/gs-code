@@ -1,3 +1,9 @@
+// Module: apps/pure-gs/tender/main.gs
+// Role: Pure-GS zero-libc Tender entrypoint with Pillar-5 semantic layer (TenderVerdict, TenderCore).
+// Returns: Integer verdict/exit code (OobSentinel=90099 on out-of-bounds reject; 0 on valid run).
+// Effects: Uses std/policy-eval.gs over TenderIngress/CategoryDispatch topology; zero libc.
+// Safety: Fail-closed out-of-bounds verdict sentinel with +0 B ELF64 parity.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/policy-eval.gs"
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
 

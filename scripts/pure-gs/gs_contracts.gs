@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_contracts.gs
+// Role: Pure-GS zero-libc replacement for scripts/gs-contracts.sh (--self-test | <repo-root>).
+// Returns: Exit code 0 when repository contract checks pass; non-zero on contract violation.
+// Effects: Reads repo contract targets via std/slice.gs; zero libc, zero shell.
+// Safety: Bounded slice-backed scanning and deterministic contract verification paths.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 // Pure-GS zero-libc replacement for scripts/gs-contracts.sh

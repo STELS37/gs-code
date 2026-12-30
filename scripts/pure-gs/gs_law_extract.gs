@@ -1,3 +1,10 @@
+// Module: scripts/pure-gs/gs_law_extract.gs
+// Role: Pure-GS zero-libc law/witness extractor & harness emitter for gs-law-verify.sh (zero recursion).
+// Returns: Deterministic scalar/status result or updated immutable/region state handle.
+// Effects: Pure-GS zero-libc computation with no hidden global mutation or libc calls.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 import "std/slice.gs"
 // Pure-GS zero-libc law/witness extractor & harness emitter for gs-law-verify.sh (zero recursion).
 // Usage: gs_law_extract.elf <harness_out> <meta_out> <counts_out> <file1> [file2 ...]

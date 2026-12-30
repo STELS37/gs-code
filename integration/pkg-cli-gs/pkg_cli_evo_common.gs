@@ -1,3 +1,10 @@
+// Module: integration/pkg-cli-gs/pkg_cli_evo_common.gs
+// Role: Shared zero-libc helpers for integration/pkg-cli-gs/{gs_pkg_cli,pkg-evo}.gs (salt=95301).
+// Returns: Zero on verified contract/security check pass; non-zero fail-closed code otherwise.
+// Effects: Pure-GS zero-libc state transitions within caller-supplied flat arrays/regions.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // Shared zero-libc helpers for integration/pkg-cli-gs/{gs_pkg_cli,pkg-evo}.gs (salt=95301)
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 

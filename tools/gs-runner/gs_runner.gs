@@ -1,3 +1,10 @@
+// Module: tools/gs-runner/gs_runner.gs
+// Role: tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V31, TSV-only, auto CAS prebuild).
+// Returns: Deterministic status word or structured exit code (0 on success, non-zero fail-closed).
+// Effects: Bounded pure-GS zero-libc operations; explicit caller-owned buffers only.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V31, TSV-only, auto CAS prebuild)
 // Usage:
 //   gs_runner --selftest

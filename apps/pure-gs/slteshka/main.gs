@@ -1,3 +1,9 @@
+// Module: apps/pure-gs/slteshka/main.gs
+// Role: Pure-GS zero-libc Slteshka entrypoint with Pillar-5 semantic layer (SlteshkaVerdict, SlteshkaCore).
+// Returns: Integer verdict/exit code (e.g. ZeroBaseline=3010101, NegWordReject=99000 on reject).
+// Effects: Uses std/bits.gs bit-level primitives and SecurityIngress topology; zero libc.
+// Safety: Fail-closed negative-word rejection via SlteshkaVerdict with +0 B ELF64 parity.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/bits.gs"
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
 

@@ -1,3 +1,9 @@
+// Module: std/crypto_aead_hash.gs
+// Role: Consolidated pure-GS AEAD/hash module (AES-GCM, ChaCha20, Poly1305, SHA-1, SHA-512, SipHash24).
+// Returns: Integer auth/digest status codes (0 on valid verify; non-zero on tamper/contract error).
+// Effects: Pure in-memory crypto over caller-owned buffers via std/sha256, std/bits, std/codec_base.
+// Safety: Reuses shared header/status helpers (std/hdr_status.gs) with explicit length/tag verification.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/hdr_status.gs"
 import "std/sha256.gs"
 import "std/bits.gs"

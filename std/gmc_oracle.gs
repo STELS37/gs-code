@@ -1,3 +1,9 @@
+// Module: std/gmc_oracle.gs
+// Role: Contour-3 AI co-compiler oracle module (gs_spec, gs_context, gs_hole via std/gmc_mcp.gs).
+// Returns: Integer status/emission code (negative or non-zero signals contract error).
+// Effects: Pure arena-backed formatting over st slots 32..41, file buf (96 KB), and query buffer.
+// Safety: Bounded arena offsets (st+163840 file, st+147700 query) via std/slice.gs and std/binary.gs.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 import "std/binary.gs"
 import "std/gmc_mcp.gs"

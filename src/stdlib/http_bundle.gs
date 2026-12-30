@@ -1,3 +1,10 @@
+// Module: src/stdlib/http_bundle.gs
+// Role: Consolidated domain module: src/stdlib/http_bundle.gs.
+// Returns: Deterministic scalar/status result or updated immutable/region state handle.
+// Effects: Pure-GS zero-libc computation with no hidden global mutation or libc calls.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // Consolidated domain module: src/stdlib/http_bundle.gs
 // Members: src/stdlib/http-response.gs, src/stdlib/http-server.gs, src/stdlib/http.gs, src/stdlib/http1-json.gs, src/stdlib/http1-text.gs, src/stdlib/http1.gs
 

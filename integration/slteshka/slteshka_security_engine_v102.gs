@@ -1,3 +1,10 @@
+// Module: integration/slteshka/slteshka_security_engine_v102.gs
+// Role: Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers.
+// Returns: Zero on verified contract/security check pass; non-zero fail-closed code otherwise.
+// Effects: Pure-GS zero-libc state transitions within caller-supplied flat arrays/regions.
+// Safety: Zero behavior/ABI changes; comment-only header, zero libc, fail-closed bounds.
+// Invariants: fn params <= 6; iterate() nargs <= 6; deterministic W^X-compatible pure GS.
+
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
 

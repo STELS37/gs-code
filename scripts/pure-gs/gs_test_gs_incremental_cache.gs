@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_test_gs_incremental_cache.gs
+// Role: Pure-GS zero-libc test harness for incremental cache (imports std/slice.gs).
+// Returns: Exit code 0 on passing incremental-cache assertions; non-zero rc on failure message.
+// Effects: Declares proc, fs_ro, fs_rw, and mmap effects for fd reads and vfork/execve checks; zero libc.
+// Safety: Bounded cap in fd reads and explicit -1 return when needle is absent in haystack.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 /// Returns byte offset of first occurrence of needle in haystack, or -1 if absent.
