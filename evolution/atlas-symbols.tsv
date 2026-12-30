@@ -36477,7 +36477,7 @@ tools/gs-law-witness/law_witness_kernel.gs:8	patch_law_gate_verdict	(has_law_fla
 tools/gs-law-witness/law_witness_kernel.gs:14	rollback_integrity_ok	(pre_len: int, post_len: int, pre_hash_eq_post: int, tmp_cleaned: int, violation_printed: int) -> int	-	Verify rollback preserved byte length, content hash, temp cleanup, and violation reporting.
 tools/gs-law-witness/law_witness_kernel.gs:18	witness_coverage_score	(total_laws: int, laws_with_witness: int, total_witnesses: int, pass_witnesses: int) -> int	-	Compute law witness coverage score from total and passing law/witness counts.
 tools/gs-law-witness/law_witness_kernel.gs:23	suite_verdict	(det_ok: int, zero_libc_ok: int, pos_pass: int, neg_fail_closed: int, cli_e2e_ok: int, r_s: int) -> int	-	Combine determinism, zero-libc, positive, negative, CLI E2E, rollback, and SHA checks.
-tools/gs-law-witness/law_witness_kernel.gs:27	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	-	Dispatch the law witness kernel verification mode with numeric arguments.
+tools/gs-law-witness/law_witness_kernel.gs:28	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	pure	Dispatch the law witness kernel verification mode with numeric arguments.
 tools/gs-layout/gs_layout_canon.gs:6	lc_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
 tools/gs-layout/gs_layout_canon.gs:10	lc_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
 tools/gs-layout/gs_layout_canon.gs:19	lc_copy_arg_step	(b: int, i: int) -> int	buf	Copy argv[idx] byte i into arena[dst..dst+lim] until NUL.
@@ -41632,25 +41632,25 @@ tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:
 tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:16	n10_09_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:20	n10_09_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:25	n10_09_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-ATOMIC-BATCH-SUPERSESSION deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:33	main	() -> int	pure	Run all GS-EDITOR-DIAG-ATOMIC-BATCH-SUPERSESSION deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:6	n10_08_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-PRODUCER-OWNERSHIP.
 tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:12	n10_08_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:16	n10_08_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:20	n10_08_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:25	n10_08_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:33	main	() -> int	pure	Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:6	n10_07_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-REVISION-IDENTITY.
 tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:12	n10_07_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:16	n10_07_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:20	n10_07_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:25	n10_07_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-REVISION-IDENTITY deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:33	main	() -> int	pure	Run all GS-EDITOR-DIAG-REVISION-IDENTITY deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:6	n10_10_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-STALE-CACHE-RECEIPT.
 tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:12	n10_10_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:16	n10_10_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
 tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:20	n10_10_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
 tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:25	n10_10_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
-tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-STALE-CACHE-RECEIPT deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:33	main	() -> int	pure	Run all GS-EDITOR-DIAG-STALE-CACHE-RECEIPT deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:10	ff_hex	(v:int)->int	-	Validate lowercase hexadecimal byte.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:12	ff_hex_step	(ok:int,i:int,b:int)->int	buf	Validate exact bytes within the bounded newline-delimited evidence field.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:14	ff_nz_step	(ok:int,i:int,b:int)->int	buf	Require at least one nonzero digit for concrete identity.
