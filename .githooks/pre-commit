@@ -803,39 +803,78 @@ for _sf in $STAGED_ALL; do
 done
 # CLI_FLAG_NULL_TERM_GUARD: reject "--..." buf_byte CLI checks without cstr_len or == 0 terminator
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/|tools/[^/]+/|apps/pure-gs/[^/]+/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
-  for _cf in "$ROOT"/scripts/pure-gs/*.gs "$ROOT"/integration/*/*.gs "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs; do
-    [ -f "$_cf" ] || continue
-    case "$_cf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
-    _bad="$(awk '
-      /^[[:space:]]*\/\// { next }
-      {
-        p2 = p1; p1 = cur; cur = $0
-        if (cur ~ /buf_byte\([^,]+,[[:space:]]*0[[:space:]]*\)[[:space:]]*==[[:space:]]*45[[:space:]]*&&[[:space:]]*buf_byte\([^,]+,[[:space:]]*1[[:space:]]*\)[[:space:]]*==[[:space:]]*45/) {
-          blk = p1 " " cur
-          ln = NR
-          if (cur !~ /[?;]/) {
-            for (k = 0; k < 14; k++) {
-              if (getline nx > 0) {
-                blk = blk " " nx
-                p2 = p1; p1 = cur; cur = nx
-                if (nx ~ /[?;]/) break
+  _cf_targets=""
+  _cf_full=0
+  if [ "${GS_CLIFLAG_FULL:-0}" = "1" ] || [ "${GS_PRECOMMIT_FORCE:-0}" = "1" ]; then
+    _cf_full=1
+    for _cf in "$ROOT"/scripts/pure-gs/*.gs "$ROOT"/integration/*/*.gs "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs; do
+      [ -f "$_cf" ] || continue
+      case "$_cf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
+      _cf_targets="${_cf_targets:+$_cf_targets }$_cf"
+    done
+  else
+    for _sf in $STAGED_ALL; do
+      case "$_sf" in
+        scripts/pure-gs/*/*.gs|integration/*/*/*.gs|tools/*/*/*.gs|apps/pure-gs/*/*/*.gs) continue ;;
+        scripts/pure-gs/*.gs|integration/*/*.gs|tools/*/*.gs|apps/pure-gs/*/*.gs)
+          case "$_sf" in tools/gs-canon/*) continue ;; esac
+          _cf="$ROOT/$_sf"
+          [ -f "$_cf" ] || continue
+          _cf_targets="${_cf_targets:+$_cf_targets }$_cf"
+          ;;
+      esac
+    done
+  fi
+  _cf_stamp="$ROOT/.gs-cache/cli-flag-null-term.stamp"
+  _cf_hit=0
+  _cf_key=""
+  if [ "$_cf_full" -eq 0 ] && [ -n "$_cf_targets" ]; then
+    _cf_key="V1:$(stat -c '%n:%i:%s:%y:%z' $_cf_targets 2>/dev/null | tr '\n' '|')"
+    if [ -f "$_cf_stamp" ]; then
+      _cf_prev=""
+      IFS= read -r _cf_prev < "$_cf_stamp" || true
+      if [ "$_cf_prev" = "$_cf_key" ]; then
+        _cf_hit=1
+      fi
+    fi
+  fi
+  if [ "$_cf_hit" -eq 0 ]; then
+    for _cf in $_cf_targets; do
+      _bad="$(awk '
+        /^[[:space:]]*\/\// { next }
+        {
+          p2 = p1; p1 = cur; cur = $0
+          if (cur ~ /buf_byte\([^,]+,[[:space:]]*0[[:space:]]*\)[[:space:]]*==[[:space:]]*45[[:space:]]*&&[[:space:]]*buf_byte\([^,]+,[[:space:]]*1[[:space:]]*\)[[:space:]]*==[[:space:]]*45/) {
+            blk = p1 " " cur
+            ln = NR
+            if (cur !~ /[?;]/) {
+              for (k = 0; k < 14; k++) {
+                if (getline nx > 0) {
+                  blk = blk " " nx
+                  p2 = p1; p1 = cur; cur = nx
+                  if (nx ~ /[?;]/) break
+                }
               }
             }
-          }
-          if (blk !~ /cstr_len/ && blk !~ /==[[:space:]]*(0|61)([^0-9]|$)/) {
-            print FILENAME ":" ln
+            if (blk !~ /cstr_len/ && blk !~ /==[[:space:]]*(0|61)([^0-9]|$)/) {
+              print FILENAME ":" ln
+            }
           }
         }
-      }
-    ' "$_cf")"
-    if [ -n "$_bad" ]; then
-      echo "CLI_FLAG_NULL_TERM_GUARD_FAIL" >&2
-      echo "  WHAT: CLI flag prefix check without NUL/length terminator at $_bad" >&2
-      echo "  WHY:  Prefix-only matching falsely accepts longer flags (Invariant #4, fail-closed CLI)." >&2
-      echo "  FIX:  Add buf_byte(p, len) == 0 or exact cstr_len(p) == len check in the condition, then re-stage." >&2
-      exit 1
+      ' "$_cf")"
+      if [ -n "$_bad" ]; then
+        echo "CLI_FLAG_NULL_TERM_GUARD_FAIL" >&2
+        echo "  WHAT: CLI flag prefix check without NUL/length terminator at $_bad" >&2
+        echo "  WHY:  Prefix-only matching falsely accepts longer flags (Invariant #4, fail-closed CLI)." >&2
+        echo "  FIX:  Add buf_byte(p, len) == 0 or exact cstr_len(p) == len check in the condition, then re-stage." >&2
+        exit 1
+      fi
+    done
+    if [ "$_cf_full" -eq 0 ] && [ -n "$_cf_key" ]; then
+      mkdir -p "$ROOT/.gs-cache" 2>/dev/null || true
+      printf '%s\n' "$_cf_key" > "$_cf_stamp"
     fi
-  done
+  fi
 fi
 
 # BUF_SET_U64_PTR_RET_GUARD: reject unsafe buf_set_u64 pointer-return bugs in staged .gs files
