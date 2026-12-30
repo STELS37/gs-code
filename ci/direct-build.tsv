@@ -50,7 +50,7 @@
 .gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs	.gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mldsa87_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_mldsa87_gate.gs	.gs-cache/cas/gs_mldsa87_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mlkem1024_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_mlkem1024_gate.gs	.gs-cache/cas/gs_mlkem1024_gate.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_proof_summary.elf	default	0	@GS_SEED@	--det-compile	integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs	.gs-cache/cas/gs_proof_summary.elf	--ordinal	-1	--regions	0	--scalars	8	--scalar-result
+.gs-cache/cas/gs_proof_summary.elf	default	0	@GS_SEED@	--det-compile	integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs	.gs-cache/cas/gs_proof_summary.elf	--ordinal	-1	--regions	0	--scalars	6	--scalar-result
 .gs-cache/cas/gs_repo_invariant_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-spec-gen/gs_repo_invariant_gate.gs	.gs-cache/cas/gs_repo_invariant_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_schema_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_schema_gate.gs	.gs-cache/cas/gs_schema_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_sha256sums_elf_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_sha256sums_elf_guard.gs	.gs-cache/cas/gs_sha256sums_elf_guard.elf	--cli	--regions	0	--scalars	0
@@ -100,7 +100,7 @@
 .gs-cache/cas/multiarch_rec_abi_gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs	.gs-cache/cas/multiarch_rec_abi_gate.elf	--cli
 .gs-cache/cas/multiarch_siphash24_parity.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_siphash24_emit.gs	.gs-cache/cas/multiarch_siphash24_parity.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/office_2048_contract.elf	default	0	@GS_SEED@	--det-compile	integration/e2e-contracts/office_2048_contract.gs	.gs-cache/cas/office_2048_contract.elf	--regions	0	--scalars	0
-.gs-cache/cas/office_math_gate.elf	default	0	@GS_SEED@	--det-compile	integration/office-math-membership-gate/office_membership_dep_gate.gs	.gs-cache/cas/office_math_gate.elf	--ordinal	-1	--regions	0	--scalars	12	--scalar-result
+.gs-cache/cas/office_math_gate.elf	default	0	@GS_SEED@	--det-compile	integration/office-math-membership-gate/office_membership_dep_gate.gs	.gs-cache/cas/office_math_gate.elf	--ordinal	-1	--regions	0	--scalars	6	--scalar-result
 .gs-cache/cas/p5_suite_gate.elf	default	0	@GS_SEED@	--det-compile	pillar5/gate/p5_suite_gate.gs	.gs-cache/cas/p5_suite_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/phase24_http_kv_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/phase24_http_kv_gate.gs	.gs-cache/cas/phase24_http_kv_gate.elf	--regions	1	--scalars	0
 .gs-cache/cas/pure_gs_apps_parity_check.elf	default	0	@GS_SEED@	--det-compile	tests/pure_gs_apps_parity_check.gs	.gs-cache/cas/pure_gs_apps_parity_check.elf	--cli

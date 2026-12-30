@@ -5,7 +5,7 @@ aarch64-seccomp-pipeline-mode4-gate	default	0	.gs-cache/cas/gs_auto_seccomp_elf_
 aarch64-seccomp-prologue-gate	default	52	.gs-cache/cas/aarch64-seccomp-prologue-gate.elf
 aicloud-earnings-router-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 aicloud-order-worker-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
-all-trees-master-ci-gate	default	0	.gs-cache/cas/all_trees_master_ci_gate.elf	--check-elf	bootstrap/gs-seed.x86_64.elf
+all-trees-master-ci-gate	default	0	.gs-cache/cas/gs_verify_all_trees_master.elf	--check-elf	bootstrap/gs-seed.x86_64.elf
 alloc-stack-env-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 arena-frame-bounds-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 bench-collective-tx-20	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-bench-tx20
@@ -242,7 +242,7 @@ test-projects-passport-integrity	default	0	.gs-cache/cas/gs_passport_integrity.e
 tls13_core_p25al_gate	default	0	.gs-cache/cas/tls13_p25al_run_gate.elf	.gs-cache/cas/tls13_core_p25al_gate.elf
 multiarch-pqc-only-policy	default	0	.gs-cache/cas/gs_pqc_policy_gate.elf
 verify-all-prod-frame-sessions	default	0	.gs-cache/cas/prod_frame_sessions_gate.elf	.gs-cache/cas/ledger_frame_session.elf	34
-verify-native-session-pool-supervisor	default	0	.gs-cache/cas/native_session_supervisor_gate.elf	.gs-cache/cas/session_pool_supervisor.elf	.gs-cache/cas/ledger_frame_session.elf	8008e698245a8043220bcba8216a38dfe3ff57c7870ce34dd27547811b4f3c72	34
+verify-native-session-pool-supervisor	default	0	.gs-cache/cas/native_session_supervisor_gate.elf	.gs-cache/cas/session_pool_supervisor.elf	.gs-cache/cas/ledger_frame_session.elf	fa1e85546630a38b95341d538f457ea55658b3e4e67929fd1678f34c33d214f5	34
 test-gs-mcp-wrapper-ghb3-e2e	default	0	.gs-cache/cas/gs_mcp_wrap_gate.elf
 gs-projects-paths-apps	default	0	.gs-cache/cas/gs_projects_paths_check.elf	apps/pure-gs/gs.projects.jsonl
 gs-projects-paths-root	default	0	.gs-cache/cas/gs_projects_paths_check.elf	gs.projects.jsonl
