@@ -24,6 +24,26 @@ Four exact local input/output cases ran on both artifacts, including opaque byte
 This proof covers only the named local x86-64 Linux source example. It does not assert installation, runtime release, other-server updates, general platform readiness or every program's reproducibility. The following live Atlas quick start and installed tool commands are separate from this source-only path.
 
 
+## Packaged SDK Quickstart
+
+You can build and run the Atlas engine completely offline from a fresh checkout using the bundled seed compiler (`bootstrap/gs-seed.x86_64.elf`), with no `/var/lib/gsd` state or external runtime required:
+
+```sh
+# 1. Deterministic offline build of gs-atlas
+./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-atlas/gs_atlas.gs /tmp/gs-atlas.elf
+./bootstrap/gs-seed.x86_64.elf --check-elf64 /tmp/gs-atlas.elf
+
+# 2. Show the full command surface
+/tmp/gs-atlas.elf --help
+
+# 3. Initialize a standalone project queue in your own directory
+/tmp/gs-atlas.elf project --root /tmp/my-proj init my-app
+/tmp/gs-atlas.elf project --root /tmp/my-proj register my-app /path/to/my-app
+/tmp/gs-atlas.elf project --root /tmp/my-proj list
+```
+
+**Product engine vs. internal repo roadmap:** `tools/gs-atlas/gs_atlas.gs` and `project --root <dir>` are the portable engine for your own projects and local queues. The repository's `evolution/atlas-roadmap.tsv` and `evolution/atlas-*.txt` files track internal development of this repository and are separate from user-created project queues.
+
 ## Quick Start for Agents & Engineers
 
 Do not read historical prose dumps. Enter through the live **Living Atlas**:

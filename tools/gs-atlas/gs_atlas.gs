@@ -259,7 +259,7 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 112 && c1 == 114 && buf_byte(p, 2) == 111 && buf_byte(p, 3) == 106 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 0) ? 27 :
     ga_zf_is_critic(p) == 1 ? 28 :
     ga_zf_is_loop(p) == 1 ? 29 :
-    ga_zf_is_selftest(p) == 1 ? 30 : 28
+    ga_zf_is_selftest(p) == 1 ? 30 : 99
   );
 
 // --- Roadmap check step (reused by check and sync) ---
@@ -3039,7 +3039,7 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close) fn ga_write_next_ready(fd:
 
 /// Write canonical implemented command list (single source for boot capsule and --help usage).
 effect(fs_rw) fn ga_write_cmd_surface(fd:int) -> int =
-  sys_write(fd, "boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash|project", 258);
+  sys_write(fd, "boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash|project|critic|zf-loop|zf-selftest", 285);
 
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
@@ -3425,7 +3425,7 @@ effect(mmap) fn ga_refine_mmap_effects(mem:int, wctx:int) -> int =
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
   ga_cwd_has_git(mem + 2048) == 0 ? (
-    let w = sys_write(2, "E_ATLAS_NOT_REPO\n  WHAT: Current directory has no .git repository.\n  WHY:  gs-atlas sync never creates evolution/ outside a git repo (CWD=/ guard).\n  FIX:  cd to the repo root (e.g. /opt/gs-code-live) before running gs-atlas sync.\n", 231) in
+    let w = sys_write(2, "E_ATLAS_NOT_REPO\n  WHAT: Current directory has no .git repository.\n  WHY:  gs-atlas sync never creates evolution/ outside a git repo (CWD=/ guard).\n  FIX:  cd to the repo root (e.g. $GS_REPO_ROOT) before running gs-atlas sync.\n", 227) in
     1 + (w & 0)
   ) : (
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
@@ -4598,7 +4598,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_callers(ac:int, mem:int) -> int
     qlen <= 0 ? 2 : (
       let fd = ga_z_open_callers(mem) in
       fd < 0 ? (
-        let w = sys_write(2, "CALLERS=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  callers requires evolution/atlas-callers.tsv or /var/lib/gsd/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 203) in
+        let w = sys_write(2, "CALLERS=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  callers requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 204) in
         1 + (w & 0)
       ) : (
         let fbuf = mem + 1048576 in let st = mem + 8192 in
@@ -4700,7 +4700,7 @@ effect(mmap, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat) f
       let use_gsd = fd0 < 0 ? 1 : 0 in
       let fd = fd0 >= 0 ? fd0 : sys_openat(0 - 100, ga_z_gsd_callers_path(mem + 2112), 131072, 0) in
       fd < 0 ? (
-        let w = sys_write(2, "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or /var/lib/gsd/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 201) in
+        let w = sys_write(2, "IMPACT=FAIL\n  WHAT: Missing atlas-callers.tsv.\n  WHY:  impact requires evolution/atlas-callers.tsv or $GS_STATE_DIR/atlas-callers.tsv.\n  FIX:  Run gs-atlas sync to generate evolution/atlas-callers.tsv.\n", 202) in
         1 + (w & 0)
       ) : (
         let cbuf = mem + 8392704 in let cn = sys_read(fd, cbuf, 16777000) in let fst_ok = sys_fstat(fd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(fd) in
@@ -5791,7 +5791,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, un
     slen <= 0 ? 2 : (
       ga_q_ipc_try(mem, sym, slen) == 1 ? 0 : (
       let sfd = ga_z_open_symbols(mem) in
-      sfd < 0 ? (let w = sys_write(2, "ERR missing evolution/atlas-symbols.tsv and /var/lib/gsd/atlas-symbols.tsv\n", 75) in 1 + (w & 0)) : (
+      sfd < 0 ? (let w = sys_write(2, "ERR missing evolution/atlas-symbols.tsv and $GS_STATE_DIR/atlas-symbols.tsv\n", 76) in 1 + (w & 0)) : (
         let sbuf = mem + 4096 in let sn = sys_read(sfd, sbuf, 8388600) in let scl = sys_close(sfd) in
         sn <= 0 ? (1 + (scl & 0)) : (
           let st = mem + 512 in let sc = mem + 1024 in let eqsc = mem + 1280 in
@@ -5831,7 +5831,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, un
               let cbuf = mem + 8392704 in let cn = sys_read(cfd, cbuf, 16777000) in let fst_ok = sys_fstat(cfd, mem + 26214784) == 0 ? 1 : 0 in let ccl = sys_close(cfd) in
               let ws = use_gsd == 0 ?
                 sys_write(1, "callers_source: evolution/atlas-callers.tsv\n", 44) :
-                sys_write(1, "callers_source: /var/lib/gsd/atlas-callers.tsv\n", 47) in
+                sys_write(1, "callers_source: $GS_STATE_DIR/atlas-callers.tsv\n", 48) in
               let ec = ga_cal_idx_load_or_build(mem, cbuf, cn, use_gsd, sc, fst_ok) in
               let we = sys_write(1, "graph_edges: ", 13) + ga_write_u64(1, ec, sc) + sys_write(1, "\n", 1) in
               let ndep = ga_imp_bfs(mem, 1, sym, slen, 4, 64) in
@@ -6603,7 +6603,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_next(ac:int, mem:int) -> int =
       let has_pass = buf_u64(rp, 32) in
       let pass_off = buf_u64(rp, 64) in let pass_len = buf_u64(rp, 72) in
       (rfd < 0 && has_pass == 0) ? (
-        let w = sys_write(2, "WHAT: atlas roadmap not found\nWHY: neither evolution/atlas-roadmap.tsv nor /var/lib/gsd/atlas-roadmap.tsv is readable\nFIX: run from repo root or run gs-atlas sync to refresh /var/lib/gsd/atlas-roadmap.tsv\n", 205) in
+        let w = sys_write(2, "WHAT: atlas roadmap not found\nWHY: neither evolution/atlas-roadmap.tsv nor $GS_STATE_DIR/atlas-roadmap.tsv is readable\nFIX: run from repo root or run gs-atlas sync to refresh $GS_STATE_DIR/atlas-roadmap.tsv\n", 207) in
         1 + (w & 0)
       ) : (m_tot == 0 && has_pass == 0) ? (
         let w = sys_write(2, "WHAT: project not found in atlas roadmap or passports\nWHY: zero fabricated statuses (Atlas Addendum §1)\nFIX: pass a valid project/task/path id or '*' for repo scope\n", 166) in
