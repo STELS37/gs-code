@@ -26298,15 +26298,15 @@ tools/gs-canon/gs_impact.gs:309	eff_tok_bit	(buf:int, p:int, l:int) -> int	-	gs_
 tools/gs-canon/gs_impact.gs:313	tok_end_step	(acc:int, i:int, st:int) -> int	-	gs_impact: tok end step (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:321	ident_len_at	(st:int, buf:int, pos:int, n:int) -> int	-	gs_impact: ident len at (st, buf, pos, n) -> int.
 tools/gs-canon/gs_impact.gs:327	is_effect_kw	(buf:int, i:int, n:int) -> int	-	gs_impact: is effect kw (buf, i, n) -> int.
-tools/gs-canon/gs_impact.gs:335	scan_eff_list_step	(acc:int, i:int, st:int) -> int	-	acc: 0=ready, 1=in_ident, <0=done
+tools/gs-canon/gs_impact.gs:335	scan_eff_list_step	(acc:int, i:int, st:int) -> int	-	gs_impact: scan eff list step (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:352	scan_eff_mask_range	(st:int, buf:int, start:int, n:int, slot:int, max_len:int) -> int	-	gs_impact: scan eff mask range (st, buf, start, n, slot, max_len) -> int.
 tools/gs-canon/gs_impact.gs:358	scan_src_ws_step	(acc:int, i:int, st:int) -> int	-	gs_impact: scan src comment skip (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:368	scan_src_line_is_comment	(st:int, line_start:int, n:int) -> int	-	gs_impact: scan src line is comment (st, line_start, n) -> int.
-tools/gs-canon/gs_impact.gs:377	scan_src_step	(acc:int, i:int, st:int) -> int	-	slot 34 lex mode: 0=code, 1=line_comment, 2=string, 3=string_escape
+tools/gs-canon/gs_impact.gs:377	scan_src_step	(acc:int, i:int, st:int) -> int	-	gs_impact: scan src step (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:420	atlas_read_step	(acc:int, i:int, st:int) -> int	read	gs_impact: atlas read step (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:430	read_atlas_file	(st:int, path:int) -> int	openat, read, close, buf	gs_impact: read atlas file (st, path) -> int.
 tools/gs-canon/gs_impact.gs:439	path_eq_step	(acc:int, i:int, st:int) -> int	-	gs_impact: path eq step (acc, i, st) -> int.
-tools/gs-canon/gs_impact.gs:445	atlas_find_col4_step	(acc:int, i:int, st:int) -> int	-	acc = tab count seen; stops when tab count reaches 3 by returning 0 - i - 1
+tools/gs-canon/gs_impact.gs:445	atlas_find_col4_step	(acc:int, i:int, st:int) -> int	-	gs_impact: atlas find col4 step (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:456	atlas_scan_step	(acc:int, i:int, st:int) -> int	-	gs_impact: atlas scan step (acc, i, st) -> int.
 tools/gs-canon/gs_impact.gs:477	source_verdict	(hd:int, dm:int, um:int, ha:int, af:int, am:int) -> int	-	gs_impact: source verdict (hd, dm, um, ha, af, am) -> int.
 tools/gs-canon/gs_impact.gs:487	run_check_source	(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int	openat, read, close, write, mmap	gs_impact: run check source (st, src_path, has_atlas, atlas_path) -> int.

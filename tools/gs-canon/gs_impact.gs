@@ -330,8 +330,8 @@ fn is_effect_kw(buf:int, i:int, n:int) -> int =
    ub(buf, i+3) == 101 && ub(buf, i+4) == 99 && ub(buf, i+5) == 116 &&
    ub(buf, i+6) == 40) ? 1 : 0;
 
-/// gs_impact: scan eff list step (acc, i, st) -> int.
 // acc: 0=ready, 1=in_ident, <0=done
+/// gs_impact: scan eff list step (acc, i, st) -> int.
 fn scan_eff_list_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let buf = sget(st, 45) in
@@ -372,8 +372,8 @@ fn scan_src_line_is_comment(st:int, line_start:int, n:int) -> int =
   let p = line_start + off in
   (p + 2 <= n && ub(st + 65536, p) == 47 && ub(st + 65536, p + 1) == 47) ? 1 : 0;
 
-/// gs_impact: scan src step (acc, i, st) -> int.
 // slot 34 lex mode: 0=code, 1=line_comment, 2=string, 3=string_escape
+/// gs_impact: scan src step (acc, i, st) -> int.
 fn scan_src_step(acc:int, i:int, st:int) -> int =
   let buf = st + 65536 in
   let n = sget(st, 12) in
@@ -440,8 +440,8 @@ fn path_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   (ub(sget(st, 38), sget(st, 42) + i) == ub(sget(st, 40), i)) ? 1 : 0;
 
-/// gs_impact: atlas find col4 step (acc, i, st) -> int.
 // acc = tab count seen; stops when tab count reaches 3 by returning 0 - i - 1
+/// gs_impact: atlas find col4 step (acc, i, st) -> int.
 fn atlas_find_col4_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let abuf = sget(st, 38) in
