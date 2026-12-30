@@ -35,7 +35,7 @@ fn irdrc_test_policy_inverse() -> int =
   0;
 
 /// Run all GS-IR-DIAG-RAW-SOURCE-COORDINATE-SCHEMA gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = irdrc_test_spans();
   r1 != 0 ? r1 :
   irdrc_test_policy_inverse();

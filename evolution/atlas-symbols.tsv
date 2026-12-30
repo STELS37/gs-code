@@ -22164,23 +22164,23 @@ tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:11	irdrc_policy_ok	(en
 tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:15	irdrc_inverse_ok	(raw_off: int, mapped_off: int, inverse_off: int) -> int	-	Validate round-trip inverse offset mapping equals original raw byte offset.
 tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:20	irdrc_test_spans	() -> int	-	Verify raw byte span bounds and rejection of inverted/overflow spans.
 tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:29	irdrc_test_policy_inverse	() -> int	-	Verify explicit encoding policy and inverse coordinate round-trip.
-tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:38	main	() -> int	-	Run all GS-IR-DIAG-RAW-SOURCE-COORDINATE-SCHEMA gate checks.
+tests/std/gs_ir_diag_raw_source_coordinate_schema_gate.gs:38	main	() -> int	pure	Run all GS-IR-DIAG-RAW-SOURCE-COORDINATE-SCHEMA gate checks.
 tests/std/gs_ir_effect_call_scc_closure_gate.gs:5	eb6_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_effect_call_scc_closure_gate.gs:11	eb6_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_effect_call_scc_closure_gate.gs:15	eb6_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_effect_call_scc_closure_gate.gs:19	main	() -> int	-	Run all GS-IR-EFFECT-CALL-SCC-CLOSURE contract checks.
+tests/std/gs_ir_effect_call_scc_closure_gate.gs:19	main	() -> int	pure	Run all GS-IR-EFFECT-CALL-SCC-CLOSURE contract checks.
 tests/std/gs_ir_effect_declared_checked_schema_gate.gs:5	eb7_5_valid	(confirmed: int, schema_id: int, max_schema: int) -> int	-	Validate explicit confirmation and bounded effect schema index.
 tests/std/gs_ir_effect_declared_checked_schema_gate.gs:11	eb7_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic effect authority epoch progression.
 tests/std/gs_ir_effect_declared_checked_schema_gate.gs:15	eb7_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched declared-vs-checked effect authority digests.
-tests/std/gs_ir_effect_declared_checked_schema_gate.gs:19	main	() -> int	-	Run all GS-IR-EFFECT-DECLARED-CHECKED-SCHEMA contract checks.
+tests/std/gs_ir_effect_declared_checked_schema_gate.gs:19	main	() -> int	pure	Run all GS-IR-EFFECT-DECLARED-CHECKED-SCHEMA contract checks.
 tests/std/gs_ir_effect_ordered_cfg_identity_gate.gs:5	eb4_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_effect_ordered_cfg_identity_gate.gs:11	eb4_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_effect_ordered_cfg_identity_gate.gs:15	eb4_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_effect_ordered_cfg_identity_gate.gs:19	main	() -> int	-	Run all GS-IR-EFFECT-ORDERED-CFG-IDENTITY contract checks.
+tests/std/gs_ir_effect_ordered_cfg_identity_gate.gs:19	main	() -> int	pure	Run all GS-IR-EFFECT-ORDERED-CFG-IDENTITY contract checks.
 tests/std/gs_ir_effect_pinned_receipt_gate.gs:5	eb6_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_effect_pinned_receipt_gate.gs:11	eb6_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_effect_pinned_receipt_gate.gs:15	eb6_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_effect_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-EFFECT-PINNED-RECEIPT contract checks.
+tests/std/gs_ir_effect_pinned_receipt_gate.gs:19	main	() -> int	pure	Run all GS-IR-EFFECT-PINNED-RECEIPT contract checks.
 tests/std/gs_ir_effect_read_closure_gate.gs:5	irerc_merge_effects	(caller_fx: int, callee_fx: int, unknown_bit: int) -> int	-	Merge caller and callee effect bitmasks when both are resolved.
 tests/std/gs_ir_effect_read_closure_gate.gs:9	irerc_closure_ok	(mask: int, unknown_bit: int, steps: int, max_steps: int) -> int	-	Accept effect closure only when resolved, non-unknown, and bounded.
 tests/std/gs_ir_effect_read_closure_gate.gs:14	irerc_scc_mark	(mask: int, scc_bit: int, in_scc: int) -> int	-	Preserve recursive SCC marker bit during closure fixpoint merge.
