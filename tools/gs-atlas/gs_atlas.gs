@@ -3431,7 +3431,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
   let ctx = mem in let sc = mem + 1052672 + 16384 in
   let dbuf = mem + 1118208 in let sym_buf = mem + 201326592 in
-  let dt_buf = mem + 3543040 in let rm_buf = mem + 3280896 in
+  let dt_buf = mem + 3543040 in let rm_buf = mem + 188743680 in
   let now_ts = ga_now_epoch(mem) in let i0 = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) + ga_put64(ctx, 16, 0) + ga_put64(ctx, 24, 0) in
   let i1 = ga_put64(ctx, 32, 0) + ga_put64(ctx, 40, 0) + ga_put64(ctx, 48, 0) + ga_put64(ctx, 56, 0) in
   let i2 = ga_put64(ctx, 64, 0) + ga_put64(ctx, 72, 0) + ga_put64(ctx, 80, 0) + ga_put64(ctx, 88, 0) in
@@ -3455,7 +3455,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
       let rfd0 = sys_openat(0 - 100, ga_path_kind(p, 1), 131649, 420) in
       rfd0 < 0 ? 1 : (let rw = sys_write(rfd0, "# id\tstatus\ttarget_path\tgate\tgoal\tmetric_target\n", 48) in let rc0 = sys_close(rfd0) in (rw + rc0) & 0)
     ) : 0 in
-    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
+    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 4194304) : 0 in
     let rcl = rfd >= 0 ? sys_close(rfd) : 0 in let rst = mem + 1536 in
     let rtbuf = mem + 768 in let ru0 = ga_put64(rst, 0, rn) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) + ga_put64(rst, 24, 0) in
     let ru1 = ga_put64(rst, 32, 0) + ga_put64(rst, 40, 1) + ga_put64(rst, 48, rtbuf) + ga_put64(rst, 56, 0) in
