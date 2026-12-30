@@ -200,7 +200,11 @@ fn sc_put_default_path(p:int) -> int =
 // Emit summary line: MCP_V2_SOCK=PASS|FAIL reqs=N ok=K forks=0 p50_us=X p99_us=Y max_us=Z neg_ok=1
 effect(write, mmap)
 /// Writes the client latency and pass-count summary line to stdout.
-fn sc_emit_summary(out:int, okc:int, total:int, p50:int, p99:int, mx:int, neg_ok:int, pass:int) -> int =
+fn sc_emit_summary(out:int, ok_tot:int, p50:int, p99:int, mx:int, flags:int) -> int =
+  let okc = ok_tot >> 32 in
+  let total = ok_tot & 4294967295 in
+  let neg_ok = flags & 1 in
+  let pass = (flags >> 1) & 1 in
   // "MCP_V2_SOCK="
   let _0 = buf_set_u64(out, 0, 6007575774483202893) in
   let _p0 = pass == 1 ? buf_set_u64(out, 8, 6004214541096534863) : buf_set_u64(out, 8, 5496996590114259791) in
@@ -260,5 +264,5 @@ fn main(x:int) -> int =
   let p99 = okc > 0 ? sc_get64(_srt, (nreq - 2) * 8) : 0 in
   let mx = okc > 0 ? sc_get64(_srt, (nreq - 1) * 8) : 0 in
   let pass = (neg_ok == 1 && crc == 0 && okc == nreq && p99 < 5000) ? 1 : 0 in
-  let _w = sc_emit_summary(out, okc, nreq, p50, p99, mx, neg_ok, pass) in
+  let _w = sc_emit_summary(out, (okc << 32) | (nreq & 4294967295), p50, p99, mx, (neg_ok & 1) | ((pass & 1) << 1)) in
   sys_exit((pass == 1 ? 0 : 1) + ((_w + cl + x) & 0));

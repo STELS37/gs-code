@@ -173,7 +173,9 @@ fn pc_cmd_sha256(path:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, proc, exit_group)
 /// Invoke pure-GS compiler once and capture output ELF bytes.
-fn pc_run_once(b:int, comp:int, entry:int, src_buf:int, src_len:int, out_buf:int, cap:int, st_off:int) -> int =
+fn pc_run_once(b:int, comp:int, entry:int, src_len:int, out_buf:int, st_off:int) -> int =
+  let src_buf = b + 16384 in
+  let cap = 4194304 in
   let _p0 = sys_pipe2(b + 1024, 0) in
   let _p1 = _p0 == 0 ? sys_pipe2(b + 1040, 0) : (0 - 1) in
   (_p0 != 0 || _p1 != 0) ? (0 - 1) : (
@@ -228,11 +230,11 @@ fn pc_do_compile(b:int, src_arg:int, entry:int, out_p:int, comp:int) -> int =
   cok == 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"invalid_compiler_elf\"}\n", 44) in sys_exit(_we >= 0 ? 1 : 1)) : (
     let src_len = pc_is_dash(src_arg) == 1 ? pc_read_fd_all(0, b + 16384, 4194304) : pc_read_file_all(src_arg, b + 16384, 4194304) in
     src_len <= 0 ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"empty_or_missing_source\"}\n", 47) in sys_exit(_we >= 0 ? 1 : 1)) : (
-      let n1 = pc_run_once(b, comp, entry, b + 16384, src_len, b + 4210688, 4194304, 1064) in
+      let n1 = pc_run_once(b, comp, entry, src_len, b + 4210688, 1064) in
       let cst1 = pc_get_i32(b, 1064) in
       let st1 = (cst1 & 127) == 0 ? ((cst1 >> 8) & 255) : (0 - 1) in
       (st1 != 0 || n1 < 64) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"compile_failed_run1\"}\n", 43) in sys_exit(_we >= 0 ? 1 : 1)) : (
-        let n2 = pc_run_once(b, comp, entry, b + 16384, src_len, b + 8404992, 4194304, 1072) in
+        let n2 = pc_run_once(b, comp, entry, src_len, b + 8404992, 1072) in
         let cst2 = pc_get_i32(b, 1072) in
         let st2 = (cst2 & 127) == 0 ? ((cst2 >> 8) & 255) : (0 - 1) in
         (st2 != 0 || n2 != n1 || pc_mem_eq(b + 4210688, b + 8404992, n1) != 1) ? (let _we = sys_write(1, "{\"ok\":false,\"error\":\"non_deterministic_compile\"}\n", 49) in sys_exit(_we >= 0 ? 1 : 1)) : (

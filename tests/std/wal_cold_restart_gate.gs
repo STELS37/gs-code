@@ -84,7 +84,13 @@ fn wcg_write_all(fd:int, buf:int, target:int, ctx:int) -> int =
 // Append one aligned WAL record into wal_buf at wal_off; returns next offset.
 effect(mmap)
 /// Appends a framed WAL record with CRC and sequence number to wal_buf.
-fn wcg_append(wal_buf:int, wal_off:int, wal_cap:int, op_type:int, seq:int, key_ptr:int, klen:int, val_ptr:int, vlen:int) -> int =
+fn wcg_append(wal_buf:int, wal_off_cap:int, op_seq:int, key_ptr:int, val_ptr:int, klen_vlen:int) -> int =
+  let wal_off = ((wal_off_cap & 4294967295) << 32) >> 32 in
+  let wal_cap = wal_off_cap >> 32 in
+  let op_type = ((op_seq & 4294967295) << 32) >> 32 in
+  let seq = op_seq >> 32 in
+  let klen = ((klen_vlen & 4294967295) << 32) >> 32 in
+  let vlen = klen_vlen >> 32 in
   let raw_sz = 28 + klen + vlen in
   let aligned_sz = std_kv_wal_rec_aligned_bytes(raw_sz) in
   (aligned_sz <= 0 || wal_off + aligned_sz > wal_cap) ? (0 - 1) :
@@ -113,8 +119,7 @@ fn wcg_verify_one(wal_buf:int, wal_off:int, file_sz:int, prev_seq:int) -> int =
   let stored_crc = k_get_u32_le(rec, 24) in
   let actual_crc = (klen >= 0 && vlen >= 0 && 28 + klen + vlen <= avail) ?
     wcg_crc(rec + 28, klen + vlen, 17 + op + seq) : 0 in
-  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4,
-                           stored_crc, actual_crc, prev_seq, seq);
+  std_kv_wal_verify_record(magic, ((ver) & 65535) | (((op) & 255) << 16) | (((0) & 255) << 24), ((klen) & 65535) | (((vlen) & 65535) << 16), avail - 4, ((stored_crc) & 4294967295) | (((actual_crc) & 4294967295) << 32), ((prev_seq) & 4294967295) | (((seq) & 4294967295) << 32));
 
 // Multi-record replay ctx:
 //   +0=wal_buf(u64), +8=file_sz(u32), +12=off(u32),
@@ -154,21 +159,47 @@ fn wcg_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
   let cnt = iterate(wcg_replay_step_fn, max_recs, 0, ctx) in
   cnt + ((_0 + _1 + _3 + _5) & 0);
 
-effect(mmap, openat, write, read, fsync, close, unlinkat)
-/// Writes, closes, reopens, and replays the WAL file to verify cold restart.
-fn wcg_file_roundtrip(mem:int, wal_sz:int) -> int =
-  let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_wal_cold42.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_wal_cold42.log", 655937, 420) in
-  let wn = fdw >= 0 ? wcg_write_all(fdw, mem + 1024, wal_sz, mem + 8192) : 0 in
-  let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
-  let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
-  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_wal_cold42.log", 655360, 0) : (0 - 1) in
+/// Writes/reopens only its own exclusively-created synthetic WAL fixture.
+effect(mmap, openat, write, read, fsync, close, unlinkat) fn wcg_file_roundtrip(mem:int, wal_sz:int, path:int) -> int =
+  let fdw = sys_openat(0 - 100, path, 655553, 384) in
+  fdw < 0 ? 0 :
+  let wn = wcg_write_all(fdw, mem + 1024, wal_sz, mem + 8192) in
+  let fs = sys_fsync(fdw) in
+  let cw = sys_close(fdw) in
+  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, path, 655360, 0) : (0 - 1) in
   let rn = fdr >= 0 ? wcg_read_exact(fdr, mem + 4096, wal_sz, mem + 8192) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
-  let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_wal_cold42.log", 0) in
+  let clean = sys_unlinkat(0 - 100, path, 0) in
   let eq = rn == wal_sz ? wcg_bytes_eq(mem + 1024, mem + 4096, wal_sz, mem + 8256) : 0 in
-  (fdw >= 0 && wn == wal_sz && fs == 0 && cw == 0 && fdr >= 0 && rn == wal_sz && cr == 0 && eq == 1) ?
-    1 + ((_u0 + _u1) & 0) : 0;
+  (wn == wal_sz && fs == 0 && cw == 0 && fdr >= 0 && rn == wal_sz && cr == 0 && clean == 0 && eq == 1) ? 1 : 0;
+
+/// Attempt one exclusive private directory name; return exact length on success.
+effect(mmap, mkdirat) fn wcg_dir_step(n:int, i:int, dir:int, scr:int, pid:int) -> int =
+  n > 0 ? n :
+  let a = k_put_u64_le(dir, 0, 3275074807475827759) in
+  let b = k_put_u64_le(dir + (a & 0), 8, 7236281173032067447) in
+  let c = k_put_u64_le(dir + (b & 0), 16, 2961972) in
+  let o2 = k_put_i64(dir + (c & 0), 19, pid, scr) in
+  let d = ksb(dir, o2, 45) in
+  let o3 = k_put_i64(dir, o2 + 1 + (d & 0), i, scr) in
+  let z = ksb(dir, o3, 0) in
+  sys_mkdirat(0 - 100, dir + (z & 0), 448) == 0 ? o3 : 0;
+
+/// No-argument gate uses bounded, exclusive private temporary directory creation.
+effect(mmap, mkdirat, proc, openat, write, read, fsync, close, unlinkat) fn wcg_default_roundtrip(mem:int, wal_sz:int) -> int =
+  let dir = mem + 8448 in
+  let path = mem + 8704 in
+  let scr = mem + 8960 in
+  let pid = k_fx_getpid() in
+  pid <= 0 ? 0 :
+  let created = iterate(wcg_dir_step, 16, 0, dir, scr, pid) in
+  created <= 0 ? 0 :
+  let cp = k_memcpy(path, 0, dir, 0, created) in
+  let a = k_put_u64_le(path + (cp & 0), created, 7809644666712713775) in
+  let b = k_put_u64_le(path + (a & 0), created + 8, 1818326830) in
+  let rt = wcg_file_roundtrip(mem, wal_sz, path + (b & 0)) in
+  let clean = sys_unlinkat(0 - 100, dir + (rt & 0), 512) in
+  (rt == 1 && clean == 0) ? 1 : 0;
 
 effect(mmap)
 /// Runs negative corruption tests to ensure damaged WAL records fail closed.
@@ -197,18 +228,19 @@ fn wcg_verify_neg(mem:int, w1:int, w2:int, wal_sz:int) -> int =
   let tr_ok = (c3 == 2 && o3 == w2 && e3 != 0) ? 1 : 0 in
   (mid_ok == 1 && hdr_ok == 1 && tr_ok == 1) ? 1 + ((_cm + _rm + _ch + _rh) & 0) : 0;
 
-effect(mmap, openat, write, read, fsync, close, unlinkat, exit_group)
 /// Executes the full WAL cold restart roundtrip and negative integrity gate.
-fn main(argc_dummy:int) -> int =
+effect(mmap, openat, write, read, fsync, close, unlinkat, exit_group, mkdirat, proc) fn main(argc_dummy:int) -> int =
+  let argc = cli_argc() in
+  (argc != 1 && argc != 2) ? 11 :
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
   let _ai = arena_init(mem, 16384) in
   let _k0 = k_put_u32_le(mem, 256, 7040363) in
   let _v0 = k_put_u64_le(mem, 288, 32550529888022881) in
-  let w1 = wcg_append(mem + 1024, 0, 2048, 2, 1, mem + 256, 3, mem + 288, 7) in
-  let w2 = w1 > 0 ? wcg_append(mem + 1024, w1, 2048, 2, 2, mem + 256, 3, mem + 288, 7) : 0 in
-  let w3 = w2 > w1 ? wcg_append(mem + 1024, w2, 2048, 2, 3, mem + 256, 3, mem + 288, 7) : 0 in
-  let rt = w3 > w2 ? wcg_file_roundtrip(mem, w3) : 0 in
+  let w1 = wcg_append(mem + 1024, (((0) & 4294967295) | (((2048) & 4294967295) << 32)), (((2) & 4294967295) | (((1) & 4294967295) << 32)), mem + 256, mem + 288, (((3) & 4294967295) | (((7) & 4294967295) << 32))) in
+  let w2 = w1 > 0 ? wcg_append(mem + 1024, (((w1) & 4294967295) | (((2048) & 4294967295) << 32)), (((2) & 4294967295) | (((2) & 4294967295) << 32)), mem + 256, mem + 288, (((3) & 4294967295) | (((7) & 4294967295) << 32))) : 0 in
+  let w3 = w2 > w1 ? wcg_append(mem + 1024, (((w2) & 4294967295) | (((2048) & 4294967295) << 32)), (((2) & 4294967295) | (((3) & 4294967295) << 32)), mem + 256, mem + 288, (((3) & 4294967295) | (((7) & 4294967295) << 32))) : 0 in
+  let rt = w3 > w2 ? (argc == 1 ? wcg_default_roundtrip(mem, w3) : wcg_file_roundtrip(mem, w3, cli_argv_ptr(1))) : 0 in
   let ok_cnt = rt == 1 ? wcg_replay_all(mem + 4096, w3, 8, mem + 8320) : 0 in
   let ok_off = k_get_u32_le(mem + 8320, 12) in
   let ok_rc = k_get_u32_le(mem + 8320, 28) in

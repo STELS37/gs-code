@@ -556,6 +556,42 @@ effect(mmap) fn ssc_out_u64_rev(b:int, i:int) -> int =
      buf_set_byte(b, 15888 + i, 48 + d) + buf_set_u64(b, 480, nv) + buf_set_u64(b, 488, i + 1)) in
   b + (z & 0);
 
+/// Execute one SHA-256 compression round.
+effect(mmap) fn sha_r_step(b:int, i:int) -> int =
+  let va = buf_u64(b, 320) in let vb = buf_u64(b, 328) in let vc = buf_u64(b, 336) in let vd = buf_u64(b, 344) in
+  let ve = buf_u64(b, 352) in let vf = buf_u64(b, 360) in let vg = buf_u64(b, 368) in let vh = buf_u64(b, 376) in
+  let s1 = (((ve >> 6) | (ve << 26)) ^ ((ve >> 11) | (ve << 21)) ^ ((ve >> 25) | (ve << 7))) & 4294967295 in
+  let ch = vg ^ (ve & (vf ^ vg)) in
+  let t1 = vh + s1 + ch + sha256_k(i) + buf_u64(b, 512 + (i << 3)) in
+  let s0 = (((va >> 2) | (va << 30)) ^ ((va >> 13) | (va << 19)) ^ ((va >> 22) | (va << 10))) & 4294967295 in
+  let maj = (va & (vb | vc)) | (vb & vc) in
+  let z = buf_set_u64(b, 376, vg) + buf_set_u64(b, 368, vf) + buf_set_u64(b, 360, ve) +
+          buf_set_u64(b, 352, (vd + t1) & 4294967295) + buf_set_u64(b, 344, vc) +
+          buf_set_u64(b, 336, vb) + buf_set_u64(b, 328, va) + buf_set_u64(b, 320, (t1 + s0 + maj) & 4294967295) in
+  b + (z & 0);
+
+/// Load four message schedule words from a 64-byte block.
+effect(mmap) fn sha_load_w4_step(b:int, g:int, blk_off:int) -> int = sha_load_w4(b, blk_off, g);
+
+/// Compress one 64-byte block into the SHA-256 state.
+effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
+  let b1 = iterate(sha_load_w4_step, 4, b, blk_off) in
+  let b2 = iterate(sha_ext_w4, 12, b1) in
+  let h0 = buf_u64(b2, 256) in let h1 = buf_u64(b2, 264) in let h2 = buf_u64(b2, 272) in let h3 = buf_u64(b2, 280) in
+  let h4 = buf_u64(b2, 288) in let h5 = buf_u64(b2, 296) in let h6 = buf_u64(b2, 304) in let h7 = buf_u64(b2, 312) in
+  let zc = buf_set_u64(b2, 320, h0) + buf_set_u64(b2, 328, h1) + buf_set_u64(b2, 336, h2) + buf_set_u64(b2, 344, h3) +
+           buf_set_u64(b2, 352, h4) + buf_set_u64(b2, 360, h5) + buf_set_u64(b2, 368, h6) + buf_set_u64(b2, 376, h7) in
+  let b4 = iterate(sha_r_step, 64, b2 + (zc & 0)) in
+  let za = buf_set_u64(b4, 256, (h0 + buf_u64(b4, 320)) & 4294967295) +
+           buf_set_u64(b4, 264, (h1 + buf_u64(b4, 328)) & 4294967295) +
+           buf_set_u64(b4, 272, (h2 + buf_u64(b4, 336)) & 4294967295) +
+           buf_set_u64(b4, 280, (h3 + buf_u64(b4, 344)) & 4294967295) +
+           buf_set_u64(b4, 288, (h4 + buf_u64(b4, 352)) & 4294967295) +
+           buf_set_u64(b4, 296, (h5 + buf_u64(b4, 360)) & 4294967295) +
+           buf_set_u64(b4, 304, (h6 + buf_u64(b4, 368)) & 4294967295) +
+           buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
+  b4 + (za & 0);
+
 /// [symstore] Shared ssc_sha_full_blk_step.
 fn ssc_sha_full_blk_step(b:int, i:int) -> int =
   sha_compress(b, buf_u64(b, 176) + (i << 6));

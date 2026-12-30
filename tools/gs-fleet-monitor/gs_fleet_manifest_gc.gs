@@ -535,7 +535,8 @@ effect(mmap) fn fg_is_num_name(p:int, n:int, sc:int) -> int =
   );
 
 /// Fleet-manifest-gc helper: chk proc link.
-effect(mmap, fs_ro) fn fg_chk_proc_link(pp:int, pl:int, lbuf:int, path:int, tlen:int, suf:int, sl:int, sc:int) -> int =
+effect(mmap, fs_ro) fn fg_chk_proc_link(pp:int, lbuf:int, path:int, suf:int, pl_tl_sl:int, sc:int) -> int =
+  let pl = pl_tl_sl >> 40 in let tlen = (pl_tl_sl >> 20) & 1048575 in let sl = pl_tl_sl & 1048575 in
   let z0 = fg_cp_n(pp + pl, suf, sl, sc) + buf_set_byte(pp, pl + sl, 0) in let rn = sys_readlink(pp + (z0 & 0), lbuf, 1023) in
   rn <= 0 ? 0 : fg_starts_path(lbuf, rn, path, tlen, sc);
 
@@ -549,10 +550,10 @@ effect(mmap, fs_ro) fn fg_proc_step(off:int, i:int, cfg:int) -> int =
       let hit = fg_is_num_name(np, nl, sc) == 1 ? (
         let pp = buf_u64(cfg, 40) in let lbuf = buf_u64(cfg, 48) in let path = buf_u64(cfg, 16) in let tlen = buf_u64(cfg, 24) in let suf = buf_u64(cfg, 56) in
         let _p0 = buf_set_u64(pp, 0, 52104118038575) + fg_cp_n(pp + 6, np, nl, sc) in
-        let pl = 6 + nl in let _s1 = buf_set_u64(suf, 0, 1685545775) in let h1 = fg_chk_proc_link(pp + (_p0 & 0), pl, lbuf, path, tlen, suf + (_s1 & 0), 4, sc) in
+        let pl = 6 + nl in let _s1 = buf_set_u64(suf, 0, 1685545775) in let h1 = fg_chk_proc_link(pp + (_p0 & 0), lbuf, path, suf + (_s1 & 0), (((pl) << 40) | (((tlen) & 1048575) << 20) | ((4) & 1048575)), sc) in
         let h2 = h1 == 1 ? 1 : (
           let _s2 = buf_set_u64(suf, 0, 500085781039) in
-          fg_chk_proc_link(pp, pl, lbuf, path, tlen, suf + (_s2 & 0), 5, sc)
+          fg_chk_proc_link(pp, lbuf, path, suf + (_s2 & 0), (((pl) << 40) | (((tlen) & 1048575) << 20) | ((5) & 1048575)), sc)
         ) in
         h2
       ) : 0 in
@@ -805,7 +806,8 @@ effect(mmap) fn fg_sha_init_h(h:int) -> int =
 effect(mmap) fn fg_sha_zero_step(acc:int, i:int, b:int) -> int = buf_set_byte(b, i, 0) + (acc & 0);
 
 /// Performs SHA-256 operation (finish).
-effect(mmap) fn fg_sha_finish(h:int, blk:int, blen:int, total_bytes:int, w:int, k:int, t:int, cfg:int, out:int) -> int =
+effect(mmap) fn fg_sha_finish(h:int, blk:int, cfg:int, out:int) -> int =
+  let blen = buf_u64(cfg, 88) in let total_bytes = buf_u64(cfg, 96) in let w = buf_u64(cfg, 64) in let k = buf_u64(cfg, 72) in let t = buf_u64(cfg, 80) in
   let bits = total_bytes * 8 in let z0 = buf_set_byte(blk, blen, 128) in let z1 = blen + 1 < 64 ? iterate(fg_sha_zero_step, 64 - (blen + 1), 0, blk + blen + 1) : 0 in
   let z2 = blen + 1 > 56 ? (
     let c1 = fg_sha_compress(h, blk, w, k, t, cfg) in let cz = iterate(fg_sha_zero_step, 56, 0, blk) in
@@ -831,7 +833,7 @@ effect(mmap) fn fg_sha_mem(buf:int, n:int, mem:int, out:int) -> int =
   let k = mem + 262144 in let w = mem + 262656 in let h = mem + 263168 in let t = mem + 263232 in let blk = mem + 263296 in let cfg = mem + 263488 in
   let z0 = fg_sha_init_k(k) + fg_sha_init_h(h) +
            buf_set_u64(cfg, 32, buf) + buf_set_u64(cfg, 40, n) + buf_set_u64(cfg, 48, h) in
-  let off = n >= 64 ? iterate(fg_sha_buf_step, 64, 0, cfg) : 0 in let rem = n - off in let z1 = rem > 0 ? fg_cp_n(blk, buf + off, rem, mem + 323456) : 0 in let z2 = fg_sha_finish(h, blk, rem, n, w, k, t, cfg, out) in
+  let off = n >= 64 ? iterate(fg_sha_buf_step, 64, 0, cfg) : 0 in let rem = n - off in let z1 = rem > 0 ? fg_cp_n(blk, buf + off, rem, mem + 323456) : 0 in let z2 = ((buf_set_u64(cfg, 64, w) + buf_set_u64(cfg, 72, k) + buf_set_u64(cfg, 80, t) + buf_set_u64(cfg, 88, rem) + buf_set_u64(cfg, 96, n)) & 0) + fg_sha_finish(h, blk, cfg, out) in
   (z0 + z1 + z2) & 0;
 
 /// Iterate step for SHA-256 (chunk).
@@ -867,7 +869,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sha256_file(path:int, mem:int, ou
              buf_set_u64(cfg, 72, fd) + buf_set_u64(cfg, 112, 0) in
     let st = iterate(fg_sha_fd_step, 4096, 0, cfg) in let cl = sys_close(fd) in
     st != 1 ? (0 + ((cl + z0) & 0)) : (
-      let fin = fg_sha_finish(h, blk, buf_u64(cfg, 56), buf_u64(cfg, 112), w, k, t, cfg, out) in
+      let fin = ((buf_set_u64(cfg, 64, w) + buf_set_u64(cfg, 72, k) + buf_set_u64(cfg, 80, t) + buf_set_u64(cfg, 88, buf_u64(cfg, 56)) + buf_set_u64(cfg, 96, buf_u64(cfg, 112))) & 0) + fg_sha_finish(h, blk, cfg, out) in
       1 + ((cl + z0 + fin) & 0)
     )
   );
@@ -1856,7 +1858,8 @@ effect(mmap) fn fg_ict_skip_nondig_step(pos:int, i:int, cfg:int) -> int =
   );
 
 /// Parses mem val for inode/cache trim.
-effect(mmap) fn fg_ict_parse_mem_val(b:int, nb:int, k0:int, k1:int, k2:int, k3:int, sc:int) -> int =
+effect(mmap) fn fg_ict_parse_mem_val(b:int, nb:int, k01:int, k23:int, sc:int) -> int =
+  let k0 = k01 >> 32 in let k1 = k01 & 4294967295 in let k2 = k23 >> 32 in let k3 = k23 & 4294967295 in
   let _c = buf_set_u64(sc,0,b)+buf_set_u64(sc,8,nb)+buf_set_u64(sc,16,k0)+buf_set_u64(sc,24,k1)+buf_set_u64(sc,32,k2)+buf_set_u64(sc,40,k3) in let idx = iterate(fg_ict_find_key_step, 4096, 0 - 1, sc + (_c & 0)) in
   idx < 0 ? 0 : (
     let p = iterate(fg_ict_skip_nondig_step, 64, idx + 4, sc) in
@@ -1864,7 +1867,8 @@ effect(mmap) fn fg_ict_parse_mem_val(b:int, nb:int, k0:int, k1:int, k2:int, k3:i
   );
 
 /// Parses avg10 x100 for inode/cache trim.
-effect(mmap) fn fg_ict_parse_avg10_x100(b:int, nb:int, k0:int, k1:int, k2:int, k3:int, sc:int) -> int =
+effect(mmap) fn fg_ict_parse_avg10_x100(b:int, nb:int, k01:int, k23:int, sc:int) -> int =
+  let k0 = k01 >> 32 in let k1 = k01 & 4294967295 in let k2 = k23 >> 32 in let k3 = k23 & 4294967295 in
   let _c = buf_set_u64(sc,0,b)+buf_set_u64(sc,8,nb)+buf_set_u64(sc,16,k0)+buf_set_u64(sc,24,k1)+buf_set_u64(sc,32,k2)+buf_set_u64(sc,40,k3) in let line = iterate(fg_ict_find_key_step, 512, 0 - 1, sc + (_c & 0)) in
   line < 0 ? 10000 : (
     let _c2 = buf_set_u64(sc,16,97)+buf_set_u64(sc,24,118)+buf_set_u64(sc,32,103)+buf_set_u64(sc,40,49) in let ai = iterate(fg_ict_find_key_step, 64, 0 - 1, sc + (_c2 & 0)) in
@@ -1881,12 +1885,12 @@ effect(mmap) fn fg_ict_parse_avg10_x100(b:int, nb:int, k0:int, k1:int, k2:int, k
 effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn fg_do_ict(mem:int, dry:int) -> int =
   let p_vfs=mem+420000 in let p_mem=mem+420048 in let p_pmem=mem+420080 in let p_pio=mem+420120 in let sc=mem+420256 in let ob=mem+421000 in let rb=mem+422000 in
   let _u = fg_put_ict_vfs(p_vfs)+fg_put_ict_mem(p_mem)+fg_put_ict_pmem(p_pmem)+fg_put_ict_pio(p_pio) in let mfd = sys_openat(0 - 100, p_mem + (_u & 0), 655360, 0) in let mnb = mfd >= 0 ? sys_read(mfd, rb, 4095) : 0 in
-  let _mc = mfd >= 0 ? sys_close(mfd) : 0 in let mtot = mnb > 0 ? fg_ict_parse_mem_val(rb, mnb + (_mc & 0), 77, 101, 109, 84, sc) : 0 in
-  let mava = mnb > 0 ? fg_ict_parse_mem_val(rb, mnb, 77, 101, 109, 65, sc) : 0 in let av_x = mtot > 0 ? (mava * 10000) / mtot : 0 in
+  let _mc = mfd >= 0 ? sys_close(mfd) : 0 in let mtot = mnb > 0 ? fg_ict_parse_mem_val(rb, mnb + (_mc & 0), (((77) << 32) | ((101) & 4294967295)), (((109) << 32) | ((84) & 4294967295)), sc) : 0 in
+  let mava = mnb > 0 ? fg_ict_parse_mem_val(rb, mnb, (((77) << 32) | ((101) & 4294967295)), (((109) << 32) | ((65) & 4294967295)), sc) : 0 in let av_x = mtot > 0 ? (mava * 10000) / mtot : 0 in
   let pfd1 = sys_openat(0 - 100, p_pmem, 655360, 0) in let pnb1 = pfd1 >= 0 ? sys_read(pfd1, rb, 511) : 0 in let _pc1 = pfd1 >= 0 ? sys_close(pfd1) : 0 in
-  let mf_x = pnb1 > 0 ? fg_ict_parse_avg10_x100(rb, pnb1 + (_pc1 & 0), 102, 117, 108, 108, sc) : 10000 in
+  let mf_x = pnb1 > 0 ? fg_ict_parse_avg10_x100(rb, pnb1 + (_pc1 & 0), (((102) << 32) | ((117) & 4294967295)), (((108) << 32) | ((108) & 4294967295)), sc) : 10000 in
   let pfd2 = sys_openat(0 - 100, p_pio, 655360, 0) in let pnb2 = pfd2 >= 0 ? sys_read(pfd2, rb, 511) : 0 in let _pc2 = pfd2 >= 0 ? sys_close(pfd2) : 0 in
-  let io_x = pnb2 > 0 ? fg_ict_parse_avg10_x100(rb, pnb2 + (_pc2 & 0), 115, 111, 109, 101, sc) : 10000 in let vfd = sys_openat(0 - 100, p_vfs, 655360, 0) in let vnb = vfd >= 0 ? sys_read(vfd, rb, 63) : 0 in
+  let io_x = pnb2 > 0 ? fg_ict_parse_avg10_x100(rb, pnb2 + (_pc2 & 0), (((115) << 32) | ((111) & 4294967295)), (((109) << 32) | ((101) & 4294967295)), sc) : 10000 in let vfd = sys_openat(0 - 100, p_vfs, 655360, 0) in let vnb = vfd >= 0 ? sys_read(vfd, rb, 63) : 0 in
   let _vc = vfd >= 0 ? sys_close(vfd) : 0 in let cur = vnb > 0 ? fg_tr_parse_u64(rb, 0, vnb + (_vc & 0), sc) : 100 in
   let rec_now = (mf_x >= 1000 || (av_x <= 2000 && mf_x >= 200)) ? 1 : 0 in let cache_cand = (av_x >= 3500 && mf_x <= 500 && io_x >= 2000) ? 1 : 0 in let cache_hold = (cur == 50 && av_x >= 3000 && mf_x <= 750) ? 1 : 0 in
   let des = rec_now == 1 ? 150 : (cache_cand == 1 ? cur : (cache_hold == 1 ? 50 : 100)) in let chg = (dry == 0 && des != cur) ? 1 : 0 in
@@ -2676,7 +2680,8 @@ effect(mmap) fn fg_ugrd_hss_step(len:int, i:int, cfg:int) -> int =
   );
 
 /// Performs usage-guard operation (node hss).
-effect(mmap) fn fg_ugrd_node_hss(buf:int, ns:int, ne:int, pat:int, plen:int, scfg:int, dst:int) -> int =
+effect(mmap) fn fg_ugrd_node_hss(buf:int, ns_ne:int, pat:int, plen:int, scfg:int, dst:int) -> int =
+  let ns = ns_ne >> 32 in let ne = ns_ne & 4294967295 in
   let p = fg_ugrd_find_sub(buf, ne, pat, plen, ns, scfg) in
   p < 0 ? 0 : (
     let v = fg_ugrd_skip_ws(buf, p + plen, ne, scfg) in
@@ -2720,7 +2725,9 @@ effect(mmap) fn fg_ugrd_arr_step(off:int, i:int, cfg:int) -> int =
   );
 
 /// Performs usage-guard operation (append mp).
-effect(mmap) fn fg_ugrd_append_mp(mp_buf:int, mp_len:int, mp_cnt:int, q:int, ql:int, buf:int, aw:int, obj_e:int, scfg:int) -> int =
+effect(mmap) fn fg_ugrd_append_mp(mp_buf:int, mp_lc_ql:int, q:int, buf:int, aw_oe:int, scfg:int) -> int =
+  let mp_len = mp_lc_ql >> 40 in let mp_cnt = (mp_lc_ql >> 20) & 1048575 in let ql = mp_lc_ql & 1048575 in
+  let aw = aw_oe >> 32 in let obj_e = aw_oe & 4294967295 in
   mp_len + ql + 64 >= 65500 ? mp_len : (
     let o0 = mp_cnt > 0 ? (let _c0 = buf_set_byte(mp_buf, mp_len, 44) in mp_len + 1 + (_c0 & 0)) : mp_len in
     let o1 = (let _q1 = buf_set_u64(mp_buf,o0,8676578743003652731) + buf_set_u64(mp_buf, o0+3, 2466321646498506098) in o0+11+(_q1&0)) in
@@ -2776,7 +2783,7 @@ effect(mmap) fn fg_ugrd_obj_step(ans:int, i:int, cfg:int) -> int =
                 ) : (
                   let tmp2 = buf_u64(cfg, 72) in let ql = fg_ugrd_norm(tmp1, raw_l, tmp2, tmp2 + 4200, scfg) in
                   fg_ugrd_prefix_match(norm_p, norm_l, tmp2 + 4200, ql, scfg) == 1 ? (
-                    let mpc = buf_u64(cfg, 120) in let mpl = buf_u64(cfg, 112) in let nml = mpc < 16 ? fg_ugrd_append_mp(buf_u64(cfg, 104), mpl, mpc, tmp2 + 4200, ql, buf, aw, obj_e, scfg) : mpl in
+                    let mpc = buf_u64(cfg, 120) in let mpl = buf_u64(cfg, 112) in let nml = mpc < 16 ? fg_ugrd_append_mp(buf_u64(cfg, 104), (((mpl) << 40) | (((mpc) & 1048575) << 20) | ((ql) & 1048575)), tmp2 + 4200, buf, (((aw) << 32) | ((obj_e) & 4294967295)), scfg) : mpl in
                     let _u = mpc < 16 ? buf_set_u64(cfg, 112, nml) + buf_set_u64(cfg, 120, mpc + 1) : 0 in
                     1 + ((_np + _u) & 0)
                   ) : ans + (_np & 0)
@@ -2932,7 +2939,7 @@ effect(mmap) fn fg_ugrd_eval_node(gbuf:int, gn:int, ocfg:int, res:int) -> int =
   let ns = (nodes_s >= 0 && nodes_e > nodes_s) ? iterate(fg_ugrd_obj_step, nodes_e - nodes_s, 0 - 1, ocfg + (_oc0 & 0)) : 0 - 1 in let ne = ns >= 0 ? fg_ugrd_match_brace(gbuf, nodes_e, ns, scfg) : 0 - 1 in
   let hot = (ns >= 0 && ne > ns) ? fg_ugrd_node_bool(gbuf, ns, ne, patb + 128, 6, scfg) : 0 in let warm = (ns >= 0 && ne > ns) ? fg_ugrd_node_bool(gbuf, ns, ne, patb + 160, 7, scfg) : 0 in
   let ls = (ns >= 0 && ne > ns) ? fg_ugrd_node_epoch(gbuf, ns, ne, patb + 192, 18, scfg) : 0 in let rs = (ls > 0 && now - ls <= recent_sec) ? 1 : 0 in
-  let hss_l = (ns >= 0 && ne > ns) ? fg_ugrd_node_hss(gbuf, ns, ne, patb + 320, 19, scfg, buf_u64(res, 128)) : 0 in
+  let hss_l = (ns >= 0 && ne > ns) ? fg_ugrd_node_hss(gbuf, (((ns) << 32) | ((ne) & 4294967295)), patb + 320, 19, scfg, buf_u64(res, 128)) : 0 in
   let _w = buf_set_u64(res, 8, hot) + buf_set_u64(res, 16, warm) +
            buf_set_u64(res, 40, rs) + buf_set_u64(res, 88, ls) +
            buf_set_u64(res, 112, hss_l) in
@@ -3282,7 +3289,8 @@ effect(mmap, fs_ro, openat, read, close) fn fg_am_slice_step(dummy:int, idx:int,
   );
 
 /// Emits PSI/cgroup monitor output (emit kv fp).
-effect(mmap) fn fg_am_emit_kv_fp(ob:int, pos:int, first:int, kbuf:int, klen:int, val:int, pcfg:int) -> int =
+effect(mmap) fn fg_am_emit_kv_fp(ob:int, pos_f:int, kbuf:int, klen:int, val:int, pcfg:int) -> int =
+  let pos = pos_f >> 32 in let first = pos_f & 4294967295 in
   let p0 = first == 1 ? pos : (let _cm = buf_set_byte(ob, pos, 44) + buf_set_byte(ob, pos + 1, 32) in pos + 2 + (_cm & 0)) in let _q0 = buf_set_byte(ob, p0, 34) in let p1 = fg_ugrd_cp(ob, p0 + 1, kbuf, klen, pcfg) in
   let _q1 = buf_set_byte(ob, p1, 34) + buf_set_byte(ob, p1 + 1, 58) + buf_set_byte(ob, p1 + 2, 32) in
   fg_am_put_fp100(ob, p1 + 3 + ((_q0 + _q1) & 0), val);
@@ -3298,10 +3306,10 @@ effect(mmap) fn fg_am_emit_psi_obj(ob:int, pos:int, vals:int, kb:int, pcfg:int) 
   let _k4 = buf_set_u64(kb,64,7455253295509892979) + buf_set_u64(kb, 67, 3472331832163393381) in
   let _k5 = buf_set_u64(kb,80,7455253295509892979) + buf_set_u64(kb, 82, 3474077920700360045) in
   let kb0 = kb + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0) in let v0 = buf_u64(vals, 24) in let v1 = buf_u64(vals, 40) in let v2 = buf_u64(vals, 32) in let v3 = buf_u64(vals, 0) in let v4 = buf_u64(vals, 16) in
-  let v5 = buf_u64(vals, 8) in let p1 = v0 >= 0 ? fg_am_emit_kv_fp(ob, p, 1, kb0 + 0, 10, v0, pcfg) : p in let f1 = p1 == p ? 1 : 0 in let p2 = v1 >= 0 ? fg_am_emit_kv_fp(ob, p1, f1, kb0 + 16, 11, v1, pcfg) : p1 in
-  let f2 = p2 == p ? 1 : 0 in let p3 = v2 >= 0 ? fg_am_emit_kv_fp(ob, p2, f2, kb0 + 32, 10, v2, pcfg) : p2 in let f3 = p3 == p ? 1 : 0 in let p4 = v3 >= 0 ? fg_am_emit_kv_fp(ob, p3, f3, kb0 + 48, 10, v3, pcfg) : p3 in
-  let f4 = p4 == p ? 1 : 0 in let p5 = v4 >= 0 ? fg_am_emit_kv_fp(ob, p4, f4, kb0 + 64, 11, v4, pcfg) : p4 in
-  let f5 = p5 == p ? 1 : 0 in let p6 = v5 >= 0 ? fg_am_emit_kv_fp(ob, p5, f5, kb0 + 80, 10, v5, pcfg) : p5 in let _cl = buf_set_byte(ob, p6, 125) in
+  let v5 = buf_u64(vals, 8) in let p1 = v0 >= 0 ? fg_am_emit_kv_fp(ob, (((p) << 32) | ((1) & 4294967295)), kb0 + 0, 10, v0, pcfg) : p in let f1 = p1 == p ? 1 : 0 in let p2 = v1 >= 0 ? fg_am_emit_kv_fp(ob, (((p1) << 32) | ((f1) & 4294967295)), kb0 + 16, 11, v1, pcfg) : p1 in
+  let f2 = p2 == p ? 1 : 0 in let p3 = v2 >= 0 ? fg_am_emit_kv_fp(ob, (((p2) << 32) | ((f2) & 4294967295)), kb0 + 32, 10, v2, pcfg) : p2 in let f3 = p3 == p ? 1 : 0 in let p4 = v3 >= 0 ? fg_am_emit_kv_fp(ob, (((p3) << 32) | ((f3) & 4294967295)), kb0 + 48, 10, v3, pcfg) : p3 in
+  let f4 = p4 == p ? 1 : 0 in let p5 = v4 >= 0 ? fg_am_emit_kv_fp(ob, (((p4) << 32) | ((f4) & 4294967295)), kb0 + 64, 11, v4, pcfg) : p4 in
+  let f5 = p5 == p ? 1 : 0 in let p6 = v5 >= 0 ? fg_am_emit_kv_fp(ob, (((p5) << 32) | ((f5) & 4294967295)), kb0 + 80, 10, v5, pcfg) : p5 in let _cl = buf_set_byte(ob, p6, 125) in
   p6 + 1 + (_cl & 0);
 
 /// Iterate step for PSI/cgroup monitor (scope).
@@ -3314,7 +3322,8 @@ effect(mmap) fn fg_am_scope_step(pos:int, idx:int, cfg:int) -> int =
   );
 
 /// Performs PSI/cgroup monitor operation (read proc psi).
-effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl:int, kind:int, pbuf:int, fbuf:int, vals:int, pcfg:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl_k:int, pbuf:int, fbuf:int, vals:int, pcfg:int) -> int =
+  let pl = pl_k >> 32 in let kind = pl_k & 4294967295 in
   let p1 = fg_ugrd_cp(pbuf, 0, pr, pl, pcfg) in
   let _0 = buf_set_u64(pbuf,p1,8247625232059363375) + buf_set_u64(pbuf, p1+2, 3415261741204071794) in
   let p2 = kind == 0 ? (let _sn = (buf_set_u64(pbuf, p1 + 10, 7696483) & 0) in p1 + 13 + (_sn & 0)) :
@@ -3377,13 +3386,13 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_do_am(argc:int, mem:
   let _j0 = buf_set_u64(ob,0,8247626318617977467)+buf_set_u64(ob,8,7521978331166631013) + buf_set_u64(ob, 11, 2322206389603102821) in
   let q1 = fg_wr_dec(ob, 19 + ((_sc + _j0) & 0), epoch) in
   let _j1 = buf_set_u64(ob,q1,4189039728967950380)+buf_set_byte(ob, q1 + 8, 32) in
-  let _rc = fg_am_read_proc_psi(pr_p, pr_l, 0, pbuf, fbuf, vals, pcfg) in let q2 = fg_am_emit_psi_obj(ob, q1 + 9 + ((_j1 + _rc) & 0), vals, kb, pcfg) in
+  let _rc = fg_am_read_proc_psi(pr_p, (((pr_l) << 32) | ((0) & 4294967295)), pbuf, fbuf, vals, pcfg) in let q2 = fg_am_emit_psi_obj(ob, q1 + 9 + ((_j1 + _rc) & 0), vals, kb, pcfg) in
   let _j2 = buf_set_u64(ob,q2,2322206419763470380) in
-  let _ri = fg_am_read_proc_psi(pr_p, pr_l, 1, pbuf, fbuf, vals, pcfg) in let q3 = fg_am_emit_psi_obj(ob, q2 + 8 + ((_j2 + _ri) & 0), vals, kb, pcfg) in
+  let _ri = fg_am_read_proc_psi(pr_p, (((pr_l) << 32) | ((1) & 4294967295)), pbuf, fbuf, vals, pcfg) in let q3 = fg_am_emit_psi_obj(ob, q2 + 8 + ((_j2 + _ri) & 0), vals, kb, pcfg) in
   let _j3 = buf_set_u64(ob,q3,3559076736712974380) + buf_set_u64(ob, q3+3, 2322206153395761004) in
   let q4 = la_len > 0 ? fg_ugrd_cp(ob, q3 + 11 + (_j3 & 0), labuf, la_len, pcfg) : (let _z = buf_set_byte(ob, q3 + 11, 48) + buf_set_byte(ob, q3 + 12, 46) + buf_set_byte(ob, q3 + 13, 48) in q3 + 14 + (_z & 0)) in
   let _j4 = buf_set_u64(ob,q4,8245929725128745004) + buf_set_u64(ob, q4+4, 2322206462869204325) in
-  let _rm = fg_am_read_proc_psi(pr_p, pr_l, 2, pbuf, fbuf, vals, pcfg) in let q5 = fg_am_emit_psi_obj(ob, q4 + 12 + ((_j4 + _rm) & 0), vals, kb, pcfg) in
+  let _rm = fg_am_read_proc_psi(pr_p, (((pr_l) << 32) | ((2) & 4294967295)), pbuf, fbuf, vals, pcfg) in let q5 = fg_am_emit_psi_obj(ob, q4 + 12 + ((_j4 + _rm) & 0), vals, kb, pcfg) in
   let _j5 = buf_set_u64(ob,q5,7310590632427397164)+buf_set_u64(ob,q5+8,2481317778131612771) + buf_set_u64(ob, q5+10, 2322206419767485541) in
   let q6 = (perr != 0 || pcnt < 2) ? (let _e = buf_set_byte(ob, q5 + 18, 123) + buf_set_byte(ob, q5 + 19, 125) in q5 + 20 + ((_j5 + _e) & 0)) : (
     let _o0 = buf_set_u64(ob,q5+18,7016445957548417659) + buf_set_u64(ob, q5+25, 2322206148245550689) in
@@ -3625,7 +3634,8 @@ effect(mmap) fn fg_sc_kv_step(pos:int, i:int, cfg:int) -> int =
   );
 
 /// Finds kv in status-contract input buffer.
-effect(mmap) fn fg_sc_find_kv(buf:int, s:int, e:int, kp:int, kl:int, cfg:int, scfg:int) -> int =
+effect(mmap) fn fg_sc_find_kv(buf:int, s_e:int, kp:int, kl:int, cfg:int, scfg:int) -> int =
+  let s = s_e >> 32 in let e = s_e & 4294967295 in
   let p0 = fg_ugrd_skip_ws(buf, s, e, scfg) in
   p0 >= e || buf_byte(buf, p0) != 123 ? (0 - 1) : (
     let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, e) +
@@ -3680,8 +3690,9 @@ effect(mmap) fn fg_sc_match_delim(buf:int, s:int, e:int, op:int, cl:int, cfg:int
 
 // Typed JSON readers
 /// Performs status-contract operation (get bool).
-effect(mmap) fn fg_sc_get_bool(buf:int, s:int, e:int, kp:int, kl:int, cfg:int, scfg:int) -> int =
-  let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
+effect(mmap) fn fg_sc_get_bool(buf:int, s_e:int, kp:int, kl:int, cfg:int, scfg:int) -> int =
+  let s = s_e >> 32 in let e = s_e & 4294967295 in
+  let vp = fg_sc_find_kv(buf, (((s) << 32) | ((e) & 4294967295)), kp, kl, cfg, scfg) in
   vp < 0 ? (0 - 1) : (
     vp + 4 <= e && (buf_u64(buf, vp) & 4294967295) == 1702195828 ? 1 : (
       vp + 5 <= e && (buf_u64(buf, vp) & 1099511627775) == 435728179558 ? 0 : (0 - 1)
@@ -3711,8 +3722,9 @@ effect(mmap) fn fg_sc_rstr_step(pos:int, i:int, cfg:int) -> int =
   );
 
 /// Performs status-contract operation (get str).
-effect(mmap) fn fg_sc_get_str(buf:int, s:int, e:int, kp:int, kl:int, dst:int, cfg:int, scfg:int) -> int =
-  let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
+effect(mmap) fn fg_sc_get_str(buf:int, s_e_kl:int, kp:int, dst:int, cfg:int, scfg:int) -> int =
+  let s = s_e_kl >> 40 in let e = (s_e_kl >> 20) & 1048575 in let kl = s_e_kl & 1048575 in
+  let vp = fg_sc_find_kv(buf, (((s) << 32) | ((e) & 4294967295)), kp, kl, cfg, scfg) in
   vp < 0 || vp >= e || buf_byte(buf, vp) != 34 ? (0 - 1) : (
     let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, e) +
              buf_set_u64(cfg, 16, dst) + buf_set_u64(cfg, 24, 0) +
@@ -3744,8 +3756,9 @@ effect(mmap) fn fg_sc_pint_step(pos:int, i:int, cfg:int) -> int =
   );
 
 /// Performs status-contract operation (get int).
-effect(mmap) fn fg_sc_get_int(buf:int, s:int, e:int, kp:int, kl:int, out_v:int, cfg:int, scfg:int) -> int =
-  let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
+effect(mmap) fn fg_sc_get_int(buf:int, s_e_kl:int, kp:int, out_v:int, cfg:int, scfg:int) -> int =
+  let s = s_e_kl >> 40 in let e = (s_e_kl >> 20) & 1048575 in let kl = s_e_kl & 1048575 in
+  let vp = fg_sc_find_kv(buf, (((s) << 32) | ((e) & 4294967295)), kp, kl, cfg, scfg) in
   vp < 0 || vp >= e ? 0 : (
     let neg = buf_byte(buf, vp) == 45 ? 1 : 0 in let p0 = vp + neg in
     p0 >= e || buf_byte(buf, p0) < 48 || buf_byte(buf, p0) > 57 ? 0 : (
@@ -3762,10 +3775,11 @@ effect(mmap) fn fg_sc_get_int(buf:int, s:int, e:int, kp:int, kl:int, out_v:int, 
 
 // Also accept numeric string (Python int(d.get('retention_days')) accepts int or numeric str)
 /// Performs status-contract operation (get int or str).
-effect(mmap) fn fg_sc_get_int_or_str(buf:int, s:int, e:int, kp:int, kl:int, out_v:int, tmp:int, cfg:int, scfg:int) -> int =
-  let r0 = fg_sc_get_int(buf, s, e, kp, kl, out_v, cfg, scfg) in
+effect(mmap) fn fg_sc_get_int_or_str(buf:int, s_e_kl:int, kp:int, out_v:int, cfg:int, scfg:int) -> int =
+  let s = s_e_kl >> 40 in let e = (s_e_kl >> 20) & 1048575 in let kl = s_e_kl & 1048575 in let tmp = buf_u64(scfg, 128) in
+  let r0 = fg_sc_get_int(buf, (((s) << 40) | (((e) & 1048575) << 20) | ((kl) & 1048575)), kp, out_v, cfg, scfg) in
   r0 == 1 ? 1 : (
-    let sl = fg_sc_get_str(buf, s, e, kp, kl, tmp, cfg, scfg) in
+    let sl = fg_sc_get_str(buf, (((s) << 40) | (((e) & 1048575) << 20) | ((kl) & 1048575)), kp, tmp, cfg, scfg) in
     sl <= 0 ? 0 : (
       let neg = buf_byte(tmp, 0) == 45 ? 1 : 0 in let p0 = neg in
       p0 >= sl ? 0 : (
@@ -3783,8 +3797,9 @@ effect(mmap) fn fg_sc_get_int_or_str(buf:int, s:int, e:int, kp:int, kl:int, out_
 
 // Returns 1 if value is object and stores [s, e) in out_se (16 bytes).
 /// Performs status-contract operation (get obj).
-effect(mmap) fn fg_sc_get_obj(buf:int, s:int, e:int, kp:int, kl:int, out_se:int, cfg:int, scfg:int) -> int =
-  let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
+effect(mmap) fn fg_sc_get_obj(buf:int, s_e_kl:int, kp:int, out_se:int, cfg:int, scfg:int) -> int =
+  let s = s_e_kl >> 40 in let e = (s_e_kl >> 20) & 1048575 in let kl = s_e_kl & 1048575 in
+  let vp = fg_sc_find_kv(buf, (((s) << 32) | ((e) & 4294967295)), kp, kl, cfg, scfg) in
   vp < 0 || vp >= e || buf_byte(buf, vp) != 123 ? 0 : (
     let en = fg_sc_match_delim(buf, vp, e, 123, 125, cfg) in
     en < 0 ? 0 : (
@@ -3795,8 +3810,9 @@ effect(mmap) fn fg_sc_get_obj(buf:int, s:int, e:int, kp:int, kl:int, out_se:int,
 
 // Returns 1 if value is array and stores [s, e) in out_se (16 bytes).
 /// Performs status-contract operation (get arr).
-effect(mmap) fn fg_sc_get_arr(buf:int, s:int, e:int, kp:int, kl:int, out_se:int, cfg:int, scfg:int) -> int =
-  let vp = fg_sc_find_kv(buf, s, e, kp, kl, cfg, scfg) in
+effect(mmap) fn fg_sc_get_arr(buf:int, s_e_kl:int, kp:int, out_se:int, cfg:int, scfg:int) -> int =
+  let s = s_e_kl >> 40 in let e = (s_e_kl >> 20) & 1048575 in let kl = s_e_kl & 1048575 in
+  let vp = fg_sc_find_kv(buf, (((s) << 32) | ((e) & 4294967295)), kp, kl, cfg, scfg) in
   vp < 0 || vp >= e || buf_byte(buf, vp) != 91 ? 0 : (
     let en = fg_sc_match_delim(buf, vp, e, 91, 93, cfg) in
     en < 0 ? 0 : (
@@ -3885,18 +3901,19 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sc_read_file(path:int, buf:int, c
 
 // Check single myvpn binding object buf[bs..be) against expected (if exp_n > 0)
 /// Performs status-contract operation (myvpn row ok).
-effect(mmap) fn fg_sc_myvpn_row_ok(buf:int, bs:int, be:int, mem:int, check_exp:int, ebuf:int, en:int) -> int =
-  let strb = mem + 140800 in let cfg = mem + 135168 in let scfg = mem + 138240 in let s1 = mem + 131072 in let s2 = mem + 132096 in let ok_b = fg_sc_get_bool(buf, bs, be, (strb + 0), 2, cfg, scfg) in
-  let sa_b = fg_sc_get_bool(buf, bs, be, (strb + 3), 28, cfg, scfg) in
+effect(mmap) fn fg_sc_myvpn_row_ok(buf:int, bs_be:int, mem:int, check_exp:int, ebuf:int, en:int) -> int =
+  let bs = bs_be >> 32 in let be = bs_be & 4294967295 in
+  let strb = mem + 140800 in let cfg = mem + 135168 in let scfg = mem + 138240 in let s1 = mem + 131072 in let s2 = mem + 132096 in let ok_b = fg_sc_get_bool(buf, (((bs) << 32) | ((be) & 4294967295)), (strb + 0), 2, cfg, scfg) in
+  let sa_b = fg_sc_get_bool(buf, (((bs) << 32) | ((be) & 4294967295)), (strb + 3), 28, cfg, scfg) in
   ok_b != 1 || sa_b == 0 ? 0 : (
     check_exp == 0 ? 1 : (
-      let rs_l = fg_sc_get_str(buf, bs, be, (strb + 32), 6, s1, cfg, scfg) in let es_l = fg_sc_get_str(ebuf, 0, en, (strb + 39), 4, s2, cfg, scfg) in
+      let rs_l = fg_sc_get_str(buf, (((bs) << 40) | (((be) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s1, cfg, scfg) in let es_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((4) & 1048575)), (strb + 39), s2, cfg, scfg) in
       rs_l <= 0 || es_l <= 0 || fg_sc_eq_str(s1, rs_l, s2, es_l, scfg) == 0 ? 0 : (
-        let ra_l = fg_sc_get_str(buf, bs, be, (strb + 44), 15, s1, cfg, scfg) in let ea_l = fg_sc_get_str(ebuf, 0, en, (strb + 60), 6, s2, cfg, scfg) in
+        let ra_l = fg_sc_get_str(buf, (((bs) << 40) | (((be) & 1048575) << 20) | ((15) & 1048575)), (strb + 44), s1, cfg, scfg) in let ea_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((6) & 1048575)), (strb + 60), s2, cfg, scfg) in
         fg_sc_eq_str(s1, ra_l, s2, ea_l, scfg) == 0 ? 0 : (
-          let rc_l = fg_sc_get_str(buf, bs, be, (strb + 67), 23, s1, cfg, scfg) in let ec_l = fg_sc_get_str(ebuf, 0, en, (strb + 91), 14, s2, cfg, scfg) in
+          let rc_l = fg_sc_get_str(buf, (((bs) << 40) | (((be) & 1048575) << 20) | ((23) & 1048575)), (strb + 67), s1, cfg, scfg) in let ec_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((14) & 1048575)), (strb + 91), s2, cfg, scfg) in
           fg_sc_eq_str(s1, rc_l, s2, ec_l, scfg) == 0 ? 0 : (
-            let rt_l = fg_sc_get_str(buf, bs, be, (strb + 106), 21, s1, cfg, scfg) in let et_l = fg_sc_get_str(ebuf, 0, en, (strb + 128), 6, s2, cfg, scfg) in
+            let rt_l = fg_sc_get_str(buf, (((bs) << 40) | (((be) & 1048575) << 20) | ((21) & 1048575)), (strb + 106), s1, cfg, scfg) in let et_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((6) & 1048575)), (strb + 128), s2, cfg, scfg) in
             let rts = rt_l > 0 ? fg_sc_parse_iso_utc(s1, rt_l, cfg) : (0 - 1) in let ets = et_l > 0 ? fg_sc_parse_iso_utc(s2, et_l, cfg) : (0 - 1) in
             (rts >= 0 && ets >= 0 && rts == ets) ? 1 : 0
           )
@@ -3918,9 +3935,9 @@ effect(mmap) fn fg_sc_mv_step(pos:int, i:int, cfg:int) -> int =
           let en = fg_sc_match_delim(buf, p1, ae, 123, 125, sub) in
           en < 0 ? (let _x = buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 72, 1) in p1 + (_x & 0)) : (
             let mem = buf_u64(cfg, 16) in let _cnt = buf_set_u64(cfg, 48, buf_u64(cfg, 48) + 1) in
-            let ok0 = fg_sc_myvpn_row_ok(buf, p1, en, mem, 0, 0, 0) in let _ak = ok0 == 0 ? buf_set_u64(cfg, 56, 0) : 0 in let ce = buf_u64(cfg, 24) in
+            let ok0 = fg_sc_myvpn_row_ok(buf, (((p1) << 32) | ((en) & 4294967295)), mem, 0, 0, 0) in let _ak = ok0 == 0 ? buf_set_u64(cfg, 56, 0) : 0 in let ce = buf_u64(cfg, 24) in
             let _ex = ce == 1 && buf_u64(cfg, 64) == 0 ? (
-              fg_sc_myvpn_row_ok(buf, p1, en, mem, 1, buf_u64(cfg, 32), buf_u64(cfg, 40)) == 1 ?
+              fg_sc_myvpn_row_ok(buf, (((p1) << 32) | ((en) & 4294967295)), mem, 1, buf_u64(cfg, 32), buf_u64(cfg, 40)) == 1 ?
                 buf_set_u64(cfg, 64, 1) : 0
             ) : 0 in
             en + ((_cnt + _ak + _ex) & 0)
@@ -3933,7 +3950,7 @@ effect(mmap) fn fg_sc_mv_step(pos:int, i:int, cfg:int) -> int =
 // Returns bitmask: bit0=non-empty & all ok, bit1=expected matched
 /// Performs status-contract operation (check myvpn bindings).
 effect(mmap) fn fg_sc_check_myvpn_bindings(pbuf:int, pn:int, mem:int, ebuf:int, en:int) -> int =
-  let strb = mem + 140800 in let cfg = mem + 135168 in let scfg = mem + 138240 in let ase = mem + 138752 in let mcfg = mem + 138800 in let has_arr = fg_sc_get_arr(pbuf, 0, pn, (strb + 135), 20, ase, cfg, scfg) in
+  let strb = mem + 140800 in let cfg = mem + 135168 in let scfg = mem + 138240 in let ase = mem + 138752 in let mcfg = mem + 138800 in let has_arr = fg_sc_get_arr(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((20) & 1048575)), (strb + 135), ase, cfg, scfg) in
   has_arr == 1 ? (
     let arr_s = buf_u64(ase, 0) in let ae = buf_u64(ase, 8) in
     let _c = buf_set_u64(mcfg, 0, pbuf) + buf_set_u64(mcfg, 8, ae) +
@@ -3945,51 +3962,52 @@ effect(mmap) fn fg_sc_check_myvpn_bindings(pbuf:int, pn:int, mem:int, ebuf:int, 
     let _it = iterate(fg_sc_mv_step, 128, arr_s + 1, mcfg + (_c & 0)) in let cnt = buf_u64(mcfg, 48) in let all_ok = (cnt > 0 && buf_u64(mcfg, 56) == 1) ? 1 : 0 in let exp_ok = (en > 0 && buf_u64(mcfg, 64) == 1) ? 2 : 0 in
     all_ok + exp_ok + (_it & 0)
   ) : (
-    let has_one = fg_sc_get_obj(pbuf, 0, pn, (strb + 156), 19, ase, cfg, scfg) in
+    let has_one = fg_sc_get_obj(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((19) & 1048575)), (strb + 156), ase, cfg, scfg) in
     has_one == 0 ? 0 : (
-      let os = buf_u64(ase, 0) in let oe = buf_u64(ase, 8) in let all_ok = fg_sc_myvpn_row_ok(pbuf, os, oe, mem, 0, 0, 0) == 1 ? 1 : 0 in
-      let exp_ok = (en > 0 && fg_sc_myvpn_row_ok(pbuf, os, oe, mem, 1, ebuf, en) == 1) ? 2 : 0 in
+      let os = buf_u64(ase, 0) in let oe = buf_u64(ase, 8) in let all_ok = fg_sc_myvpn_row_ok(pbuf, (((os) << 32) | ((oe) & 4294967295)), mem, 0, 0, 0) == 1 ? 1 : 0 in
+      let exp_ok = (en > 0 && fg_sc_myvpn_row_ok(pbuf, (((os) << 32) | ((oe) & 4294967295)), mem, 1, ebuf, en) == 1) ? 2 : 0 in
       all_ok + exp_ok
     )
   );
 
 // Check legacy_missing_manifest_binding contract
 /// Performs status-contract operation (legacy ok).
-effect(mmap) fn fg_sc_legacy_ok(pbuf:int, pn:int, mem:int, ebuf:int, en:int, mbuf:int, mn:int) -> int =
+effect(mmap) fn fg_sc_legacy_ok(pbuf:int, pn_en_mn:int, mem:int, ebuf:int, mbuf:int) -> int =
+  let pn = pn_en_mn >> 40 in let en = (pn_en_mn >> 20) & 1048575 in let mn = pn_en_mn & 1048575 in
   let strb = mem + 140800 in let cfg = mem + 135168 in let scfg = mem + 138240 in let bse = mem + 138752 in
-  let s1 = mem + 131072 in let s2 = mem + 132096 in let iv = mem + 139200 in let has_b = fg_sc_get_obj(pbuf, 0, pn, (strb + 176), 29, bse, cfg, scfg) in
+  let s1 = mem + 131072 in let s2 = mem + 132096 in let iv = mem + 139200 in let has_b = fg_sc_get_obj(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((29) & 1048575)), (strb + 176), bse, cfg, scfg) in
   has_b == 0 ? 0 : (
     let bs = buf_u64(bse, 0) in let be = buf_u64(bse, 8) in
-    fg_sc_get_bool(pbuf, bs, be, (strb + 0), 2, cfg, scfg) != 1 ? 0 : (
-      fg_sc_get_bool(pbuf, bs, be, (strb + 208), 22, cfg, scfg) != 1 ||
-      fg_sc_get_bool(pbuf, bs, be, (strb + 231), 30, cfg, scfg) != 1 ||
-      fg_sc_get_bool(pbuf, bs, be, (strb + 262), 26, cfg, scfg) != 1 ||
-      fg_sc_get_bool(pbuf, bs, be, (strb + 3), 28, cfg, scfg) != 1 ||
-      fg_sc_get_bool(pbuf, bs, be, (strb + 289), 10, cfg, scfg) != 1 ||
-      fg_sc_get_bool(pbuf, bs, be, (strb + 300), 16, cfg, scfg) != 1 ? 0 : (
-        let rb_ok = fg_sc_get_int_or_str(pbuf, bs, be, (strb + 317), 12, iv, s1, cfg, scfg) in let rbytes = buf_u64(iv, 0) in
-        let rd_ok = fg_sc_get_int_or_str(pbuf, bs, be, (strb + 330), 14, iv, s1, cfg, scfg) in let rdays = buf_u64(iv, 0) in
+    fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 0), 2, cfg, scfg) != 1 ? 0 : (
+      fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 208), 22, cfg, scfg) != 1 ||
+      fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 231), 30, cfg, scfg) != 1 ||
+      fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 262), 26, cfg, scfg) != 1 ||
+      fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 3), 28, cfg, scfg) != 1 ||
+      fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 289), 10, cfg, scfg) != 1 ||
+      fg_sc_get_bool(pbuf, (((bs) << 32) | ((be) & 4294967295)), (strb + 300), 16, cfg, scfg) != 1 ? 0 : (
+        let rb_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((12) & 1048575)), (strb + 317), iv, cfg, scfg) in let rbytes = buf_u64(iv, 0) in
+        let rd_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((14) & 1048575)), (strb + 330), iv, cfg, scfg) in let rdays = buf_u64(iv, 0) in
         rb_ok != 1 || rd_ok != 1 || rbytes <= 0 || rdays != 30 ? 0 : (
-          let md_l = fg_sc_get_str(pbuf, bs, be, (strb + 345), 4, s1, cfg, scfg) in
+          let md_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((4) & 1048575)), (strb + 345), s1, cfg, scfg) in
           md_l != 26 || fg_ugrd_mem_eq(s1, (strb + 350), 26, scfg) != 1 ? 0 : (
-            let ac_l = fg_sc_get_str(pbuf, bs, be, (strb + 44), 15, s1, cfg, scfg) in let cl_l = fg_sc_get_str(pbuf, bs, be, (strb + 67), 23, s2, cfg, scfg) in
+            let ac_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((15) & 1048575)), (strb + 44), s1, cfg, scfg) in let cl_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((23) & 1048575)), (strb + 67), s2, cfg, scfg) in
             ac_l != 29 || fg_ugrd_mem_eq(s1, (strb + 377), 29, scfg) != 1 ||
             cl_l != 10 || fg_ugrd_mem_eq(s2, (strb + 407), 10, scfg) != 1 ? 0 : (
-              let bmd5_l = fg_sc_get_str(pbuf, bs, be, (strb + 418), 10, s1, cfg, scfg) in let pmd5_l = fg_sc_get_str(pbuf, 0, pn, (strb + 418), 10, s2, cfg, scfg) in
+              let bmd5_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((10) & 1048575)), (strb + 418), s1, cfg, scfg) in let pmd5_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((10) & 1048575)), (strb + 418), s2, cfg, scfg) in
               fg_sc_is_hex(s1, bmd5_l, 32) != 1 || fg_sc_eq_ci(s1, bmd5_l, s2, pmd5_l, scfg) != 1 ? 0 : (
-                let bcid_l = fg_sc_get_str(pbuf, bs, be, (strb + 429), 10, s1, cfg, scfg) in let pcid_l = fg_sc_get_str(pbuf, 0, pn, (strb + 429), 10, s2, cfg, scfg) in
+                let bcid_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((10) & 1048575)), (strb + 429), s1, cfg, scfg) in let pcid_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((10) & 1048575)), (strb + 429), s2, cfg, scfg) in
                 bcid_l <= 0 || fg_sc_eq_str(s1, bcid_l, s2, pcid_l, scfg) != 1 ? 0 : (
-                  let bsrc_l = fg_sc_get_str(pbuf, bs, be, (strb + 32), 6, s1, cfg, scfg) in let psrc_l = fg_sc_get_str(pbuf, 0, pn, (strb + 32), 6, s2, cfg, scfg) in
+                  let bsrc_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s1, cfg, scfg) in let psrc_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s2, cfg, scfg) in
                   bsrc_l < 6 || buf_byte(s1,0)!=47 || buf_byte(s1,1)!=116 || buf_byte(s1,2)!=109 || buf_byte(s1,3)!=112 || buf_byte(s1,4)!=47 ||
                   fg_sc_eq_str(s1, bsrc_l, s2, psrc_l, scfg) != 1 ? 0 : (
-                    let brem_l = fg_sc_get_str(pbuf, bs, be, (strb + 440), 6, s1, cfg, scfg) in let prem_l = fg_sc_get_str(pbuf, 0, pn, (strb + 440), 6, s2, cfg, scfg) in
+                    let brem_l = fg_sc_get_str(pbuf, (((bs) << 40) | (((be) & 1048575) << 20) | ((6) & 1048575)), (strb + 440), s1, cfg, scfg) in let prem_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 440), s2, cfg, scfg) in
                     brem_l <= 0 || fg_sc_eq_str(s1, brem_l, s2, prem_l, scfg) != 1 ? 0 : (
                       // Check manifest reconstruction binding if manifest present
                       let m_ok = mn <= 0 ? 1 : (
-                        fg_sc_get_bool(mbuf, 0, mn, (strb + 447), 40, cfg, scfg) == 1 &&
-                        fg_sc_get_bool(mbuf, 0, mn, (strb + 490), 24, cfg, scfg) == 1 ? (
-                          let ms_ok = fg_sc_get_int(mbuf, 0, mn, (strb + 515), 21, iv, cfg, scfg) in let msv = buf_u64(iv, 0) in let mb_ok = fg_sc_get_int_or_str(mbuf, 0, mn, (strb + 317), 12, iv, s1, cfg, scfg) in let mbv = buf_u64(iv, 0) in
-                          let md_ok = fg_sc_get_int_or_str(mbuf, 0, mn, (strb + 330), 14, iv, s1, cfg, scfg) in let mdv = buf_u64(iv, 0) in
+                        fg_sc_get_bool(mbuf, (((0) << 32) | ((mn) & 4294967295)), (strb + 447), 40, cfg, scfg) == 1 &&
+                        fg_sc_get_bool(mbuf, (((0) << 32) | ((mn) & 4294967295)), (strb + 490), 24, cfg, scfg) == 1 ? (
+                          let ms_ok = fg_sc_get_int(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((21) & 1048575)), (strb + 515), iv, cfg, scfg) in let msv = buf_u64(iv, 0) in let mb_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((12) & 1048575)), (strb + 317), iv, cfg, scfg) in let mbv = buf_u64(iv, 0) in
+                          let md_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((14) & 1048575)), (strb + 330), iv, cfg, scfg) in let mdv = buf_u64(iv, 0) in
                           ms_ok == 1 && msv == 1 && mb_ok == 1 && mbv == rbytes && md_ok == 1 && mdv == rdays ? 1 : 0
                         ) : 0
                       ) in
@@ -4008,7 +4026,9 @@ effect(mmap) fn fg_sc_legacy_ok(pbuf:int, pn:int, mem:int, ebuf:int, en:int, mbu
 // Emit JSON result line:
 // {(strb + 537):true/false,(strb + 546):(strb + 553),(strb + 557):null|<int>,(strb + 567):true/false,(strb + 577):(strb + 553)}
 /// Emits status-contract output (emit).
-effect(mmap, write) fn fg_sc_emit(ob:int, ok:int, r_p:int, r_l:int, age_s:int, sec_ok:int, sr_p:int, sr_l:int, scfg:int) -> int =
+effect(mmap, write) fn fg_sc_emit(ob:int, ok_rl_so:int, r_p:int, age_srl:int, sr_p:int, scfg:int) -> int =
+  let ok = ok_rl_so >> 40 in let r_l = (ok_rl_so >> 20) & 1048575 in let sec_ok = ok_rl_so & 1048575 in
+  let age_s = age_srl >> 32 in let sr_l = age_srl & 4294967295 in
   let strb = ob + 140800 in let o0 = fg_ugrd_cp(ob, 0, (strb + 591), 12, scfg) in let o1 = ok == 1 ? fg_ugrd_cp(ob, o0, (strb + 604), 4, scfg) : fg_ugrd_cp(ob, o0, (strb + 609), 5, scfg) in
   let o2 = fg_ugrd_cp(ob, o1, (strb + 615), 11, scfg) in let o3 = fg_ugrd_cp(ob, o2, r_p, r_l, scfg) in let o4 = fg_ugrd_cp(ob, o3, (strb + 627), 14, scfg) in
   let o5 = age_s < 0 ? fg_ugrd_cp(ob, o4, (strb + 642), 4, scfg) : (
@@ -4024,13 +4044,13 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_sc_eval(mem:int, pro
   let strb = mem + 140800 in let _ist = fg_sc_init_strs(strb) in let ob = mem + (_ist & 0) in let pbuf = mem + 16384 in let mbuf = mem + 81920 in let ebuf = mem + 114688 in let s1 = mem + 131072 in let s2 = mem + 132096 in
   let s3 = mem + 133120 in let s4 = mem + 134144 in let cfg = mem + 135168 in let sb = mem + 135680 in let tsp = mem + 135936 in let pathb = mem + 136192 in let scfg = mem + 138240 in let iv = mem + 139200 in
   let tse = mem + 139232 in let gse = mem + 139264 in
-  fg_sc_path_valid(proof_p, cfg) == 0 ? fg_sc_emit(ob, 0, (strb + 684), 18, 0 - 1, 0, (strb + 684), 18, scfg) : (
+  fg_sc_path_valid(proof_p, cfg) == 0 ? fg_sc_emit(ob, (((0) << 40) | (((18) & 1048575) << 20) | ((0) & 1048575)), (strb + 684), (((0 - 1) << 32) | ((18) & 4294967295)), (strb + 684), scfg) : (
     let pn_len = fg_ugrd_cstr_len(proof_p) in let _cp = fg_ugrd_cp(pathb, 0, proof_p, pn_len, cfg) in let _z = buf_set_byte(pathb, pn_len, 0) in let sr = fg_sc_secure_stat(pathb + ((_cp + _z) & 0), sb) in
-    sr == 1 ? fg_sc_emit(ob, 0, (strb + 703), 18, 0 - 1, 0, (strb + 703), 18, scfg) : (
-    sr == 2 ? fg_sc_emit(ob, 0, (strb + 722), 17, 0 - 1, 0, (strb + 722), 17, scfg) : (
-    sr == 3 ? fg_sc_emit(ob, 0, (strb + 740), 23, 0 - 1, 0, (strb + 740), 23, scfg) : (
+    sr == 1 ? fg_sc_emit(ob, (((0) << 40) | (((18) & 1048575) << 20) | ((0) & 1048575)), (strb + 703), (((0 - 1) << 32) | ((18) & 4294967295)), (strb + 703), scfg) : (
+    sr == 2 ? fg_sc_emit(ob, (((0) << 40) | (((17) & 1048575) << 20) | ((0) & 1048575)), (strb + 722), (((0 - 1) << 32) | ((17) & 4294967295)), (strb + 722), scfg) : (
+    sr == 3 ? fg_sc_emit(ob, (((0) << 40) | (((23) & 1048575) << 20) | ((0) & 1048575)), (strb + 740), (((0 - 1) << 32) | ((23) & 4294967295)), (strb + 740), scfg) : (
       let pn = fg_sc_read_file(pathb, pbuf, 65536, cfg) in
-      pn <= 0 ? fg_sc_emit(ob, 0, (strb + 764), 24, 0 - 1, 1, (strb + 789), 2, scfg) : (
+      pn <= 0 ? fg_sc_emit(ob, (((0) << 40) | (((24) & 1048575) << 20) | ((1) & 1048575)), (strb + 764), (((0 - 1) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
         let mn = man_p != 0 ? (
           fg_sc_path_valid(man_p, cfg) == 0 ? (0 - 1) : (
             let ml = fg_ugrd_cstr_len(man_p) in let _mcp = fg_ugrd_cp(pathb, 0, man_p, ml, cfg) in let _mz = buf_set_byte(pathb, ml, 0) in
@@ -4044,52 +4064,52 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_sc_eval(mem:int, pro
           )
         ) : 0 in
         (man_p != 0 && mn <= 0) || (exp_p != 0 && en <= 0) ?
-          fg_sc_emit(ob, 0, (strb + 792), 16, 0 - 1, 1, (strb + 789), 2, scfg) : (
-          let sch_ok = fg_sc_get_int(pbuf, 0, pn, (strb + 809), 6, iv, cfg, scfg) in let sch_v = buf_u64(iv, 0) in
+          fg_sc_emit(ob, (((0) << 40) | (((16) & 1048575) << 20) | ((1) & 1048575)), (strb + 792), (((0 - 1) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
+          let sch_ok = fg_sc_get_int(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 809), iv, cfg, scfg) in let sch_v = buf_u64(iv, 0) in
           sch_ok != 1 || sch_v != 1 ?
-            fg_sc_emit(ob, 0, (strb + 816), 14, 0 - 1, 1, (strb + 789), 2, scfg) : (
-            let ts_l = fg_sc_get_str(pbuf, 0, pn, (strb + 831), 15, s1, cfg, scfg) in let ts_ep = ts_l > 0 ? fg_sc_parse_iso_utc(s1, ts_l, cfg) : (0 - 1) in
+            fg_sc_emit(ob, (((0) << 40) | (((14) & 1048575) << 20) | ((1) & 1048575)), (strb + 816), (((0 - 1) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
+            let ts_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((15) & 1048575)), (strb + 831), s1, cfg, scfg) in let ts_ep = ts_l > 0 ? fg_sc_parse_iso_utc(s1, ts_l, cfg) : (0 - 1) in
             ts_ep < 0 ?
-              fg_sc_emit(ob, 0, (strb + 847), 21, 0 - 1, 1, (strb + 789), 2, scfg) : (
+              fg_sc_emit(ob, (((0) << 40) | (((21) & 1048575) << 20) | ((1) & 1048575)), (strb + 847), (((0 - 1) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
               let _ct = sys_clock_gettime(0, tsp) in let now_ep = buf_u64(tsp, 0) + (_ct & 0) in let delta = now_ep - ts_ep in
               delta < (0 - max_skew) ?
-                fg_sc_emit(ob, 0, (strb + 869), 16, 0, 1, (strb + 789), 2, scfg) : (
-                let age_s = delta < 0 ? 0 : delta in let has_tree = fg_sc_get_obj(pbuf, 0, pn, (strb + 886), 13, tse, cfg, scfg) in
+                fg_sc_emit(ob, (((0) << 40) | (((16) & 1048575) << 20) | ((1) & 1048575)), (strb + 869), (((0) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
+                let age_s = delta < 0 ? 0 : delta in let has_tree = fg_sc_get_obj(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((13) & 1048575)), (strb + 886), tse, cfg, scfg) in
                 let tree_ok = has_tree == 1 ? (
-                  let tsha_l = fg_sc_get_str(pbuf, buf_u64(tse,0), buf_u64(tse,8), (strb + 900), 6, s1, cfg, scfg) in
-                  let tent_ok = fg_sc_get_int(pbuf, buf_u64(tse,0), buf_u64(tse,8), (strb + 907), 7, iv, cfg, scfg) in let tent_v = buf_u64(iv, 0) in
+                  let tsha_l = fg_sc_get_str(pbuf, (((buf_u64(tse,0)) << 40) | (((buf_u64(tse,8)) & 1048575) << 20) | ((6) & 1048575)), (strb + 900), s1, cfg, scfg) in
+                  let tent_ok = fg_sc_get_int(pbuf, (((buf_u64(tse,0)) << 40) | (((buf_u64(tse,8)) & 1048575) << 20) | ((7) & 1048575)), (strb + 907), iv, cfg, scfg) in let tent_v = buf_u64(iv, 0) in
                   (fg_sc_is_hex(s1, tsha_l, 64) == 1 && tent_ok == 1 && tent_v > 1) ? 1 : 0
                 ) : 0 in
-                let cls_l = fg_sc_get_str(pbuf, 0, pn, (strb + 915), 23, s3, cfg, scfg) in let cid_num = cls_l > 0 ? fg_sc_class_id(s3, cls_l) : 0 in let has_git = fg_sc_get_obj(pbuf, 0, pn, (strb + 939), 13, gse, cfg, scfg) in
+                let cls_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((23) & 1048575)), (strb + 915), s3, cfg, scfg) in let cid_num = cls_l > 0 ? fg_sc_class_id(s3, cls_l) : 0 in let has_git = fg_sc_get_obj(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((13) & 1048575)), (strb + 939), gse, cfg, scfg) in
                 let git_ok = cid_num != 2 ? 1 : (
                   has_git == 1 &&
-                  fg_sc_get_bool(pbuf, buf_u64(gse,0), buf_u64(gse,8), (strb + 953), 6, cfg, scfg) == 1 &&
-                  fg_sc_get_bool(pbuf, buf_u64(gse,0), buf_u64(gse,8), (strb + 960), 12, cfg, scfg) == 1 ? 1 : 0
+                  fg_sc_get_bool(pbuf, (((buf_u64(gse,0)) << 32) | ((buf_u64(gse,8)) & 4294967295)), (strb + 953), 6, cfg, scfg) == 1 &&
+                  fg_sc_get_bool(pbuf, (((buf_u64(gse,0)) << 32) | ((buf_u64(gse,8)) & 4294967295)), (strb + 960), 12, cfg, scfg) == 1 ? 1 : 0
                 ) in
-                let rd_ok = fg_sc_get_int_or_str(pbuf, 0, pn, (strb + 330), 14, iv, s1, cfg, scfg) in let rdays = rd_ok == 1 ? buf_u64(iv, 0) : 0 in let rfloor = (cid_num == 2 || cid_num == 6) ? 30 : 14 in
+                let rd_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((14) & 1048575)), (strb + 330), iv, cfg, scfg) in let rdays = rd_ok == 1 ? buf_u64(iv, 0) : 0 in let rfloor = (cid_num == 2 || cid_num == 6) ? 30 : 14 in
                 let basic = (cid_num > 0 &&
-                  fg_sc_get_bool(pbuf, 0, pn, (strb + 973), 29, cfg, scfg) == 1 &&
-                  fg_sc_get_bool(pbuf, 0, pn, (strb + 3), 28, cfg, scfg) == 1 &&
-                  fg_sc_get_bool(pbuf, 0, pn, (strb + 1003), 39, cfg, scfg) == 1 &&
-                  fg_sc_get_bool(pbuf, 0, pn, (strb + 1043), 25, cfg, scfg) == 1 &&
-                  fg_sc_get_bool(pbuf, 0, pn, (strb + 1069), 15, cfg, scfg) == 1 &&
+                  fg_sc_get_bool(pbuf, (((0) << 32) | ((pn) & 4294967295)), (strb + 973), 29, cfg, scfg) == 1 &&
+                  fg_sc_get_bool(pbuf, (((0) << 32) | ((pn) & 4294967295)), (strb + 3), 28, cfg, scfg) == 1 &&
+                  fg_sc_get_bool(pbuf, (((0) << 32) | ((pn) & 4294967295)), (strb + 1003), 39, cfg, scfg) == 1 &&
+                  fg_sc_get_bool(pbuf, (((0) << 32) | ((pn) & 4294967295)), (strb + 1043), 25, cfg, scfg) == 1 &&
+                  fg_sc_get_bool(pbuf, (((0) << 32) | ((pn) & 4294967295)), (strb + 1069), 15, cfg, scfg) == 1 &&
                   tree_ok == 1 && git_ok == 1 && rdays >= rfloor) ? 1 : 0 in
                 basic == 0 ?
-                  fg_sc_emit(ob, 0, (strb + 1085), 16, age_s, 1, (strb + 789), 2, scfg) : (
-                  let leg_p = fg_sc_get_obj(pbuf, 0, pn, (strb + 176), 29, tse, cfg, scfg) in let leg_m = mn > 0 ? (fg_sc_get_bool(mbuf, 0, mn, (strb + 447), 40, cfg, scfg) == 1 ? 1 : 0) : 0 in
-                  (leg_p == 1 || leg_m == 1) && fg_sc_legacy_ok(pbuf, pn, mem, ebuf, en, mbuf, mn) == 0 ?
-                    fg_sc_emit(ob, 0, (strb + 1102), 37, age_s, 1, (strb + 789), 2, scfg) : (
+                  fg_sc_emit(ob, (((0) << 40) | (((16) & 1048575) << 20) | ((1) & 1048575)), (strb + 1085), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
+                  let leg_p = fg_sc_get_obj(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((29) & 1048575)), (strb + 176), tse, cfg, scfg) in let leg_m = mn > 0 ? (fg_sc_get_bool(mbuf, (((0) << 32) | ((mn) & 4294967295)), (strb + 447), 40, cfg, scfg) == 1 ? 1 : 0) : 0 in
+                  (leg_p == 1 || leg_m == 1) && fg_sc_legacy_ok(pbuf, (((pn) << 40) | (((en) & 1048575) << 20) | ((mn) & 1048575)), mem, ebuf, mbuf) == 0 ?
+                    fg_sc_emit(ob, (((0) << 40) | (((37) & 1048575) << 20) | ((1) & 1048575)), (strb + 1102), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
                     let exp_ok = en <= 0 ? 1 : (
-                      let pcid_l = fg_sc_get_str(pbuf, 0, pn, (strb + 429), 10, s1, cfg, scfg) in let ecid_l = fg_sc_get_str(ebuf, 0, en, (strb + 429), 10, s2, cfg, scfg) in
+                      let pcid_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((10) & 1048575)), (strb + 429), s1, cfg, scfg) in let ecid_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((10) & 1048575)), (strb + 429), s2, cfg, scfg) in
                       fg_sc_eq_str(s1, pcid_l, s2, ecid_l, scfg) == 0 ? 0 : (
                         cid_num == 5 ? (
                           (fg_sc_check_myvpn_bindings(pbuf, pn, mem, ebuf, en) & 2) != 0 ? 1 : 0
                         ) : (
-                          let ps_l = fg_sc_get_str(pbuf, 0, pn, (strb + 32), 6, s1, cfg, scfg) in let es_l = fg_sc_get_str(ebuf, 0, en, (strb + 39), 4, s2, cfg, scfg) in let pa_l = fg_sc_get_str(pbuf, 0, pn, (strb + 44), 15, s4, cfg, scfg) in
+                          let ps_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s1, cfg, scfg) in let es_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((4) & 1048575)), (strb + 39), s2, cfg, scfg) in let pa_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((15) & 1048575)), (strb + 44), s4, cfg, scfg) in
                           fg_sc_eq_str(s1, ps_l, s2, es_l, scfg) == 0 ? 0 : (
-                            let ea_l = fg_sc_get_str(ebuf, 0, en, (strb + 60), 6, s2, cfg, scfg) in
+                            let ea_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((6) & 1048575)), (strb + 60), s2, cfg, scfg) in
                             fg_sc_eq_str(s4, pa_l, s2, ea_l, scfg) == 0 ? 0 : (
-                              let pt_l = fg_sc_get_str(pbuf, 0, pn, (strb + 106), 21, s1, cfg, scfg) in let et_l = fg_sc_get_str(ebuf, 0, en, (strb + 128), 6, s2, cfg, scfg) in
+                              let pt_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((21) & 1048575)), (strb + 106), s1, cfg, scfg) in let et_l = fg_sc_get_str(ebuf, (((0) << 40) | (((en) & 1048575) << 20) | ((6) & 1048575)), (strb + 128), s2, cfg, scfg) in
                               let pts = pt_l > 0 ? fg_sc_parse_iso_utc(s1, pt_l, cfg) : (0 - 1) in let ets = et_l > 0 ? fg_sc_parse_iso_utc(s2, et_l, cfg) : (0 - 1) in
                               (pts >= 0 && ets >= 0 && pts == ets) ? 1 : 0
                             )
@@ -4098,30 +4118,30 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_sc_eval(mem:int, pro
                       )
                     ) in
                     exp_ok == 0 ?
-                      fg_sc_emit(ob, 0, (strb + 1140), 32, age_s, 1, (strb + 789), 2, scfg) : (
+                      fg_sc_emit(ob, (((0) << 40) | (((32) & 1048575) << 20) | ((1) & 1048575)), (strb + 1140), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
                       let man_res = mn <= 0 ? 0 : (
-                        let mb_ok = fg_sc_get_int_or_str(mbuf, 0, mn, (strb + 317), 12, iv, s1, cfg, scfg) in let mbv = buf_u64(iv, 0) in
-                        let pb_ok = fg_sc_get_int_or_str(pbuf, 0, pn, (strb + 317), 12, iv, s1, cfg, scfg) in let pbv = buf_u64(iv, 0) in
-                        let md_ok = fg_sc_get_int_or_str(mbuf, 0, mn, (strb + 330), 14, iv, s1, cfg, scfg) in let mdv = buf_u64(iv, 0) in
+                        let mb_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((12) & 1048575)), (strb + 317), iv, cfg, scfg) in let mbv = buf_u64(iv, 0) in
+                        let pb_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((12) & 1048575)), (strb + 317), iv, cfg, scfg) in let pbv = buf_u64(iv, 0) in
+                        let md_ok = ((buf_set_u64(scfg, 128, s1)) & 0) + fg_sc_get_int_or_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((14) & 1048575)), (strb + 330), iv, cfg, scfg) in let mdv = buf_u64(iv, 0) in
                         mb_ok != 1 || pb_ok != 1 || md_ok != 1 ? 1 : (
-                          let mi_l = fg_sc_get_str(mbuf, 0, mn, (strb + 1173), 2, s1, cfg, scfg) in let pi_l = fg_sc_get_str(pbuf, 0, pn, (strb + 429), 10, s2, cfg, scfg) in
-                          let mc_l = fg_sc_get_str(mbuf, 0, mn, (strb + 1176), 5, s4, cfg, scfg) in let id_ok = fg_sc_eq_str(s1, mi_l, s2, pi_l, scfg) in let cl_ok = fg_sc_eq_str(s4, mc_l, s3, cls_l, scfg) in
-                          let mr_l = fg_sc_get_str(mbuf, 0, mn, (strb + 440), 6, s1, cfg, scfg) in let pr_l = fg_sc_get_str(pbuf, 0, pn, (strb + 440), 6, s2, cfg, scfg) in
-                          let rem_ok = fg_sc_eq_str(s1, mr_l, s2, pr_l, scfg) in let mm_l = fg_sc_get_str(mbuf, 0, mn, (strb + 418), 10, s1, cfg, scfg) in
-                          let pm_l = fg_sc_get_str(pbuf, 0, pn, (strb + 418), 10, s2, cfg, scfg) in let md5_ok = fg_sc_eq_ci(s1, mm_l, s2, pm_l, scfg) in let ms_l = fg_sc_get_str(mbuf, 0, mn, (strb + 32), 6, s1, cfg, scfg) in
+                          let mi_l = fg_sc_get_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((2) & 1048575)), (strb + 1173), s1, cfg, scfg) in let pi_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((10) & 1048575)), (strb + 429), s2, cfg, scfg) in
+                          let mc_l = fg_sc_get_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((5) & 1048575)), (strb + 1176), s4, cfg, scfg) in let id_ok = fg_sc_eq_str(s1, mi_l, s2, pi_l, scfg) in let cl_ok = fg_sc_eq_str(s4, mc_l, s3, cls_l, scfg) in
+                          let mr_l = fg_sc_get_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((6) & 1048575)), (strb + 440), s1, cfg, scfg) in let pr_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 440), s2, cfg, scfg) in
+                          let rem_ok = fg_sc_eq_str(s1, mr_l, s2, pr_l, scfg) in let mm_l = fg_sc_get_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((10) & 1048575)), (strb + 418), s1, cfg, scfg) in
+                          let pm_l = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((10) & 1048575)), (strb + 418), s2, cfg, scfg) in let md5_ok = fg_sc_eq_ci(s1, mm_l, s2, pm_l, scfg) in let ms_l = fg_sc_get_str(mbuf, (((0) << 40) | (((mn) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s1, cfg, scfg) in
                           let ps_l = cid_num == 5 ? (
-                            let pcs = fg_sc_get_str(pbuf, 0, pn, (strb + 1182), 14, s2, cfg, scfg) in
-                            pcs > 0 ? pcs : fg_sc_get_str(pbuf, 0, pn, (strb + 32), 6, s2, cfg, scfg)
-                          ) : fg_sc_get_str(pbuf, 0, pn, (strb + 32), 6, s2, cfg, scfg) in
+                            let pcs = fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((14) & 1048575)), (strb + 1182), s2, cfg, scfg) in
+                            pcs > 0 ? pcs : fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s2, cfg, scfg)
+                          ) : fg_sc_get_str(pbuf, (((0) << 40) | (((pn) & 1048575) << 20) | ((6) & 1048575)), (strb + 32), s2, cfg, scfg) in
                           let src_ok = fg_sc_eq_str(s1, ms_l, s2, ps_l, scfg) in let mv_ok = cid_num != 5 ? 1 : ((fg_sc_check_myvpn_bindings(pbuf, pn, mem, ebuf, 0) & 1) != 0 ? 1 : 0) in
                           (id_ok == 1 && cl_ok == 1 && rem_ok == 1 && md5_ok == 1 && src_ok == 1 && mbv == pbv && mdv == rdays && mv_ok == 1) ? 0 : 2
                         )
                       ) in
-                      man_res == 1 ? fg_sc_emit(ob, 0, (strb + 1197), 30, age_s, 1, (strb + 789), 2, scfg) : (
-                      man_res == 2 ? fg_sc_emit(ob, 0, (strb + 1228), 30, age_s, 1, (strb + 789), 2, scfg) : (
+                      man_res == 1 ? fg_sc_emit(ob, (((0) << 40) | (((30) & 1048575) << 20) | ((1) & 1048575)), (strb + 1197), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
+                      man_res == 2 ? fg_sc_emit(ob, (((0) << 40) | (((30) & 1048575) << 20) | ((1) & 1048575)), (strb + 1228), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg) : (
                         max_h >= 0 && age_s > max_h * 3600 ?
-                          fg_sc_emit(ob, 0, (strb + 1259), 5, age_s, 1, (strb + 789), 2, scfg) :
-                          fg_sc_emit(ob, 1, (strb + 789), 2, age_s, 1, (strb + 789), 2, scfg)
+                          fg_sc_emit(ob, (((0) << 40) | (((5) & 1048575) << 20) | ((1) & 1048575)), (strb + 1259), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg) :
+                          fg_sc_emit(ob, (((1) << 40) | (((2) & 1048575) << 20) | ((1) & 1048575)), (strb + 789), (((age_s) << 32) | ((2) & 4294967295)), (strb + 789), scfg)
                       ))
                     )
                   )
@@ -4237,7 +4257,8 @@ effect(mmap) fn fg_sg_has_step(found:int, i:int, cfg:int) -> int =
   );
 
 /// Performs storage-guard operation (add uniq).
-effect(mmap) fn fg_sg_add_uniq(arr:int, cnt_addr:int, cnt_off:int, p:int, n:int, cfg:int, scfg:int) -> int =
+effect(mmap) fn fg_sg_add_uniq(arr:int, cnt_addr:int, off_n:int, p:int, cfg:int, scfg:int) -> int =
+  let cnt_off = off_n >> 32 in let n = off_n & 4294967295 in
   let cnt = buf_u64(cnt_addr, cnt_off) in
   (n <= 0 || cnt >= 32) ? 0 : (
     let _c = buf_set_u64(cfg, 0, arr) + buf_set_u64(cfg, 8, cnt) +
@@ -4302,7 +4323,8 @@ effect(mmap) fn fg_sg_is_rclone_ro(p:int, n:int, strb:int, cfg:int) -> int =
 
 // Build path "<proc_root>/<pid><suffix> " in pathb
 /// Performs storage-guard operation (mk path).
-effect(mmap) fn fg_sg_mk_path(pathb:int, proc_p:int, proc_l:int, pid_p:int, pid_l:int, suf_p:int, suf_l:int, scfg:int) -> int =
+effect(mmap) fn fg_sg_mk_path(pathb:int, proc_p:int, pid_p:int, suf_p:int, lens3:int, scfg:int) -> int =
+  let proc_l = lens3 >> 40 in let pid_l = (lens3 >> 20) & 1048575 in let suf_l = lens3 & 1048575 in
   let _a = fg_ugrd_cp(pathb, 0, proc_p, proc_l, scfg) in let _s = buf_set_byte(pathb, proc_l, 47) in
   let _b = fg_ugrd_cp(pathb, proc_l + 1, pid_p, pid_l, scfg) in let _c = fg_ugrd_cp(pathb, proc_l + 1 + pid_l, suf_p, suf_l, scfg) in let _z = buf_set_byte(pathb, proc_l + 1 + pid_l + suf_l, 0) in
   (_a + _s + _b + _c + _z) & 0;
@@ -4315,7 +4337,7 @@ effect(mmap) fn fg_sg_cg_unit_step(dummy:int, i:int, acfg:int) -> int =
     let units = buf_u64(acfg, 112) in let up = buf_u64(units, i * 16) in let ul = buf_u64(units, i * 16 + 8) in let nd = buf_u64(acfg, 152) in
     let scfg = buf_u64(acfg, 104) in let _s = buf_set_byte(nd, 0, 47) + fg_ugrd_cp(nd, 1, up, ul, scfg) in
     let fbuf = buf_u64(acfg, 144) in let fn_len = buf_u64(acfg, 184) in let hit = fg_ugrd_find_sub(fbuf, fn_len, nd + (_s & 0), ul + 1, 0, scfg) in
-    hit >= 0 ? fg_sg_add_uniq(buf_u64(acfg, 128), acfg, 48, up, ul, buf_u64(acfg, 176), scfg) : 0
+    hit >= 0 ? fg_sg_add_uniq(buf_u64(acfg, 128), acfg, (((48) << 32) | ((ul) & 4294967295)), up, buf_u64(acfg, 176), scfg) : 0
   );
 
 // Process one numeric PID entry
@@ -4324,7 +4346,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sg_proc_pid(acfg:int, pid_p:int, 
   let proc_p = buf_u64(acfg, 8) in let proc_l = buf_u64(acfg, 64) in let pathb = buf_u64(acfg, 136) in let fbuf = buf_u64(acfg, 144) in
   let strb = buf_u64(acfg, 96) in let scfg = buf_u64(acfg, 104) in let sub = buf_u64(acfg, 176) in let busy = buf_u64(acfg, 128) in
   // 1. cgroup
-  let _p1 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 255, 7, scfg) in let fd1 = sys_openat(0 - 100, pathb + (_p1 & 0), 655360, 0) in
+  let _p1 = fg_sg_mk_path(pathb, proc_p, pid_p, strb + 255, (((proc_l) << 40) | (((pid_l) & 1048575) << 20) | ((7) & 1048575)), scfg) in let fd1 = sys_openat(0 - 100, pathb + (_p1 & 0), 655360, 0) in
   let _cg = fd1 < 0 ? 0 : (
     let rn = fg_ugrd_read_all(fd1, fbuf, 4096, scfg) in let _cl = sys_close(fd1) in
     rn <= 0 ? (_cl & 0) : (
@@ -4333,7 +4355,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sg_proc_pid(acfg:int, pid_p:int, 
     )
   ) in
   // 2. comm
-  let _p2 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 263, 5, scfg) in let fd2 = sys_openat(0 - 100, pathb + (_p2 & 0), 655360, 0) in
+  let _p2 = fg_sg_mk_path(pathb, proc_p, pid_p, strb + 263, (((proc_l) << 40) | (((pid_l) & 1048575) << 20) | ((5) & 1048575)), scfg) in let fd2 = sys_openat(0 - 100, pathb + (_p2 & 0), 655360, 0) in
   fd2 < 0 ? (_cg & 0) : (
     let cn = fg_ugrd_read_all(fd2, fbuf, 256, scfg) in let _cl2 = sys_close(fd2) in
     cn <= 0 ? ((_cg + _cl2) & 0) : (
@@ -4341,26 +4363,26 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sg_proc_pid(acfg:int, pid_p:int, 
       let _tc2 = buf_set_u64(sub, 16, cs) in let ce = iterate(fg_sg_trim_e_step, 256, cn, sub + (_tc2 & 0)) in let clen = ce > cs ? ce - cs : 0 in let cp = fbuf + cs in
       let is_rs = fg_sc_eq_str(cp, clen, strb + 243, 6, scfg) in let is_rc = fg_sc_eq_str(cp, clen, strb + 249, 6, scfg) in
       is_rs == 1 ? (
-        fg_sg_add_uniq(busy, acfg, 48, strb + 177, 14, sub, scfg) + ((_cg + _cl2) & 0)
+        fg_sg_add_uniq(busy, acfg, (((48) << 32) | ((14) & 4294967295)), strb + 177, sub, scfg) + ((_cg + _cl2) & 0)
       ) : (
         is_rc == 0 ? ((_cg + _cl2) & 0) : (
           // 3. rclone cmdline (fail-closed)
-          let _p3 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 269, 8, scfg) in let fd3 = sys_openat(0 - 100, pathb + (_p3 & 0), 655360, 0) in
+          let _p3 = fg_sg_mk_path(pathb, proc_p, pid_p, strb + 269, (((proc_l) << 40) | (((pid_l) & 1048575) << 20) | ((8) & 1048575)), scfg) in let fd3 = sys_openat(0 - 100, pathb + (_p3 & 0), 655360, 0) in
           fd3 < 0 ? (
-            fg_sg_add_uniq(busy, acfg, 48, strb + 205, 22, sub, scfg) + ((_cg + _cl2) & 0)
+            fg_sg_add_uniq(busy, acfg, (((48) << 32) | ((22) & 4294967295)), strb + 205, sub, scfg) + ((_cg + _cl2) & 0)
           ) : (
             let ln = fg_ugrd_read_all(fd3, fbuf, 4096, scfg) in let _cl3 = sys_close(fd3) in
             ln <= 0 ? (
-              fg_sg_add_uniq(busy, acfg, 48, strb + 191, 14, sub, scfg) + ((_cg + _cl2 + _cl3) & 0)
+              fg_sg_add_uniq(busy, acfg, (((48) << 32) | ((14) & 4294967295)), strb + 191, sub, scfg) + ((_cg + _cl2 + _cl3) & 0)
             ) : (
               let _fc = buf_set_u64(sub, 0, fbuf) + buf_set_u64(sub, 8, ln) in let z1 = iterate(fg_sg_find_nul_step, ln, 0, sub + (_fc & 0)) in
               z1 + 1 >= ln ? (
-                fg_sg_add_uniq(busy, acfg, 48, strb + 191, 14, sub, scfg) + ((_cg + _cl2 + _cl3) & 0)
+                fg_sg_add_uniq(busy, acfg, (((48) << 32) | ((14) & 4294967295)), strb + 191, sub, scfg) + ((_cg + _cl2 + _cl3) & 0)
               ) : (
                 let z2 = iterate(fg_sg_find_nul_step, ln, z1 + 1, sub + (_fc & 0)) in let _tc3 = buf_set_u64(sub, 0, fbuf) + buf_set_u64(sub, 8, z2) + buf_set_u64(sub, 16, z1 + 1) in
                 let ss = iterate(fg_sg_trim_s_step, 256, z1 + 1, sub + (_tc3 & 0)) in let _tc4 = buf_set_u64(sub, 16, ss) in let se = iterate(fg_sg_trim_e_step, 256, z2, sub + (_tc4 & 0)) in let sl = se > ss ? se - ss : 0 in
                 fg_sg_is_rclone_ro(fbuf + ss, sl, strb, sub) == 1 ? ((_cg + _cl2 + _cl3) & 0) :
-                  fg_sg_add_uniq(busy, acfg, 48, strb + 191, 14, sub, scfg) + ((_cg + _cl2 + _cl3) & 0)
+                  fg_sg_add_uniq(busy, acfg, (((48) << 32) | ((14) & 4294967295)), strb + 191, sub, scfg) + ((_cg + _cl2 + _cl3) & 0)
               )
             )
           )
@@ -4403,11 +4425,11 @@ effect(mmap) fn fg_sg_arg_step(dummy:int, k:int, acfg:int) -> int =
     ) : (
     fg_sc_eq_str(a, al, strb + 53, 12, scfg) == 1 && i + 1 < argc ? (
       let uv = cli_argv_ptr(i + 1) in
-      fg_sg_add_uniq(buf_u64(acfg, 112), acfg, 32, uv, fg_ugrd_cstr_len(uv), buf_u64(acfg, 176), scfg)
+      fg_sg_add_uniq(buf_u64(acfg, 112), acfg, (((32) << 32) | ((fg_ugrd_cstr_len(uv)) & 4294967295)), uv, buf_u64(acfg, 176), scfg)
     ) : (
     fg_sc_eq_str(a, al, strb + 66, 14, scfg) == 1 && i + 1 < argc ? (
       let ev = cli_argv_ptr(i + 1) in
-      fg_sg_add_uniq(buf_u64(acfg, 120), acfg, 40, ev, fg_ugrd_cstr_len(ev), buf_u64(acfg, 176), scfg)
+      fg_sg_add_uniq(buf_u64(acfg, 120), acfg, (((40) << 32) | ((fg_ugrd_cstr_len(ev)) & 4294967295)), ev, buf_u64(acfg, 176), scfg)
     ) : 0))))
   );
 
@@ -4484,13 +4506,13 @@ effect(mmap, fs_ro, openat, read, close, getdents64, write) fn fg_do_sg(argc:int
             buf_set_u64(acfg, 136, pathb) + buf_set_u64(acfg, 144, fbuf) +
             buf_set_u64(acfg, 152, needle) + buf_set_u64(acfg, 176, sub) +
             buf_set_u64(acfg, 192, ob) in
-  let _du = fg_sg_add_uniq(units, acfg, 32, strb + 102, 14, sub, scfg) +
-            fg_sg_add_uniq(units, acfg, 32, strb + 116, 26, sub, scfg) +
-            fg_sg_add_uniq(units, acfg, 32, strb + 142, 35, sub, scfg) in
+  let _du = fg_sg_add_uniq(units, acfg, (((32) << 32) | ((14) & 4294967295)), strb + 102, sub, scfg) +
+            fg_sg_add_uniq(units, acfg, (((32) << 32) | ((26) & 4294967295)), strb + 116, sub, scfg) +
+            fg_sg_add_uniq(units, acfg, (((32) << 32) | ((35) & 4294967295)), strb + 142, sub, scfg) in
   let _pa = iterate(fg_sg_arg_step, 32, 0, acfg + ((_is + _i0 + _du) & 0)) in let new_uc = iterate(fg_sg_flt_step, 32, 0, acfg + (_pa & 0)) in let _uc = buf_set_u64(acfg, 32, new_uc) in
   let pfd = sys_openat(0 - 100, buf_u64(acfg, 8), 720896, 0) in
   let _sc = pfd < 0 ? (
-    fg_sg_add_uniq(busy, acfg, 48, strb + 227, 16, sub, scfg) + (_uc & 0)
+    fg_sg_add_uniq(busy, acfg, (((48) << 32) | ((16) & 4294967295)), strb + 227, sub, scfg) + (_uc & 0)
   ) : (
     let _pfd = buf_set_u64(acfg, 56, pfd) in let _lp = iterate(fg_sg_loop_step, 64, 0, acfg + (_pfd & 0)) in let _cl = sys_close(pfd) in
     (_lp + _cl + _uc) & 0
@@ -4597,7 +4619,8 @@ effect(mmap) fn fg_wp_arg_step(dummy:int, k:int, acfg:int) -> int =
   );
 
 /// Emits ledger verifier output (emit cid).
-effect(mmap, write) fn fg_wp_emit_cid(ob:int, is_json:int, cid_p:int, cid_l:int, cid_ok:int, st_p:int, st_l:int, ver:int, strb:int, scfg:int) -> int =
+effect(mmap, write) fn fg_wp_emit_cid(ob:int, meta:int, cid_p:int, st_p:int, strb:int, scfg:int) -> int =
+  let is_json = (meta >> 49) & 1 in let cid_ok = (meta >> 48) & 1 in let ver = (meta >> 40) & 255 in let cid_l = (meta >> 20) & 1048575 in let st_l = meta & 1048575 in
   is_json == 0 ? (
     ver == 1 ? sys_write(1, strb + 174, 9) : sys_write(1, strb + 183, 11)
   ) : (
@@ -4659,27 +4682,27 @@ effect(mmap, fs_ro, openat, read, close, write) fn fg_do_wp(argc:int, mem:int) -
     ) : (
       let cid_ok = fg_wp_cid_valid(cid_p, cid_l, sub) in let dir_ok = fg_sc_path_valid(cdir_p, scfg) in
       (cid_ok == 0 || dir_ok == 0) ? (
-        let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, cid_ok, strb + 291, 7, 0, strb, scfg) in
+        let w = fg_wp_emit_cid(ob, ((((is_json) & 1) << 49) | (((cid_ok) & 1) << 48) | (((0) & 255) << 40) | (((cid_l) & 1048575) << 20) | ((7) & 1048575)), cid_p, strb + 291, strb, scfg) in
         78 + ((_pa + w) & 0)
       ) : (
         let _dcp = fg_ugrd_cp(pathb, 0, cdir_p, cdir_l, scfg) + buf_set_byte(pathb, cdir_l, 0) in let dfd = sys_openat(0 - 100, pathb + (_dcp & 0), 196608, 0) in
         dfd < 0 ? (
-          let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, strb + 298, 7, 0, strb, scfg) in
+          let w = fg_wp_emit_cid(ob, ((((is_json) & 1) << 49) | (((1) & 1) << 48) | (((0) & 255) << 40) | (((cid_l) & 1048575) << 20) | ((7) & 1048575)), cid_p, strb + 298, strb, scfg) in
           10 + ((_pa + w) & 0)
         ) : (
-          let _cl0 = sys_close(dfd) in let _p1 = fg_sg_mk_path(pathb, cdir_p, cdir_l, cid_p, cid_l, strb + 147, 7, scfg) in let sfd = sys_openat(0 - 100, pathb + (_p1 & 0), 655360, 0) in
+          let _cl0 = sys_close(dfd) in let _p1 = fg_sg_mk_path(pathb, cdir_p, cid_p, strb + 147, (((cdir_l) << 40) | (((cid_l) & 1048575) << 20) | ((7) & 1048575)), scfg) in let sfd = sys_openat(0 - 100, pathb + (_p1 & 0), 655360, 0) in
           sfd < 0 ? (
-            let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, strb + 298, 7, 0, strb, scfg) in
+            let w = fg_wp_emit_cid(ob, ((((is_json) & 1) << 49) | (((1) & 1) << 48) | (((0) & 255) << 40) | (((cid_l) & 1048575) << 20) | ((7) & 1048575)), cid_p, strb + 298, strb, scfg) in
             10 + ((_pa + _cl0 + w) & 0)
           ) : (
             let rn = fg_ugrd_read_all(sfd, fbuf, 256, scfg) in let _cl1 = sys_close(sfd) in
             rn <= 0 ? (
-              let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, strb + 281, 10, 0, strb, scfg) in
+              let w = fg_wp_emit_cid(ob, ((((is_json) & 1) << 49) | (((1) & 1) << 48) | (((0) & 255) << 40) | (((cid_l) & 1048575) << 20) | ((10) & 1048575)), cid_p, strb + 281, strb, scfg) in
               10 + ((_pa + _cl0 + _cl1 + w) & 0)
             ) : (
               let _tc = buf_set_u64(sub, 0, fbuf) + buf_set_u64(sub, 8, rn) in let cs = iterate(fg_sg_trim_s_step, 256, 0, sub + (_tc & 0)) in let _tc2 = buf_set_u64(sub, 16, cs) in
               let ce = iterate(fg_sg_trim_e_step, 256, rn, sub + (_tc2 & 0)) in let clen = ce > cs ? ce - cs : 0 in let ver = fg_sc_eq_str(fbuf + cs, clen, strb + 155, 8, scfg) in let st_p = ver == 1 ? strb + 273 : strb + 281 in
-              let st_l = ver == 1 ? 8 : 10 in let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, st_p, st_l, ver, strb, scfg) in
+              let st_l = ver == 1 ? 8 : 10 in let w = fg_wp_emit_cid(ob, ((((is_json) & 1) << 49) | (((1) & 1) << 48) | (((ver) & 255) << 40) | (((cid_l) & 1048575) << 20) | ((st_l) & 1048575)), cid_p, st_p, strb, scfg) in
               (ver == 1 ? 0 : 10) + ((_pa + _cl0 + _cl1 + w) & 0)
             )
           )

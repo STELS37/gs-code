@@ -20,8 +20,8 @@ fn witness_coverage_score(total_laws: int, laws_with_witness: int, total_witness
     : (((laws_with_witness * 5000) / total_laws) + ((pass_witnesses * 5000) / total_witnesses));
 
 /// Combine determinism, zero-libc, positive, negative, CLI E2E, rollback, and SHA checks.
-fn suite_verdict(det_ok: int, zero_libc_ok: int, pos_pass: int, neg_fail_closed: int, cli_e2e_ok: int, rollback_ok: int, sha_ok: int) -> int =
-    ((det_ok != 0) && (zero_libc_ok != 0) && (pos_pass >= 15) && (neg_fail_closed >= 2) && (cli_e2e_ok != 0) && (rollback_ok != 0) && (sha_ok != 0)) ? 1 : 0;
+fn suite_verdict(det_ok: int, zero_libc_ok: int, pos_pass: int, neg_fail_closed: int, cli_e2e_ok: int, r_s: int) -> int =
+    ((det_ok != 0) && (zero_libc_ok != 0) && (pos_pass >= 15) && (neg_fail_closed >= 2) && (cli_e2e_ok != 0) && ((r_s & 2) != 0) && ((r_s & 1) != 0)) ? 1 : 0;
 
 /// Dispatch the law witness kernel verification mode with numeric arguments.
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
@@ -29,5 +29,5 @@ fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int
     : (mode == 1) ? patch_law_gate_verdict(a1, a2, a3, a4, a5, a6)
     : (mode == 2) ? rollback_integrity_ok(a1, a2, a3, a4, a5)
     : (mode == 3) ? witness_coverage_score(a1, a2, a3, a4)
-    : (mode == 4) ? suite_verdict(a1, a2, a3, a4, a5, a6, a7)
+    : (mode == 4) ? suite_verdict(a1, a2, a3, a4, a5, ((a6 != 0 ? 1 : 0) << 1) | (a7 != 0 ? 1 : 0))
     : 99;

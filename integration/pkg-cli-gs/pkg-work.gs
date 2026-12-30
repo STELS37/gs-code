@@ -6210,7 +6210,13 @@ fn rvc_compute_ids(b:int, req_len:int, head_rev:int) -> int =
 
 effect(mmap)
 /// Review/receipt verification helper: build paths.
-fn rvc_build_paths(b:int, dir_off:int, dir_len:int, pfx_off:int, pfx_len:int, tmp_off:int, tmp_len:int) -> int =
+fn rvc_build_paths(b:int, dir_p:int, pfx_p:int, tmp_p:int) -> int =
+  let dir_off = dir_p >> 32 in
+  let dir_len = dir_p & 4294967295 in
+  let pfx_off = pfx_p >> 32 in
+  let pfx_len = pfx_p & 4294967295 in
+  let tmp_off = tmp_p >> 32 in
+  let tmp_len = tmp_p & 4294967295 in
   let a0 = prp_p_reset(b, 757504) in
   let a1 = prp_p_cstr(a0, 436224) in
   let a2 = prp_p_bytes(a1, dir_off, dir_len) in
@@ -6370,7 +6376,7 @@ fn rvc_persist_buf_atomic(b:int, jlen:int) -> int =
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
 /// Review/receipt verification helper: persist review.
 fn rvc_persist_review(b:int, req_len:int, head_rev:int) -> int =
-  let z0 = rvc_build_paths(b, 429568, 8, 429584, 9, 429600, 14) in
+  let z0 = rvc_build_paths(b, (429568 << 32) | 8, (429584 << 32) | 9, (429600 << 32) | 14) in
   let j0 = gso_wr_reset(z0) in
   let j1 = gso_wr_bytes(j0, 429664, 33) in
   let j2 = gso_wr_bytes(j1, 757376, 64) in
@@ -6435,7 +6441,7 @@ fn wrk_cmd_review_live(b:int, req_len:int) -> int =
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
 /// Review/receipt verification helper: persist receipt.
 fn rvc_persist_receipt(b:int, req_len:int, head_rev:int) -> int =
-  let z0 = rvc_build_paths(b, 429616, 9, 429632, 10, 429648, 15) in
+  let z0 = rvc_build_paths(b, (429616 << 32) | 9, (429632 << 32) | 10, (429648 << 32) | 15) in
   let j0 = gso_wr_reset(z0) in
   let j1 = gso_wr_bytes(j0, 429880, 33) in
   let j2 = gso_wr_bytes(j1, 757376, 64) in

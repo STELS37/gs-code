@@ -317,11 +317,11 @@ fn jp_num_skip(b:int) -> int =
 
 effect(mmap)
 /// Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
-fn jp_lit_eq(b:int, pos:int, c0:int, c1:int, c2:int, c3:int, n:int) -> int =
+fn jp_lit_eq(b:int, pos:int, w4:int, n:int) -> int =
   let len = rd_u64_le(b, 8464) in
   (pos + n > len) ? 0 :
-  (buf_byte(b, 262144 + pos) == c0 && buf_byte(b, 262144 + pos + 1) == c1 &&
-   buf_byte(b, 262144 + pos + 2) == c2 && buf_byte(b, 262144 + pos + 3) == c3) ? 1 : 0;
+  (buf_byte(b, 262144 + pos) == (w4 & 255) && buf_byte(b, 262144 + pos + 1) == ((w4 >> 8) & 255) &&
+   buf_byte(b, 262144 + pos + 2) == ((w4 >> 16) & 255) && buf_byte(b, 262144 + pos + 3) == ((w4 >> 24) & 255)) ? 1 : 0;
 
 // Explicit-stack JSON value skipper (states: 1=obj_after_val, 2=arr_after_val)
 effect(mmap)
@@ -391,11 +391,11 @@ fn jp_skip_step(acc:int, i:int, b:int) -> int =
      0 + ((_st + _ws) & 0)) :
   (c == 45 || bslice_is_digit(c) == 1) ?
     (jp_num_skip(b) == 0 ? (wr_u64_le(b, 8616, 1) | 1) : jp_val_after(b)) :
-  (c == 116 && jp_lit_eq(b, pos, 116, 114, 117, 101, 4) == 1) ?
+  (c == 116 && jp_lit_eq(b, pos, 1702195828, 4) == 1) ?
     (let _p = wr_u64_le(b, 8472, pos + 4) in jp_val_after(b + (_p & 0))) :
-  (c == 110 && jp_lit_eq(b, pos, 110, 117, 108, 108, 4) == 1) ?
+  (c == 110 && jp_lit_eq(b, pos, 1819047278, 4) == 1) ?
     (let _p = wr_u64_le(b, 8472, pos + 4) in jp_val_after(b + (_p & 0))) :
-  (c == 102 && pos + 5 <= len && jp_lit_eq(b, pos, 102, 97, 108, 115, 5) == 1 && buf_byte(b, 262144 + pos + 4) == 101) ?
+  (c == 102 && pos + 5 <= len && jp_lit_eq(b, pos, 1936482662, 5) == 1 && buf_byte(b, 262144 + pos + 4) == 101) ?
     (let _p = wr_u64_le(b, 8472, pos + 5) in jp_val_after(b + (_p & 0))) :
   (wr_u64_le(b, 8616, 1) | 1);
 

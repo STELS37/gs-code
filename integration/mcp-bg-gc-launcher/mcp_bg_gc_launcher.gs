@@ -142,14 +142,6 @@ effect(mmap) fn bg_parse_wd(buf:int, n:int, pfx:int, out:int, ctx:int) -> int =
    let _z = bg_put(out, olen, 0) in
    olen + (_z & 0));
 
-/// Concatenates three byte slices `a`, `b`, and `c` into NUL-terminated `out`.
-effect(mmap) fn bg_join3(out:int, a:int, al:int, b:int, bl:int, c:int, cl:int, ctx:int) -> int =
-  let _0 = bg_copy_n(out, a, al, ctx) in
-  let _1 = bg_copy_n(out + al, b, bl, ctx) in
-  let _2 = bg_copy_n(out + al + bl, c, cl, ctx) in
-  let _z = bg_put(out, al + bl + cl, 0) in
-  (al + bl + cl) + ((_0 + _1 + _2 + _z) & 0);
-
 /// Concatenates two byte slices `a` and `b` into NUL-terminated `out`.
 effect(mmap) fn bg_join2(out:int, a:int, al:int, b:int, bl:int, ctx:int) -> int =
   let _0 = bg_copy_n(out, a, al, ctx) in
@@ -1369,7 +1361,9 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
       // Step 3: match generation release path or symlink to live
       (let lgp = s_gen_pfx(lit) in
        let lgr = s_gen_rel(lit + 128) in
-       let elen = bg_join3(exp_gen, lit, lgp, sha, shalen, lit + 128, lgr, ctx) in
+       let _ej0 = bg_copy_n(exp_gen, lit, lgp, ctx) in
+      let _ej1 = bg_join2(exp_gen + lgp, sha, shalen, lit + 128, lgr, ctx) in
+      let elen = lgp + _ej1 + (_ej0 & 0) in
        let is_gen = (rlen == elen && bg_streq(root, exp_gen, ctx) == 1) ? 1 : 0 in
        let rrlen = is_gen == 1 ? 0 : bg_readlink(root, root_real, 511) in
        let _zrr = rrlen > 0 ? bg_put(root_real, rrlen, 0) : 0 in
@@ -1378,7 +1372,9 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
          (let l = s_defer(lit) in let _w = bg_emit_b(1, lit, l) in 0 + ((_zrr + _w) & 0)) :
        (let lpy = is_gen == 1 ?
           (let lgpy = s_gen_py(lit + 128) in
-           bg_join3(gen_py, lit, lgp, sha, shalen, lit + 128, lgpy, ctx)) :
+           (let _pj0 = bg_copy_n(gen_py, lit, lgp, ctx) in
+           let _pj1 = bg_join2(gen_py + lgp, sha, shalen, lit + 128, lgpy, ctx) in
+           lgp + _pj1 + (_pj0 & 0))) :
           s_opt_py(py) in
         let _cpy_py = is_gen == 1 ? bg_copy_n(py, gen_py, lpy, ctx) + bg_put(py, lpy, 0) : 0 in
         let final_root = is_gen == 1 ? root : live in
@@ -1409,7 +1405,7 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
          let lp0 = s_epfx_root(lit) in let _er = bg_join2(env_root, lit, lp0, final_root, final_rlen, ctx) in
          let lp1 = s_epfx_rt(lit) in let lrt = s_rt_val(lit + 128) in let _ert = bg_join2(env_rt, lit, lp1, lit + 128, lrt, ctx) in
          let lp2 = s_epfx_sha(lit) in let _es = bg_join2(env_sha, lit, lp2, sha, shalen, ctx) in
-         let lp3 = s_epfx_pp(lit) in let lps = s_pp_suf(lit + 128) in let _epp = bg_join3(env_pp, lit, lp3, final_root, final_rlen, lit + 128, lps, ctx) in
+         let lp3 = s_epfx_pp(lit) in let lps = s_pp_suf(lit + 128) in let _epp0 = bg_copy_n(env_pp, lit, lp3, ctx) in let _epp = bg_join2(env_pp + lp3, final_root, final_rlen, lit + 128, lps, ctx) + (_epp0 & 0) in
          let _p0 = bg_put_u64(envp, (ecnt + 0) * 8, env_root) in
          let _p1 = bg_put_u64(envp, (ecnt + 1) * 8, env_rt) in
          let _p2 = bg_put_u64(envp, (ecnt + 2) * 8, env_sha) in

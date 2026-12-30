@@ -112,7 +112,15 @@ fn ma_prof_off_s(acc:int, p:int, src:int) -> int =
 
 effect(mmap)
 /// Tests one seccomp effect-lattice profile against allow and deny expectations.
-fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_udp:int, e_mem:int, e_dir:int, e_proc:int) -> int =
+fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, emask:int) -> int =
+  let e_time = emask & 1 in
+  let e_ro = (emask >> 1) & 1 in
+  let e_rw = (emask >> 2) & 1 in
+  let e_tcp = (emask >> 3) & 1 in
+  let e_udp = (emask >> 4) & 1 in
+  let e_mem = (emask >> 5) & 1 in
+  let e_dir = (emask >> 6) & 1 in
+  let e_proc = (emask >> 7) & 1 in
   let nx = ma_g16(bx, 16 + p * 2) in
   let na = ma_g16(ba, 16 + p * 2) in
   (nx != na || nx < 5 || nx > 512) ? 19 : (
@@ -148,55 +156,55 @@ fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, e_time:int, e_ro:int, e_
     let ha1 = ma_fnv32(ea1, sa1, st, ctx) in
     let ha2 = ma_fnv32(ea2, sa2, st, ctx) in
     let det_err = ((hx1 != hx2) || (ha1 != ha2) || (hx1 == ha1)) ? 2 : 0 in
-    let sp_err = ((ma_vm_eval(ex1 + 136, nins, ma_arch_a64(), 0, 0, 0, 0, st, ctx) != ma_ret_kill())
-               || (ma_vm_eval(ea1 + 136, nins, ma_arch_x86(), 63, 0, 0, 0, st, ctx) != ma_ret_kill())) ? 4 : 0 in
+    let sp_err = ((ma_vm_eval(ex1 + 136,(nins<<32)|(ma_arch_a64()&4294967295),(0<<32)|(0&4294967295),(0<<32)|(0&4294967295),st,ctx) != ma_ret_kill())
+               || (ma_vm_eval(ea1 + 136,(nins<<32)|(ma_arch_x86()&4294967295),(63<<32)|(0&4294967295),(0<<32)|(0&4294967295),st,ctx) != ma_ret_kill())) ? 4 : 0 in
     let base_err =
-      ma_chk(ex1, ea1, nins, 0,   63,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 1,   64,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 60,  93,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 231, 94,  1, st, ctx) in
+      ma_chk(ex1,ea1,((nins&65535)|((0&65535)<<16)|((63&65535)<<32)|(((1)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((1&65535)<<16)|((64&65535)<<32)|(((1)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((60&65535)<<16)|((93&65535)<<32)|(((1)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((231&65535)<<16)|((94&65535)<<32)|(((1)&1)<<48)),st,ctx) in
     let lat_err =
-      ma_chk(ex1, ea1, nins, 228, 113, e_time, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 257, 56, 0, 0, 0,  e_ro,  st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 257, 56, 0, 0, 64, (e_ro != 0 && e_rw != 0) ? 1 : 0, st, ctx)
-      + ma_chk(ex1, ea1, nins, 3,   57,  e_ro,   st, ctx)
-      + ma_chk(ex1, ea1, nins, 5,   80,  e_ro,   st, ctx)
-      + ma_chk(ex1, ea1, nins, 74,  82,  e_rw,   st, ctx)
-      + ma_chk(ex1, ea1, nins, 263, 35,  e_rw,   st, ctx)
-      + ma_chk(ex1, ea1, nins, 264, 38,  e_rw,   st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 1, 0, e_tcp, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 2, 0, e_udp, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 3, 0, 0,     st, ctx)
-      + ma_chk(ex1, ea1, nins, 49,  200, e_net,  st, ctx)
-      + ma_chk(ex1, ea1, nins, 50,  201, e_tcp,  st, ctx)
-      + ma_chk(ex1, ea1, nins, 288, 242, e_tcp,  st, ctx)
-      + ma_chk(ex1, ea1, nins, 54,  208, e_net,  st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 9,  222, 0, 0, 3, e_mem, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 9,  222, 0, 0, 6, 0,     st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 10, 226, 0, 0, 3, e_mem, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 10, 226, 0, 0, 6, 0,     st, ctx)
-      + ma_chk(ex1, ea1, nins, 11,  215, e_mem,  st, ctx)
-      + ma_chk(ex1, ea1, nins, 217, 61,  e_dir,  st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 56, 220, 0, 0, 0, e_proc, st, ctx)
-      + ma_chk(ex1, ea1, nins, 59,  221, e_proc, st, ctx)
-      + ma_chk(ex1, ea1, nins, 61,  260, e_proc, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 293, 59, 0, 0, 0, e_proc, st, ctx)
-      + ma_chk_args(ex1, ea1, nins, 293, 59, 0, 1, 0, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 101, 117, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 321, 280, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 246, 104, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 175, 105, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 322, 281, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 319, 279, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 425, 425, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 272, 97,  0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 308, 268, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 165, 40,  0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 155, 41,  0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 169, 142, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 435, 435, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 304, 265, 0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 317, 277, 0,      st, ctx) in
+      ma_chk(ex1,ea1,((nins&65535)|((228&65535)<<16)|((113&65535)<<32)|(((e_time)&1)<<48)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((257&65535)<<16)|((56&65535)<<32)|(((e_ro)&1)<<48)),0,st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((257&65535)<<16)|((56&65535)<<32)|((((e_ro != 0 && e_rw != 0) ? 1 : 0)&1)<<48)),((0&65535)|((0&65535)<<16)|((64&65535)<<32)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((3&65535)<<16)|((57&65535)<<32)|(((e_ro)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((5&65535)<<16)|((80&65535)<<32)|(((e_ro)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((74&65535)<<16)|((82&65535)<<32)|(((e_rw)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((263&65535)<<16)|((35&65535)<<32)|(((e_rw)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((264&65535)<<16)|((38&65535)<<32)|(((e_rw)&1)<<48)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((41&65535)<<16)|((198&65535)<<32)|(((e_tcp)&1)<<48)),((0&65535)|((1&65535)<<16)|((0&65535)<<32)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((41&65535)<<16)|((198&65535)<<32)|(((e_udp)&1)<<48)),((0&65535)|((2&65535)<<16)|((0&65535)<<32)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((41&65535)<<16)|((198&65535)<<32)|(((0)&1)<<48)),((0&65535)|((3&65535)<<16)|((0&65535)<<32)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((49&65535)<<16)|((200&65535)<<32)|(((e_net)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((50&65535)<<16)|((201&65535)<<32)|(((e_tcp)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((288&65535)<<16)|((242&65535)<<32)|(((e_tcp)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((54&65535)<<16)|((208&65535)<<32)|(((e_net)&1)<<48)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((9&65535)<<16)|((222&65535)<<32)|(((e_mem)&1)<<48)),((0&65535)|((0&65535)<<16)|((3&65535)<<32)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((9&65535)<<16)|((222&65535)<<32)|(((0)&1)<<48)),((0&65535)|((0&65535)<<16)|((6&65535)<<32)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((10&65535)<<16)|((226&65535)<<32)|(((e_mem)&1)<<48)),((0&65535)|((0&65535)<<16)|((3&65535)<<32)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((10&65535)<<16)|((226&65535)<<32)|(((0)&1)<<48)),((0&65535)|((0&65535)<<16)|((6&65535)<<32)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((11&65535)<<16)|((215&65535)<<32)|(((e_mem)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((217&65535)<<16)|((61&65535)<<32)|(((e_dir)&1)<<48)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((56&65535)<<16)|((220&65535)<<32)|(((e_proc)&1)<<48)),0,st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((59&65535)<<16)|((221&65535)<<32)|(((e_proc)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((61&65535)<<16)|((260&65535)<<32)|(((e_proc)&1)<<48)),st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((293&65535)<<16)|((59&65535)<<32)|(((e_proc)&1)<<48)),0,st,ctx)
+      + ma_chk_args(ex1,ea1,((nins&65535)|((293&65535)<<16)|((59&65535)<<32)|(((0)&1)<<48)),((0&65535)|((1&65535)<<16)|((0&65535)<<32)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((101&65535)<<16)|((117&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((321&65535)<<16)|((280&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((246&65535)<<16)|((104&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((175&65535)<<16)|((105&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((322&65535)<<16)|((281&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((319&65535)<<16)|((279&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((425&65535)<<16)|((425&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((272&65535)<<16)|((97&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((308&65535)<<16)|((268&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((165&65535)<<16)|((40&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((155&65535)<<16)|((41&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((169&65535)<<16)|((142&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((435&65535)<<16)|((435&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((304&65535)<<16)|((265&65535)<<32)|(((0)&1)<<48)),st,ctx)
+      + ma_chk(ex1,ea1,((nins&65535)|((317&65535)<<16)|((277&65535)<<32)|(((0)&1)<<48)),st,ctx) in
     hdr_err + det_err + sp_err + base_err + lat_err + ((_zx + _za + _zx2 + _za2 + _cx0 + _ca0 + _cx + _ca) & 0)
   );
 
@@ -214,16 +222,16 @@ fn main(argc_dummy:int) -> int =
     let ba = rbuf + 64 + tot_x in
     let tot_a = (tot_x == 0) ? 0 : ma_validate_gsbf_hdr(ba, n - (64 + tot_x), 1) in
     ((tot_x == 0 || tot_a == 0 || n != (128 + tot_x + tot_a)) && (argc_dummy - argc_dummy) == 0 && (_ri & 0) == 0) ? 52 : (
-      let e0 = ma_test_gsbf_profile(mem, rbuf, ba, 0, 0, 0, 0, 0, 0, 0, 0, 0) in
-      let e1 = (e0 != 0) ? e0 : ma_test_gsbf_profile(mem, rbuf, ba, 1, 1, 0, 0, 0, 0, 0, 0, 0) in
-      let e2 = (e1 != 0) ? e1 : ma_test_gsbf_profile(mem, rbuf, ba, 2, 0, 1, 0, 0, 0, 0, 0, 0) in
-      let e3 = (e2 != 0) ? e2 : ma_test_gsbf_profile(mem, rbuf, ba, 3, 0, 0, 1, 0, 0, 0, 0, 0) in
-      let e4 = (e3 != 0) ? e3 : ma_test_gsbf_profile(mem, rbuf, ba, 4, 0, 0, 0, 1, 0, 0, 0, 0) in
-      let e5 = (e4 != 0) ? e4 : ma_test_gsbf_profile(mem, rbuf, ba, 5, 0, 0, 0, 0, 1, 0, 0, 0) in
-      let e6 = (e5 != 0) ? e5 : ma_test_gsbf_profile(mem, rbuf, ba, 6, 0, 0, 0, 0, 0, 1, 0, 0) in
-      let e7 = (e6 != 0) ? e6 : ma_test_gsbf_profile(mem, rbuf, ba, 7, 0, 0, 0, 0, 0, 0, 1, 0) in
-      let e8 = (e7 != 0) ? e7 : ma_test_gsbf_profile(mem, rbuf, ba, 8, 0, 0, 0, 0, 0, 0, 0, 1) in
-      let e9 = (e8 != 0) ? e8 : ma_test_gsbf_profile(mem, rbuf, ba, 9, 1, 1, 1, 1, 1, 1, 1, 1) in
+      let e0 = ma_test_gsbf_profile(mem, rbuf, ba, 0, 0) in
+      let e1 = (e0 != 0) ? e0 : ma_test_gsbf_profile(mem, rbuf, ba, 1, 1) in
+      let e2 = (e1 != 0) ? e1 : ma_test_gsbf_profile(mem, rbuf, ba, 2, 2) in
+      let e3 = (e2 != 0) ? e2 : ma_test_gsbf_profile(mem, rbuf, ba, 3, 4) in
+      let e4 = (e3 != 0) ? e3 : ma_test_gsbf_profile(mem, rbuf, ba, 4, 8) in
+      let e5 = (e4 != 0) ? e4 : ma_test_gsbf_profile(mem, rbuf, ba, 5, 16) in
+      let e6 = (e5 != 0) ? e5 : ma_test_gsbf_profile(mem, rbuf, ba, 6, 32) in
+      let e7 = (e6 != 0) ? e6 : ma_test_gsbf_profile(mem, rbuf, ba, 7, 64) in
+      let e8 = (e7 != 0) ? e7 : ma_test_gsbf_profile(mem, rbuf, ba, 8, 128) in
+      let e9 = (e8 != 0) ? e8 : ma_test_gsbf_profile(mem, rbuf, ba, 9, 255) in
       (e9 != 0) ? (30 + (e9 & 63)) : (
         let olen = ma_write_lattice_ok(outb) in
         let w0 = sys_write(1, outb, olen) in

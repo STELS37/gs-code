@@ -52,16 +52,16 @@ effect(mmap) fn lit_fail_pre(b:int, o:int) -> int =
   ((buf_set_u64(b,o+0,5782993931735155533)+buf_set_u64(b,o+8,4703514228810663775)+bslice_put_u32_le(b, o + 16, 1830833225) + buf_set_byte(b, o + 20, 61)) & 0) + 21;
 
 /// Compares one byte position against a target substring.
-fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (bslice_ub(hay, off + i) == bslice_ub(needle, i) ? 1 : 0);
+fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off_nlen:int, needle:int) -> int = let off = off_nlen >> 32 in let nlen = off_nlen & 4294967295 in (ok == 0 || i >= nlen) ? ok : (bslice_ub(hay, off + i) == bslice_ub(needle, i) ? 1 : 0);
 
 /// Returns 1 if memory slice matches a target literal at offset.
-fn w23_gs_mcp_wrap_gate_1f58ce_match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(w23_gs_mcp_wrap_gate_1f58ce_match_at_step, 32, 1, hay, off, needle, nlen);
+fn w23_gs_mcp_wrap_gate_1f58ce_match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(w23_gs_mcp_wrap_gate_1f58ce_match_at_step, 32, 1, hay, (off << 32) | (nlen & 4294967295), needle);
 
 /// Advances the substring search cursor by one offset.
-fn w28_mcpwg_find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int = (found == 1 || pos + nlen > hlen) ? found : w23_gs_mcp_wrap_gate_1f58ce_match_at(hay, pos, needle, nlen);
+fn w28_mcpwg_find_sub_step(found:int, pos:int, hay:int, hlen_nlen:int, needle:int) -> int = let hlen = hlen_nlen >> 32 in let nlen = hlen_nlen & 4294967295 in (found == 1 || pos + nlen > hlen) ? found : w23_gs_mcp_wrap_gate_1f58ce_match_at(hay, pos, needle, nlen);
 
 /// Locates the first occurrence of a substring in the buffer.
-fn w23_gs_mcp_wrap_gate_1f58ce_find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(w28_mcpwg_find_sub_step, 2048, 0, hay, hlen, needle, nlen);
+fn w23_gs_mcp_wrap_gate_1f58ce_find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(w28_mcpwg_find_sub_step, 2048, 0, hay, (hlen << 32) | (nlen & 4294967295), needle);
 
 /// Increments the NUL-byte counter by one step.
 fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (bslice_ub(buf, i) == 0 ? acc + 1 : acc);

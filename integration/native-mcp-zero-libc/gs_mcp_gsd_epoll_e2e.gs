@@ -488,7 +488,12 @@ fn me_epoll_tick(done:int, iter:int, ctx:int) -> int =
 
 effect(mmap, net_tcp, read, write, close, time)
 /// Implements me client io.
-fn me_client_io(mem:int, fd:int, req:int, resp:int, op:int, lane:int, cid:int, sym:int, rev:int) -> int =
+fn me_client_io(mem:int, fd:int, req:int, resp:int, args:int) -> int =
+  let op = buf_u64(args, 0) in
+  let lane = buf_u64(args, 8) in
+  let cid = buf_u64(args, 16) in
+  let sym = buf_u64(args, 24) in
+  let rev = buf_u64(args, 32) in
   let w0 = me_put_u32_be(req, 8, cid) in
   let w1 = me_put_u32_be(req, 12, sym) in
   let w2 = (buf_set_u64(req, 16, rev) & 0) in
@@ -517,7 +522,9 @@ fn me_client_step(errs:int, i:int, ctx:int) -> int =
   let sym = cid * 10 + (i & 1) in
   let rev = cid * 10000 + i + 1 in
   let t0 = me_now_us(ts) in
-  let r1 = me_client_io(mem, fd, req, resp, op, lane, cid, sym, rev) in
+  let ioa = mem + 5000 in
+  let _ioa = (buf_set_u64(ioa, 0, op) + buf_set_u64(ioa, 8, lane) + buf_set_u64(ioa, 16, cid) + buf_set_u64(ioa, 24, sym) + buf_set_u64(ioa, 32, rev)) & 0 in
+  let r1 = me_client_io(mem, fd, req, resp, ioa + _ioa) in
   let res = r1 == 0 ? 0 : (
     let cf = sys_close(fd) in
     let nfd = sys_socket(2, 1, 0) in
@@ -526,7 +533,7 @@ fn me_client_step(errs:int, i:int, ctx:int) -> int =
       let _ = buf_set_u64(ctx, 8, nfd) in
       let rc_prev = buf_u64(ctx, 40) in
       let _ = buf_set_u64(ctx, 40, rc_prev + 1) in
-      me_client_io(mem, nfd, req, resp, op, lane, cid, sym, rev)
+      me_client_io(mem, nfd, req, resp, ioa)
     )
   ) in
   let t1 = me_now_us(ts) in
@@ -537,7 +544,13 @@ fn me_client_step(errs:int, i:int, ctx:int) -> int =
 
 effect(mmap, net_tcp, read, write, close, time, proc, exit_group)
 /// Implements me spawn client.
-fn me_spawn_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r:int, pipe_r_other:int, lfd_p0:int, lfd_bk:int, ep:int) -> int =
+fn me_spawn_client(mem:int, lane:int, cid:int, count:int, fds:int) -> int =
+  let pipe_w = buf_u64(fds, 0) in
+  let pipe_r = buf_u64(fds, 8) in
+  let pipe_r_other = buf_u64(fds, 16) in
+  let lfd_p0 = buf_u64(fds, 24) in
+  let lfd_bk = buf_u64(fds, 32) in
+  let ep = buf_u64(fds, 40) in
   let pid = sys_fork() in
   pid == 0 ? (
     let c0 = sys_close(lfd_p0) in
@@ -1312,15 +1325,15 @@ fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int, th_part_
 
 effect(mmap)
 /// Implements me emit bytes.
-fn me_emit_bytes(dst:int, off:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, n:int) -> int =
-  let w0 = n > 0 ? buf_set_byte(dst, off + 0, a) : 0 in
-  let w1 = n > 1 ? buf_set_byte(dst, off + 1, b) : 0 in
-  let w2 = n > 2 ? buf_set_byte(dst, off + 2, c) : 0 in
-  let w3 = n > 3 ? buf_set_byte(dst, off + 3, d) : 0 in
-  let w4 = n > 4 ? buf_set_byte(dst, off + 4, e) : 0 in
-  let w5 = n > 5 ? buf_set_byte(dst, off + 5, f) : 0 in
-  let w6 = n > 6 ? buf_set_byte(dst, off + 6, g) : 0 in
-  let w7 = n > 7 ? buf_set_byte(dst, off + 7, h) : 0 in
+fn me_emit_bytes(dst:int, off:int, lo:int, hi:int, n:int) -> int =
+  let w0 = n > 0 ? buf_set_byte(dst, off + 0, lo & 255) : 0 in
+  let w1 = n > 1 ? buf_set_byte(dst, off + 1, (lo >> 8) & 255) : 0 in
+  let w2 = n > 2 ? buf_set_byte(dst, off + 2, (lo >> 16) & 255) : 0 in
+  let w3 = n > 3 ? buf_set_byte(dst, off + 3, (lo >> 24) & 255) : 0 in
+  let w4 = n > 4 ? buf_set_byte(dst, off + 4, hi & 255) : 0 in
+  let w5 = n > 5 ? buf_set_byte(dst, off + 5, (hi >> 8) & 255) : 0 in
+  let w6 = n > 6 ? buf_set_byte(dst, off + 6, (hi >> 16) & 255) : 0 in
+  let w7 = n > 7 ? buf_set_byte(dst, off + 7, (hi >> 24) & 255) : 0 in
   off + n + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
 
 effect(mmap)
@@ -1331,29 +1344,30 @@ fn me_is_det(p:int) -> int =
 
 effect(mmap, write)
 /// Implements me emit ok.
-fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int, det:int) -> int =
+fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -> int =
+  let det = buf_u64(mem, 5096) in
   let buf = mem + 5120 in
   let fc = mem + 4928 in
-  let o0 = me_emit_bytes(buf, 0, 71, 83, 68, 95, 77, 67, 80, 95, 8) in // "GSD_MCP_"
-  let o1 = me_emit_bytes(buf, o0, 69, 80, 79, 76, 76, 95, 79, 75, 8) in // "EPOLL_OK"
-  let o2 = me_emit_bytes(buf, o1, 32, 115, 61, 52, 32, 114, 61, 49, 8) in // " s=4 r=1"
-  let o3 = me_emit_bytes(buf, o2, 54, 48, 32, 114, 99, 61, 49, 32, 8) in // "60 rc=1 "
-  let o3b = me_emit_bytes(buf, o3, 119, 97, 108, 61, 52, 48, 32, 99, 8) in // "wal=40 c"
-  let o3c = me_emit_bytes(buf, o3b, 107, 112, 61, 50, 48, 32, 113, 114, 8) in // "kp=20 qr"
-  let o3d = me_emit_bytes(buf, o3c, 109, 61, 51, 32, 116, 101, 114, 109, 8) in // "m=3 term"
-  let o3e = me_emit_bytes(buf, o3d, 61, 50, 32, 107, 101, 112, 61, 50, 8) in // "=2 kep=2"
-  let o3f = me_emit_bytes(buf, o3e, 32, 112, 114, 116, 61, 49, 32, 0, 7) in // " prt=1 "
-  let o4 = det == 1 ? me_emit_bytes(buf, o3f, 102, 100, 61, 48, 0, 0, 0, 0, 4) : me_emit_bytes(buf, o3f, 102, 100, 61, 48, 32, 112, 48, 61, 8) in
+  let o0 = me_emit_bytes(buf, 0, 1598313287, 1599095629, 8) in // "GSD_MCP_"
+  let o1 = me_emit_bytes(buf, o0, 1280266309, 1263492940, 8) in // "EPOLL_OK"
+  let o2 = me_emit_bytes(buf, o1, 876442400, 826110496, 8) in // " s=4 r=1"
+  let o3 = me_emit_bytes(buf, o2, 1914712118, 540097891, 8) in // "60 rc=1 "
+  let o3b = me_emit_bytes(buf, o3, 1030513015, 1663053876, 8) in // "wal=40 c"
+  let o3c = me_emit_bytes(buf, o3b, 842887275, 1920016432, 8) in // "kp=20 qr"
+  let o3d = me_emit_bytes(buf, o3c, 540228973, 1836213620, 8) in // "m=3 term"
+  let o3e = me_emit_bytes(buf, o3d, 1797272125, 842887269, 8) in // "=2 kep=2"
+  let o3f = me_emit_bytes(buf, o3e, 1953656864, 2109757, 7) in // " prt=1 "
+  let o4 = det == 1 ? me_emit_bytes(buf, o3f, 809329766, 0, 4) : me_emit_bytes(buf, o3f, 809329766, 1026584608, 8) in
   let o11 = det == 1 ? o4 : (
     let o5 = o4 + me_write_u64(buf + o4, p0_p50, fc) in
-    let o6 = me_emit_bytes(buf, o5, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+    let o6 = me_emit_bytes(buf, o5, 47, 0, 1) in
     let o7 = o6 + me_write_u64(buf + o6, p0_p99, fc) in
-    let o8 = me_emit_bytes(buf, o7, 32, 98, 107, 61, 0, 0, 0, 0, 4) in
+    let o8 = me_emit_bytes(buf, o7, 1030447648, 0, 4) in
     let o9 = o8 + me_write_u64(buf + o8, bk_p50, fc) in
-    let o10 = me_emit_bytes(buf, o9, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+    let o10 = me_emit_bytes(buf, o9, 47, 0, 1) in
     o10 + me_write_u64(buf + o10, bk_p99, fc)
   ) in
-  let o12 = me_emit_bytes(buf, o11, 32, 116, 104, 61, 0, 0, 0, 0, 4) in // " th="
+  let o12 = me_emit_bytes(buf, o11, 1030255648, 0, 4) in // " th="
   let o13 = o12 + me_write_u64(buf + o12, th, fc) in
   let nl = buf_set_byte(buf, o13, 10) in
   sys_write(1, buf, o13 + 1 + (nl & 0));
@@ -1423,10 +1437,13 @@ fn main(x:int) -> int =
       // 4 concurrent keep-alive agent sessions:
       //   cid=1,2 on P0 lane (40 reqs each = 80 P0)
       //   cid=3,4 on bulk lane (40 reqs each = 80 bulk; cid=4 triggers peer drop + reconnect)
-      let p0 = me_spawn_client(mem, 1, 1, 40, pp_w, pp_r, pb_r, lfd_p0, lfd_bk, ep) in
-      let p1 = me_spawn_client(mem, 1, 2, 40, pp_w, pp_r, pb_r, lfd_p0, lfd_bk, ep) in
-      let p2 = me_spawn_client(mem, 0, 3, 40, pb_w, pb_r, pp_r, lfd_p0, lfd_bk, ep) in
-      let p3 = me_spawn_client(mem, 0, 4, 40, pb_w, pb_r, pp_r, lfd_p0, lfd_bk, ep) in
+      let sfp = mem + 5040 in
+      let _sp = (buf_set_u64(sfp, 0, pp_w) + buf_set_u64(sfp, 8, pp_r) + buf_set_u64(sfp, 16, pb_r) + buf_set_u64(sfp, 24, lfd_p0) + buf_set_u64(sfp, 32, lfd_bk) + buf_set_u64(sfp, 40, ep)) & 0 in
+      let p0 = me_spawn_client(mem, 1, 1, 40, sfp + _sp) in
+      let p1 = me_spawn_client(mem, 1, 2, 40, sfp) in
+      let _sb = (buf_set_u64(sfp, 0, pb_w) + buf_set_u64(sfp, 8, pb_r) + buf_set_u64(sfp, 16, pp_r)) & 0 in
+      let p2 = me_spawn_client(mem, 0, 3, 40, sfp + _sb) in
+      let p3 = me_spawn_client(mem, 0, 4, 40, sfp) in
       let _ = buf_set_u64(mem + 4608, 0, p0) in
       let _ = buf_set_u64(mem + 4608, 8, p1) in
       let _ = buf_set_u64(mem + 4608, 16, p2) in
@@ -1554,7 +1571,8 @@ fn main(x:int) -> int =
         rep_ok != 1 ? 51 :
         bad_ckp_rc >= 0 ? 52 : 0 in
       let det = cli_argc() >= 2 ? me_is_det(cli_argv_ptr(1)) : 0 in
-      let _ = me_emit_ok(mem, p0_p50, p0_p99, bk_p50, bk_p99, th_before, det) in
+      let _d = buf_set_u64(mem, 5096, det) & 0 in
+      let _ = me_emit_ok(mem + _d, p0_p50, p0_p99, bk_p50, bk_p99, th_before) in
       rc_fail == 0 ? sys_exit(0) : sys_exit(rc_fail)
     )
   );

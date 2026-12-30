@@ -65,9 +65,9 @@ effect(mmap) fn zero_sh_step(i:int, acc:int, b:int) -> int =
 
 /// Applies a 64-bit avalanche mixing function to x.
 fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
+  let h1 = (x ^ ((x >> 30) & 17179869183)) * 4658895280553007687 in
+  let h2 = (h1 ^ ((h1 >> 27) & 137438953471)) * 1072578283113577629 in
+  (h2 ^ ((h2 >> 31) & 8589934591)) & 9223372036854775807;
 /// Folds shard sh hash into the running tree head accumulator.
 effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int = mix64(acc ^ rd_u64(b, 512 + sh * 8) ^ sh);
 /// Counts one occupied shard slot at index i.

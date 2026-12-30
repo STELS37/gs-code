@@ -27,15 +27,13 @@ effect(mmap) fn ta_eq_step(acc:int, i:int, st:int) -> int =
     buf_byte(buf_u64(st, 104), buf_u64(st, 112) + i) == buf_byte(buf_u64(st, 128), buf_u64(st, 120) + i) ? 1 : 0
   );
 
-/// Checks whether two TSV key slices are equal in length and content.
-effect(mmap) fn ta_key_eq(st:int, b1:int, o1:int, l1:int, b2:int, o2:int, l2:int) -> int =
-  l1 != l2 ? 0 : (
-    let _1 = buf_set_u64(st, 104, b1) in
-    let _2 = buf_set_u64(st, 112, o1) in
-    let _3 = buf_set_u64(st, 128, b2) in
-    let _4 = buf_set_u64(st, 120, o2) in
-    iterate(ta_eq_step, l1, 1 + ((_1 + _2 + _3 + _4) & 0), st)
-  );
+/// Checks whether two TSV key slices of equal length are equal in content.
+effect(mmap) fn ta_key_eq(st:int, b1:int, o1:int, l1:int, b2:int, o2:int) -> int =
+  let _1 = buf_set_u64(st, 104, b1) in
+  let _2 = buf_set_u64(st, 112, o1) in
+  let _3 = buf_set_u64(st, 128, b2) in
+  let _4 = buf_set_u64(st, 120, o2) in
+  iterate(ta_eq_step, l1, 1 + ((_1 + _2 + _3 + _4) & 0), st);
 
 /// Checks one existing key entry for duplicates against a candidate key.
 effect(mmap) fn ta_dup_step(acc:int, i:int, st:int) -> int =
@@ -43,7 +41,7 @@ effect(mmap) fn ta_dup_step(acc:int, i:int, st:int) -> int =
     let rows = buf_u64(st, 24) in
     i >= rows ? 0 : (
       let keys = buf_u64(st, 16) in
-      ta_key_eq(st, buf_u64(st, 0), buf_u64(keys, i * 16), buf_u64(keys, i * 16 + 8), buf_u64(st, 136), buf_u64(st, 144), buf_u64(st, 152))
+      buf_u64(keys, i * 16 + 8) != buf_u64(st, 152) ? 0 : ta_key_eq(st, buf_u64(st, 0), buf_u64(keys, i * 16), buf_u64(keys, i * 16 + 8), buf_u64(st, 136), buf_u64(st, 144))
     )
   );
 

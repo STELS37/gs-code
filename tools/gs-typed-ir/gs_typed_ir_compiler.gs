@@ -248,7 +248,6 @@ effect(mmap) fn eb4(m:int, a:int, b:int, c:int, d:int) -> int = (eb2(m, a, b) + 
 /// Append five raw bytes to the output buffer.
 effect(mmap) fn eb5(m:int, a:int, b:int, c:int, d:int, e:int) -> int = (eb4(m, a, b, c, d) + eb(m, e)) & 0;
 /// Append six raw bytes to the output buffer.
-effect(mmap) fn eb6(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (eb4(m, a, b, c, d) + eb2(m, e, f)) & 0;
 
 /// Append a little-endian 32-bit word to the output buffer.
 effect(mmap) fn ew32(m:int, v:int) -> int =
@@ -381,6 +380,15 @@ effect(mmap) fn w28_tirc_expect_c(m:int, ch:int) -> int =
   let c = w28_tirc_peek_c(m) in
   (c == ch) ? (let _0 = w28_tirc_st_s(m, 56, w28_tirc_st_g(m, 56) + 1) in 1) : (let _0 = w28_tirc_st_s(m, 48, 23) in 0);
 
+/// Require a contiguous two-byte return arrow '->' token without intervening trivia.
+effect(mmap) fn w28_tirc_expect_arrow(m:int) -> int =
+  let c = w28_tirc_peek_c(m) in
+  let pos = w28_tirc_st_g(m, 56) in
+  let n = w28_tirc_st_g(m, 0) in
+  (c == 45 && pos + 1 < n && w28_tirc_ub(m, pos + 1) == 62) ?
+    (let _0 = w28_tirc_st_s(m, 56, pos + 2) in 1) :
+    (let _0 = w28_tirc_st_s(m, 48, 23) in 0);
+
 /// Accumulate one identifier character into the hash/token state.
 effect(mmap) fn w28_tirc_read_id_s(st:int, _i:int, m:int) -> int =
   let pos = w28_tirc_st_g(m, 56) in let n = w28_tirc_st_g(m, 0) in
@@ -471,18 +479,30 @@ effect(mmap) fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
     n + ((_0 + _1) & 0)
   );
 
+/// Save the current symbol count for a control-flow scope depth.
+effect(mmap) fn w28_tirc_scope_save(m:int, sp:int) -> int =
+  w28_tirc_p64(m + w28_tirc_o_st() + 11520, sp * 8, w28_tirc_st_g(m, 24));
+
+/// Load the saved symbol count for a control-flow scope depth.
+effect(mmap) fn w28_tirc_scope_load(m:int, sp:int) -> int =
+  w28_tirc_g64(m + w28_tirc_o_st() + 11520, sp * 8);
+
+/// Restore symbol table visibility to the saved scope count.
+effect(mmap) fn w28_tirc_scope_restore(m:int, sp:int) -> int =
+  w28_tirc_st_s(m, 24, w28_tirc_scope_load(m, sp));
+
 /// Allocate the next local variable stack slot.
 effect(mmap) fn alloc_slot(m:int) -> int =
   let s = w28_tirc_st_g(m, 40) in let _0 = w28_tirc_st_s(m, 40, s + 1) in
   s + _0;
 
 /// Append one typed IR instruction record to the IR buffer.
-effect(mmap) fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int =
+effect(mmap) fn emit_ir(m:int, opty:int, da:int, bc:int, imm:int) -> int =
   let n = w28_tirc_st_g(m, 32) in
   (n >= 4095) ? (let _0 = w28_tirc_st_s(m, 48, 23) in 0 - 1) : (
     let p = m + o_ir() + n * 32 in
-    let _0 = w28_tirc_p32(p, 0, op) + w28_tirc_p32(p, 4, ty) + w28_tirc_p32(p, 8, dst) + w28_tirc_p32(p, 12, a) +
-             w28_tirc_p32(p, 16, b) + w28_tirc_p32(p, 20, c) + w28_tirc_p64(p, 24, imm) in
+    let _0 = w28_tirc_p32(p, 0, opty) + w28_tirc_p32(p, 4, opty >> 32) + w28_tirc_p32(p, 8, da) + w28_tirc_p32(p, 12, da >> 32) +
+             w28_tirc_p32(p, 16, bc) + w28_tirc_p32(p, 20, bc >> 32) + w28_tirc_p64(p, 24, imm) in
     let _1 = w28_tirc_st_s(m, 32, n + 1) in
     n + ((_0 + _1) & 0)
   );
@@ -497,15 +517,17 @@ effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
       let fty = parse_type(m) in
       (fh == 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
         let sidx = w28_tirc_st_g(m, 8) - 1 in let sp = m + o_structs() + sidx * 32 in
+        (find_field(m, sidx, fh) >= 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
         let nc = w28_tirc_peek_c(m) in
         (nc != 44 && nc != 125) ? (let e = w28_tirc_st_s(m, 48, 23) in 1) : (
           let cur_sz = w28_tirc_g64(sp, 24) in let align = (fty == ty_f32()) ? 4 : 8 in
           let fsz = (fty == ty_f32()) ? 4 : 8 in let off = ((cur_sz + align - 1) / align) * align in
-          let fi = w28_tirc_st_g(m, 16) in let fp = m + o_fields() + fi * 32 in
+          let fi = w28_tirc_st_g(m, 16) in (fi >= 512) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (let fp = m + o_fields() + fi * 32 in
           let _2 = w28_tirc_p64(fp, 0, sidx) + w28_tirc_p64(fp, 8, fh) + w28_tirc_p64(fp, 16, fty) + w28_tirc_p64(fp, 24, off) in
           let _3 = w28_tirc_st_s(m, 16, fi + 1) + w28_tirc_p64(sp, 16, w28_tirc_g64(sp, 16) + 1) + w28_tirc_p64(sp, 24, off + fsz) in
           let _4 = (nc == 44) ? w28_tirc_expect_c(m, 44) : 0 in
-          0 + ((_2 + _3 + _4) & 0)
+          0 + ((_2 + _3 + _4) & 0))
+        )
         )
       )
     )
@@ -514,11 +536,13 @@ effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
 /// Parse a top-level struct declaration.
 effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
   let sh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 123) in
-  (sh == 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
-    let si = w28_tirc_st_g(m, 8) in let sp = m + o_structs() + si * 32 in
+  let si = w28_tirc_st_g(m, 8) in
+  (sh == 0 || si >= 64 || find_struct(m, sh) >= 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
+    let sp = m + o_structs() + si * 32 in
     let _1 = w28_tirc_p64(sp, 0, sh) + w28_tirc_p64(sp, 8, w28_tirc_st_g(m, 16)) + w28_tirc_p64(sp, 16, 0) + w28_tirc_p64(sp, 24, 0) in
     let _2 = w28_tirc_st_s(m, 8, si + 1) in
-    iterate(parse_struct_fields_s, 64, 0 + ((_0 + _1 + _2) & 0), m) & 0
+    let closed = iterate(parse_struct_fields_s, 64, 0 + ((_0 + _1 + _2) & 0), m) in
+    (closed == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : 0
   );
 
 // === Operand / Expression Parser (returns slot; sets st+112 = type) ===
@@ -541,7 +565,7 @@ effect(mmap) fn parse_atom(m:int) -> int =
   (bslice_is_digit(c) != 0 || c == 45) ? (
     let ok = w28_tirc_read_int(m) in
     (ok == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
-      let s = alloc_slot(m) in let _0 = emit_ir(m, op_const_i64(), ty_i64(), s, 0, 0, 0, w28_tirc_st_g(m, 120)) in
+      let s = alloc_slot(m) in let _0 = emit_ir(m, ((op_const_i64()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((s) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), w28_tirc_st_g(m, 120)) in
       let _1 = w28_tirc_st_s(m, 112, ty_i64()) in
       s + ((_0 + _1) & 0)
     )
@@ -580,7 +604,7 @@ effect(mmap) fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   let ta = w28_tirc_st_g(m, 112) in let _1 = w28_tirc_expect_c(m, 41) in
   (w28_tirc_st_g(m, 48) != 0) ? 0 :
   (ta != exp_ty) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-    let d = alloc_slot(m) in let _2 = emit_ir(m, op, ret_ty, d, a, 0, 0, 0) in
+    let d = alloc_slot(m) in let _2 = emit_ir(m, ((op) & 4294967295) | (((ret_ty) & 4294967295) << 32), ((d) & 4294967295) | (((a) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
     let _3 = w28_tirc_st_s(m, 112, ret_ty) in
     d + ((_0 + _1 + _2 + _3) & 0)
   );
@@ -594,7 +618,7 @@ effect(mmap) fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   let _2 = w28_tirc_expect_c(m, 41) in
   (w28_tirc_st_g(m, 48) != 0) ? 0 :
   (ta != exp_ty || tb != exp_ty) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-    let d = alloc_slot(m) in let _3 = emit_ir(m, op, ret_ty, d, a, b, 0, 0) in
+    let d = alloc_slot(m) in let _3 = emit_ir(m, ((op) & 4294967295) | (((ret_ty) & 4294967295) << 32), ((d) & 4294967295) | (((a) & 4294967295) << 32), ((b) & 4294967295) | (((0) & 4294967295) << 32), 0) in
     let _4 = w28_tirc_st_s(m, 112, ret_ty) in
     d + ((_0 + _1 + _2 + _3 + _4) & 0)
   );
@@ -608,7 +632,7 @@ effect(mmap) fn parse_slice_get(m:int) -> int =
   (w28_tirc_st_g(m, 48) != 0) ? 0 :
   (ok == 0 || len <= 0 || len > 256) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) :
   (tps != ty_ptr() || tis != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-    let d = alloc_slot(m) in let _4 = emit_ir(m, op_slice_get_i64(), ty_i64(), d, ps, is, 0, len) in
+    let d = alloc_slot(m) in let _4 = emit_ir(m, ((op_slice_get_i64()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((d) & 4294967295) | (((ps) & 4294967295) << 32), ((is) & 4294967295) | (((0) & 4294967295) << 32), len) in
     let _5 = w28_tirc_st_s(m, 112, ty_i64()) in
     d + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
   );
@@ -623,7 +647,7 @@ effect(mmap) fn parse_slice_set(m:int) -> int =
   (w28_tirc_st_g(m, 48) != 0) ? 1 :
   (ok == 0 || len <= 0 || len > 256) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) :
   (tps != ty_ptr() || tis != ty_i64() || tvs != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
-    let _6 = emit_ir(m, op_slice_set_i64(), ty_void(), 0, ps, is, vs, len) in let _7 = w28_tirc_st_s(m, 136, 1) in
+    let _6 = emit_ir(m, ((op_slice_set_i64()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((ps) & 4294967295) << 32), ((is) & 4294967295) | (((vs) & 4294967295) << 32), len) in let _7 = w28_tirc_st_s(m, 136, 1) in
     0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
   );
 
@@ -641,10 +665,11 @@ effect(mmap) fn parse_for_open(m:int) -> int =
   (find_sym(m, vh) >= 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
     let ivar = alloc_slot(m) in let lim_s = alloc_slot(m) in
     let cond_s = alloc_slot(m) in let cslot = alloc_slot(m) in
-    let _6 = add_sym(m, vh, ty_i64(), ivar) in let _7 = emit_ir(m, op_assign(), ty_i64(), ivar, init_s, 0, 0, 0) in
-    let _8 = emit_ir(m, op_assign(), ty_i64(), lim_s, lim_in, 0, 0, 0) in
-    let _9 = emit_ir(m, op_lt(), ty_i64(), cond_s, ivar, lim_s, 0, 0) in let _a = emit_ir(m, op_const_i64(), ty_i64(), cslot, 0, 0, 0, 0) in
-    let _b = emit_ir(m, op_while_begin(), ty_void(), 0, cond_s, cslot, 0, max_it) in let pbase = m + w28_tirc_o_st() + 10240 + sp * 40 in
+    let _sc = w28_tirc_scope_save(m, sp) in
+    let _6 = add_sym(m, vh, ty_i64(), ivar) + (_sc & 0) in let _7 = emit_ir(m, ((op_assign()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((ivar) & 4294967295) | (((init_s) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+    let _8 = emit_ir(m, ((op_assign()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((lim_s) & 4294967295) | (((lim_in) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+    let _9 = emit_ir(m, ((op_lt()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((cond_s) & 4294967295) | (((ivar) & 4294967295) << 32), ((lim_s) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _a = emit_ir(m, ((op_const_i64()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((cslot) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+    let _b = emit_ir(m, ((op_while_begin()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((cond_s) & 4294967295) << 32), ((cslot) & 4294967295) | (((0) & 4294967295) << 32), max_it) in let pbase = m + w28_tirc_o_st() + 10240 + sp * 40 in
     let _c = w28_tirc_p64(pbase, 0, 4) + w28_tirc_p64(pbase, 8, cslot) + w28_tirc_p64(pbase, 16, ivar) +
              w28_tirc_p64(pbase, 24, lim_s) + w28_tirc_p64(pbase, 32, cond_s) + w28_tirc_st_s(m, 144, sp + 1) in
     let _d = w28_tirc_st_s(m, 136, 1) in
@@ -656,9 +681,9 @@ effect(mmap) fn close_for(m:int, sp:int, pbase:int) -> int =
   let cslot = w28_tirc_g64(pbase, 8) in let ivar = w28_tirc_g64(pbase, 16) in
   let lim_s = w28_tirc_g64(pbase, 24) in let cond_s = w28_tirc_g64(pbase, 32) in
   let one = alloc_slot(m) in let nxt = alloc_slot(m) in
-  let _1 = emit_ir(m, op_const_i64(), ty_i64(), one, 0, 0, 0, 1) in let _2 = emit_ir(m, op_add(), ty_i64(), nxt, ivar, one, 0, 0) in
-  let _3 = emit_ir(m, op_assign(), ty_i64(), ivar, nxt, 0, 0, 0) in let _4 = emit_ir(m, op_lt(), ty_i64(), cond_s, ivar, lim_s, 0, 0) in
-  let _5 = emit_ir(m, op_while_end(), ty_void(), 0, cslot, 0, 0, 0) in let _6 = w28_tirc_st_s(m, 144, sp - 1) in
+  let _1 = emit_ir(m, ((op_const_i64()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((one) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 1) in let _2 = emit_ir(m, ((op_add()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((nxt) & 4294967295) | (((ivar) & 4294967295) << 32), ((one) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+  let _3 = emit_ir(m, ((op_assign()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((ivar) & 4294967295) | (((nxt) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _4 = emit_ir(m, ((op_lt()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((cond_s) & 4294967295) | (((ivar) & 4294967295) << 32), ((lim_s) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+  let _5 = emit_ir(m, ((op_while_end()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((cslot) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _6 = w28_tirc_scope_restore(m, sp - 1) + w28_tirc_st_s(m, 144, sp - 1) in
   0 + ((_1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 /// Decode the exact existing binary operator grammar for an atomic expression.
@@ -748,7 +773,7 @@ effect(mmap) fn parse_expr(m:int) -> int =
       let _0 = w28_tirc_expect_c(m, 40) in let ok = w28_tirc_read_int(m) in
       let off = w28_tirc_st_g(m, 120) in let _1 = w28_tirc_expect_c(m, 41) in
       (ok == 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
-        let d = alloc_slot(m) in let _2 = emit_ir(m, op_arena(), ty_ptr(), d, 0, 0, 0, off) in
+        let d = alloc_slot(m) in let _2 = emit_ir(m, ((op_arena()) & 4294967295) | (((ty_ptr()) & 4294967295) << 32), ((d) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), off) in
         let _3 = w28_tirc_st_s(m, 112, ty_ptr()) in
         d + ((_0 + _1 + _2 + _3) & 0)
       )
@@ -768,7 +793,7 @@ effect(mmap) fn parse_expr(m:int) -> int =
       let _3 = w28_tirc_expect_c(m, 41) in
       (w28_tirc_st_g(m, 48) != 0) ? 0 :
       (tca != ty_i64() || ttb != tfb) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-        let d = alloc_slot(m) in let _4 = emit_ir(m, op_select(), ttb, d, ca, tb_s, fb_s, 0) in
+        let d = alloc_slot(m) in let _4 = emit_ir(m, ((op_select()) & 4294967295) | (((ttb) & 4294967295) << 32), ((d) & 4294967295) | (((ca) & 4294967295) << 32), ((tb_s) & 4294967295) | (((fb_s) & 4294967295) << 32), 0) in
         let _5 = w28_tirc_st_s(m, 112, ttb) in
         d + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
       )
@@ -781,7 +806,7 @@ effect(mmap) fn parse_expr(m:int) -> int =
       (tps != ty_ptr()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
         let fp = m + o_fields() + fi * 32 in let fty = w28_tirc_g64(fp, 16) in
         let foff = w28_tirc_g64(fp, 24) in let d = alloc_slot(m) in
-        let lop = (fty == ty_f32()) ? op_load_f32() : op_load_i64() in let _3 = emit_ir(m, lop, fty, d, ps, 0, 0, foff) in
+        let lop = (fty == ty_f32()) ? op_load_f32() : op_load_i64() in let _3 = emit_ir(m, ((lop) & 4294967295) | (((fty) & 4294967295) << 32), ((d) & 4294967295) | (((ps) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), foff) in
         let _4 = w28_tirc_st_s(m, 112, fty) in
         d + ((_0 + _1 + _2 + _3 + _4) & 0)
       )
@@ -792,7 +817,7 @@ effect(mmap) fn parse_expr(m:int) -> int =
       let _2 = w28_tirc_expect_c(m, 41) in
       (ok == 0 || w28_tirc_st_g(m, 48) != 0) ? 0 :
       (tps != ty_ptr()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-        let d = alloc_slot(m) in let _3 = emit_ir(m, op_load_i32(), ty_i64(), d, ps, 0, 0, off) in
+        let d = alloc_slot(m) in let _3 = emit_ir(m, ((op_load_i32()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((d) & 4294967295) | (((ps) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), off) in
         let _4 = w28_tirc_st_s(m, 112, ty_i64()) in
         d + ((_0 + _1 + _2 + _3 + _4) & 0)
       )
@@ -804,12 +829,14 @@ effect(mmap) fn parse_expr(m:int) -> int =
       let _2 = w28_tirc_expect_c(m, 41) in
       (ok == 0 || w28_tirc_st_g(m, 48) != 0) ? 0 :
       (tps != ty_ptr()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-        let d = alloc_slot(m) in let _3 = emit_ir(m, op_load_f32(), ty_f32(), d, ps, 0, 0, off) in
+        let d = alloc_slot(m) in let _3 = emit_ir(m, ((op_load_f32()) & 4294967295) | (((ty_f32()) & 4294967295) << 32), ((d) & 4294967295) | (((ps) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), off) in
         let _4 = w28_tirc_st_s(m, 112, ty_f32()) in
         d + ((_0 + _1 + _2 + _3 + _4) & 0)
       )
     ) :
-    (let _e = w28_tirc_st_s(m, 48, 22) in 0)
+    (let id_sp = diag_lhs_skip_ws_from(m, save_p) in
+     let _d = mark_undefined_identifier(m, id_sp, w28_tirc_st_g(m, 56) - id_sp, 3) in
+     let _e = w28_tirc_st_s(m, 48, 23) in 0 + ((_d + _e) & 0))
   ) : (
     // Rewind and parse atom [binop atom]
     let prior = w28_tirc_st_g(m, 48) in
@@ -825,7 +852,7 @@ effect(mmap) fn parse_expr(m:int) -> int =
         let tr = w28_tirc_st_g(m, 112) in
         (w28_tirc_st_g(m, 48) != 0) ? 0 :
         (tl != ty_i64() || tr != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0) : (
-          let d = alloc_slot(m) in let _1 = emit_ir(m, bop, ty_i64(), d, lhs, rhs, 0, 0) in
+          let d = alloc_slot(m) in let _1 = emit_ir(m, ((bop) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((d) & 4294967295) | (((lhs) & 4294967295) << 32), ((rhs) & 4294967295) | (((0) & 4294967295) << 32), 0) in
           let _2 = w28_tirc_st_s(m, 112, ty_i64()) in
           d + ((_1 + _2) & 0)
         )
@@ -834,6 +861,17 @@ effect(mmap) fn parse_expr(m:int) -> int =
   );
 
 // === Statement Parser inside fn main() -> i64 { ... } ===
+/// Verify local let binding slot hygiene and isolate copied i64 value bindings from source slots.
+effect(mmap) fn w28_tirc_bind_let_slot(m:int, vty:int, s:int, before_slot:int) -> int =
+  let next_s = w28_tirc_st_g(m, 40) in
+  (s < 0 || s >= next_s) ? (let _e = w28_tirc_st_s(m, 48, 21) in 0 + (_e & 0)) :
+  (vty == ty_i64() && s < before_slot) ? (
+    let slot = alloc_slot(m) in
+    let cp = emit_ir(m, ((op_assign()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((slot) & 4294967295) | (((s) & 4294967295) << 32), 0, 0) in
+    slot + (cp & 0)
+  ) :
+  (vty == ty_ptr() && s < before_slot) ? s : s;
+
 /// Parse and lower a single statement inside a function body.
 effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_tirc_st_g(m, 48) != 0) ? 1 : (
@@ -849,20 +887,20 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         (kind == 1) ? (
           let saved_pos = w28_tirc_st_g(m, 56) in let nh = w28_tirc_read_id(m) in
           (nh == kw_else()) ? (
-            let _1 = w28_tirc_expect_c(m, 123) in let _2 = emit_ir(m, op_else(), ty_void(), 0, 0, 0, 0, 0) in
-            let _3 = w28_tirc_p64(pbase, 0, 2) + w28_tirc_p64(pbase, 8, 0) in
+            let _1 = w28_tirc_expect_c(m, 123) in let _2 = emit_ir(m, ((op_else()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+            let _3 = w28_tirc_scope_restore(m, sp - 1) + w28_tirc_p64(pbase, 0, 2) + w28_tirc_p64(pbase, 8, 0) in
             (w28_tirc_st_g(m, 48) != 0) ? 1 : (0 + ((_0 + _1 + _2 + _3) & 0))
           ) : (
-            let _1 = w28_tirc_st_s(m, 56, saved_pos) in let _2 = emit_ir(m, op_end_if(), ty_void(), 0, 0, 0, 0, 0) in
-            let _3 = w28_tirc_st_s(m, 144, sp - 1) in
+            let _1 = w28_tirc_st_s(m, 56, saved_pos) in let _2 = emit_ir(m, ((op_end_if()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+            let _3 = w28_tirc_scope_restore(m, sp - 1) + w28_tirc_st_s(m, 144, sp - 1) in
             0 + ((_0 + _1 + _2 + _3) & 0)
           )
         ) :
         (kind == 2) ? (
-          let _1 = emit_ir(m, op_end_if(), ty_void(), 0, 0, 0, 0, 0) in let _2 = w28_tirc_st_s(m, 144, sp - 1) in
+          let _1 = emit_ir(m, ((op_end_if()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _2 = w28_tirc_scope_restore(m, sp - 1) + w28_tirc_st_s(m, 144, sp - 1) in
           0 + ((_0 + _1 + _2) & 0)
         ) : (kind == 3) ? (
-          let _1 = emit_ir(m, op_while_end(), ty_void(), 0, cslot, 0, 0, 0) in let _2 = w28_tirc_st_s(m, 144, sp - 1) in
+          let _1 = emit_ir(m, ((op_while_end()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((cslot) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _2 = w28_tirc_scope_restore(m, sp - 1) + w28_tirc_st_s(m, 144, sp - 1) in
           0 + ((_0 + _1 + _2) & 0)
         ) : (close_for(m, sp, pbase) + (_0 & 0))
       )
@@ -882,15 +920,11 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let _2 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
         (vty != ety) ? (let _e = (name_len > 0) ? mark_scalar_type_diag(m, 1, vty, ety, init_pos) : w28_tirc_st_s(m, 48, 21) in 1 + (_e & 0)) :
-        (name_len <= 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
+        (name_len <= 0 || find_sym(m, vh) >= 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
           // An i64 let owns its value. A fresh expression slot can be adopted;
           // an existing identifier slot must be copied so later writes cannot
           // mutate either binding through the other.
-          let d = (vty == ty_i64() && s < before_slot) ? (
-            let slot = alloc_slot(m) in
-            let cp = emit_ir(m, op_assign(), ty_i64(), slot, s, 0, 0, 0) in
-            slot + (cp & 0)
-          ) : s in
+          let d = w28_tirc_bind_let_slot(m, vty, s, before_slot) in
           let _3 = add_sym(m, vh, vty, d) in
           0 + ((_0 + _1 + _2 + _3) & 0)
         )
@@ -904,7 +938,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
           let fp = m + o_fields() + fi * 32 in let fty = w28_tirc_g64(fp, 16) in
           let foff = w28_tirc_g64(fp, 24) in
           (tps != ty_ptr() || tvs != fty) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
-            let sop = (fty == ty_f32()) ? op_store_f32() : op_store_i64() in let _5 = emit_ir(m, sop, ty_void(), 0, ps, vs, 0, foff) in
+            let sop = (fty == ty_f32()) ? op_store_f32() : op_store_i64() in let _5 = emit_ir(m, ((sop) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((ps) & 4294967295) << 32), ((vs) & 4294967295) | (((0) & 4294967295) << 32), foff) in
             0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
           )
         )
@@ -916,7 +950,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let _3 = w28_tirc_expect_c(m, 41) in let _4 = w28_tirc_expect_c(m, 59) in
         (ok == 0 || w28_tirc_st_g(m, 48) != 0) ? 1 :
         (tps != ty_ptr() || tvs != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
-          let _5 = emit_ir(m, op_store_i32(), ty_void(), 0, ps, vs, 0, off) in
+          let _5 = emit_ir(m, ((op_store_i32()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((ps) & 4294967295) << 32), ((vs) & 4294967295) | (((0) & 4294967295) << 32), off) in
           0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
         )
       ) :
@@ -927,7 +961,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let _3 = w28_tirc_expect_c(m, 41) in let _4 = w28_tirc_expect_c(m, 59) in
         (ok == 0 || w28_tirc_st_g(m, 48) != 0) ? 1 :
         (tps != ty_ptr() || tvs != ty_f32()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
-          let _5 = emit_ir(m, op_store_f32(), ty_void(), 0, ps, vs, 0, off) in
+          let _5 = emit_ir(m, ((op_store_f32()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((ps) & 4294967295) << 32), ((vs) & 4294967295) | (((0) & 4294967295) << 32), off) in
           0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
         )
       ) :
@@ -939,7 +973,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let _4 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
         (ta != ty_ptr() || tb != ty_ptr() || tc != ty_ptr()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
-          let _5 = emit_ir(m, vop, ty_void(), 0, pa, pb, pc, 0) in
+          let _5 = emit_ir(m, ((vop) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((pa) & 4294967295) << 32), ((pb) & 4294967295) | (((pc) & 4294967295) << 32), 0) in
           0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
         )
       ) :
@@ -948,7 +982,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let _0 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
         (rty != ty_i64()) ? (let _e = mark_scalar_type_diag(m, 2, ty_i64(), rty, value_pos) in 1 + (_e & 0)) : (
-          let _1 = emit_ir(m, op_ret(), ty_i64(), 0, s, 0, 0, 0) in let _2 = w28_tirc_st_s(m, 64, 1) in
+          let _1 = emit_ir(m, ((op_ret()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((0) & 4294967295) | (((s) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _2 = w28_tirc_st_s(m, 64, 1) in
           0 + ((_0 + _1 + _2) & 0)
         )
       ) :
@@ -969,7 +1003,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
             let _e = (dst_ty != ty_i64()) ? mark_scalar_type_diag(m, 4, ty_i64(), dst_ty, dst_pos) :
               mark_scalar_type_diag(m, 3, ty_i64(), tvs, value_pos) in 1 + (_e & 0)
           ) : (
-            let _4 = emit_ir(m, op_assign(), ty_i64(), dst_slot, vs, 0, 0, 0) in let _5 = w28_tirc_st_s(m, 136, 1) in
+            let _4 = emit_ir(m, ((op_assign()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((dst_slot) & 4294967295) | (((vs) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _5 = w28_tirc_st_s(m, 136, 1) in
             0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
           )
         )
@@ -982,8 +1016,8 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         (cty != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) :
         (sp >= 32) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
           let pbase = m + w28_tirc_o_st() + 10240 + sp * 40 in
-          let _3 = w28_tirc_p64(pbase, 0, 1) + w28_tirc_p64(pbase, 8, 0) + w28_tirc_st_s(m, 144, sp + 1) in
-          let _4 = emit_ir(m, op_if(), ty_void(), 0, cs, 0, 0, 0) in let _5 = w28_tirc_st_s(m, 136, 1) in
+          let _3 = w28_tirc_scope_save(m, sp) + w28_tirc_p64(pbase, 0, 1) + w28_tirc_p64(pbase, 8, 0) + w28_tirc_st_s(m, 144, sp + 1) in
+          let _4 = emit_ir(m, ((op_if()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((cs) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in let _5 = w28_tirc_st_s(m, 136, 1) in
           0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
         )
       ) :
@@ -996,9 +1030,9 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         (ok == 0 || lim <= 0 || lim > 1000000) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) :
         (cty != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) :
         (sp >= 32) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
-          let cslot = alloc_slot(m) in let _4 = emit_ir(m, op_const_i64(), ty_i64(), cslot, 0, 0, 0, 0) in
-          let _5 = emit_ir(m, op_while_begin(), ty_void(), 0, cs, cslot, 0, lim) in let pbase = m + w28_tirc_o_st() + 10240 + sp * 40 in
-          let _6 = w28_tirc_p64(pbase, 0, 3) + w28_tirc_p64(pbase, 8, cslot) + w28_tirc_st_s(m, 144, sp + 1) in
+          let cslot = alloc_slot(m) in let _4 = emit_ir(m, ((op_const_i64()) & 4294967295) | (((ty_i64()) & 4294967295) << 32), ((cslot) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 0) in
+          let _5 = emit_ir(m, ((op_while_begin()) & 4294967295) | (((ty_void()) & 4294967295) << 32), ((0) & 4294967295) | (((cs) & 4294967295) << 32), ((cslot) & 4294967295) | (((0) & 4294967295) << 32), lim) in let pbase = m + w28_tirc_o_st() + 10240 + sp * 40 in
+          let _6 = w28_tirc_scope_save(m, sp) + w28_tirc_p64(pbase, 0, 3) + w28_tirc_p64(pbase, 8, cslot) + w28_tirc_st_s(m, 144, sp + 1) in
           let _7 = w28_tirc_st_s(m, 136, 1) in
           0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
         )
@@ -1021,7 +1055,7 @@ effect(mmap) fn w28_tirc_parse_top_s(done:int, _i:int, m:int) -> int =
         let _fn = w28_tirc_read_id(m) in
         // Preserve legacy nonempty root names; emit exactly one zero-argument root body.
         (_fn == 0 || w28_tirc_st_g(m, 312) != 0) ? (let e = w28_tirc_st_s(m, 48, 23) in 1) : (
-          let _0 = w28_tirc_expect_c(m, 40) + w28_tirc_expect_c(m, 41) + w28_tirc_expect_c(m, 45) + w28_tirc_expect_c(m, 62) in
+          let _0 = w28_tirc_expect_c(m, 40) + w28_tirc_expect_c(m, 41) + w28_tirc_expect_arrow(m) in
           let rty = parse_type(m) in let _1 = w28_tirc_expect_c(m, 123) in
           (w28_tirc_st_g(m, 48) != 0) ? 1 :
           (rty != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
@@ -1851,11 +1885,11 @@ effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
     ) :
     (op == op_load_f32()) ? (
       // movss xmm0, [r12 + rax + imm32]: F3 41 0F 10 84 04 <imm32>
-      let _0 = x_ld_rax(m, a) + eb6(m, 243, 65, 15, 16, 132, 4) + ew32(m, imm) + x_st_xmm0(m, dst) in st + _0
+      let _0 = x_ld_rax(m, a) + ((eb4(m, 243, 65, 15, 16) + eb2(m, 132, 4)) & 0) + ew32(m, imm) + x_st_xmm0(m, dst) in st + _0
     ) :
     (op == op_store_f32()) ? (
       // movss [r12 + rax + imm32], xmm0: F3 41 0F 11 84 04 <imm32>
-      let _0 = x_ld_rax(m, a) + x_ld_xmm0(m, b) + eb6(m, 243, 65, 15, 17, 132, 4) + ew32(m, imm) in st + _0
+      let _0 = x_ld_rax(m, a) + x_ld_xmm0(m, b) + ((eb4(m, 243, 65, 15, 17) + eb2(m, 132, 4)) & 0) + ew32(m, imm) in st + _0
     ) :
     (op == op_load_i32()) ? (
       // mov eax, [r12 + rax + imm32]: 41 8B 84 04 <imm32>
@@ -1873,9 +1907,9 @@ effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
       // paddd (66 0F FE C1) or addps (0F 58 C1)
       // movdqu [r12+rdx], xmm0: F3 41 0F 7F 04 14
       let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + x_ld_rdx(m, c) +
-               eb6(m, 243, 65, 15, 111, 4, 4) +
-               eb6(m, 243, 65, 15, 111, 12, 12) in
-      let _1 = (op == op_v128_add_i32x4()) ? eb4(m, 102, 15, 254, 193) : eb3(m, 15, 88, 193) in let _2 = eb6(m, 243, 65, 15, 127, 4, 20) in
+               ((eb4(m, 243, 65, 15, 111) + eb2(m, 4, 4)) & 0) +
+               ((eb4(m, 243, 65, 15, 111) + eb2(m, 12, 12)) & 0) in
+      let _1 = (op == op_v128_add_i32x4()) ? eb4(m, 102, 15, 254, 193) : eb3(m, 15, 88, 193) in let _2 = ((eb4(m, 243, 65, 15, 127) + eb2(m, 4, 20)) & 0) in
       st + ((_0 + _1 + _2) & 0)
     ) :
     (op == op_ret()) ? (
@@ -2281,7 +2315,7 @@ effect(mmap) fn emit_wasm32(m:int) -> int =
   // Magic + version
   let _5 = eb4(m, 0, 97, 115, 109) + eb4(m, 1, 0, 0, 0) in
   // Type section (id=1): 1 func () -> i64
-  let _6 = eb6(m, 1, 5, 1, 96, 0, 1) + eb(m, 126) in
+  let _6 = ((eb4(m, 1, 5, 1, 96) + eb2(m, 0, 1)) & 0) + eb(m, 126) in
   // Function section (id=3): 1 func of type 0
   let _7 = eb4(m, 3, 2, 1, 0) in
   // Memory section (id=5): 1 memory min=1 page
@@ -2425,10 +2459,12 @@ effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
   (rc == 21) ? tir_diag_scalar_type_rc(m, rc, path) :
   let pos = w28_tirc_st_g(m, 280) in
   let len = w28_tirc_st_g(m, 288) in let kind = w28_tirc_st_g(m, 320) in
+  let unk_call = (rc == 23 && kind == 3) ? 1 : 0 in
   let lhs = (rc == 23 && kind == 0 && w28_tirc_st_g(m, 296) != 0) ? 1 : 0 in
-  ((rc != 22 && lhs == 0) || len <= 0 || pos < 0 || pos + len > w28_tirc_st_g(m, 0)) ? rc : (
+  ((rc != 22 && lhs == 0 && unk_call == 0) || len <= 0 || pos < 0 || pos + len > w28_tirc_st_g(m, 0)) ? rc : (
     let lc = iterate(diag_line_col_s, pos, (1 << 32) | 1, m) in
-    let _a = (lhs != 0) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_EXPRESSION_LHS legacy_rc=23 file=", 67) :
+    let _a = (unk_call != 0) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNKNOWN_INTRINSIC_CALL legacy_rc=23 file=", 65) :
+      (lhs != 0) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_EXPRESSION_LHS legacy_rc=23 file=", 67) :
       (kind == 1) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_STRUCT file=", 46) :
       (kind == 2) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_FIELD file=", 45) :
       sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_SYMBOL file=", 46) in

@@ -172,7 +172,19 @@ effect(proc, close, mmap) fn wkr_child_wg(rfd:int, wfd:int) -> int =
   let _ex = wkr_execve(bin, argv, envp) in
   wkr_exit(127);
 
-// Run child 2: gs_wg_keepalive_check.elf --stdin <- stdin = rfd
+/// Write "--exclude-iface\0" into buffer (effect: mmap).
+effect(mmap) fn s_chk_a2(p:int) -> int =
+  let _w0 = buf_set_u64(p, 0, 7238811150545399085) in
+  let _w1 = buf_set_u64(p, 8, 28538242628922725) in
+  p + ((_w0 + _w1) & 0);
+
+/// Write "wg-myvpn\0" into buffer (effect: mmap).
+effect(mmap) fn s_chk_a3(p:int) -> int =
+  let _w0 = buf_set_u64(p, 0, 7957990805458478967) in
+  let _s8 = wkr_sb(p, 8, 0) in
+  p + ((_w0 + _s8) & 0);
+
+// Run child 2: gs_wg_keepalive_check.elf --stdin --exclude-iface wg-myvpn <- stdin = rfd
 /// Perform child chk (effect: proc, close, mmap).
 effect(proc, close, mmap) fn wkr_child_chk(rfd:int, wfd:int) -> int =
   let _c1 = sys_close(wfd) in
@@ -182,10 +194,14 @@ effect(proc, close, mmap) fn wkr_child_chk(rfd:int, wfd:int) -> int =
   let _b = s_chk_bin(bin) in
   let a0 = wkr_mmap_rw(64) in let _0 = s_chk_a0(a0) in
   let a1 = wkr_mmap_rw(32) in let _1 = s_chk_a1(a1) in
+  let a2 = wkr_mmap_rw(32) in let _2 = s_chk_a2(a2) in
+  let a3 = wkr_mmap_rw(32) in let _3 = s_chk_a3(a3) in
   let argv = wkr_mmap_rw(48) in
   let _v0 = wkr_w64(argv, 0, a0) in
   let _v1 = wkr_w64(argv, 8, a1) in
-  let _v2 = buf_set_u64(argv, 16, 0) in
+  let _v2 = wkr_w64(argv, 16, a2) in
+  let _v3 = wkr_w64(argv, 24, a3) in
+  let _v4 = buf_set_u64(argv, 32, 0) in
   let envp = wkr_mmap_rw(16) in
   let _e0 = buf_set_u64(envp, 0, 0) in
   let _ex = wkr_execve(bin, argv, envp) in
@@ -1145,7 +1161,15 @@ effect(proc, read, close, mmap, nanosleep) fn wpe_probe_trace(proxy_url:int, tra
 
 effect(openat, read, write, close, mmap, fs_rw, rename, unlinkat, clock_gettime, proc)
 /// Write state into the target buffer or fd.
-fn wpe_write_state(st_p:int, host:int, port:int, cc:int, ex:int, gn:int, ip:int, wp:int, co:int) -> int =
+fn wpe_write_state(st_p:int, ctx:int) -> int =
+  let host = buf_u64(ctx, 0) in
+  let port = buf_u64(ctx, 8) in
+  let cc = buf_u64(ctx, 16) in
+  let ex = buf_u64(ctx, 24) in
+  let gn = buf_u64(ctx, 32) in
+  let ip = buf_u64(ctx, 40) in
+  let wp = buf_u64(ctx, 48) in
+  let co = buf_u64(ctx, 56) in
   let ts = wkr_mmap_rw(16) in let _ct = wpe_clock_rt(ts) in
   let sec = buf_u64(ts, 0) in let nsec = buf_u64(ts, 8) in
   let pid = wpe_getpid() in
@@ -1202,7 +1226,11 @@ effect(write, mmap) fn wpe_print_ok(host:int, port:int, cc:int, ip:int) -> int =
 
 effect(openat, read, write, close, mmap, fs_rw, proc, net_tcp, poll, nanosleep, clock_gettime, rename, unlinkat)
 /// Probe openai commit and return health result.
-fn wpe_probe_openai_commit(st_p:int, host:int, port:int, proxy_url:int, oai_url:int, cc:int, ex:int, gn:int, ip:int, wp:int, co:int) -> int =
+fn wpe_probe_openai_commit(st_p:int, proxy_url:int, oai_url:int, ctx:int) -> int =
+  let host = buf_u64(ctx, 0) in
+  let port = buf_u64(ctx, 8) in
+  let cc = buf_u64(ctx, 16) in
+  let ip = buf_u64(ctx, 40) in
   let pid = wpe_getpid() in
   let pp = wkr_mmap_rw(640) in
   let p1 = wpe_app_cstr(pp, 0, st_p, 512) in
@@ -1245,7 +1273,7 @@ fn wpe_probe_openai_commit(st_p:int, host:int, port:int, proxy_url:int, oai_url:
       let _s2 = sys_write(2, cb, res & 4294967295) in
       let nl = wkr_mmap_rw(4) in let _n = wkr_sb(nl, 0, 10) in let _s3 = sys_write(2, nl, 1) in
       let _b2 = bl > 0 ? sys_write(2, body, bl > 240 ? 240 : bl) : 0 in 8) :
-   (let wr = wpe_write_state(st_p, host, port, cc, ex, gn, ip, wp, co) in
+   (let wr = wpe_write_state(st_p, ctx) in
     wr != 0 ? wr : (let _p = wpe_print_ok(host, port, cc, ip) in 0))));
 
 effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
@@ -1281,7 +1309,9 @@ fn wpe_run() -> int =
       let tr = wpe_probe_trace(pu, tr_u, ip, wp, co) in
       tr == 9 ? (let em = wkr_mmap_rw(64) in let _ = ws_e_retry(em) in let _s = wpe_say(2, em) in 9) :
       (tr == 6 ? (let em = wkr_mmap_rw(64) in let _ = ws_e_ip(em) in let _s = wpe_say(2, em) in 6) :
-       wpe_probe_openai_commit(st_p, host, port, pu, oai_u, cc, ex, gn, ip, wp, co))))));
+       (let _wpc = wkr_mmap_rw(64) in
+        let _ = wkr_w64(_wpc, 0, host) + wkr_w64(_wpc, 8, port) + wkr_w64(_wpc, 16, cc) + wkr_w64(_wpc, 24, ex) + wkr_w64(_wpc, 32, gn) + wkr_w64(_wpc, 40, ip) + wkr_w64(_wpc, 48, wp) + wkr_w64(_wpc, 56, co) in
+        wpe_probe_openai_commit(st_p, pu, oai_u, _wpc)))))));
 
 /// Perform selftest (effect: write, mmap).
 effect(write, mmap) fn wpe_selftest() -> int =
@@ -1727,7 +1757,13 @@ effect(mmap) fn mvr_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int) ->
 // O_RDONLY|O_DIRECTORY|O_NOFOLLOW = 0 | 65536 | 131072 = 196608
 // Read-only stat single entry in dirfd
 /// Inspect file metadata for entry.
-effect(openat, fstat, close, mmap) fn mvr_stat_entry(dir_p:int, dlen:int, name_p:int, nlen:int, in_dev:int, ct:int, path_buf:int, st_buf:int) -> int =
+effect(openat, fstat, close, mmap) fn mvr_stat_entry(wc:int, name_p:int, nlen:int) -> int =
+  let dir_p = buf_u64(wc, 32) in
+  let dlen = buf_u64(wc, 40) in
+  let in_dev = buf_u64(wc, 48) in
+  let ct = buf_u64(wc, 56) in
+  let path_buf = buf_u64(wc, 64) in
+  let st_buf = buf_u64(wc, 72) in
   let pl = mvr_join_path(path_buf, dir_p, dlen, name_p, nlen) in
   pl == 0 ? 0 :
   (let fd = bslice_open_ro_nf(path_buf) in
@@ -1758,7 +1794,7 @@ effect(openat, fstat, close, mmap) fn mvr_walk_step(wc:int, i:int) -> int =
      let _nx = wkr_w64(wc, 16, off + reclen) in
      let is_dot = (nlen == 1 && wkr_ub(name_p, 0) == 46) || (nlen == 2 && wkr_ub(name_p, 0) == 46 && wkr_ub(name_p, 1) == 46) in
      (is_dot || dtype == 4 || dtype == 10) ? wc :
-     (let _se = mvr_stat_entry(buf_u64(wc, 32), buf_u64(wc, 40), name_p, nlen, buf_u64(wc, 48), buf_u64(wc, 56), buf_u64(wc, 64), buf_u64(wc, 72)) in wc))));
+     (let _se = mvr_stat_entry(wc, name_p, nlen) in wc))));
 
 // Scan ctx (64 B): [0]=dfd, [8]=buf, [16]=done, [24]=dir_p, [32]=dlen, [40]=in_dev, [48]=ct, [56]=wc
 /// Iterative step helper for scan.
@@ -2036,7 +2072,14 @@ effect(openat, fstat, read, close, mmap) fn fap_check_jwks(p:int) -> int =
      (nr > 0 && fap_validate_jwks_buf(buf, nr) == 1) ? sz : 0)));
 
 /// Perform fap emit json (effect: write, mmap).
-effect(write, mmap) fn fap_emit_json(j_sz:int, cj_sz:int, mc_sz:int, mk_sz:int, ac_sz:int, ak_sz:int, kh_sz:int) -> int =
+effect(write, mmap) fn fap_emit_json(szs:int) -> int =
+  let j_sz = buf_u64(szs, 0) in
+  let cj_sz = buf_u64(szs, 8) in
+  let mc_sz = buf_u64(szs, 16) in
+  let mk_sz = buf_u64(szs, 24) in
+  let ac_sz = buf_u64(szs, 32) in
+  let ak_sz = buf_u64(szs, 40) in
+  let kh_sz = buf_u64(szs, 48) in
   let j_ok = j_sz > 0 ? 1 : 0 in
   let cj_ok = cj_sz > 0 ? 1 : 0 in
   let mc_ok = mc_sz > 0 ? 1 : 0 in
@@ -2089,7 +2132,9 @@ effect(openat, fstat, read, write, close, mmap) fn fap_run_default() -> int =
   let _4 = fap_s_auth_c(p) in let ac_sz = fap_stat_reg_nf(p) in
   let _5 = fap_s_auth_k(p) in let ak_sz = fap_stat_reg_nf(p) in
   let _6 = fap_s_kh(p) in let kh_sz = fap_stat_reg_nf(p) in
-  fap_emit_json(j_sz, cj_sz, mc_sz, mk_sz, ac_sz, ak_sz, kh_sz);
+  (let _fsz = wkr_mmap_rw(64) in
+   let _ = wkr_w64(_fsz, 0, j_sz) + wkr_w64(_fsz, 8, cj_sz) + wkr_w64(_fsz, 16, mc_sz) + wkr_w64(_fsz, 24, mk_sz) + wkr_w64(_fsz, 32, ac_sz) + wkr_w64(_fsz, 40, ak_sz) + wkr_w64(_fsz, 48, kh_sz) in
+   fap_emit_json(_fsz));
 
 /// Perform fap run root (effect: openat, fstat, read, write, close, mmap).
 effect(openat, fstat, read, write, close, mmap) fn fap_run_root(root_p:int) -> int =
@@ -2110,7 +2155,9 @@ effect(openat, fstat, read, write, close, mmap) fn fap_run_root(root_p:int) -> i
   let ak_sz = _j5 > 0 ? fap_stat_reg_nf(dst) : 0 in
   let _6 = fap_s_r_kh(rel) in let _j6 = mvr_join_path(dst, root_p, rlen, rel, mvr_strlen(rel, 128)) in
   let kh_sz = _j6 > 0 ? fap_stat_reg_nf(dst) : 0 in
-  fap_emit_json(j_sz, cj_sz, mc_sz, mk_sz, ac_sz, ak_sz, kh_sz);
+  (let _fsz = wkr_mmap_rw(64) in
+   let _ = wkr_w64(_fsz, 0, j_sz) + wkr_w64(_fsz, 8, cj_sz) + wkr_w64(_fsz, 16, mc_sz) + wkr_w64(_fsz, 24, mk_sz) + wkr_w64(_fsz, 32, ac_sz) + wkr_w64(_fsz, 40, ak_sz) + wkr_w64(_fsz, 48, kh_sz) in
+   fap_emit_json(_fsz));
 
 /// Perform fap selftest (effect: write, mmap).
 effect(write, mmap) fn fap_selftest() -> int =

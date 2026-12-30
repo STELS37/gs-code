@@ -152,11 +152,13 @@ effect(mmap) fn is_kw_u(b:int, o:int, l:int, wl:int, m:int, w:int) -> int =
   (l == wl && (buf_u64(b, 3407872 + o) & m) == w) ? 1 : 0;
 
 /// Matches a short surface keyword token (part 2).
-effect(mmap) fn is_kw_u2(b:int, o:int, l:int, wl:int, w0:int, m1:int, w1:int) -> int =
+effect(mmap) fn is_kw_u2(b:int, o:int, l_wl:int, w0:int, m1:int, w1:int) -> int =
+  let l = l_wl >> 32 in
+  let wl = l_wl & 4294967295 in
   (l == wl && buf_u64(b, 3407872 + o) == w0 && (buf_u64(b, 3407872 + o + 8) & m1) == w1) ? 1 : 0;
 
 /// Checks whether a statement starts a bounded while loop.
-effect(mmap) fn is_while_bounded(b:int, o:int, l:int) -> int = is_kw_u2(b, o, l, 13, 8026082375142828151, 1099511627775, 431197810293);
+effect(mmap) fn is_while_bounded(b:int, o:int, l:int) -> int = is_kw_u2(b, o, (l << 32) | (13 & 4294967295), 8026082375142828151, 1099511627775, 431197810293);
 
 /// Checks one entry in the struct registry for a name match.
 effect(mmap) fn find_struct_step(acc:int, idx:int, b:int) -> int =
@@ -200,7 +202,7 @@ effect(mmap, write) fn emit_match_paren_step(b:int, i:int) -> int =
   i < buf_u64(b, 608) ? sq(b, sys_write(buf_u64(b, 192), ")", 1)) : b;
 
 /// Checks whether a declaration starts a lookup table (lut).
-effect(mmap) fn is_lookup_table(b:int, o:int, l:int) -> int = is_kw_u2(b, o, l, 12, 8385544680803102572, 4294967295, 1701601889);
+effect(mmap) fn is_lookup_table(b:int, o:int, l:int) -> int = is_kw_u2(b, o, (l << 32) | (12 & 4294967295), 8385544680803102572, 4294967295, 1701601889);
 
 /// Advances one byte while lowering a lookup table expression.
 effect(mmap, write) fn emit_lut_paren_step(b:int, i:int) -> int =
@@ -348,10 +350,14 @@ effect(mmap, write) fn parse_fsm_decl(b:int, k_end:int, le:int, fd:int) -> int =
   );
 
 /// Checks whether a statement starts a bounded for-in-range loop.
-effect(mmap) fn is_for_range(b:int, o:int, l:int) -> int = is_kw_u2(b, o, l, 9, 7453001577200250726, 255, 101);
+effect(mmap) fn is_for_range(b:int, o:int, l:int) -> int = is_kw_u2(b, o, (l << 32) | (9 & 4294967295), 7453001577200250726, 255, 101);
 
 /// Lowers a bounded for-in-range loop into iterate calls.
-effect(mmap, write) fn emit_for_range(b:int, n_s:int, n_e:int, st:int, en:int, mx:int, f_s:int, f_e:int) -> int =
+effect(mmap, write) fn emit_for_range(b:int, n_se:int, st:int, en:int, mx:int, f_se:int) -> int =
+  let n_s = n_se >> 32 in
+  let n_e = n_se & 4294967295 in
+  let f_s = f_se >> 32 in
+  let f_e = f_se & 4294967295 in
   let fd = buf_u64(b, 192) in
   let span = en - st in
   (st < 0 || en < st || mx <= 0 || span > mx) ? gslw16_b_wr64(b, 24, 14) : (
@@ -385,7 +391,7 @@ effect(mmap, write) fn emit_for_range(b:int, n_s:int, n_e:int, st:int, en:int, m
   );
 
 /// Checks whether a declaration uses Result/Err surface syntax.
-effect(mmap) fn is_result_err(b:int, o:int, l:int) -> int = is_kw_u2(b, o, l, 10, 7304685129794020722, 65535, 29298);
+effect(mmap) fn is_result_err(b:int, o:int, l:int) -> int = is_kw_u2(b, o, (l << 32) | (10 & 4294967295), 7304685129794020722, 65535, 29298);
 
 /// Emits lowered error-handling code for a Result/Err block.
 effect(mmap, write) fn emit_result_err_end(b:int) -> int =
@@ -832,7 +838,9 @@ effect(mmap, write) fn close_block(b:int) -> int =
   );
 
 /// Emits a zero-arg pure constant function for a surface constant.
-effect(mmap, write) fn emit_pure_const_fn(b:int, fd:int, po:int, pl:int, no:int, nl:int, val:int) -> int =
+effect(mmap, write) fn emit_pure_const_fn(b:int, fd:int, po_pl:int, no:int, nl:int, val:int) -> int =
+  let po = po_pl >> 32 in
+  let pl = po_pl & 4294967295 in
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
   let b2 = emit_slice(sq(b, _0), po, pl) in
   let _1 = sys_write(fd, "_", 1) in
@@ -871,7 +879,7 @@ effect(write) fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
             let en_off = buf_u64(b_d, 96) in
             let en_len = buf_u64(b_d, 104) in
             let b1 = sq(b_d, buf_set_u64(b_d, 72, cnt + 1) + buf_set_u64(b_d, 80, mn) + buf_set_u64(b_d, 88, mx)) in
-            emit_pure_const_fn(b1, fd, en_off, en_len, p0, id_e - p0, val)
+            emit_pure_const_fn(b1, fd, (en_off << 32) | (en_len & 4294967295), p0, id_e - p0, val)
           ) : gslw16_b_wr64(b_d, 24, 4)
         ) : (
           buf_u64(b_d, 144) == 1 ? (
@@ -883,7 +891,7 @@ effect(write) fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
               let fs_off = buf_u64(b_d, 96) in
               let fs_len = buf_u64(b_d, 104) in
               let b1 = gslw16_b_wr64(b_d, 152, buf_u64(b_d, 152) | m) in
-              emit_pure_const_fn(b1, fd, fs_off, fs_len, p0, id_e - p0, m)
+              emit_pure_const_fn(b1, fd, (fs_off << 32) | (fs_len & 4294967295), p0, id_e - p0, m)
             ) : gslw16_b_wr64(b_d, 24, 6)
           ) : (
             buf_u64(b_d, 704) == 1 ? parse_lut_entry(b_d, p0, le, fd) : (
@@ -899,7 +907,7 @@ effect(write) fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
                     let e_off = buf_u64(b_d, 688) in
                     let e_len = buf_u64(b_d, 696) in
                     let b1 = sq(b_d, buf_set_u64(b_d, 664, cnt + 1) + buf_set_u64(b_d, 672, mn) + buf_set_u64(b_d, 680, mx)) in
-                    emit_pure_const_fn(b1, fd, e_off, e_len, p0, id_e - p0, code)
+                    emit_pure_const_fn(b1, fd, (e_off << 32) | (e_len & 4294967295), p0, id_e - p0, code)
                   )
                 ) : gslw16_b_wr64(b_d, 24, 13)
               ) : (
@@ -954,7 +962,13 @@ effect(mmap, write) fn maybe_inline_block(b:int, n_e:int, le:int, fd:int) -> int
   );
 
 /// Starts parsing a named surface declaration block.
-effect(mmap, openat, write, close) fn begin_named_block(b:int, k_end:int, le:int, fd:int, f_off:int, z_off:int, extra:int, n_off:int, l_off:int) -> int =
+effect(mmap, openat, write, close) fn begin_named_block(b:int, k_le:int, fd:int, fz_off:int, extra:int, nl_off:int) -> int =
+  let k_end = k_le >> 32 in
+  let le = k_le & 4294967295 in
+  let f_off = fz_off >> 32 in
+  let z_off = fz_off & 4294967295 in
+  let n_off = nl_off >> 32 in
+  let l_off = nl_off & 4294967295 in
   let n_s = skip_ws(b, k_end, le) in
   let n_e = scan_id(b, n_s, le) in
   let b0 = check_dup_decl(b, n_s, n_e - n_s) in
@@ -1022,7 +1036,7 @@ effect(write) fn parse_line(b:int, ls:int, le:int) -> int =
                 let mx = scan_int(b, m_s, m_e) in
                 let f_s = skip_ws(b, m_e, le) in
                 let f_e = scan_id(b, f_s, le) in
-                emit_for_range(b, n_s, n_e, st, en, mx, f_s, f_e)
+                emit_for_range(b, (n_s << 32) | (n_e & 4294967295), st, en, mx, (f_s << 32) | (f_e & 4294967295))
               ) : (
               is_kw_u(b, p0, klen, 5, 1099511627775, 500152823651) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
@@ -1048,7 +1062,7 @@ effect(write) fn parse_line(b:int, ls:int, le:int) -> int =
               ) : (
               is_result_err(b, p0, klen) == 1 ? (
                 let b_e0 = sq(b, buf_set_u64(b, 672, 0) + buf_set_u64(b, 680, 0)) in
-                begin_named_block(b_e0, k_end, le, fd, 656, 664, 0, 688, 696)
+                begin_named_block(b_e0, (k_end << 32) | (le & 4294967295), fd, (656 << 32) | 664, 0, (688 << 32) | 696)
               ) : (
               is_kw_u(b, p0, klen, 5, 1099511627775, 448345170285) == 1 ? (
                 let fn_s = skip_ws(b, k_end, le) in
@@ -1068,13 +1082,13 @@ effect(write) fn parse_line(b:int, ls:int, le:int) -> int =
                 )
               ) : (
               is_kw_u(b, p0, klen, 6, 281474976710655, 127970521019507) == 1 ? (
-                begin_named_block(b, k_end, le, fd, 56, 32, 136, 40, 48)
+                begin_named_block(b, (k_end << 32) | (le & 4294967295), fd, (56 << 32) | 32, 136, (40 << 32) | 48)
               ) : (
                 is_kw_u(b, p0, klen, 4, 4294967295, 1836412517) == 1 ? (
-                  begin_named_block(b, k_end, le, fd, 64, 72, 0, 96, 104)
+                  begin_named_block(b, (k_end << 32) | (le & 4294967295), fd, (64 << 32) | 72, 0, (96 << 32) | 104)
                 ) : (
                   is_kw_u(b, p0, klen, 7, 72057594037927935, 32762643628518502) == 1 ? (
-                    begin_named_block(b, k_end, le, fd, 144, 152, 0, 96, 104)
+                    begin_named_block(b, (k_end << 32) | (le & 4294967295), fd, (144 << 32) | 152, 0, (96 << 32) | 104)
                   ) : (
                     is_kw_u(b, p0, klen, 5, 1099511627775, 521325933153) == 1 ? (
                       let n_s = skip_ws(b, k_end, le) in
@@ -1257,7 +1271,11 @@ effect(mmap) fn v86_adv_line(b:int, st_off:int, next_pos:int) -> int =
   sq(b, buf_set_u64(b, st_off, next_pos) + buf_set_u64(b, st_off + 32, ln + 1));
 
 /// Pushes a newly entered import file onto the DFS frame stack.
-effect(mmap) fn imp_push_frame(b:int, ch_p:int, ch_buf:int, ch_h:int, rn:int, vc:int, ac:int, d:int) -> int =
+effect(mmap) fn imp_push_frame(b:int, ch_p:int, ch_buf:int, ch_h:int, rn_d:int, vc_ac:int) -> int =
+  let rn = rn_d >> 32 in
+  let d = rn_d & 4294967295 in
+  let vc = vc_ac >> 32 in
+  let ac = vc_ac & 4294967295 in
   let ch_st = 105000 + (d + 1) * 64 in
   let fidx = buf_u64(b, 104256) in
   let b5r = v86_reg_file(b, ch_p) in
@@ -1751,7 +1769,9 @@ effect(mmap) fn v91_set_gs_ext(b:int, off:int, plen:int) -> int =
   sq(b, bslice_put_u32_le(b, off + plen, 7563054));
 
 /// Read import target trying parent-dir path, parent-dir+".gs", cwd path, and cwd+".gs".
-effect(mmap, openat, read, close) fn v91_read_imp_fb(b:int, ch_p:int, dlen:int, p_s:int, plen:int, is_abs:int, ch_buf:int) -> int =
+effect(mmap, openat, read, close) fn v91_read_imp_fb(b:int, ch_p:int, dlen_plen:int, p_s:int, is_abs:int, ch_buf:int) -> int =
+  let dlen = dlen_plen >> 32 in
+  let plen = dlen_plen & 4294967295 in
   let rn0 = read_nofollow(b, ch_p, ch_buf, 262143) in
   rn0 >= 0 ? rn0 : (
     let b1 = v91_set_gs_ext(b, ch_p, dlen + plen) in
@@ -1822,8 +1842,8 @@ effect(mmap, openat, read, close) fn imp_dfs_step(b:int, i:int) -> int =
                 buf_u64(b5a, 24) != 0 ? b5a : (
                   imp_find_h(b5a, 100000, vc, ch_h) == 1 ? (buf_u64(b5a, 882000) == 1 ? bg_mix_visited_child(b5a, d, ch_h) : b5a) : (
                     let ch_buf = 1048576 + (d + 1) * 262144 in
-                    let rn = v91_read_imp_fb(b5a, ch_p, dlen, p_s, plen, is_abs, ch_buf) in
-                    rn < 0 ? v86_fail_at(gslw16_b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (rn >= 262143 ? v86_fail_at(gslw16_b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 27, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d))
+                    let rn = v91_read_imp_fb(b5a, ch_p, (dlen << 32) | (plen & 4294967295), p_s, is_abs, ch_buf) in
+                    rn < 0 ? v86_fail_at(gslw16_b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (rn >= 262143 ? v86_fail_at(gslw16_b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 27, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, (rn << 32) | (d & 4294967295), (vc << 32) | (ac & 4294967295)))
                   )
                 )
               )

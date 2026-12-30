@@ -169,8 +169,10 @@ effect(mmap) fn ge_gssr_task_hash(req_ptr:int, payload_len:int, ctx:int) -> int 
   let h1 = payload_len > 0 ? iterate(ge_gssr_hash_step, payload_len, h0, ctx + (w2 & 0)) : h0 in
   h1;
 
-/// Encodes a GSSR task request into wire format.
-effect(mmap) fn ge_gssr_encode(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int, payload_ptr:int, payload_len:int, ctx:int) -> int =
+/// Encodes a GSSR task request into wire format (kp packs kind|(payload_len<<32)).
+effect(mmap) fn ge_gssr_encode(req_ptr:int, kp:int, timeout_ms:int, mem_kb:int, payload_ptr:int, ctx:int) -> int =
+  let kind = kp & 4294967295 in
+  let payload_len = (kp >> 32) & 4294967295 in
   let w0 = gsd_c_put_u32_le(req_ptr, 0, ge_gssr_magic_lo()) in
   let w1 = gsd_c_put_u32_le(req_ptr, 4, ge_gssr_magic_hi()) in
   let w2 = gsd_c_put_u32_le(req_ptr, 8, 1) in
@@ -438,7 +440,7 @@ effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) ->
   let greq = mem + 94208 in
   let gresp = mem + 98304 in
   let gctx = mem + 49856 in
-  let glen = ge_gssr_encode(greq, 1, 500, 4096, pay + (wp & 0), 8, gctx) in
+  let glen = ge_gssr_encode(greq, 1 | (8 << 32), 500, 4096, pay + (wp & 0), gctx) in
   let gs_ok = ge_gssr_dispatch(greq, glen, gresp, 5000, 65536, gctx) in
   let gs_echo = gepw16_ge_get_u32_le(gresp, 12) == gepw16_ge_get_u32_le(greq, 28) ? 1 : 0 in
   // 4a. Tampered payload -> HASH_MISMATCH (6)
@@ -451,7 +453,7 @@ effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) ->
   let gs_mg = ge_gssr_dispatch(greq, glen, gresp, 5000, 65536, gctx) in
   let rs_m = buf_set_byte(greq, 0, 71) in
   // 4c. Over-budget timeout -> BUDGET_EXCEEDED (4)
-  let ob = ge_gssr_encode(greq, 1, 99999, 4096, pay, 8, gctx) in
+  let ob = ge_gssr_encode(greq, 1 | (8 << 32), 99999, 4096, pay, gctx) in
   let gs_bg = ge_gssr_dispatch(greq, ob, gresp, 5000, 65536, gctx) in
   let gssr_ok = (gs_ok == 0 && gs_echo == 1 && gs_hm == 6 && gs_mg == 1 && gs_bg == 4) ? 1 : 0 in
   // 5. Real TCP loopback handshake (127.0.0.1:19475)
@@ -459,7 +461,7 @@ effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) ->
   // 6. Speculative O(log K) bisect on mixed P0/bulk 64-tx batch + proof-carry cache
   let bsp = ge_sb_selftest(mem) in
   let pcv = ge_pc_selftest(mem, th1) in
-  let _gr = ge_gssr_encode(greq, 1, 500, 4096, pay, 8, gctx) in
+  let _gr = ge_gssr_encode(greq, 1 | (8 << 32), 500, 4096, pay, gctx) in
   let flv = ge_fence_lease_selftest(mem, greq, _gr, gresp, gctx) in
   let all_ok = (gcra_ok == 1 && gsd_ok == 1 && rbk_ok == 1 && gssr_ok == 1 && tcp == 1 && bsp == 1 && pcv == 1 && flv == 1) ? 1 : 0 in
   let eo = all_ok == 1 ? ge_emit_ok(mem) : 0 in

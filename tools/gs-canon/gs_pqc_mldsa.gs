@@ -325,7 +325,9 @@ effect(mmap) fn md_sha3_256(b:int, src:int, len:int, dst:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 /// [gs_pqc_mldsa] md e8 (b, o, v0, v1, ...) -> int [effect: mmap].
-effect(mmap) fn md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
+effect(mmap) fn md_e8(b:int, o:int, lo4:int, hi4:int) -> int =
+  let v0 = lo4 & 255 in let v1 = (lo4 >> 8) & 255 in let v2 = (lo4 >> 16) & 255 in let v3 = (lo4 >> 24) & 255 in
+  let v4 = hi4 & 255 in let v5 = (hi4 >> 8) & 255 in let v6 = (hi4 >> 16) & 255 in let v7 = (hi4 >> 24) & 255 in
   let _0 = md_sb(b, o, v0) in let _1 = md_sb(b, o + 1, v1) in
   let _2 = md_sb(b, o + 2, v2) in let _3 = md_sb(b, o + 3, v3) in
   let _4 = md_sb(b, o + 4, v4) in let _5 = md_sb(b, o + 5, v5) in
@@ -355,32 +357,32 @@ effect(mmap) fn md_init_msg(b:int) -> int =
 // ML-DSA-65 expected SHA3-256(pk), SHA3-256(sig) for xi=0, rnd=0, M="abc"
 /// [gs_pqc_mldsa] md exp 65 pk (b) -> int [effect: mmap].
 effect(mmap) fn md_exp_65_pk(b:int) -> int =
-  (md_e8(b, 3776, 176, 104, 27, 249, 92, 64, 104, 254) +
-   md_e8(b, 3784, 179, 154, 48, 153, 219, 204, 41, 145) +
-   md_e8(b, 3792, 8, 204, 119, 157, 190, 237, 25, 109) +
-   md_e8(b, 3800, 235, 222, 168, 119, 7, 74, 55, 170)) & 0;
+  (md_e8(b, 3776, 4179323056, 4268245084) +
+   md_e8(b, 3784, 2570099379, 2435435739) +
+   md_e8(b, 3792, 2641873928, 1830415806) +
+   md_e8(b, 3800, 2007555819, 2855750151)) & 0;
 
 /// [gs_pqc_mldsa] md exp 65 sig (b) -> int [effect: mmap].
 effect(mmap) fn md_exp_65_sig(b:int) -> int =
-  (md_e8(b, 3776, 225, 70, 179, 135, 228, 230, 4, 154) +
-   md_e8(b, 3784, 76, 10, 241, 114, 128, 227, 250, 99) +
-   md_e8(b, 3792, 99, 64, 121, 55, 97, 90, 243, 227) +
-   md_e8(b, 3800, 203, 182, 84, 248, 142, 239, 167, 47)) & 0;
+  (md_e8(b, 3776, 2276673249, 2584012516) +
+   md_e8(b, 3784, 1928399436, 1677386624) +
+   md_e8(b, 3792, 930693219, 3824376417) +
+   md_e8(b, 3800, 4166301387, 799534990)) & 0;
 
 // ML-DSA-87 expected SHA3-256(pk), SHA3-256(sig) for xi=0, rnd=0, M="abc"
 /// [gs_pqc_mldsa] md exp 87 pk (b) -> int [effect: mmap].
 effect(mmap) fn md_exp_87_pk(b:int) -> int =
-  (md_e8(b, 3776, 124, 133, 162, 67, 83, 11, 232, 149) +
-   md_e8(b, 3784, 160, 215, 54, 203, 157, 121, 167, 19) +
-   md_e8(b, 3792, 91, 229, 172, 128, 162, 36, 214, 234) +
-   md_e8(b, 3800, 137, 208, 27, 220, 71, 113, 205, 223)) & 0;
+  (md_e8(b, 3776, 1134724476, 2515012435) +
+   md_e8(b, 3784, 3409368992, 329742749) +
+   md_e8(b, 3792, 2158814555, 3939902626) +
+   md_e8(b, 3800, 3692810377, 3754783047)) & 0;
 
 /// [gs_pqc_mldsa] md exp 87 sig (b) -> int [effect: mmap].
 effect(mmap) fn md_exp_87_sig(b:int) -> int =
-  (md_e8(b, 3776, 24, 13, 15, 151, 102, 69, 142, 158) +
-   md_e8(b, 3784, 101, 159, 10, 75, 36, 45, 49, 20) +
-   md_e8(b, 3792, 141, 155, 137, 223, 137, 139, 79, 43) +
-   md_e8(b, 3800, 170, 132, 0, 183, 197, 16, 208, 223)) & 0;
+  (md_e8(b, 3776, 2534346008, 2660124006) +
+   md_e8(b, 3784, 1258987365, 338767140) +
+   md_e8(b, 3792, 3750337421, 726633353) +
+   md_e8(b, 3800, 3070264490, 3754954949)) & 0;
 
 /// [gs_pqc_mldsa] md run set (b, pset) -> int [effect: mmap].
 effect(mmap) fn md_run_set(b:int, pset:int) -> int =
@@ -406,8 +408,8 @@ effect(mmap) fn md_run_set(b:int, pset:int) -> int =
 /// [gs_pqc_mldsa] md emit report (b, pass) -> int [effect: mmap, write].
 effect(mmap, write) fn md_emit_report(b:int, pass:int) -> int =
   let o = 174080 in
-  let _0 = md_e8(b, o, 77, 76, 68, 83, 65, 95, pass == 6 ? 80 : 70, 65) in
-  let _1 = md_e8(b, o + 8, pass == 6 ? 83 : 73, pass == 6 ? 83 : 76, 32, 48 + pass, 47, 54, 10, 0) in
+  let _0 = md_e8(b, o, 1396984909, (((65) & 255) | (((95) & 255) << 8) | (((pass == 6 ? 80 : 70) & 255) << 16) | (((65) & 255) << 24))) in
+  let _1 = md_e8(b, o + 8, (((pass == 6 ? 83 : 73) & 255) | (((pass == 6 ? 83 : 76) & 255) << 8) | (((32) & 255) << 16) | (((48 + pass) & 255) << 24)), 669231) in
   let _w = sys_write(1, b + o, 15) in
   (_0 + _1 + _w) & 0;
 

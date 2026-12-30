@@ -232,7 +232,10 @@ effect(mmap) fn bt_put_lit_eq_dev(ob:int, off:int) -> int =
   off + 15 + (u & 0);
 
 /// Appends a formatted key=value pair to the output buffer.
-effect(mmap) fn bt_put_kv(ob:int, off:int, c0:int, c1:int, c2:int, val:int, vlen:int, cfg:int) -> int =
+effect(mmap) fn bt_put_kv(ob:int, off:int, c012:int, val:int, vlen:int, cfg:int) -> int =
+  let c0 = c012 & 255 in
+  let c1 = (c012 >> 8) & 255 in
+  let c2 = (c012 >> 16) & 255 in
   let u = buf_set_byte(ob, off, 32) + bt_sb(ob, off + 1, c0) + bt_sb(ob, off + 2, c1) +
           bt_sb(ob, off + 3, c2) + buf_set_byte(ob, off + 4, 61) in
   let p = off + 5 + (u & 0) in
@@ -241,7 +244,16 @@ effect(mmap) fn bt_put_kv(ob:int, off:int, c0:int, c1:int, c2:int, val:int, vlen
 // Build summary stdout line:
 // BRIDGE_TEL_OK salt=136380 kept=<K> dropped_noise=<D> events=<E> skip_disk=<S> dev=<dev> att=<att> bytes=<B>\n
 /// Emits the aggregated telemetry ingest summary line.
-effect(mmap) fn bt_emit_summary(sb:int, kept:int, dropped:int, events:int, skip:int, dev:int, dlen:int, att:int, alen:int, nbytes:int, cfg:int) -> int =
+effect(mmap) fn bt_emit_summary(sb:int, ctx:int, cfg:int) -> int =
+  let kept = bt_g64(ctx, 0) in
+  let dropped = bt_g64(ctx, 8) in
+  let events = bt_g64(ctx, 16) in
+  let skip = bt_g64(ctx, 24) in
+  let dev = bt_g64(ctx, 32) in
+  let dlen = bt_g64(ctx, 40) in
+  let att = bt_g64(ctx, 48) in
+  let alen = bt_g64(ctx, 56) in
+  let nbytes = bt_g64(ctx, 64) in
   let u0 = buf_set_u64(sb, 0, 6079654194364109378) + buf_set_u64(sb, 8, 7021991751827016773) + buf_set_u64(sb, 11, 4428283499411163983) in
   let p1 = bt_put_dec(sb, 19 + (u0 & 0), bt_salt(), cfg) in
   // " kept="
@@ -357,10 +369,10 @@ effect(mmap) fn bt_ensure_hdr(mem:int, st:int, cfg:int) -> int =
   let p0 = bt_put_lit_eq_dev(ob, 0) in
   let dlen = bt_g64(st, 32) in
   let p1 = p0 + bt_copy(ob + p0, mem + 114944, dlen, cfg) in
-  let p2 = p1 + bt_put_kv(ob, p1, 97, 116, 116, mem + 115072, bt_g64(st, 40), cfg) in
-  let p3 = p2 + bt_put_kv(ob, p2, 99, 105, 100, mem + 115200, bt_g64(st, 48), cfg) in
-  let p4 = p3 + bt_put_kv(ob, p3, 112, 108, 116, mem + 115328, bt_g64(st, 56), cfg) in
-  let p5 = p4 + bt_put_kv(ob, p4, 107, 110, 100, mem + 115456, bt_g64(st, 64), cfg) in
+  let p2 = p1 + bt_put_kv(ob, p1, ((97) & 255) | (((116) & 255) << 8) | (((116) & 255) << 16), mem + 115072, bt_g64(st, 40), cfg) in
+  let p3 = p2 + bt_put_kv(ob, p2, ((99) & 255) | (((105) & 255) << 8) | (((100) & 255) << 16), mem + 115200, bt_g64(st, 48), cfg) in
+  let p4 = p3 + bt_put_kv(ob, p3, ((112) & 255) | (((108) & 255) << 8) | (((116) & 255) << 16), mem + 115328, bt_g64(st, 56), cfg) in
+  let p5 = p4 + bt_put_kv(ob, p4, ((107) & 255) | (((110) & 255) << 8) | (((100) & 255) << 16), mem + 115456, bt_g64(st, 64), cfg) in
   let u = buf_set_byte(ob, p5, 10) + bt_p64(st, 96, p5 + 1) + bt_p64(st, 104, 1) in
   p5 + 1 + (u & 0);
 
@@ -450,11 +462,12 @@ fn main() -> int =
     (w == out_len && _c == 0) ? 1 : 0 in
   wr_ok == 0 ? sys_exit(3) :
   let sb = mem + 115840 in
-  let sl = bt_emit_summary(
-    sb, kept, dropped, events, skip_disk,
-    mem + 114944, bt_g64(st, 32),
-    mem + 115072, bt_g64(st, 40),
-    out_len, cfg
-  ) in
+  let sctx = sys_mmap_rw(4096) in
+  let _sc = bt_p64(sctx, 0, kept) + bt_p64(sctx, 8, dropped) + bt_p64(sctx, 16, events) +
+            bt_p64(sctx, 24, skip_disk) + bt_p64(sctx, 32, mem + 114944) +
+            bt_p64(sctx, 40, bt_g64(st, 32)) + bt_p64(sctx, 48, mem + 115072) +
+            bt_p64(sctx, 56, bt_g64(st, 40)) + bt_p64(sctx, 64, out_len) in
+  let sl = bt_emit_summary(sb, sctx + (_sc & 0), cfg) in
+  let _su = sys_munmap(sctx, 4096) in
   let sw = sys_write(1, sb, sl) in
   sys_exit(sw == sl ? 0 : 1);

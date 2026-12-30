@@ -205,9 +205,9 @@ effect(mmap) fn si_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:in
   (t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + ta + tb + tc + td + te + tf + tg + th) & 0;
 
 // === x86_64 Backend Lowering ===
-/// gs_multiarch_sym_ir: si x64 emit insn [effect(mmap)] (b, o, op, a, ...) -> int =.
-effect(mmap) fn si_x64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_box:int) -> int =
-  let loff = a * 4 in
+/// gs_multiarch_sym_ir: si x64 emit insn [effect(mmap)] (ctx, o, op, a) -> int =.
+effect(mmap) fn si_x64_emit_insn(ctx:int, o:int, op:int, a:int) -> int =
+  let b = si_g64(ctx, 8) in let fsz = si_g32(ctx, 44) in let patch_buf = si_g64(ctx, 24) in let pcnt_box = si_g64(ctx, 32) in let loff = a * 4 in
   (op == 1) ? (let o1 = si_eb(b, o, 184) in let t = si_p32(b, o1, a) in o1 + 4 + (t & 0)) :
   (op == 2) ? (let o1 = si_eb(b, o, 53) in let t = si_p32(b, o1, a) in o1 + 4 + (t & 0)) :
   (op == 3) ? (let o1 = si_eb(b, o, 5) in let t = si_p32(b, o1, a) in o1 + 4 + (t & 0)) :
@@ -230,7 +230,7 @@ effect(mmap) fn si_x64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf
 /// gs_multiarch_sym_ir: si x64 insn s [effect(mmap)] (ctx, i, u) -> int =.
 effect(mmap) fn si_x64_insn_s(ctx:int, i:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in let b = si_g64(ctx, 8) in let pb = si_g64(ctx, 24) in let pcb = si_g64(ctx, 32) in let o = si_g32(ctx, 40) in let fsz = si_g32(ctx, 44) in let coff = si_g32(ctx, 48) in
-  let io = si_insn_off(coff + i) in let o1 = si_x64_emit_insn(b, o, si_g32(ir, io), si_g32(ir, io + 8), fsz, pb, pcb) in let t0 = si_p32(ctx, 40, o1) in
+  let io = si_insn_off(coff + i) in let o1 = si_x64_emit_insn(ctx, o, si_g32(ir, io), si_g32(ir, io + 8)) in let t0 = si_p32(ctx, 40, o1) in
   ctx + ((t0 + u) & 0);
 
 /// gs_multiarch_sym_ir: si x64 fn s [effect(mmap)] (ctx, sidx, u) -> int =.
@@ -246,9 +246,9 @@ effect(mmap) fn si_x64_patch_s(ctx:int, i:int, u:int) -> int =
   let rel = target_pos - (call_pos + 5) in let t0 = si_p32(b, call_pos + 1, rel) in
   ctx + ((t0 + u) & 0);
 
-/// gs_multiarch_sym_ir: si emit x64 [effect(mmap)] (ctx, ir, b, fn_offs, ...) -> int =.
-effect(mmap) fn si_emit_x64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int, arg0:int, use_sec:int) -> int =
-  let tp = si_p32(pcnt_box, 0, 0) in let o0 = 120 + (tp & 0) in let o1 = si_b3(b, o0, 49, 255, 49) in let o2 = si_eb(b, o1, 192) in let o3 = si_b4(b, o2, 72, 131, 236, 16) in let o4 = si_b3(b, o3, 72, 137, 230) in
+/// gs_multiarch_sym_ir: si emit x64 [effect(mmap)] (ctx, ir, b, arg0, use_sec) -> int =.
+effect(mmap) fn si_emit_x64(ctx:int, ir:int, b:int, arg0:int, use_sec:int) -> int =
+  let fn_offs = si_g64(ctx, 16) in let patch_buf = si_g64(ctx, 24) in let pcnt_box = si_g64(ctx, 32) in let tp = si_p32(pcnt_box, 0, 0) in let o0 = 120 + (tp & 0) in let o1 = si_b3(b, o0, 49, 255, 49) in let o2 = si_eb(b, o1, 192) in let o3 = si_b4(b, o2, 72, 131, 236, 16) in let o4 = si_b3(b, o3, 72, 137, 230) in
   let o5 = si_eb(b, o4, 186) in let td = si_p32(b, o5, 1) in let o6 = o5 + 4 + (td & 0) in let o7 = si_b2(b, o6, 15, 5) in let o8f = si_b4(b, o7, 15, 182, 4, 36) in let o9 = si_b3(b, o8f, 65, 137, 196) in
 
   let os = (use_sec == 1) ? (
@@ -293,9 +293,9 @@ effect(mmap) fn si_a64_mov32(b:int, o:int, rd:int, imm:int) -> int =
   let o1 = si_ew(b, o, 1384120320 | ((imm & 65535) << 5) | rd) in
   si_ew(b, o1, 1923088384 | (((imm >> 16) & 65535) << 5) | rd);
 
-/// gs_multiarch_sym_ir: si a64 emit insn [effect(mmap)] (b, o, op, a, ...) -> int =.
-effect(mmap) fn si_a64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_box:int) -> int =
-  let loff = 16 + a * 4 in let lscale = loff >> 2 in
+/// gs_multiarch_sym_ir: si a64 emit insn [effect(mmap)] (ctx, o, op, a) -> int =.
+effect(mmap) fn si_a64_emit_insn(ctx:int, o:int, op:int, a:int) -> int =
+  let b = si_g64(ctx, 8) in let fsz = si_g32(ctx, 44) in let patch_buf = si_g64(ctx, 24) in let pcnt_box = si_g64(ctx, 32) in let loff = 16 + a * 4 in let lscale = loff >> 2 in
   (op == 1) ? si_a64_mov32(b, o, 0, a) :
   (op == 2) ? (let o1 = si_a64_mov32(b, o, 9, a) in si_ew(b, o1, 1242103808)) :
   (op == 3) ? (let o1 = si_a64_mov32(b, o, 9, a) in si_ew(b, o1, 185139200)) :
@@ -320,7 +320,7 @@ effect(mmap) fn si_a64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf
 /// gs_multiarch_sym_ir: si a64 insn s [effect(mmap)] (ctx, i, u) -> int =.
 effect(mmap) fn si_a64_insn_s(ctx:int, i:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in let b = si_g64(ctx, 8) in let pb = si_g64(ctx, 24) in let pcb = si_g64(ctx, 32) in let o = si_g32(ctx, 40) in let fsz = si_g32(ctx, 44) in let coff = si_g32(ctx, 48) in
-  let io = si_insn_off(coff + i) in let o1 = si_a64_emit_insn(b, o, si_g32(ir, io), si_g32(ir, io + 8), fsz, pb, pcb) in let t0 = si_p32(ctx, 40, o1) in
+  let io = si_insn_off(coff + i) in let o1 = si_a64_emit_insn(ctx, o, si_g32(ir, io), si_g32(ir, io + 8)) in let t0 = si_p32(ctx, 40, o1) in
   ctx + ((t0 + u) & 0);
 
 /// gs_multiarch_sym_ir: si a64 fn s [effect(mmap)] (ctx, sidx, u) -> int =.
@@ -336,9 +336,9 @@ effect(mmap) fn si_a64_patch_s(ctx:int, i:int, u:int) -> int =
   let imm26 = ((target_pos - call_pos) >> 2) & 67108863 in let t0 = si_p32(b, call_pos, 2483027968 | imm26) in
   ctx + ((t0 + u) & 0);
 
-/// gs_multiarch_sym_ir: si emit a64 [effect(mmap)] (ctx, ir, b, fn_offs, ...) -> int =.
-effect(mmap) fn si_emit_a64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int, arg0:int, use_sec:int) -> int =
-  let tp = si_p32(pcnt_box, 0, 0) in let o0 = 120 + (tp & 0) in let o1 = si_ew(b, o0, 3506455551) in
+/// gs_multiarch_sym_ir: si emit a64 [effect(mmap)] (ctx, ir, b, arg0, use_sec) -> int =.
+effect(mmap) fn si_emit_a64(ctx:int, ir:int, b:int, arg0:int, use_sec:int) -> int =
+  let fn_offs = si_g64(ctx, 16) in let patch_buf = si_g64(ctx, 24) in let pcnt_box = si_g64(ctx, 32) in let tp = si_p32(pcnt_box, 0, 0) in let o0 = 120 + (tp & 0) in let o1 = si_ew(b, o0, 3506455551) in
   let os = (use_sec == 1) ? (
     let s1 = si_ew(b, o1, 3531603968 | (94 << 5) | 8) in let s2 = si_ew(b, s1, 3531603968 | (32 << 5) | 0) in
     si_ew(b, s2, 3556769793)
@@ -462,13 +462,13 @@ effect(mmap,openat,read,write,fsync,close,exit_group) fn main(argc:int) -> int =
     let h_dup = si_g32(ir, si_sym_off(0)) in let dup_rc = si_add_sym(st, ir, h_dup, 1, 0, 1) in let ovf_rc = si_add_sym(st, ir, 3735928559, 64, 0, 1) in let im = si_add_insn(ir, 8, 99, 0) in
     let miss_rc = si_validate_ir(st, ir) in let tr = si_p32(ir, 4, im) in
 
-    let wx = si_emit_x64(ctx, ir, out, fno, pb, pc, arg0, 0) in let tp0 = si_write_path(pb2, 0) in let s0 = si_write_file(pb2, out, wx + (tp0 & 0)) in
+    let tc_s0 = si_p64(ctx, 16, fno) in let tc_s1 = si_p64(ctx, 24, pb) in let tc_s2 = si_p64(ctx, 32, pc) in let cctx = ctx + ((tc_s0 + tc_s1 + tc_s2) & 0) in let wx = si_emit_x64(cctx, ir, out, arg0, 0) in let tp0 = si_write_path(pb2, 0) in let s0 = si_write_file(pb2, out, wx + (tp0 & 0)) in
 
-    let wxs = si_emit_x64(ctx, ir, out, fno, pb, pc, arg0, 1) in let tp1 = si_write_path(pb2, 1) in let s1 = si_write_file(pb2, out, wxs + (tp1 & 0)) in
+    let wxs = si_emit_x64(cctx, ir, out, arg0, 1) in let tp1 = si_write_path(pb2, 1) in let s1 = si_write_file(pb2, out, wxs + (tp1 & 0)) in
 
-    let wa = si_emit_a64(ctx, ir, out, fno, pb, pc, arg0, 0) in let tp2 = si_write_path(pb2, 2) in let s2 = si_write_file(pb2, out, wa + (tp2 & 0)) in
+    let wa = si_emit_a64(cctx, ir, out, arg0, 0) in let tp2 = si_write_path(pb2, 2) in let s2 = si_write_file(pb2, out, wa + (tp2 & 0)) in
 
-    let was = si_emit_a64(ctx, ir, out, fno, pb, pc, arg0, 1) in let tp3 = si_write_path(pb2, 3) in let s3 = si_write_file(pb2, out, was + (tp3 & 0)) in
+    let was = si_emit_a64(cctx, ir, out, arg0, 1) in let tp3 = si_write_path(pb2, 3) in let s3 = si_write_file(pb2, out, was + (tp3 & 0)) in
 
     let ww = si_emit_wasm(ctx, ir, out, arg0) in let tp4 = si_write_path(pb2, 4) in let s4 = si_write_file(pb2, out, ww + (tp4 & 0)) in
 

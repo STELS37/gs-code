@@ -14,9 +14,6 @@ effect(mmap) fn p2(b:int, o:int, c0:int, c1:int) -> int =
 /// Perform p4 (effect: mmap).
 effect(mmap) fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
-/// Perform p8 (effect: mmap).
-effect(mmap) fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 /// Perform pz (effect: mmap).
 effect(mmap) fn pz(b:int, o:int) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);
 
@@ -72,13 +69,13 @@ fn main() -> int =
   let a = arena_init(mem + 1024, 49152) in
   let _ti = test_init(st) in
   let dir = arena_alloc(a + (_ti & 0), 64) in
-  let d0 = p8(dir, 0, 101, 120, 97, 109, 112, 108, 101, 115) in
-  let d1 = p8(dir, d0, 47, 115, 101, 114, 118, 101, 114, 115) in
-  let d2 = p8(dir, d1, 45, 115, 101, 115, 115, 105, 111, 110) in
-  let d3 = p8(dir, d2, 45, 119, 111, 114, 107, 101, 114, 47) in
+  let d0 = p4(dir, p4(dir, 0, 101, 120, 97, 109), 112, 108, 101, 115) in
+  let d1 = p4(dir, p4(dir, d0, 47, 115, 101, 114), 118, 101, 114, 115) in
+  let d2 = p4(dir, p4(dir, d1, 45, 115, 101, 115), 115, 105, 111, 110) in
+  let d3 = p4(dir, p4(dir, d2, 45, 119, 111, 114), 107, 101, 114, 47) in
   let sess = arena_alloc(a + (d3 & 0), 64) in
   let s0 = k_memcpy(sess, 0, dir, 0, d3) in
-  let s1 = p8(sess, d3 + (s0 & 0), 107, 118, 95, 115, 101, 115, 115, 105) in
+  let s1 = p4(sess, p4(sess, d3 + (s0 & 0), 107, 118, 95, 115), 101, 115, 115, 105) in
   let _se = pz(sess, p2(sess, p4(sess, s1, 111, 110, 46, 101), 108, 102)) in
   let core = arena_alloc(a + (_se & 0), 64) in
   let c0 = k_memcpy(core, 0, dir, 0, d3) in
