@@ -701,4 +701,4 @@ effect(openat, fs_ro, read, write, close, mmap) fn ls_main() -> int =
        ls_emit_usage(mem))))));
 
 /// Entry point allocating arena memory and invoking ls_main.
-fn main() -> int = ls_main();
+effect(openat, fs_ro, read, write, close, mmap) fn main() -> int = ls_main();

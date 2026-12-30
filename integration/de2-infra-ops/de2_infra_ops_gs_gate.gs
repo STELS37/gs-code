@@ -1634,4 +1634,4 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
       dg_emit_usage(mem)))));
 
 /// Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
-fn main() -> int = dg_main();
+effect(openat, fs_ro, read, write, close, mmap) fn main() -> int = dg_main();

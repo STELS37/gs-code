@@ -1561,7 +1561,7 @@ integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs:98	check_quic_seccomp
 integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs:115	x509_check_leaf	(leaf_subj:int, leaf_iss:int, leaf_nb:int, leaf_na:int, now_ts:int, flags:int) -> int	-	Validates leaf subject/issuer self-sign check and validity window (flags bit0=is_ca, bit1=sig_ok).
 integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs:123	x509_check_ca	(leaf_iss:int, ca_subj:int, ca_nb:int, ca_na:int, now_ts:int, flags:int) -> int	-	Validates CA validity window, signature, issuer match, and CA flag (flags bit2=ca_is_ca, bit3=ca_sig_ok).
 integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs:132	check_x509_chain	() -> int	-	Runs built-in positive and negative X.509 certificate chain verification tests.
-integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs:146	main	(argc_dummy:int) -> int	-	CLI entry point executing ChaCha20, QUIC seccomp, and X.509 self-checks.
+integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs:146	main	(argc_dummy:int) -> int	pure	CLI entry point executing ChaCha20, QUIC seccomp, and X.509 self-checks.
 integration/cross-platform-suite/cross_platform_common.gs:5	u32	(x: int) -> int	-	Truncates integer value to unsigned 32-bit range via bitmask.
 integration/cross-platform-suite/cross_platform_common.gs:7	fnv1a_byte	(h: int, b: int) -> int	-	Updates FNV-1a 32-bit hash state with one byte.
 integration/cross-platform-suite/cross_platform_common.gs:10	fnv1a_u32	(h: int, v: int) -> int	-	Updates FNV-1a 32-bit hash state with four little-endian bytes of a u32.
@@ -1772,7 +1772,7 @@ integration/de2-infra-ops/de2_infra_ops_gs_gate.gs:1554	eval_p3_ext_selftest	() 
 integration/de2-infra-ops/de2_infra_ops_gs_gate.gs:1571	dg_do_p3_selftest	(ob:int) -> int	buf, write	Handle --p3-selftest running the unified 13/13 P3 policy verification suite.
 integration/de2-infra-ops/de2_infra_ops_gs_gate.gs:1578	dg_do_p3_json	(ob:int) -> int	buf, write	Handle --p3-status-json emitting compact machine-readable P3 readiness JSON.
 integration/de2-infra-ops/de2_infra_ops_gs_gate.gs:1586	dg_main	() -> int	openat, fs_ro, read, write, close, mmap	Helper function dg_main handling dg main.
-integration/de2-infra-ops/de2_infra_ops_gs_gate.gs:1637	main	() -> int	-	Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
+integration/de2-infra-ops/de2_infra_ops_gs_gate.gs:1637	main	() -> int	openat, fs_ro, read, write, close, mmap	Entry point allocating arena memory and dispatching de2_infra_ops_gs_gate CLI.
 integration/de2-ippool-guard/ippool_gs_guard.gs:8	w33_ippool_gua_4_gs_salt	() -> int	-	Returns the deterministic wave-33 module salt constant (133761).
 integration/de2-ippool-guard/ippool_gs_guard.gs:12	ip_read	(fd:int, buf:int, n:int) -> int	read	Reads up to n bytes from file descriptor fd into buf via sys_read.
 integration/de2-ippool-guard/ippool_gs_guard.gs:14	ip_write	(fd:int, buf:int, n:int) -> int	write	Writes up to n bytes from buf to file descriptor fd via sys_write.
@@ -1822,7 +1822,7 @@ integration/de2-ippool-guard/ippool_gs_guard.gs:429	ip_run_check_gost	(mem:int, 
 integration/de2-ippool-guard/ippool_gs_guard.gs:454	ip_run_hash_gost	(mem:int, fbuf:int, path:int) -> int	openat, read, close, buf, write	Computes and prints the 64-bit FNV-1a hex hash of the target GOST config file.
 integration/de2-ippool-guard/ippool_gs_guard.gs:469	ip_run_count_routes	(mem:int, fbuf:int, path:int) -> int	openat, read, close, buf, write	Counts and prints the number of routes parsed from the target config file.
 integration/de2-ippool-guard/ippool_gs_guard.gs:488	ip_main	() -> int	openat, read, close, mmap, write	Allocates scratch buffers, dispatches CLI mode, and returns process exit code.
-integration/de2-ippool-guard/ippool_gs_guard.gs:505	main	() -> int	-	Entry point delegating execution to ip_main.
+integration/de2-ippool-guard/ippool_gs_guard.gs:505	main	() -> int	openat, read, close, mmap, write	Entry point delegating execution to ip_main.
 integration/de2-live-services/de2_live_services_gs_gate.gs:11	w33_de2_live_s_5_gs_salt	() -> int	-	Return the module-unique salt constant for de2_live_services_gs_gate.
 integration/de2-live-services/de2_live_services_gs_gate.gs:15	ls_lstat	(p:int, sb:int) -> int	fs_ro	Inspect file metadata without following symlinks via lstat syscall.
 integration/de2-live-services/de2_live_services_gs_gate.gs:17	ls_read	(fd:int, buf:int, n:int) -> int	read	Read bytes from an open file descriptor via raw read syscall.
@@ -1895,7 +1895,7 @@ integration/de2-live-services/de2_live_services_gs_gate.gs:620	run_policy_selfte
 integration/de2-live-services/de2_live_services_gs_gate.gs:648	ls_run_selftest	(mem:int) -> int	buf, write	Execute the built-in policy selftest suite and print the result.
 integration/de2-live-services/de2_live_services_gs_gate.gs:656	ls_emit_usage	(mem:int) -> int	buf, write	Print CLI usage help text to stdout.
 integration/de2-live-services/de2_live_services_gs_gate.gs:663	ls_main	() -> int	openat, fs_ro, read, write, close, mmap	Dispatch CLI arguments across all, check, selftest, and target modes.
-integration/de2-live-services/de2_live_services_gs_gate.gs:704	main	() -> int	-	Entry point allocating arena memory and invoking ls_main.
+integration/de2-live-services/de2_live_services_gs_gate.gs:704	main	() -> int	openat, fs_ro, read, write, close, mmap	Entry point allocating arena memory and invoking ls_main.
 integration/e2e-contracts/greenchat_e2e_contract.gs:10	gc_channel_valid	(channel_id:int) -> int	-	Returns 1 if channel_id is in the valid GreenChat range 1..4.
 integration/e2e-contracts/greenchat_e2e_contract.gs:14	gc_source_valid	(src_id:int) -> int	-	Returns 1 if src_id is in the valid GreenChat source range 1..4.
 integration/e2e-contracts/greenchat_e2e_contract.gs:18	gc_mix64	(x: int) -> int	-	Delegates 64-bit state mixing to frame_abi_mix64.
@@ -1921,7 +1921,7 @@ integration/e2e-contracts/office_2048_contract.gs:24	o2048_policy_decide	(amount
 integration/e2e-contracts/office_2048_contract.gs:32	o2048_mix64	(x: int) -> int	-	Delegates 64-bit state mixing to frame_abi_mix64.
 integration/e2e-contracts/office_2048_contract.gs:35	o2048_row_digest	(row_id:int, amount_minor:int, curr_code:int, reject_cat:int, src_id:int, salt:int) -> int	-	Computes a salted digest for one Office 2048 ledger row.
 integration/e2e-contracts/office_2048_contract.gs:43	o2048_check_batch_integrity	(sum_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, curr_ok:int) -> int	-	Verifies batch sum, membership fingerprint, source fingerprint, and currency flags.
-integration/e2e-contracts/office_2048_contract.gs:50	main	(op:int, a:int, b:int, c:int, d:int, e:int) -> int	-	Dispatches Office 2048 scalar contract verification checks by numeric opcode.
+integration/e2e-contracts/office_2048_contract.gs:50	main	(op:int, a:int, b:int, c:int, d:int, e:int) -> int	pure	Dispatches Office 2048 scalar contract verification checks by numeric opcode.
 integration/e2e-contracts/office_2048_contract.gs:78	o2048_f_err	(frame: ints, status: int) -> ints	-	Delegates error frame construction to frame_abi_f_err.
 integration/e2e-contracts/office_2048_contract.gs:81	o2048_f_validate_step	(acc: int, i: int, frame: ints) -> int	-	Validates one ledger row slot inside the Office 2048 batch frame.
 integration/e2e-contracts/office_2048_contract.gs:94	o2048_f_total_step	(acc: int, i: int, frame: ints) -> int	-	Accumulates the row amount in minor units for row index i.

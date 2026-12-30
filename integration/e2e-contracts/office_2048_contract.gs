@@ -47,7 +47,7 @@ fn o2048_check_batch_integrity(sum_ok:int, member_fp:int, ref_fp:int, src_fp:int
   (src_fp != ref_src_fp ? 5 : 0)));
 
 /// Dispatches Office 2048 scalar contract verification checks by numeric opcode.
-fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
+effect(pure) fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   op == 0 ? 1 :
   (op == 1 ? 2048 :
   (op == 2 ? o2048_currency_valid(a) :

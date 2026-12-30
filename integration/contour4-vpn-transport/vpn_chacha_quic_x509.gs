@@ -143,7 +143,7 @@ fn check_x509_chain() -> int =
   (r_valid == 0 && r_self == 21 && r_exp == 22 && r_sig == 23 && r_iss == 24 && r_noca == 25) ? 0 : 13;
 
 /// CLI entry point executing ChaCha20, QUIC seccomp, and X.509 self-checks.
-fn main(argc_dummy:int) -> int =
+effect(pure) fn main(argc_dummy:int) -> int =
   let r1 = check_chacha20_rfc8439() in
   r1 != 0 ? r1 :
   let r2 = check_quic_seccomp_bpf() in

@@ -502,4 +502,4 @@ effect(openat, read, close, mmap, write) fn ip_main() -> int =
      (let l = ip_s_usage(ob) in let _w = ip_emit_b(2, ob, l) in 1 + (_w & 0)))));
 
 /// Entry point delegating execution to ip_main.
-fn main() -> int = ip_main();
+effect(openat, read, close, mmap, write) fn main() -> int = ip_main();
