@@ -348,14 +348,21 @@ fn row_radix_bit_length_d(n:int)->int
 /// Implements row radix bit length (1 arg) -> int.
 fn row_radix_bit_length(n:int)->int
   = n>=65536?16+row_radix_bit_length_d(u32_shr(n,16)):row_radix_bit_length_d(n);
-/// Executes row radix bound step (7 args) -> int.
-fn row_radix_bound_step(lo:int,i:int,s:ints,fingerprint:int,start:int,population:int,steps:int)->int
-  = let next=u32_add(lo,u32_shl(1,u32_sub(u32_sub(steps,i),1))) in
+/// Packs two non-negative 31-bit values into one integer.
+fn row_pack2(a:int,b:int)->int = a*2147483648+b;
+/// Extracts the high 31-bit value packed by row_pack2.
+fn row_hi(p:int)->int = p/2147483648;
+/// Extracts the low 31-bit value packed by row_pack2.
+fn row_lo(p:int)->int = p-(p/2147483648)*2147483648;
+/// Executes row radix bound step (5 args) -> int.
+fn row_radix_bound_step(lo:int,i:int,s:ints,fingerprint:int,sp:int)->int
+  = let start=row_hi(sp),population=row_lo(sp),steps=row_radix_bit_length(population) in
+    let next=u32_add(lo,u32_shl(1,u32_sub(u32_sub(steps,i),1))) in
     next<=population && ints_get(s,start+next-1,4294967295)<fingerprint?next:u32(lo);
 /// Implements row radix lower (4 args) -> int.
 fn row_radix_lower(s:ints,fingerprint:int,start:int,population:int)->int
   = let steps=row_radix_bit_length(population) in
-    iterate(row_radix_bound_step,steps,0,s,fingerprint,start,population,steps);
+    iterate(row_radix_bound_step,steps,0,s,fingerprint,row_pack2(start,population));
 /// Implements row radix bound (2 args) -> int.
 fn row_radix_bound(s:ints,fingerprint:int)->int
   = let tag=ints_get(s,0,0) in
@@ -480,20 +487,22 @@ fn row_variable_slot(s:ints,slot:int)->int
 /// Implements row span dir start (3 args) -> int.
 fn row_span_dir_start(s:ints,base:int,i:int)->int
   = ints_get(s,base+1+5*i,0);
-/// Executes row span dir lower step (7 args) -> int.
-fn row_span_dir_lower_step(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int
-  = let next=u32_add(lo,u32_shl(1,u32_sub(u32_sub(steps,i),1))) in
+/// Executes row span dir lower step (5 args) -> int.
+fn row_span_dir_lower_step(lo:int,i:int,s:ints,bc:int,start:int)->int
+  = let base=row_hi(bc),count=row_lo(bc),steps=row_radix_bit_length(count) in
+    let next=u32_add(lo,u32_shl(1,u32_sub(u32_sub(steps,i),1))) in
     next<=count && row_span_dir_start(s,base,next-1)<start?next:lo;
 /// Implements row span dir lower (4 args) -> int.
 fn row_span_dir_lower(s:ints,base:int,count:int,start:int)->int
-  = iterate(row_span_dir_lower_step,row_radix_bit_length(count),0,s,base,count,start,row_radix_bit_length(count));
-/// Executes row span dir upper step (7 args) -> int.
-fn row_span_dir_upper_step(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int
-  = let next=u32_add(lo,u32_shl(1,u32_sub(u32_sub(steps,i),1))) in
+  = iterate(row_span_dir_lower_step,row_radix_bit_length(count),0,s,row_pack2(base,count),start);
+/// Executes row span dir upper step (5 args) -> int.
+fn row_span_dir_upper_step(lo:int,i:int,s:ints,bc:int,start:int)->int
+  = let base=row_hi(bc),count=row_lo(bc),steps=row_radix_bit_length(count) in
+    let next=u32_add(lo,u32_shl(1,u32_sub(u32_sub(steps,i),1))) in
     next<=count && row_span_dir_start(s,base,next-1)<=start?next:lo;
 /// Implements row span dir upper (4 args) -> int.
 fn row_span_dir_upper(s:ints,base:int,count:int,start:int)->int
-  = iterate(row_span_dir_upper_step,row_radix_bit_length(count),0,s,base,count,start,row_radix_bit_length(count));
+  = iterate(row_span_dir_upper_step,row_radix_bit_length(count),0,s,row_pack2(base,count),start);
 /// Executes row span dir shift right step (5 args) -> ints.
 fn row_span_dir_shift_right_step(s:ints,i:int,base:int,count:int,at:int)->ints
   = let from=base+1+5*(count-i-1) in
@@ -520,9 +529,10 @@ fn row_span_dir_fits(count:int,stride:int,limit:int)->bool
   = count<=0?true:
     stride<0 || limit<0?false:
     count<=128 && iterate(row_span_dir_mul_step,8,0,count,stride,limit)>=0;
-/// Implements row span directory insert (8 args) -> ints.
-fn row_span_directory_insert(s:ints,base:int,capacity:int,start:int,stride:int,slots:int,segment:int,header:int)->ints
-  = let count=ints_get(s,base,0) in
+/// Implements row span directory insert (5 args; packed pairs) -> ints.
+fn row_span_directory_insert(s:ints,bc:int,start:int,ss:int,sh:int)->ints
+  = let base=row_hi(bc),capacity=row_lo(bc),stride=row_hi(ss),slots=row_lo(ss),segment=row_hi(sh),header=row_lo(sh) in
+    let count=ints_get(s,base,0) in
     let at=row_span_dir_lower(s,base,count,start) in
     let bytesLimit=u32_mul(ints_len(s),4) in
     let valid=base>=8 && capacity>0 && base+1+5*capacity<=ints_len(s) &&

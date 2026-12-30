@@ -134,10 +134,19 @@ fn cc_prefix_length(kind:int,rawlen:int,arity:int,width:int,shift:int) -> int
   ensures result==(kind==0 ? rawlen+(shift>0 ? 4 : 0) : kind==1 ? rawlen+12+10*arity :
     kind==2 ? 3 : kind==3 ? (width==8 ? 13 : 3+width) : kind==4 ? 29 : kind==5 ? 43 : 7);
 
+/// Packs two non-negative 31-bit values into one integer.
+fn cc_pack2(a:int,b:int) -> int = a*2147483648+b;
+/// Extracts the high 31-bit value packed by cc_pack2.
+fn cc_hi(p:int) -> int = p/2147483648;
+/// Extracts the low 31-bit value packed by cc_pack2.
+fn cc_lo(p:int) -> int = p-(p/2147483648)*2147483648;
 /// Computes updated state for x86-control cc prefix.
-fn cc_prefix(s:ints,g:ints,kind:int,raw:int,rawlen:int,arity:int,a:int,b:int,offset:int,width:int,shift:int) -> ints
+fn cc_prefix(s:ints,g:ints,kaw:int,rr:int,ab:int,os:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = kind==0 ? cc_leaf(s,raw,rawlen,shift) :
+  = let width=kaw-((kaw/16)*16),ka=kaw/16,arity=ka-((ka/8)*8),kind=ka/8,
+      raw=cc_hi(rr),rawlen=cc_lo(rr),a=cc_hi(ab),b=cc_lo(ab),
+      offset=cc_hi(os),shift=cc_lo(os) in
+    kind==0 ? cc_leaf(s,raw,rawlen,shift) :
     kind==1 ? cc_computed(s,raw,rawlen,arity) :
     kind==2 ? cc_compare(s,a,b) :
     kind==3 ? cc_constant(s,g,a,offset,width) :
@@ -167,19 +176,29 @@ fn cc_publish(s:ints,meta:int,id:int,start:int,end:int) -> ints
     ints_set(ints_set(s,meta,start),meta+1+id,start);
 
 /// Computes updated state for x86-control cc write block.
-fn cc_write_block(s:ints,g:ints,meta:int,id:int,kind:int,raw:int,rawlen:int,arity:int,
-    a:int,b:int,offset:int,start:int,end:int,condition:int,delta:int,jumplen:int,jumpdelta:int) -> ints
+fn cc_write_block(s:ints,g:ints,mid:int,se:int,akjc:int,dj:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = cc_publish(cc_transfers(cc_prefix(ints_set(ints_set(s,0,0),1,start),
-      g,kind,raw,rawlen,arity,a,b,offset,kind==3 ? cc_immediate_width(g,offset) : 0,
-      kind==0 ? condition : 0),kind,condition,delta,jumplen,jumpdelta),
+  = let meta=cc_hi(mid),id=cc_lo(mid),start=cc_hi(se),end=cc_lo(se),
+      condition=akjc-((akjc/256)*256),akj=akjc/256,
+      jumplen=akj-((akj/8)*8),ak=akj/8,
+      kind=ak-((ak/8)*8),arity=ak/8,
+      delta=cc_hi(dj),jumpdelta=cc_lo(dj),
+      raw=kind<=1 ? ints_get(s,8,0) : 0,rawlen=kind<=1 ? ints_get(s,9,0) : 0,
+      a=cc_record(g,id,4),b=cc_record(g,id,5),offset=cc_record(g,id,6),
+      width=kind==3 ? cc_immediate_width(g,offset) : 0,
+      shift=kind==0 ? condition : 0 in
+    cc_publish(cc_transfers(cc_prefix(ints_set(ints_set(s,0,0),1,start),
+      g,(kind*8+arity)*16+width,cc_pack2(raw,rawlen),cc_pack2(a,b),cc_pack2(offset,shift)),
+      kind,condition,delta,jumplen,jumpdelta),
       meta,id,start,end);
 
 /// Computes updated state for x86-control cc place bound.
-fn cc_place_bound(s:ints,g:ints,meta:int,id:int,kind:int,raw:int,rawlen:int,arity:int,
-    floor:int,end:int,yes:int,no:int,condition:int) -> ints
+fn cc_place_bound(s:ints,g:ints,mid:int,arity:int,fe:int,yn:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let fallno=kind!=0 && no==end,fallyes=kind!=0 && yes==end && !fallno,
+  = let meta=cc_hi(mid),id=cc_lo(mid),floor=cc_hi(fe),end=cc_lo(fe),
+      yes=cc_hi(yn),no=cc_lo(yn),kind=cc_record(g,id,0),
+      rawlen=kind<=1 ? ints_get(s,9,0) : 0,condition=cc_record(g,id,3),
+      fallno=kind!=0 && no==end,fallyes=kind!=0 && yes==end && !fallno,
       jumpdelta=kind==0 ? 0 : no-end,
       jumplen=kind==0 || fallno || fallyes ? 0 : jumpdelta<=127 ? 2 : 5,
       delta=kind==0 ? 0 : (fallyes ? no : yes)-end+jumplen,
@@ -189,25 +208,26 @@ fn cc_place_bound(s:ints,g:ints,meta:int,id:int,kind:int,raw:int,rawlen:int,arit
     end>ints_len(s) || start<floor || start>=end ||
       kind!=0 && (yes<end || no<end || yes>=ints_len(s) || no>=ints_len(s) ||
         delta>65536 || jumpdelta>65536) ? xc_error(s,id) :
-    cc_write_block(s,g,meta,id,kind,raw,rawlen,arity,
-      cc_record(g,id,4),cc_record(g,id,5),cc_record(g,id,6),
-      start,end,condition+(fallyes ? 1 : 0),delta,jumplen,jumpdelta);
+    cc_write_block(s,g,mid,cc_pack2(start,end),
+      ((arity*8+kind)*8+jumplen)*256+condition+(fallyes ? 1 : 0),
+      cc_pack2(delta,jumpdelta));
 
 /// Computes updated state for x86-control cc place.
-fn cc_place(s:ints,g:ints,blocks:int,maxn:int,id:int,kind:int,arity:int,floor:int) -> ints
+fn cc_place(s:ints,g:ints,bm:int,id:int,kind:int,af:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let meta=cc_meta(maxn),end=ints_get(s,meta,-1),
+  = let blocks=cc_hi(bm),maxn=cc_lo(bm),arity=cc_hi(af),floor=cc_lo(af),
+      meta=cc_meta(maxn),end=ints_get(s,meta,-1),
       raw=kind<=1 ? ints_get(s,8,0) : 0,rawlen=kind<=1 ? ints_get(s,9,0) : 0,
       yes=kind==0 ? end : cc_location(s,meta,cc_record(g,id,1)),
-      no=kind==0 ? end : cc_location(s,meta,cc_record(g,id,2)),
-      condition=cc_record(g,id,3) in
+      no=kind==0 ? end : cc_location(s,meta,cc_record(g,id,2)) in
     kind<=1 && (ints_get(s,0,2)!=1 || rawlen<1 || raw<cc_temp(blocks,maxn) ||
       raw+rawlen>cc_floor(blocks,maxn) || ints_get(s,raw+rawlen-1,-1)!=195) ? xc_error(s,id) :
-    cc_place_bound(s,g,meta,id,kind,raw,rawlen,arity,floor,end,yes,no,condition);
+    cc_place_bound(s,g,cc_pack2(meta,id),arity,cc_pack2(floor,end),cc_pack2(yes,no));
 
 /// Returns whether x86-control cc valid.
-fn cc_valid(g:ints,blocks:int,maxn:int,id:int,kind:int,offset:int,count:int) -> bool
-  ensures result==(let a=ints_get(g,8*(id-1)+4,-1),b=ints_get(g,8*(id-1)+5,-1) in
+fn cc_valid(g:ints,bm:int,id:int,kind:int,oc:int) -> bool
+  ensures result==(let blocks=cc_hi(bm),maxn=cc_lo(bm),offset=cc_hi(oc),count=cc_lo(oc),
+      a=ints_get(g,8*(id-1)+4,-1),b=ints_get(g,8*(id-1)+5,-1) in
     kind>=0 && kind<=6 &&
     (kind<2 || a==1 || a==2 || a==6 || a==7 || a==8 || a==9) &&
     (kind!=2 || b==1 || b==2 || b==6 || b==7 || b==8 || b==9) &&
@@ -221,19 +241,20 @@ fn cc_valid(g:ints,blocks:int,maxn:int,id:int,kind:int,offset:int,count:int) -> 
       offset>=8*blocks && count==(kind==3 ? 8 : kind==4 ? 16 : kind==5 ? 24 : 4) && offset+count<=ints_len(g)));
 
 /// Computes updated state for x86-control cc step bound.
-fn cc_step_bound(s:ints,g:ints,blocks:int,maxn:int,id:int,kind:int,arity:int,
-    floor:int,offset:int,count:int) -> ints
+fn cc_step_bound(s:ints,g:ints,bm:int,ik:int,af:int,oc:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = !cc_valid(g,blocks,maxn,id,kind,offset,count) ? xc_error(s,id) :
+  = let blocks=cc_hi(bm),maxn=cc_lo(bm),id=cc_hi(ik),kind=cc_lo(ik),
+      offset=cc_hi(oc),count=cc_lo(oc) in
+    !cc_valid(g,bm,id,kind,oc) ? xc_error(s,id) :
     cc_place(kind<=1 ? xc_build_window(s,g,count,cc_temp(blocks,maxn),offset) : s,
-      g,blocks,maxn,id,kind,arity,floor);
+      g,bm,id,kind,af);
 
 /// Computes updated state for x86-control cc step.
-fn cc_step(s:ints,i:int,g:ints,blocks:int,maxn:int,arity:int,floor:int) -> ints
+fn cc_step(s:ints,i:int,g:ints,bm:int,af:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=blocks-i,kind=cc_record(g,id,0) in
+  = let blocks=cc_hi(bm),id=blocks-i,kind=cc_record(g,id,0) in
     ints_get(s,0,2)!=0 ? s :
-    cc_step_bound(s,g,blocks,maxn,id,kind,arity,floor,cc_record(g,id,6),cc_record(g,id,7));
+    cc_step_bound(s,g,bm,cc_pack2(id,kind),af,cc_pack2(cc_record(g,id,6),cc_record(g,id,7)));
 
 /// Computes updated state for x86-control cc complete.
 fn cc_complete(s:ints,maxn:int) -> ints
@@ -247,7 +268,7 @@ fn cc_build_at(work:ints,graph:ints,blocks:int,maxn:int,arity:int,reserve:int) -
   = blocks<1 || maxn<1 || arity<0 || arity>6 || reserve<0 ||
     ints_len(graph)<8*blocks || ints_len(work)<=cc_floor(blocks,maxn)+reserve ? xc_error(work,0) :
     cc_complete(iterate(cc_step,blocks,ints_set(ints_set(work,0,0),cc_meta(maxn),ints_len(work)),
-      graph,blocks,maxn,arity,cc_floor(blocks,maxn)+reserve),maxn);
+      graph,cc_pack2(blocks,maxn),cc_pack2(arity,cc_floor(blocks,maxn)+reserve)),maxn);
 
 /// Computes updated state for x86-control cc build.
 fn cc_build(work:ints,graph:ints,blocks:int,maxn:int,arity:int) -> ints

@@ -15236,37 +15236,40 @@ src/selfhost/row-page.gs:340	row_radix_bit_length_b	(n:int)->int	-	Implements ro
 src/selfhost/row-page.gs:343	row_radix_bit_length_c	(n:int)->int	-	Implements row radix bit length c (1 arg) -> int.
 src/selfhost/row-page.gs:346	row_radix_bit_length_d	(n:int)->int	-	Implements row radix bit length d (1 arg) -> int.
 src/selfhost/row-page.gs:349	row_radix_bit_length	(n:int)->int	-	Implements row radix bit length (1 arg) -> int.
-src/selfhost/row-page.gs:352	row_radix_bound_step	(lo:int,i:int,s:ints,fingerprint:int,start:int,population:int,steps:int)->int	-	Executes row radix bound step (7 args) -> int.
-src/selfhost/row-page.gs:356	row_radix_lower	(s:ints,fingerprint:int,start:int,population:int)->int	-	Implements row radix lower (4 args) -> int.
-src/selfhost/row-page.gs:360	row_radix_bound	(s:ints,fingerprint:int)->int	-	Implements row radix bound (2 args) -> int.
-src/selfhost/row-page.gs:373	row_radix_walk_leaf	(s:ints,h:int,at:int,tag:int,length:int)->ints	-	Implements row radix walk leaf (5 args) -> ints.
-src/selfhost/row-page.gs:381	row_radix_walk_branch	(s:ints,h:int,at:int,tag:int,length:int,segment:int)->ints	-	Implements row radix walk branch (6 args) -> ints.
-src/selfhost/row-page.gs:393	row_radix_walk_step	(s:ints,i:int,h:int,segment:int)->ints	-	Executes row radix walk step (4 args) -> ints.
-src/selfhost/row-page.gs:404	row_radix_traverse	(s:ints,segment:int,nodeOffset:int,fingerprint:int,depth:int)->ints	-	Implements row radix traverse (5 args) -> ints.
-src/selfhost/row-page.gs:414	row_page_column_at	(s:ints,column:int)->int	-	Implements row page column at (2 args) -> int.
-src/selfhost/row-page.gs:418	row_page_column_valid	(ok:int,i:int,patch:ints)->int	-	Implements row page column valid (3 args) -> int.
-src/selfhost/row-page.gs:425	row_page_column_store	(s:ints,i:int,patch:ints,firstColumn:int)->ints	-	Writes/updates row page column store (4 args) -> ints.
-src/selfhost/row-page.gs:430	row_page_columns_patch	(s:ints,patch:ints,firstColumn:int,columnCount:int)->ints	-	Implements row page columns patch (4 args) -> ints.
-src/selfhost/row-page.gs:443	row_variable_population	(s:ints)->int	-	Implements row variable population (1 arg) -> int.
-src/selfhost/row-page.gs:447	row_variable_sum	(total:int,i:int,s:ints,limit:int)->int	-	Implements row variable sum (4 args) -> int.
-src/selfhost/row-page.gs:451	row_variable_offsets	(s:ints,i:int,count:int)->ints	-	Implements row variable offsets (3 args) -> ints.
-src/selfhost/row-page.gs:456	row_variable_build	(s:ints)->ints	-	Implements row variable build (1 arg) -> ints.
-src/selfhost/row-page.gs:464	row_variable_rank_step	(rank:int,i:int,s:ints)->int	-	Executes row variable rank step (3 args) -> int.
-src/selfhost/row-page.gs:467	row_variable_slot	(s:ints,slot:int)->int	-	Implements row variable slot (2 args) -> int.
-src/selfhost/row-page.gs:481	row_span_dir_start	(s:ints,base:int,i:int)->int	-	Implements row span dir start (3 args) -> int.
-src/selfhost/row-page.gs:484	row_span_dir_lower_step	(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int	-	Executes row span dir lower step (7 args) -> int.
-src/selfhost/row-page.gs:488	row_span_dir_lower	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir lower (4 args) -> int.
-src/selfhost/row-page.gs:491	row_span_dir_upper_step	(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int	-	Executes row span dir upper step (7 args) -> int.
-src/selfhost/row-page.gs:495	row_span_dir_upper	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir upper (4 args) -> int.
-src/selfhost/row-page.gs:498	row_span_dir_shift_right_step	(s:ints,i:int,base:int,count:int,at:int)->ints	-	Executes row span dir shift right step (5 args) -> ints.
-src/selfhost/row-page.gs:505	row_span_dir_shift_left_step	(s:ints,i:int,base:int,at:int)->ints	-	Executes row span dir shift left step (4 args) -> ints.
-src/selfhost/row-page.gs:512	row_span_dir_mul_step	(acc:int,i:int,count:int,stride:int,limit:int)->int	-	Executes row span dir mul step (5 args) -> int.
-src/selfhost/row-page.gs:519	row_span_dir_fits	(count:int,stride:int,limit:int)->bool	-	Implements row span dir fits (3 args) -> bool.
-src/selfhost/row-page.gs:524	row_span_directory_insert	(s:ints,base:int,capacity:int,start:int,stride:int,slots:int,segment:int,header:int)->ints	-	Implements row span directory insert (8 args) -> ints.
-src/selfhost/row-page.gs:540	row_span_directory_remove	(s:ints,base:int,start:int,segment:int,header:int)->ints	-	Implements row span directory remove (5 args) -> ints.
-src/selfhost/row-page.gs:552	row_span_dir_slot_step	(lo:int,i:int,delta:int,stride:int,slots:int)->int	-	Executes row span dir slot step (5 args) -> int.
-src/selfhost/row-page.gs:556	row_span_dir_slot	(delta:int,stride:int,slots:int)->int	-	Implements row span dir slot (3 args) -> int.
-src/selfhost/row-page.gs:559	row_span_directory_lookup	(s:ints,base:int,capacity:int,offset:int,bytes:int)->ints	-	Reads/parses row span directory lookup (5 args) -> ints.
+src/selfhost/row-page.gs:352	row_pack2	(a:int,b:int)->int	-	Packs two non-negative 31-bit values into one integer.
+src/selfhost/row-page.gs:354	row_hi	(p:int)->int	-	Extracts the high 31-bit value packed by row_pack2.
+src/selfhost/row-page.gs:356	row_lo	(p:int)->int	-	Extracts the low 31-bit value packed by row_pack2.
+src/selfhost/row-page.gs:358	row_radix_bound_step	(lo:int,i:int,s:ints,fingerprint:int,sp:int)->int	-	Executes row radix bound step (5 args) -> int.
+src/selfhost/row-page.gs:363	row_radix_lower	(s:ints,fingerprint:int,start:int,population:int)->int	-	Implements row radix lower (4 args) -> int.
+src/selfhost/row-page.gs:367	row_radix_bound	(s:ints,fingerprint:int)->int	-	Implements row radix bound (2 args) -> int.
+src/selfhost/row-page.gs:380	row_radix_walk_leaf	(s:ints,h:int,at:int,tag:int,length:int)->ints	-	Implements row radix walk leaf (5 args) -> ints.
+src/selfhost/row-page.gs:388	row_radix_walk_branch	(s:ints,h:int,at:int,tag:int,length:int,segment:int)->ints	-	Implements row radix walk branch (6 args) -> ints.
+src/selfhost/row-page.gs:400	row_radix_walk_step	(s:ints,i:int,h:int,segment:int)->ints	-	Executes row radix walk step (4 args) -> ints.
+src/selfhost/row-page.gs:411	row_radix_traverse	(s:ints,segment:int,nodeOffset:int,fingerprint:int,depth:int)->ints	-	Implements row radix traverse (5 args) -> ints.
+src/selfhost/row-page.gs:421	row_page_column_at	(s:ints,column:int)->int	-	Implements row page column at (2 args) -> int.
+src/selfhost/row-page.gs:425	row_page_column_valid	(ok:int,i:int,patch:ints)->int	-	Implements row page column valid (3 args) -> int.
+src/selfhost/row-page.gs:432	row_page_column_store	(s:ints,i:int,patch:ints,firstColumn:int)->ints	-	Writes/updates row page column store (4 args) -> ints.
+src/selfhost/row-page.gs:437	row_page_columns_patch	(s:ints,patch:ints,firstColumn:int,columnCount:int)->ints	-	Implements row page columns patch (4 args) -> ints.
+src/selfhost/row-page.gs:450	row_variable_population	(s:ints)->int	-	Implements row variable population (1 arg) -> int.
+src/selfhost/row-page.gs:454	row_variable_sum	(total:int,i:int,s:ints,limit:int)->int	-	Implements row variable sum (4 args) -> int.
+src/selfhost/row-page.gs:458	row_variable_offsets	(s:ints,i:int,count:int)->ints	-	Implements row variable offsets (3 args) -> ints.
+src/selfhost/row-page.gs:463	row_variable_build	(s:ints)->ints	-	Implements row variable build (1 arg) -> ints.
+src/selfhost/row-page.gs:471	row_variable_rank_step	(rank:int,i:int,s:ints)->int	-	Executes row variable rank step (3 args) -> int.
+src/selfhost/row-page.gs:474	row_variable_slot	(s:ints,slot:int)->int	-	Implements row variable slot (2 args) -> int.
+src/selfhost/row-page.gs:488	row_span_dir_start	(s:ints,base:int,i:int)->int	-	Implements row span dir start (3 args) -> int.
+src/selfhost/row-page.gs:491	row_span_dir_lower_step	(lo:int,i:int,s:ints,bc:int,start:int)->int	-	Executes row span dir lower step (5 args) -> int.
+src/selfhost/row-page.gs:496	row_span_dir_lower	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir lower (4 args) -> int.
+src/selfhost/row-page.gs:499	row_span_dir_upper_step	(lo:int,i:int,s:ints,bc:int,start:int)->int	-	Executes row span dir upper step (5 args) -> int.
+src/selfhost/row-page.gs:504	row_span_dir_upper	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir upper (4 args) -> int.
+src/selfhost/row-page.gs:507	row_span_dir_shift_right_step	(s:ints,i:int,base:int,count:int,at:int)->ints	-	Executes row span dir shift right step (5 args) -> ints.
+src/selfhost/row-page.gs:514	row_span_dir_shift_left_step	(s:ints,i:int,base:int,at:int)->ints	-	Executes row span dir shift left step (4 args) -> ints.
+src/selfhost/row-page.gs:521	row_span_dir_mul_step	(acc:int,i:int,count:int,stride:int,limit:int)->int	-	Executes row span dir mul step (5 args) -> int.
+src/selfhost/row-page.gs:528	row_span_dir_fits	(count:int,stride:int,limit:int)->bool	-	Implements row span dir fits (3 args) -> bool.
+src/selfhost/row-page.gs:533	row_span_directory_insert	(s:ints,bc:int,start:int,ss:int,sh:int)->ints	-	Implements row span directory insert (5 args; packed pairs) -> ints.
+src/selfhost/row-page.gs:550	row_span_directory_remove	(s:ints,base:int,start:int,segment:int,header:int)->ints	-	Implements row span directory remove (5 args) -> ints.
+src/selfhost/row-page.gs:562	row_span_dir_slot_step	(lo:int,i:int,delta:int,stride:int,slots:int)->int	-	Executes row span dir slot step (5 args) -> int.
+src/selfhost/row-page.gs:566	row_span_dir_slot	(delta:int,stride:int,slots:int)->int	-	Implements row span dir slot (3 args) -> int.
+src/selfhost/row-page.gs:569	row_span_directory_lookup	(s:ints,base:int,capacity:int,offset:int,bytes:int)->ints	-	Reads/parses row span directory lookup (5 args) -> ints.
 src/selfhost/search.gs:7	search_header	()->int	-	Computes search header.
 src/selfhost/search.gs:9	search_word_unit	(s:ints,i:int)->int	-	Computes search word unit.
 src/selfhost/search.gs:11	search_ru_unit	(word:ints,i:int)->int	-	Computes search ru unit.
@@ -16581,21 +16584,24 @@ src/selfhost/x86-control.gs:114	cc_computed_prefix	(s:ints,raw:int,len:int,arity
 src/selfhost/x86-control.gs:122	cc_computed	(s:ints,raw:int,len:int,arity:int) -> ints	-	Computes updated state for x86-control cc computed.
 src/selfhost/x86-control.gs:127	cc_leaf	(s:ints,raw:int,len:int,shift:int) -> ints	-	Computes updated state for x86-control cc leaf.
 src/selfhost/x86-control.gs:133	cc_prefix_length	(kind:int,rawlen:int,arity:int,width:int,shift:int) -> int	-	Computes x86-control cc prefix length.
-src/selfhost/x86-control.gs:138	cc_prefix	(s:ints,g:ints,kind:int,raw:int,rawlen:int,arity:int,a:int,b:int,offset:int,width:int,shift:int) -> ints	-	Computes updated state for x86-control cc prefix.
-src/selfhost/x86-control.gs:147	cc_jump	(s:ints,delta:int) -> ints	-	Computes updated state for x86-control cc jump.
-src/selfhost/x86-control.gs:152	cc_branch	(s:ints,condition:int,delta:int) -> ints	-	Computes updated state for x86-control cc branch.
-src/selfhost/x86-control.gs:158	cc_transfers	(s:ints,kind:int,condition:int,delta:int,jumplen:int,jumpdelta:int) -> ints	-	Computes updated state for x86-control cc transfers.
-src/selfhost/x86-control.gs:164	cc_publish	(s:ints,meta:int,id:int,start:int,end:int) -> ints	-	Computes updated state for x86-control cc publish.
-src/selfhost/x86-control.gs:170	cc_write_block	(s:ints,g:ints,meta:int,id:int,kind:int,raw:int,rawlen:int,arity:int,	-	Computes updated state for x86-control cc write block.
-src/selfhost/x86-control.gs:179	cc_place_bound	(s:ints,g:ints,meta:int,id:int,kind:int,raw:int,rawlen:int,arity:int,	-	Computes updated state for x86-control cc place bound.
-src/selfhost/x86-control.gs:197	cc_place	(s:ints,g:ints,blocks:int,maxn:int,id:int,kind:int,arity:int,floor:int) -> ints	-	Computes updated state for x86-control cc place.
-src/selfhost/x86-control.gs:209	cc_valid	(g:ints,blocks:int,maxn:int,id:int,kind:int,offset:int,count:int) -> bool	-	Returns whether x86-control cc valid.
-src/selfhost/x86-control.gs:224	cc_step_bound	(s:ints,g:ints,blocks:int,maxn:int,id:int,kind:int,arity:int,	-	Computes updated state for x86-control cc step bound.
-src/selfhost/x86-control.gs:232	cc_step	(s:ints,i:int,g:ints,blocks:int,maxn:int,arity:int,floor:int) -> ints	-	Computes updated state for x86-control cc step.
-src/selfhost/x86-control.gs:239	cc_complete	(s:ints,maxn:int) -> ints	-	Computes updated state for x86-control cc complete.
-src/selfhost/x86-control.gs:245	cc_build_at	(work:ints,graph:ints,blocks:int,maxn:int,arity:int,reserve:int) -> ints	-	Computes updated state for x86-control cc build at.
-src/selfhost/x86-control.gs:253	cc_build	(work:ints,graph:ints,blocks:int,maxn:int,arity:int) -> ints	-	Computes updated state for x86-control cc build.
-src/selfhost/x86-control.gs:258	cc_build_image	(work:ints,graph:ints,prefix:ints,blocks:int,maxn:int,arity:int) -> ints	-	Computes updated state for x86-control cc build image.
+src/selfhost/x86-control.gs:138	cc_pack2	(a:int,b:int) -> int	-	Packs two non-negative 31-bit values into one integer.
+src/selfhost/x86-control.gs:140	cc_hi	(p:int) -> int	-	Extracts the high 31-bit value packed by cc_pack2.
+src/selfhost/x86-control.gs:142	cc_lo	(p:int) -> int	-	Extracts the low 31-bit value packed by cc_pack2.
+src/selfhost/x86-control.gs:144	cc_prefix	(s:ints,g:ints,kaw:int,rr:int,ab:int,os:int) -> ints	-	Computes updated state for x86-control cc prefix.
+src/selfhost/x86-control.gs:156	cc_jump	(s:ints,delta:int) -> ints	-	Computes updated state for x86-control cc jump.
+src/selfhost/x86-control.gs:161	cc_branch	(s:ints,condition:int,delta:int) -> ints	-	Computes updated state for x86-control cc branch.
+src/selfhost/x86-control.gs:167	cc_transfers	(s:ints,kind:int,condition:int,delta:int,jumplen:int,jumpdelta:int) -> ints	-	Computes updated state for x86-control cc transfers.
+src/selfhost/x86-control.gs:173	cc_publish	(s:ints,meta:int,id:int,start:int,end:int) -> ints	-	Computes updated state for x86-control cc publish.
+src/selfhost/x86-control.gs:179	cc_write_block	(s:ints,g:ints,mid:int,se:int,akjc:int,dj:int) -> ints	-	Computes updated state for x86-control cc write block.
+src/selfhost/x86-control.gs:196	cc_place_bound	(s:ints,g:ints,mid:int,arity:int,fe:int,yn:int) -> ints	-	Computes updated state for x86-control cc place bound.
+src/selfhost/x86-control.gs:216	cc_place	(s:ints,g:ints,bm:int,id:int,kind:int,af:int) -> ints	-	Computes updated state for x86-control cc place.
+src/selfhost/x86-control.gs:228	cc_valid	(g:ints,bm:int,id:int,kind:int,oc:int) -> bool	-	Returns whether x86-control cc valid.
+src/selfhost/x86-control.gs:244	cc_step_bound	(s:ints,g:ints,bm:int,ik:int,af:int,oc:int) -> ints	-	Computes updated state for x86-control cc step bound.
+src/selfhost/x86-control.gs:253	cc_step	(s:ints,i:int,g:ints,bm:int,af:int) -> ints	-	Computes updated state for x86-control cc step.
+src/selfhost/x86-control.gs:260	cc_complete	(s:ints,maxn:int) -> ints	-	Computes updated state for x86-control cc complete.
+src/selfhost/x86-control.gs:266	cc_build_at	(work:ints,graph:ints,blocks:int,maxn:int,arity:int,reserve:int) -> ints	-	Computes updated state for x86-control cc build at.
+src/selfhost/x86-control.gs:274	cc_build	(work:ints,graph:ints,blocks:int,maxn:int,arity:int) -> ints	-	Computes updated state for x86-control cc build.
+src/selfhost/x86-control.gs:279	cc_build_image	(work:ints,graph:ints,prefix:ints,blocks:int,maxn:int,arity:int) -> ints	-	Computes updated state for x86-control cc build image.
 src/selfhost/x86-crypto.gs:9	crypto_region_guard	()->ints	-	Emit the x86-64 stub checking buffer bounds before executing a crypto primitive.
 src/selfhost/x86-crypto.gs:15	crypto_sha_probe	()->ints	-	Emit the x86-64 CPUID probe stub detecting SHA-NI hardware support.
 src/selfhost/x86-crypto.gs:23	crypto_aes_probe	()->ints	-	Emit the x86-64 CPUID probe stub detecting AES-NI hardware support.
