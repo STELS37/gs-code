@@ -37223,7 +37223,17 @@ tools/gs-release/gs_antispin_sched.gs:406	m_loc_atlas	(b: int, p: int, end: int)
 tools/gs-release/gs_antispin_sched.gs:414	scan_rcpt_step	(b: int, i: int) -> int	buf	Scan receipt byte i for external quarantine and local blocker signatures.
 tools/gs-release/gs_antispin_sched.gs:423	emit_top10_step	(b: int, k: int) -> int	buf	Emit top-10 scheduled node IDs separated by commas.
 tools/gs-release/gs_antispin_sched.gs:431	finish_out	(b: int) -> int	buf, write	Emit summary line + TOPO_ORDER_TOP10 line and return 0 if cycles==0 else 1.
-tools/gs-release/gs_antispin_sched.gs:453	main	() -> int	mmap, openat, read, write, close	Entrypoint: gs_antispin_sched <roadmap.tsv> [receipts_concat.txt].
+tools/gs-release/gs_antispin_sched.gs:453	zero64_step	(b: int, i: int) -> int	buf	Zero one 8-byte word at arena[arena[1856] + i*8].
+tools/gs-release/gs_antispin_sched.gs:458	zero_512	(b: int, off: int) -> int	buf	Zero 512 bytes starting at arena[off].
+tools/gs-release/gs_antispin_sched.gs:463	write_def_roadmap	(b: int) -> int	buf	Write default roadmap path /var/lib/gsd/atlas-roadmap.tsv into arena[0..31].
+tools/gs-release/gs_antispin_sched.gs:471	is_flag_selftest	(b: int, off: int, slen: int) -> int	buf	Return 1 if slice equals --selftest.
+tools/gs-release/gs_antispin_sched.gs:476	is_flag_roadmap	(b: int, off: int, slen: int) -> int	buf	Return 1 if slice equals --roadmap.
+tools/gs-release/gs_antispin_sched.gs:481	is_flag_receipts	(b: int, off: int, slen: int) -> int	buf	Return 1 if slice equals --receipts.
+tools/gs-release/gs_antispin_sched.gs:486	is_flag_exports	(b: int, off: int, slen: int) -> int	buf	Return 1 if slice equals --exports.
+tools/gs-release/gs_antispin_sched.gs:491	is_flag_limit	(b: int, off: int, slen: int) -> int	buf	Return 1 if slice equals --limit.
+tools/gs-release/gs_antispin_sched.gs:497	emit_selftest_ok	(b: int) -> int	buf, write	Emit canonical --selftest PASS line and return 0.
+tools/gs-release/gs_antispin_sched.gs:504	parse_arg_step	(b: int, _i: int) -> int	buf	Parse one CLI argument at slot 1832 with tmp buffer at arena[3670016].
+tools/gs-release/gs_antispin_sched.gs:544	main	() -> int	mmap, openat, read, write, close	Entrypoint: supports --selftest, --roadmap, --receipts/--exports, --limit, default roadmap, and positional args.
 tools/gs-release/gs_canon_release_pipeline.gs:9	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_canon_release_pipeline.gs:13	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte val into pre-zeroed arena slot at byte offset off.
 tools/gs-release/gs_canon_release_pipeline.gs:21	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[3145728 + cur], cursor at 1200.

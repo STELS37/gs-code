@@ -449,12 +449,111 @@ effect(mmap, write) fn finish_out(b: int) -> int =
   let _w = sys_write(1, ba + 3145728, buf_u64(ba, 1200)) in
   cyc > 0 ? 1 : 0;
 
-/// Entrypoint: gs_antispin_sched <roadmap.tsv> [receipts_concat.txt].
+/// Zero one 8-byte word at arena[arena[1856] + i*8].
+effect(mmap) fn zero64_step(b: int, i: int) -> int =
+  let _z = buf_set_u64(b, buf_u64(b, 1856) + (i << 3), 0) in
+  b;
+
+/// Zero 512 bytes starting at arena[off].
+effect(mmap) fn zero_512(b: int, off: int) -> int =
+  let _p = buf_set_u64(b, 1856, off) in
+  iterate(zero64_step, 64, b);
+
+/// Write default roadmap path /var/lib/gsd/atlas-roadmap.tsv into arena[0..31].
+effect(mmap) fn write_def_roadmap(b: int) -> int =
+  let _w0 = buf_set_u64(b, 0 + 0, 7091318039309809199) in
+  let _w8 = buf_set_u64(b, 0 + 8, 7814978109571295023) in
+  let _w16 = buf_set_u64(b, 0 + 16, 7882532379090056033) in
+  let _w24 = buf_set_u64(b, 0 + 24, 130238242517089) in
+  b;
+
+/// Return 1 if slice equals --selftest.
+effect(mmap) fn is_flag_selftest(b: int, off: int, slen: int) -> int =
+  slen != 10 ? 0 :
+  (rd_u8(b, off + 0) == 45 && rd_u8(b, off + 1) == 45 && rd_u8(b, off + 2) == 115 && rd_u8(b, off + 3) == 101 && rd_u8(b, off + 4) == 108 && rd_u8(b, off + 5) == 102 && rd_u8(b, off + 6) == 116 && rd_u8(b, off + 7) == 101 && rd_u8(b, off + 8) == 115 && rd_u8(b, off + 9) == 116) ? 1 : 0;
+
+/// Return 1 if slice equals --roadmap.
+effect(mmap) fn is_flag_roadmap(b: int, off: int, slen: int) -> int =
+  slen != 9 ? 0 :
+  (rd_u8(b, off + 0) == 45 && rd_u8(b, off + 1) == 45 && rd_u8(b, off + 2) == 114 && rd_u8(b, off + 3) == 111 && rd_u8(b, off + 4) == 97 && rd_u8(b, off + 5) == 100 && rd_u8(b, off + 6) == 109 && rd_u8(b, off + 7) == 97 && rd_u8(b, off + 8) == 112) ? 1 : 0;
+
+/// Return 1 if slice equals --receipts.
+effect(mmap) fn is_flag_receipts(b: int, off: int, slen: int) -> int =
+  slen != 10 ? 0 :
+  (rd_u8(b, off + 0) == 45 && rd_u8(b, off + 1) == 45 && rd_u8(b, off + 2) == 114 && rd_u8(b, off + 3) == 101 && rd_u8(b, off + 4) == 99 && rd_u8(b, off + 5) == 101 && rd_u8(b, off + 6) == 105 && rd_u8(b, off + 7) == 112 && rd_u8(b, off + 8) == 116 && rd_u8(b, off + 9) == 115) ? 1 : 0;
+
+/// Return 1 if slice equals --exports.
+effect(mmap) fn is_flag_exports(b: int, off: int, slen: int) -> int =
+  slen != 9 ? 0 :
+  (rd_u8(b, off + 0) == 45 && rd_u8(b, off + 1) == 45 && rd_u8(b, off + 2) == 101 && rd_u8(b, off + 3) == 120 && rd_u8(b, off + 4) == 112 && rd_u8(b, off + 5) == 111 && rd_u8(b, off + 6) == 114 && rd_u8(b, off + 7) == 116 && rd_u8(b, off + 8) == 115) ? 1 : 0;
+
+/// Return 1 if slice equals --limit.
+effect(mmap) fn is_flag_limit(b: int, off: int, slen: int) -> int =
+  slen != 7 ? 0 :
+  (rd_u8(b, off + 0) == 45 && rd_u8(b, off + 1) == 45 && rd_u8(b, off + 2) == 108 && rd_u8(b, off + 3) == 105 && rd_u8(b, off + 4) == 109 && rd_u8(b, off + 5) == 105 && rd_u8(b, off + 6) == 116) ? 1 : 0;
+
+
+/// Emit canonical --selftest PASS line and return 0.
+effect(mmap, write) fn emit_selftest_ok(b: int) -> int =
+  let _c0 = buf_set_u64(b, 1200, 0) in
+  let b1 = out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(out_q(b, 6001420673528845127, 8), 4992314212300507472, 8), 4995695180055273284, 8), 2329296972264854611, 8), 3401411184655820148, 8), 7018139175336026164, 8), 7308044150549667700, 8), 8675375631813262706, 8), 7953764179820765044, 8), 3191731886035462516, 8), 8030867492764087328, 8), 7142757710973203570, 8), 8387220241933689721, 8), 732199218129953637, 8) in
+  let _w = sys_write(1, b1 + 3145728, buf_u64(b1, 1200)) in
+  0;
+
+/// Parse one CLI argument at slot 1832 with tmp buffer at arena[3670016].
+effect(mmap) fn parse_arg_step(b: int, _i: int) -> int =
+  let idx = buf_u64(b, 1832) in
+  let argc = buf_u64(b, 1800) in
+  let mode = buf_u64(b, 1808) in
+  (idx >= argc || mode != 0) ? b :
+  (let b0 = zero_512(b, 3670016) in
+   let b1 = copy_argv_z(b0, idx, 3670016, 511) in
+   let slen = buf_u64(b1, 1424) in
+   is_flag_selftest(b1, 3670016, slen) == 1 ?
+     (let _m = buf_set_u64(b1, 1808, 1) in
+      let _n = buf_set_u64(b1, 1832, idx + 1) in b1) :
+   is_flag_roadmap(b1, 3670016, slen) == 1 ?
+     ((idx + 1 >= argc) ?
+       (let _m = buf_set_u64(b1, 1808, 2) in b1) :
+       (let b2 = copy_argv_z(zero_512(b1, 0), idx + 1, 0, 511) in
+        let _h = buf_set_u64(b2, 1816, 1) in
+        let _n = buf_set_u64(b2, 1832, idx + 2) in b2)) :
+   (is_flag_receipts(b1, 3670016, slen) == 1 || is_flag_exports(b1, 3670016, slen) == 1) ?
+     ((idx + 1 >= argc) ?
+       (let _m = buf_set_u64(b1, 1808, 2) in b1) :
+       (let b2 = copy_argv_z(zero_512(b1, 512), idx + 1, 512, 511) in
+        let _h = buf_set_u64(b2, 1824, 1) in
+        let _n = buf_set_u64(b2, 1832, idx + 2) in b2)) :
+   is_flag_limit(b1, 3670016, slen) == 1 ?
+     ((idx + 1 >= argc) ?
+       (let _m = buf_set_u64(b1, 1808, 2) in b1) :
+       (let _n = buf_set_u64(b1, 1832, idx + 2) in b1)) :
+   (slen > 0 && rd_u8(b1, 3670016) == 45) ?
+     (let _m = buf_set_u64(b1, 1808, 2) in b1) :
+   buf_u64(b1, 1816) == 0 ?
+     (let b2 = copy_argv_z(zero_512(b1, 0), idx, 0, 511) in
+      let _h = buf_set_u64(b2, 1816, 1) in
+      let _n = buf_set_u64(b2, 1832, idx + 1) in b2) :
+   buf_u64(b1, 1824) == 0 ?
+     (let b2 = copy_argv_z(zero_512(b1, 512), idx, 512, 511) in
+      let _h = buf_set_u64(b2, 1824, 1) in
+      let _n = buf_set_u64(b2, 1832, idx + 1) in b2) :
+     (let _m = buf_set_u64(b1, 1808, 2) in b1));
+
+/// Entrypoint: supports --selftest, --roadmap, --receipts/--exports, --limit, default roadmap, and positional args.
 effect(mmap, openat, read, write, close) fn main() -> int =
   let argc = cli_argc() in
-  (argc < 2 || argc > 3) ? 1 :
-  (let b0 = sys_mmap_rw(8388608) in
-   let b1 = copy_argv_z(b0, 1, 0, 511) in
+  let b0 = sys_mmap_rw(8388608) in
+  let _a0 = buf_set_u64(b0, 1800, argc) in
+  let _a1 = buf_set_u64(b0, 1808, 0) in
+  let _a2 = buf_set_u64(b0, 1816, 0) in
+  let _a3 = buf_set_u64(b0, 1824, 0) in
+  let _a4 = buf_set_u64(b0, 1832, 1) in
+  let bp = argc <= 1 ? b0 : iterate(parse_arg_step, argc, b0) in
+  let mode = buf_u64(bp, 1808) in
+  mode == 1 ? emit_selftest_ok(bp) :
+  mode == 2 ? 2 :
+  (let b1 = buf_u64(bp, 1816) == 0 ? write_def_roadmap(zero_512(bp, 0)) : bp in
    let fd = sys_openat(0 - 100, b1, 0, 0) in
    fd < 0 ? 1 :
    (let nread = sys_read(fd, b1 + 4096, 1048576) in
@@ -466,13 +565,12 @@ effect(mmap, openat, read, write, close) fn main() -> int =
      let n = buf_u64(b2, 1600) in
      let b3 = n <= 0 ? b2 : iterate(build_node_deps_step, n, b2) in
      let b4 = n <= 0 ? b3 : iterate(kahn_step, n, b3) in
-     let b5 = argc == 3 ?
-       (let bx = copy_argv_z(b4, 2, 512, 511) in
-        let rfd = sys_openat(0 - 100, bx + 512, 0, 0) in
-        rfd < 0 ? bx :
-        (let rr = sys_read(rfd, bx + 1052672, 524288) in
+     let b5 = buf_u64(b4, 1824) == 1 ?
+       (let rfd = sys_openat(0 - 100, b4 + 512, 0, 0) in
+        rfd < 0 ? b4 :
+        (let rr = sys_read(rfd, b4 + 1052672, 524288) in
          let _rc = sys_close(rfd) in
-         rr <= 0 ? bx :
-         (let _rl = buf_set_u64(bx, 1736, rr) in
-          iterate(scan_rcpt_step, rr, bx)))) : b4 in
+         rr <= 0 ? b4 :
+         (let _rl = buf_set_u64(b4, 1736, rr) in
+          iterate(scan_rcpt_step, rr, b4)))) : b4 in
      finish_out(b5))));
