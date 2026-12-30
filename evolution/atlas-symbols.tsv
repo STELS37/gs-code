@@ -26292,39 +26292,39 @@ tools/gs-canon/gs_impact.gs:252	is_check_source	(p:int) -> int	-	gs_impact: is c
 tools/gs-canon/gs_impact.gs:256	eff_tok_read	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok read (buf, p, l) -> int.
 tools/gs-canon/gs_impact.gs:267	eff_tok_write	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok write (buf, p, l) -> int.
 tools/gs-canon/gs_impact.gs:278	eff_tok_net	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok net (buf, p, l) -> int.
-tools/gs-canon/gs_impact.gs:290	eff_tok_exec	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok exec (buf, p, l) -> int.
-tools/gs-canon/gs_impact.gs:300	eff_tok_mmap	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok mmap (buf, p, l) -> int.
-tools/gs-canon/gs_impact.gs:308	eff_tok_bit	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok bit (buf, p, l) -> int.
-tools/gs-canon/gs_impact.gs:312	tok_end_step	(acc:int, i:int, st:int) -> int	-	gs_impact: tok end step (acc, i, st) -> int.
-tools/gs-canon/gs_impact.gs:320	ident_len_at	(st:int, buf:int, pos:int, n:int) -> int	-	gs_impact: ident len at (st, buf, pos, n) -> int.
-tools/gs-canon/gs_impact.gs:326	is_effect_kw	(buf:int, i:int, n:int) -> int	-	gs_impact: is effect kw (buf, i, n) -> int.
-tools/gs-canon/gs_impact.gs:334	scan_eff_list_step	(acc:int, i:int, st:int) -> int	-	acc: 0=ready, 1=in_ident, <0=done
-tools/gs-canon/gs_impact.gs:351	scan_eff_mask_range	(st:int, buf:int, start:int, n:int, slot:int, max_len:int) -> int	-	gs_impact: scan eff mask range (st, buf, start, n, slot, max_len) -> int.
-tools/gs-canon/gs_impact.gs:357	scan_src_ws_step	(acc:int, i:int, st:int) -> int	-	gs_impact: scan src comment skip (acc, i, st) -> int.
-tools/gs-canon/gs_impact.gs:367	scan_src_line_is_comment	(st:int, line_start:int, n:int) -> int	-	gs_impact: scan src line is comment (st, line_start, n) -> int.
-tools/gs-canon/gs_impact.gs:376	scan_src_step	(acc:int, i:int, st:int) -> int	-	slot 34 lex mode: 0=code, 1=line_comment, 2=string, 3=string_escape
-tools/gs-canon/gs_impact.gs:419	atlas_read_step	(acc:int, i:int, st:int) -> int	read	gs_impact: atlas read step (acc, i, st) -> int.
-tools/gs-canon/gs_impact.gs:429	read_atlas_file	(st:int, path:int) -> int	openat, read, close, buf	gs_impact: read atlas file (st, path) -> int.
-tools/gs-canon/gs_impact.gs:438	path_eq_step	(acc:int, i:int, st:int) -> int	-	gs_impact: path eq step (acc, i, st) -> int.
-tools/gs-canon/gs_impact.gs:444	atlas_find_col4_step	(acc:int, i:int, st:int) -> int	-	acc = tab count seen; stops when tab count reaches 3 by returning 0 - i - 1
-tools/gs-canon/gs_impact.gs:455	atlas_scan_step	(acc:int, i:int, st:int) -> int	-	gs_impact: atlas scan step (acc, i, st) -> int.
-tools/gs-canon/gs_impact.gs:476	source_verdict	(hd:int, dm:int, um:int, ha:int, af:int, am:int) -> int	-	gs_impact: source verdict (hd, dm, um, ha, af, am) -> int.
-tools/gs-canon/gs_impact.gs:486	run_check_source	(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int	openat, read, close, write, mmap	gs_impact: run check source (st, src_path, has_atlas, atlas_path) -> int.
-tools/gs-canon/gs_impact.gs:548	is_verify_oracle	(p:int) -> int	-	gs_impact: is verify oracle (p) -> int.
-tools/gs-canon/gs_impact.gs:552	is_verify_neg	(p:int) -> int	-	gs_impact: is verify neg (p) -> int.
-tools/gs-canon/gs_impact.gs:557	run_verify_oracle	(st:int) -> int	write, fs_ro, buf	gs_impact: run verify oracle (st) -> int.
-tools/gs-canon/gs_impact.gs:583	run_verify_neg	(st:int, mode_ptr:int) -> int	write, fs_ro, buf	gs_impact: run verify neg (st, mode_ptr) -> int.
-tools/gs-canon/gs_impact.gs:605	run_selftest	(st:int) -> int	write, fs_ro, buf	gs_impact: run selftest (st) -> int =.
-tools/gs-canon/gs_impact.gs:645	is_scan	(p:int) -> int	-	gs_impact: is scan (p) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;.
-tools/gs-canon/gs_impact.gs:648	is_list_domains	(p:int) -> int	-	gs_impact: is list domains (p) -> int =.
-tools/gs-canon/gs_impact.gs:651	is_dry_run	(p:int) -> int	-	gs_impact: is dry run (p) -> int =.
-tools/gs-canon/gs_impact.gs:654	is_plan	(p:int) -> int	-	gs_impact: is plan (p) -> int =.
-tools/gs-canon/gs_impact.gs:657	is_help	(p:int) -> int	-	gs_impact: is help (p) -> int =.
-tools/gs-canon/gs_impact.gs:662	ob_put8	(st:int, w0:int, w1:int) -> int	-	gs_impact: ob put8 (st, w0, w1) -> int =.
-tools/gs-canon/gs_impact.gs:667	run_list_domains	(st:int) -> int	write, fs_ro, buf	gs_impact: run list domains (st) -> int =.
-tools/gs-canon/gs_impact.gs:717	run_help	(st:int) -> int	write, fs_ro, buf	gs_impact: run help (st) -> int =.
-tools/gs-canon/gs_impact.gs:732	run_dry_run	(st:int) -> int	write, fs_ro, buf	gs_impact: run dry run (st) -> int =.
-tools/gs-canon/gs_impact.gs:745	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	gs_impact: main (argc_dummy) -> int =.
+tools/gs-canon/gs_impact.gs:291	eff_tok_exec	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok exec (buf, p, l) -> int.
+tools/gs-canon/gs_impact.gs:301	eff_tok_mmap	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok mmap (buf, p, l) -> int.
+tools/gs-canon/gs_impact.gs:309	eff_tok_bit	(buf:int, p:int, l:int) -> int	-	gs_impact: eff tok bit (buf, p, l) -> int.
+tools/gs-canon/gs_impact.gs:313	tok_end_step	(acc:int, i:int, st:int) -> int	-	gs_impact: tok end step (acc, i, st) -> int.
+tools/gs-canon/gs_impact.gs:321	ident_len_at	(st:int, buf:int, pos:int, n:int) -> int	-	gs_impact: ident len at (st, buf, pos, n) -> int.
+tools/gs-canon/gs_impact.gs:327	is_effect_kw	(buf:int, i:int, n:int) -> int	-	gs_impact: is effect kw (buf, i, n) -> int.
+tools/gs-canon/gs_impact.gs:335	scan_eff_list_step	(acc:int, i:int, st:int) -> int	-	acc: 0=ready, 1=in_ident, <0=done
+tools/gs-canon/gs_impact.gs:352	scan_eff_mask_range	(st:int, buf:int, start:int, n:int, slot:int, max_len:int) -> int	-	gs_impact: scan eff mask range (st, buf, start, n, slot, max_len) -> int.
+tools/gs-canon/gs_impact.gs:358	scan_src_ws_step	(acc:int, i:int, st:int) -> int	-	gs_impact: scan src comment skip (acc, i, st) -> int.
+tools/gs-canon/gs_impact.gs:368	scan_src_line_is_comment	(st:int, line_start:int, n:int) -> int	-	gs_impact: scan src line is comment (st, line_start, n) -> int.
+tools/gs-canon/gs_impact.gs:377	scan_src_step	(acc:int, i:int, st:int) -> int	-	slot 34 lex mode: 0=code, 1=line_comment, 2=string, 3=string_escape
+tools/gs-canon/gs_impact.gs:420	atlas_read_step	(acc:int, i:int, st:int) -> int	read	gs_impact: atlas read step (acc, i, st) -> int.
+tools/gs-canon/gs_impact.gs:430	read_atlas_file	(st:int, path:int) -> int	openat, read, close, buf	gs_impact: read atlas file (st, path) -> int.
+tools/gs-canon/gs_impact.gs:439	path_eq_step	(acc:int, i:int, st:int) -> int	-	gs_impact: path eq step (acc, i, st) -> int.
+tools/gs-canon/gs_impact.gs:445	atlas_find_col4_step	(acc:int, i:int, st:int) -> int	-	acc = tab count seen; stops when tab count reaches 3 by returning 0 - i - 1
+tools/gs-canon/gs_impact.gs:456	atlas_scan_step	(acc:int, i:int, st:int) -> int	-	gs_impact: atlas scan step (acc, i, st) -> int.
+tools/gs-canon/gs_impact.gs:477	source_verdict	(hd:int, dm:int, um:int, ha:int, af:int, am:int) -> int	-	gs_impact: source verdict (hd, dm, um, ha, af, am) -> int.
+tools/gs-canon/gs_impact.gs:487	run_check_source	(st:int, src_path:int, has_atlas:int, atlas_path:int) -> int	openat, read, close, write, mmap	gs_impact: run check source (st, src_path, has_atlas, atlas_path) -> int.
+tools/gs-canon/gs_impact.gs:549	is_verify_oracle	(p:int) -> int	-	gs_impact: is verify oracle (p) -> int.
+tools/gs-canon/gs_impact.gs:553	is_verify_neg	(p:int) -> int	-	gs_impact: is verify neg (p) -> int.
+tools/gs-canon/gs_impact.gs:558	run_verify_oracle	(st:int) -> int	write, fs_ro, buf	gs_impact: run verify oracle (st) -> int.
+tools/gs-canon/gs_impact.gs:584	run_verify_neg	(st:int, mode_ptr:int) -> int	write, fs_ro, buf	gs_impact: run verify neg (st, mode_ptr) -> int.
+tools/gs-canon/gs_impact.gs:606	run_selftest	(st:int) -> int	write, fs_ro, buf	gs_impact: run selftest (st) -> int =.
+tools/gs-canon/gs_impact.gs:646	is_scan	(p:int) -> int	-	gs_impact: is scan (p) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;.
+tools/gs-canon/gs_impact.gs:649	is_list_domains	(p:int) -> int	-	gs_impact: is list domains (p) -> int =.
+tools/gs-canon/gs_impact.gs:652	is_dry_run	(p:int) -> int	-	gs_impact: is dry run (p) -> int =.
+tools/gs-canon/gs_impact.gs:655	is_plan	(p:int) -> int	-	gs_impact: is plan (p) -> int =.
+tools/gs-canon/gs_impact.gs:658	is_help	(p:int) -> int	-	gs_impact: is help (p) -> int =.
+tools/gs-canon/gs_impact.gs:663	ob_put8	(st:int, w0:int, w1:int) -> int	-	gs_impact: ob put8 (st, w0, w1) -> int =.
+tools/gs-canon/gs_impact.gs:668	run_list_domains	(st:int) -> int	write, fs_ro, buf	gs_impact: run list domains (st) -> int =.
+tools/gs-canon/gs_impact.gs:718	run_help	(st:int) -> int	write, fs_ro, buf	gs_impact: run help (st) -> int =.
+tools/gs-canon/gs_impact.gs:733	run_dry_run	(st:int) -> int	write, fs_ro, buf	gs_impact: run dry run (st) -> int =.
+tools/gs-canon/gs_impact.gs:746	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	gs_impact: main (argc_dummy) -> int =.
 tools/gs-canon/gs_incremental_sync.gs:52	gis_get	(b:int, off:int) -> int	buf	gs_inc_sync: read u32 slot from mmap buffer.
 tools/gs-canon/gs_incremental_sync.gs:55	gis_set	(b:int, off:int, v:int) -> int	buf	gs_inc_sync: write u32 slot to mmap buffer.
 tools/gs-canon/gs_incremental_sync.gs:58	gis_cstr_step	(acc:int, i:int, p:int) -> int	buf	gs_inc_sync: compute bounded C-string length step.

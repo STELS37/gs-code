@@ -284,7 +284,8 @@ fn eff_tok_net(buf:int, p:int, l:int) -> int =
   (l == 6 && ub(buf, p) == 97 && ub(buf, p+1) == 99 && ub(buf, p+2) == 99 && ub(buf, p+3) == 101 && ub(buf, p+4) == 112 && ub(buf, p+5) == 116) ? 4 :
   (l == 6 && ub(buf, p) == 115 && ub(buf, p+1) == 101 && ub(buf, p+2) == 110 && ub(buf, p+3) == 100 && ub(buf, p+4) == 116 && ub(buf, p+5) == 111) ? 4 :
   (l == 7 && ub(buf, p) == 99 && ub(buf, p+1) == 111 && ub(buf, p+2) == 110 && ub(buf, p+3) == 110 && ub(buf, p+4) == 101 && ub(buf, p+5) == 99 && ub(buf, p+6) == 116) ? 4 :
-  (l == 8 && ub(buf, p) == 114 && ub(buf, p+1) == 101 && ub(buf, p+2) == 99 && ub(buf, p+3) == 118 && ub(buf, p+4) == 102 && ub(buf, p+5) == 114 && ub(buf, p+6) == 111 && ub(buf, p+7) == 109) ? 4 : 0;
+  (l == 8 && ub(buf, p) == 114 && ub(buf, p+1) == 101 && ub(buf, p+2) == 99 && ub(buf, p+3) == 118 && ub(buf, p+4) == 102 && ub(buf, p+5) == 114 && ub(buf, p+6) == 111 && ub(buf, p+7) == 109) ? 4 :
+  (l == 10 && ub(buf, p) == 115 && ub(buf, p+1) == 101 && ub(buf, p+2) == 116 && ub(buf, p+3) == 115 && ub(buf, p+4) == 111 && ub(buf, p+5) == 99 && ub(buf, p+6) == 107 && ub(buf, p+7) == 111 && ub(buf, p+8) == 112 && ub(buf, p+9) == 116) ? 4 : 0;
 
 /// gs_impact: eff tok exec (buf, p, l) -> int.
 fn eff_tok_exec(buf:int, p:int, l:int) -> int =
