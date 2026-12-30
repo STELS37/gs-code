@@ -50,10 +50,12 @@ fn cpm_sign_receipt(prev_root:int, task_hash:int, worker_id:int, delta_hash:int,
 // Receipt WAL record (48 B): 28 B std/kv_wal hdr + 20 B payload [prev_root, task_hash, worker_id, delta_hash, mac]
 effect(mmap)
 /// Append one signed Merkle WAL entry at offset off inside wal.
-fn cpm_wal_append(wal:int, off:int, seq:int, prev_root:int, task_hash:int, worker_id:int, delta_hash:int, mac:int, fctx:int) -> int =
+fn cpm_wal_append(wal:int, off_seq:int, prev_task:int, wid_delta:int, mac:int, fctx:int) -> int =
+  let off = off_seq & 4294967295 in
+  let seq = (off_seq >> 32) & 4294967295 in
   let r = wal + off in
-  let _p0 = buf_set_u64(r, 28, (prev_root & 4294967295) | ((task_hash & 4294967295) << 32)) in
-  let _p2 = buf_set_u64(r, 36, (worker_id & 4294967295) | ((delta_hash & 4294967295) << 32)) in
+  let _p0 = buf_set_u64(r, 28, prev_task) in
+  let _p2 = buf_set_u64(r, 36, wid_delta) in
   let _p4 = k_put_u32_le(r, 44, mac) in
   let crc = cpm_fnv_keyed(r, 28, 20, 0, fctx) in
   let _h0 = buf_set_u64(r, 0, (kvc_magic() & 4294967295) | 4294967296) in
@@ -76,7 +78,7 @@ fn cpm_wal_verify_one(wal:int, off:int, file_sz:int, prev_seq:int, fctx:int) -> 
   let vlen = k_get_u32_le(r, 20) in
   let stored = k_get_u32_le(r, 24) in
   let actual = (klen == 12 && vlen == 8) ? cpm_fnv_keyed(r, 28, 20, 0, fctx) : 0 in
-  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4, stored, actual, prev_seq, seq);
+  std_kv_wal_verify_record(magic, ((ver) & 65535) | (((op) & 255) << 16) | (((0) & 255) << 24), ((klen) & 65535) | (((vlen) & 65535) << 16), avail - 4, ((stored) & 4294967295) | (((actual) & 4294967295) << 32), ((prev_seq) & 4294967295) | (((seq) & 4294967295) << 32));
 
 // Replay ctx: +0=wal(u64), +8=sz(u32), +12=off(u32), +16=prev_seq(u32), +20=halted(u32), +24=last_rc(u32), +28=root(u32), +32=fctx(u64)
 effect(mmap)
@@ -118,7 +120,7 @@ fn cpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
 // rsp (16 B): +0=status(0/403), +4=worker_id, +8=mac, +12=new_root
 effect(mmap, net_tcp, write, read, close)
 /// Submit a compute task over loopback TCP and return the receipt verdict.
-fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:int, now_ms:int, prev_root:int) -> int =
+fn cpm_tcp_submit(mem:int, loads:int, task_delta:int, lease_now:int, prev_root:int) -> int =
   let srv = k_get_u32_le(mem + 8228, 0) in
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, mem + 8192, 16) : (0 - 1) in
@@ -128,8 +130,8 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let rcv = mem + 8512 in
   let rsp = mem + 8560 in
   let rsp_c = mem + 8608 in
-  let _q0 = buf_set_u64(req, 0, (task_hash & 4294967295) | ((delta_hash & 4294967295) << 32)) in
-  let _q2 = buf_set_u64(req, 8, (lease_exp & 4294967295) | ((now_ms & 4294967295) << 32)) in
+  let _q0 = buf_set_u64(req, 0, task_delta) in
+  let _q2 = buf_set_u64(req, 8, lease_now) in
   let _q4 = k_put_u32_le(req, 16, prev_root) in
   let wn = acc >= 0 ? k_ctx_write_all(cli, req, 20, ioctx) : 0 in
   let rn = wn == 20 ? k_ctx_read_exact(acc, rcv, 20, ioctx) : 0 in
@@ -153,8 +155,13 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
 
 // Control plane verifies worker receipt & CAS delta hash
 /// Verify a returned Merkle receipt against expected prev root and task fields.
-fn cpm_verify_receipt(expected_prev:int, cur_root:int, task_hash:int, worker_id:int,
-                      expected_delta:int, got_delta:int, lease_exp:int, got_mac:int) -> int =
+fn cpm_verify_receipt(prev_pair:int, task_wid:int, delta_pair:int, lease_exp:int, got_mac:int) -> int =
+  let expected_prev = prev_pair & 4294967295 in
+  let cur_root = (prev_pair >> 32) & 4294967295 in
+  let task_hash = task_wid & 4294967295 in
+  let worker_id = (task_wid >> 32) & 4294967295 in
+  let expected_delta = delta_pair & 4294967295 in
+  let got_delta = (delta_pair >> 32) & 4294967295 in
   expected_prev != cur_root ? 409 :
   expected_delta != got_delta ? 422 :
   cpm_sign_receipt(expected_prev, task_hash, worker_id, got_delta, lease_exp) != got_mac ? 401 : 0;
@@ -190,30 +197,31 @@ fn main(argc_dummy:int) -> int =
   let srv_ok = ass_tcp_srv_open(mem + ((_ai + _lz0 + _lz1) & 0)) in
 
   // Task 1 -> worker 0
-  let s1 = srv_ok == 1 ? cpm_tcp_submit(mem, loads, 1001, 7001, 5000, 100, 0) : 999 in
+  let s1 = srv_ok == 1 ? cpm_tcp_submit(mem, loads, 30069066040297, 429496734600, 0) : 999 in
   let w1 = k_get_u32_le(mem + 8800, 4) in
   let m1 = k_get_u32_le(mem + 8800, 8) in
   let r1 = k_get_u32_le(mem + 8800, 12) in
-  let v1 = cpm_verify_receipt(0, 0, 1001, w1, 7001, 7001, 5000, m1) in
-  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? cpm_wal_append(wal, 0, 1, 0, 1001, w1, 7001, m1, fctx) : 0 in
+  let v1 = cpm_verify_receipt(0, 1001 | ((w1 & 4294967295) << 32), 30069066046297, 5000, m1) in
+  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? cpm_wal_append(wal, 4294967296, 4299262263296, (w1 & 4294967295) | 30069066039296, m1, fctx) : 0 in
 
   // Task 2 -> worker 1 (least-loaded spread!)
-  let s2 = wo1 == 48 ? cpm_tcp_submit(mem, loads, 1002, 7002, 5000, 120, r1) : 999 in
+  let s2 = wo1 == 48 ? cpm_tcp_submit(mem, loads, 30073361007594, 515396080520, r1) : 999 in
   let w2 = k_get_u32_le(mem + 8800, 4) in
   let m2 = k_get_u32_le(mem + 8800, 8) in
   let r2 = k_get_u32_le(mem + 8800, 12) in
-  let v2 = cpm_verify_receipt(r1, r1, 1002, w2, 7002, 7002, 5000, m2) in
-  let wo2 = (s2 == 0 && v2 == 0 && w2 == 1) ? cpm_wal_append(wal, wo1, 2, r1, 1002, w2, 7002, m2, fctx) : 0 in
+  let r1p = (r1 & 4294967295) | ((r1 & 4294967295) << 32) in
+  let v2 = cpm_verify_receipt(r1p, 1002 | ((w2 & 4294967295) << 32), 30073361013594, 5000, m2) in
+  let wo2 = (s2 == 0 && v2 == 0 && w2 == 1) ? cpm_wal_append(wal, (wo1 & 4294967295) | 8589934592, (r1 & 4294967295) | 4303557230592, (w2 & 4294967295) | 30073361006592, m2, fctx) : 0 in
 
   // Task 3 -> expired lease rejected (403)
-  let s3 = wo2 == 96 ? cpm_tcp_submit(mem, loads, 1003, 7003, 50, 200, r2) : 999 in
+  let s3 = wo2 == 96 ? cpm_tcp_submit(mem, loads, 30077655974891, 858993459250, r2) : 999 in
   let srv = k_get_u32_le(mem + 8228, 0) in
   let _sc = srv >= 0 ? sys_close(srv) : 0 in
 
   // Negative Control Plane verifies: forged MAC (401), replay stale root (409), tampered CAS delta (422)
-  let neg_mac = cpm_verify_receipt(r1, r1, 1002, w2, 7002, 7002, 5000, m2 ^ 1) == 401 ? 1 : 0 in
-  let neg_rep = cpm_verify_receipt(0, r2, 1002, w2, 7002, 7002, 5000, m2) == 409 ? 1 : 0 in
-  let neg_dlt = cpm_verify_receipt(r1, r1, 1002, w2, 7002, 9999, 5000, m2) == 422 ? 1 : 0 in
+  let neg_mac = cpm_verify_receipt(r1p, 1002 | ((w2 & 4294967295) << 32), 30073361013594, 5000, m2 ^ 1) == 401 ? 1 : 0 in
+  let neg_rep = cpm_verify_receipt((r2 & 4294967295) << 32, 1002 | ((w2 & 4294967295) << 32), 30073361013594, 5000, m2) == 409 ? 1 : 0 in
+  let neg_dlt = cpm_verify_receipt(r1p, 1002 | ((w2 & 4294967295) << 32), 42945377999706, 5000, m2) == 422 ? 1 : 0 in
 
   // Cold restart WAL receipt chain replay (2/2) + exact Merkle root match + mid-journal corruption reject
   let rt = wo2 == 96 ? cpm_wal_cold_roundtrip(mem, wal, wal_r, wo2) : 0 in

@@ -53,7 +53,11 @@ fn mpm_verify_ctx(vctx:int) -> int =
 
 effect(mmap)
 /// Appends a framed multiproc WAL receipt record to buffer wal at offset off.
-fn mpm_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h:int, outp:int, fctx:int) -> int =
+fn mpm_wal_append_out(wal:int, off_seq:int, prev_r:int, task_delta:int, outp:int, fctx:int) -> int =
+  let off = off_seq & 4294967295 in
+  let seq = (off_seq >> 32) & 4294967295 in
+  let task_h = task_delta & 4294967295 in
+  let delta_h = (task_delta >> 32) & 4294967295 in
   let wid = k_get_u32_le(outp, 4) in
   let epoch = k_get_u32_le(outp, 8) in
   let mac = k_get_u32_le(outp, 12) in
@@ -142,7 +146,9 @@ fn mpm_worker_step(acc:int, i:int, wctx:int) -> int =
 
 effect(mmap, net_tcp, write, read, close, exit_group)
 /// Runs the child worker process loop issuing RPC requests over socket srv.
-fn mpm_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int, wctx:int) -> int =
+fn mpm_child_run(srv:int, other_srv:int, wid_lim:int, buf:int, ioctx:int, wctx:int) -> int =
+  let wid = wid_lim & 4294967295 in
+  let limit = (wid_lim >> 32) & 4294967295 in
   let _0 = buf_set_u64(wctx, 0, (srv & 4294967295) | ((wid & 4294967295) << 32)) in
   let _2 = buf_set_u64(wctx, 8, 0) in
   let _4 = k_put_u64_le(wctx, 16, buf) in
@@ -157,7 +163,11 @@ fn mpm_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int,
 
 effect(mmap)
 /// Packs a framed compute pool RPC request into buffer cbuf.
-fn mpm_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, epoch:int, lease:int, prev_r:int) -> int =
+fn mpm_pack_req(cbuf:int, cmd_task:int, delta_h:int, ep_lease:int, prev_r:int) -> int =
+  let cmd = cmd_task & 4294967295 in
+  let task_h = (cmd_task >> 32) & 4294967295 in
+  let epoch = ep_lease & 4294967295 in
+  let lease = (ep_lease >> 32) & 4294967295 in
   let _0 = k_put_u32_le(cbuf, 0, cmd) in
   let _1 = k_put_u32_le(cbuf, 4, task_h) in
   let _2 = k_put_u32_le(cbuf, 8, delta_h) in
@@ -182,7 +192,11 @@ fn mpm_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
 
 effect(mmap)
 /// Populates epoch and chain expectation fields in verification context vctx.
-fn mpm_fill_vctx(vctx:int, cur_e:int, grace_e:int, rev_e:int, exp_p:int, cur_r:int, outp:int) -> int =
+fn mpm_fill_vctx(vctx:int, cur_grace:int, rev_e:int, exp_cur_r:int, outp:int) -> int =
+  let cur_e = cur_grace & 4294967295 in
+  let grace_e = (cur_grace >> 32) & 4294967295 in
+  let exp_p = exp_cur_r & 4294967295 in
+  let cur_r = (exp_cur_r >> 32) & 4294967295 in
   let _0 = k_put_u32_le(vctx, 0, k_get_u32_le(outp, 8)) in
   let _1 = k_put_u32_le(vctx, 4, cur_e) in
   let _2 = k_put_u32_le(vctx, 8, grace_e) in
@@ -233,60 +247,60 @@ fn main(argc_dummy:int) -> int =
   (ok0 != 1 || ok1 != 1) ? 11 + (_ai & 0) :
 
   let pid0 = sys_fork() in
-  let _ch0 = pid0 == 0 ? mpm_child_run(srv0, srv1, 0, 4, wbuf, ioctx, wctx) : 0 in
+  let _ch0 = pid0 == 0 ? mpm_child_run(srv0, srv1, 0 | (4 << 32), wbuf, ioctx, wctx) : 0 in
   pid0 < 0 ? 12 :
 
   let pid1 = sys_fork() in
-  let _ch1 = pid1 == 0 ? mpm_child_run(srv1, srv0, 1, 2, wbuf, ioctx, wctx) : 0 in
+  let _ch1 = pid1 == 0 ? mpm_child_run(srv1, srv0, 1 | (2 << 32), wbuf, ioctx, wctx) : 0 in
   pid1 < 0 ? 13 :
 
-  let _p1 = mpm_pack_req(cbuf, 0, 2001, 8001, 1, 5000, 0) in
+  let _p1 = mpm_pack_req(cbuf, 0 | (2001 << 32), 8001, 1 | (5000 << 32), 0) in
   let s1 = k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) in
   let w1 = k_get_u32_le(outp, 4) in
   let r1 = k_get_u32_le(outp, 16) in
-  let _f1 = mpm_fill_vctx(vctx, 1, 0, 0, 0, 0, outp) in
+  let _f1 = mpm_fill_vctx(vctx, 1, 0, 0, outp) in
   let _ft1 = mpm_fill_vctx_task(vctx, 2001, 8001, 8001) in
   let v1 = mpm_verify_ctx(vctx) in
-  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? mpm_wal_append_out(wal, 0, 1, 0, 2001, 8001, outp, fctx) : 0 in
+  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? mpm_wal_append_out(wal, 0 | (1 << 32), 0, 2001 | (8001 << 32), outp, fctx) : 0 in
 
-  let _pd = mpm_pack_req(cbuf, 1, 0, 0, 1, 0, r1) in
+  let _pd = mpm_pack_req(cbuf, 1, 0, 1, r1) in
   let sd = wo1 == 48 ? k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) : 999 in
   let wp0 = sys_wait4(pid0, st_ptr, 0, 0) in
   let st0 = k_get_u32_le(st_ptr, 0) in
 
-  let _p2 = mpm_pack_req(cbuf, 0, 2002, 8002, 1, 5000, r1) in
+  let _p2 = mpm_pack_req(cbuf, 0 | (2002 << 32), 8002, 1 | (5000 << 32), r1) in
   let s2 = (sd == 200 && wp0 == pid0 && st0 == 0) ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w2 = k_get_u32_le(outp, 4) in
   let r2 = k_get_u32_le(outp, 16) in
-  let _f2 = mpm_fill_vctx(vctx, 1, 0, 0, r1, r1, outp) in
+  let _f2 = mpm_fill_vctx(vctx, 1, 0, (r1 & 4294967295) | ((r1 & 4294967295) << 32), outp) in
   let _ft2 = mpm_fill_vctx_task(vctx, 2002, 8002, 8002) in
   let v2 = mpm_verify_ctx(vctx) in
-  let wo2 = (s2 == 0 && v2 == 0 && w2 == 1) ? mpm_wal_append_out(wal, wo1, 2, r1, 2002, 8002, outp, fctx) : 0 in
+  let wo2 = (s2 == 0 && v2 == 0 && w2 == 1) ? mpm_wal_append_out(wal, (wo1 & 4294967295) | (2 << 32), r1, 2002 | (8002 << 32), outp, fctx) : 0 in
 
   let pid0r = sys_fork() in
-  let _ch0r = pid0r == 0 ? mpm_child_run(srv0, srv1, 0, 1, wbuf, ioctx, wctx) : 0 in
+  let _ch0r = pid0r == 0 ? mpm_child_run(srv0, srv1, 0 | (1 << 32), wbuf, ioctx, wctx) : 0 in
   pid0r < 0 ? 14 :
 
-  let _p3 = mpm_pack_req(cbuf, 0, 2003, 8003, 2, 5000, r2) in
+  let _p3 = mpm_pack_req(cbuf, 0 | (2003 << 32), 8003, 2 | (5000 << 32), r2) in
   let s3 = wo2 == 96 ? k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) : 999 in
   let w3 = k_get_u32_le(outp, 4) in
   let e3 = k_get_u32_le(outp, 8) in
   let m3 = k_get_u32_le(outp, 12) in
   let r3 = k_get_u32_le(outp, 16) in
-  let _f3 = mpm_fill_vctx(vctx, 2, 1, 0, r2, r2, outp) in
+  let _f3 = mpm_fill_vctx(vctx, 2 | (1 << 32), 0, (r2 & 4294967295) | ((r2 & 4294967295) << 32), outp) in
   let _ft3 = mpm_fill_vctx_task(vctx, 2003, 8003, 8003) in
   let v3 = mpm_verify_ctx(vctx) in
-  let wo3 = (s3 == 0 && v3 == 0 && w3 == 0 && e3 == 2) ? mpm_wal_append_out(wal, wo2, 3, r2, 2003, 8003, outp, fctx) : 0 in
+  let wo3 = (s3 == 0 && v3 == 0 && w3 == 0 && e3 == 2) ? mpm_wal_append_out(wal, (wo2 & 4294967295) | (3 << 32), r2, 2003 | (8003 << 32), outp, fctx) : 0 in
 
-  let _p4 = mpm_pack_req(cbuf, 0, 2004, 8004, 1, 5000, r3) in
+  let _p4 = mpm_pack_req(cbuf, 0 | (2004 << 32), 8004, 1 | (5000 << 32), r3) in
   let s4 = wo3 == 144 ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w4 = k_get_u32_le(outp, 4) in
   let e4 = k_get_u32_le(outp, 8) in
   let r4 = k_get_u32_le(outp, 16) in
-  let _f4 = mpm_fill_vctx(vctx, 2, 1, 0, r3, r3, outp) in
+  let _f4 = mpm_fill_vctx(vctx, 2 | (1 << 32), 0, (r3 & 4294967295) | ((r3 & 4294967295) << 32), outp) in
   let _ft4 = mpm_fill_vctx_task(vctx, 2004, 8004, 8004) in
   let v4 = mpm_verify_ctx(vctx) in
-  let wo4 = (s4 == 0 && v4 == 0 && w4 == 1 && e4 == 1) ? mpm_wal_append_out(wal, wo3, 4, r3, 2004, 8004, outp, fctx) : 0 in
+  let wo4 = (s4 == 0 && v4 == 0 && w4 == 1 && e4 == 1) ? mpm_wal_append_out(wal, (wo3 & 4294967295) | (4 << 32), r3, 2004 | (8004 << 32), outp, fctx) : 0 in
 
   let wp0r = sys_wait4(pid0r, st_ptr, 0, 0) in
   let st0r = k_get_u32_le(st_ptr, 0) in

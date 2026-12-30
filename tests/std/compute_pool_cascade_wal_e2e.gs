@@ -138,7 +138,12 @@ fn ccw_worker_step(acc:int, i:int, wctx:int) -> int =
 
 effect(mmap, net_tcp, write, read, close, exit_group)
 /// Run a forked worker child against the coordinator endpoints within limit.
-fn ccw_child_run(srv:int, o1:int, o2:int, wid:int, limit:int, buf:int, ioctx:int, wctx:int) -> int =
+fn ccw_child_run(f012:int, wl:int, buf:int, ioctx:int, wctx:int) -> int =
+  let srv = f012 & 65535 in
+  let o1 = (f012 >> 16) & 65535 in
+  let o2 = (f012 >> 32) & 65535 in
+  let wid = wl & 65535 in
+  let limit = (wl >> 16) & 65535 in
   let _0 = buf_set_u64(wctx, 0, (srv & 4294967295) | ((wid & 4294967295) << 32)) in
   let _2 = buf_set_u64(wctx, 8, 0) in
   let _4 = k_put_u64_le(wctx, 16, buf) in
@@ -206,47 +211,47 @@ fn main(argc_dummy:int) -> int =
   (ok0 != 1 || ok1 != 1 || ok2 != 1) ? 11 + ((_ai + _iz) & 0) :
 
   let pid0 = sys_fork() in
-  let _ch0 = pid0 == 0 ? ccw_child_run(srv0, srv1, srv2, 0, 4, wbuf, ioctx, wctx) : 0 in
+  let _ch0 = pid0 == 0 ? ccw_child_run(((srv0) & 65535) | (((srv1) & 65535) << 16) | (((srv2) & 65535) << 32), ((0) & 65535) | (((4) & 65535) << 16), wbuf, ioctx, wctx) : 0 in
   pid0 < 0 ? 12 :
 
   let pid1 = sys_fork() in
-  let _ch1 = pid1 == 0 ? ccw_child_run(srv1, srv0, srv2, 1, 4, wbuf, ioctx, wctx) : 0 in
+  let _ch1 = pid1 == 0 ? ccw_child_run(((srv1) & 65535) | (((srv0) & 65535) << 16) | (((srv2) & 65535) << 32), ((1) & 65535) | (((4) & 65535) << 16), wbuf, ioctx, wctx) : 0 in
   pid1 < 0 ? 13 :
 
   let pid2 = sys_fork() in
-  let _ch2 = pid2 == 0 ? ccw_child_run(srv2, srv0, srv1, 2, 2, wbuf, ioctx, wctx) : 0 in
+  let _ch2 = pid2 == 0 ? ccw_child_run(((srv2) & 65535) | (((srv0) & 65535) << 16) | (((srv1) & 65535) << 32), ((2) & 65535) | (((2) & 65535) << 16), wbuf, ioctx, wctx) : 0 in
   pid2 < 0 ? 14 :
 
-  let _p1 = cw_pack_req(cbuf, 0, 4001, 9101, 1, 201, 0) in
+  let _p1 = cw_pack_req(cbuf, ((0 & 4294967295) | ((4001 & 4294967295) << 32)), ((9101 & 4294967295) | ((1 & 4294967295) << 32)), ((201 & 4294967295) | ((0 & 4294967295) << 32))) in
   let s1 = k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) in
   let w1 = k_get_u32_le(outp, 4) in
   let r1 = k_get_u32_le(outp, 16) in
-  let _f1 = cw_fill_vctx(vctx, 1, 0, 0, 4001, 201, outp) in
+  let _f1 = cw_fill_vctx(vctx, ((1 & 4294967295) | ((0 & 4294967295) << 32)), ((0 & 4294967295) | ((4001 & 4294967295) << 32)), 201, outp) in
   let _d1a = k_put_u32_le(vctx, 24, 9101) in
   let _d1b = k_put_u32_le(vctx, 28, 9101) in
   let v1 = ccw_verify_ctx(vctx, idem, ictx) in
-  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? cw_wal_append_out(wal, 0, 1, 0, 4001, 9101, 201, outp, fctx) : 0 in
+  let wo1 = (s1 == 0 && v1 == 0 && w1 == 0) ? cw_wal_append_out(wal, ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((0 & 4294967295) | ((4001 & 4294967295) << 32)), ((9101 & 4294967295) | ((201 & 4294967295) << 32)), outp, fctx) : 0 in
   let _im1 = wo1 == 48 ? cw_idem_mark(idem, 0, 201) : 0 in
 
-  let _p2c = cw_pack_req(cbuf, 2, 4002, 9102, 1, 202, r1) in
+  let _p2c = cw_pack_req(cbuf, ((2 & 4294967295) | ((4002 & 4294967295) << 32)), ((9102 & 4294967295) | ((1 & 4294967295) << 32)), ((202 & 4294967295) | ((r1 & 4294967295) << 32))) in
   let s2c = wo1 == 48 ? k_tcp_rpc_send_24_20(addr0, cbuf, outp, ioctx) : 0 in
   let _kk0 = sys_kill(pid0, 9) in
   let wp0 = sys_wait4(pid0, st_ptr, 0, 0) in
   let sig0 = k_get_u32_le(st_ptr, 0) & 127 in
 
-  let _p2r = cw_pack_req(cbuf, 0, 4002, 9102, 2, 202, r1) in
+  let _p2r = cw_pack_req(cbuf, ((0 & 4294967295) | ((4002 & 4294967295) << 32)), ((9102 & 4294967295) | ((2 & 4294967295) << 32)), ((202 & 4294967295) | ((r1 & 4294967295) << 32))) in
   let s2r = (s2c == 999 && wp0 == pid0 && sig0 == 9) ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 999 in
   let w2 = k_get_u32_le(outp, 4) in
   let g2 = k_get_u32_le(outp, 8) in
   let r2 = k_get_u32_le(outp, 16) in
-  let _f2 = cw_fill_vctx(vctx, 2, r1, r1, 4002, 202, outp) in
+  let _f2 = cw_fill_vctx(vctx, ((2 & 4294967295) | ((r1 & 4294967295) << 32)), ((r1 & 4294967295) | ((4002 & 4294967295) << 32)), 202, outp) in
   let _d2a = k_put_u32_le(vctx, 24, 9102) in
   let _d2b = k_put_u32_le(vctx, 28, 9102) in
   let v2 = ccw_verify_ctx(vctx, idem, ictx) in
-  let wo2 = (s2r == 0 && v2 == 0 && w2 == 1 && g2 == 2) ? cw_wal_append_out(wal, wo1, 2, r1, 4002, 9102, 202, outp, fctx) : 0 in
+  let wo2 = (s2r == 0 && v2 == 0 && w2 == 1 && g2 == 2) ? cw_wal_append_out(wal, ((wo1 & 4294967295) | ((2 & 4294967295) << 32)), ((r1 & 4294967295) | ((4002 & 4294967295) << 32)), ((9102 & 4294967295) | ((202 & 4294967295) << 32)), outp, fctx) : 0 in
   let _im2 = wo2 == 96 ? cw_idem_mark(idem, 1, 202) : 0 in
 
-  let _p3c = cw_pack_req(cbuf, 2, 4003, 9103, 2, 203, r2) in
+  let _p3c = cw_pack_req(cbuf, ((2 & 4294967295) | ((4003 & 4294967295) << 32)), ((9103 & 4294967295) | ((2 & 4294967295) << 32)), ((203 & 4294967295) | ((r2 & 4294967295) << 32))) in
   let s3c = wo2 == 96 ? k_tcp_rpc_send_24_20(addr1, cbuf, outp, ioctx) : 0 in
   let _kk1 = sys_kill(pid1, 9) in
   let wp1 = sys_wait4(pid1, st_ptr, 0, 0) in
@@ -261,35 +266,35 @@ fn main(argc_dummy:int) -> int =
   let rec_gen = k_get_u32_le(rctx, 40) in
   let min_gen = rec_gen + 1 in
 
-  let _fdup = cw_fill_vctx(vctx, min_gen, r1, r1, 4002, 202, outp) in
+  let _fdup = cw_fill_vctx(vctx, ((min_gen & 4294967295) | ((r1 & 4294967295) << 32)), ((r1 & 4294967295) | ((4002 & 4294967295) << 32)), 202, outp) in
   let _ddup1 = k_put_u32_le(vctx, 24, 9102) in
   let _ddup2 = k_put_u32_le(vctx, 28, 9102) in
   let _fdup_g = k_put_u32_le(vctx, 0, min_gen) in
   let neg_dup = ccw_verify_ctx(vctx, idem, ictx) == 409 ? 1 : 0 in
 
-  let _p3r = cw_pack_req(cbuf, 0, 4003, 9103, min_gen, 203, rec_root) in
+  let _p3r = cw_pack_req(cbuf, ((0 & 4294967295) | ((4003 & 4294967295) << 32)), ((9103 & 4294967295) | ((min_gen & 4294967295) << 32)), ((203 & 4294967295) | ((rec_root & 4294967295) << 32))) in
   let s3r = (rec_cnt == 2 && rec_rc == 0 && rec_root == r2 && min_gen == 3) ? k_tcp_rpc_send_24_20(addr2, cbuf, outp, ioctx) : 999 in
   let w3 = k_get_u32_le(outp, 4) in
   let g3 = k_get_u32_le(outp, 8) in
   let r3 = k_get_u32_le(outp, 16) in
-  let _f3 = cw_fill_vctx(vctx, min_gen, rec_root, rec_root, 4003, 203, outp) in
+  let _f3 = cw_fill_vctx(vctx, ((min_gen & 4294967295) | ((rec_root & 4294967295) << 32)), ((rec_root & 4294967295) | ((4003 & 4294967295) << 32)), 203, outp) in
   let _d3a = k_put_u32_le(vctx, 24, 9103) in
   let _d3b = k_put_u32_le(vctx, 28, 9103) in
   let v3 = ccw_verify_ctx(vctx, idem, ictx) in
-  let wo3 = (s3r == 0 && v3 == 0 && w3 == 2 && g3 == 3) ? cw_wal_append_out(wal, wo2, 3, rec_root, 4003, 9103, 203, outp, fctx) : 0 in
+  let wo3 = (s3r == 0 && v3 == 0 && w3 == 2 && g3 == 3) ? cw_wal_append_out(wal, ((wo2 & 4294967295) | ((3 & 4294967295) << 32)), ((rec_root & 4294967295) | ((4003 & 4294967295) << 32)), ((9103 & 4294967295) | ((203 & 4294967295) << 32)), outp, fctx) : 0 in
   let _im3 = wo3 == 144 ? cw_idem_mark(idem, 2, 203) : 0 in
 
-  let _p4 = cw_pack_req(cbuf, 0, 4004, 9104, min_gen, 204, r3) in
+  let _p4 = cw_pack_req(cbuf, ((0 & 4294967295) | ((4004 & 4294967295) << 32)), ((9104 & 4294967295) | ((min_gen & 4294967295) << 32)), ((204 & 4294967295) | ((r3 & 4294967295) << 32))) in
   let s4 = wo3 == 144 ? k_tcp_rpc_send_24_20(addr2, cbuf, outp, ioctx) : 999 in
   let w4 = k_get_u32_le(outp, 4) in
   let g4 = k_get_u32_le(outp, 8) in
   let m4 = k_get_u32_le(outp, 12) in
   let r4 = k_get_u32_le(outp, 16) in
-  let _f4 = cw_fill_vctx(vctx, min_gen, r3, r3, 4004, 204, outp) in
+  let _f4 = cw_fill_vctx(vctx, ((min_gen & 4294967295) | ((r3 & 4294967295) << 32)), ((r3 & 4294967295) | ((4004 & 4294967295) << 32)), 204, outp) in
   let _d4a = k_put_u32_le(vctx, 24, 9104) in
   let _d4b = k_put_u32_le(vctx, 28, 9104) in
   let v4 = ccw_verify_ctx(vctx, idem, ictx) in
-  let wo4 = (s4 == 0 && v4 == 0 && w4 == 2 && g4 == 3) ? cw_wal_append_out(wal, wo3, 4, r3, 4004, 9104, 204, outp, fctx) : 0 in
+  let wo4 = (s4 == 0 && v4 == 0 && w4 == 2 && g4 == 3) ? cw_wal_append_out(wal, ((wo3 & 4294967295) | ((4 & 4294967295) << 32)), ((r3 & 4294967295) | ((4004 & 4294967295) << 32)), ((9104 & 4294967295) | ((204 & 4294967295) << 32)), outp, fctx) : 0 in
   let _im4 = wo4 == 192 ? cw_idem_mark(idem, 3, 204) : 0 in
 
   let wp2 = sys_wait4(pid2, st_ptr, 0, 0) in

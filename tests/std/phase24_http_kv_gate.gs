@@ -246,7 +246,7 @@ fn c26(s:ints) -> ints =
 // 27: Encode + decode roundtrip (HEADERS len=258, type=1, flags=5, sid=7)
 /// Execute phase24 HTTP/KV contract check c27.
 fn c27(s:ints) -> ints =
-  let a = h2_encode_header(s, 560, 258, 1, 5, 7, 16384) in
+  let a = h2_encode_header(s, 560, 258, 1 | (5 << 8), 7, 16384) in
   let b = h2_decode_header(a, 560, 9, 16384) in
   rec(b, 27, (he_rd(b, 1080) == 1 && he_rd(b, 1082) == 258 && he_rd(b, 1083) == 1 &&
               he_rd(b, 1084) == 5 && he_rd(b, 1085) == 7) ? 1 : 0);
@@ -306,13 +306,13 @@ fn seed_wal_kv(s:ints) -> ints =
 /// Execute phase24 contract checks c34..c37.
 fn c34_37(s:ints) -> ints =
   let s0 = seed_wal_kv(s) in
-  let s1 = wal_append_record(s0, 2048, 256, 1, 1, 1, 3072, 2, 3074, 2) in
+  let s1 = wal_append_record(s0, ((2048) & 4294967295) | (((256) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 1, ((3072) & 4294967295) | (((2) & 4294967295) << 32), ((3074) & 4294967295) | (((2) & 4294967295) << 32)) in
   let s1r = rec(s1, 34, he_rd(s1, 1133) == 28 ? 1 : 0) in
-  let s2 = wal_append_record(s1r, 2076, 228, 1, 1, 2, 3076, 2, 3078, 3) in
+  let s2 = wal_append_record(s1r, ((2076) & 4294967295) | (((228) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 2, ((3076) & 4294967295) | (((2) & 4294967295) << 32), ((3078) & 4294967295) | (((3) & 4294967295) << 32)) in
   let s2r = rec(s2, 35, he_rd(s2, 1133) == 29 ? 1 : 0) in
-  let s3 = wal_append_record(s2r, 2105, 199, 2, 1, 3, 3072, 2, 3074, 0) in
+  let s3 = wal_append_record(s2r, ((2105) & 4294967295) | (((199) & 4294967295) << 32), ((2) & 4294967295) | (((1) & 4294967295) << 32), 3, ((3072) & 4294967295) | (((2) & 4294967295) << 32), ((3074) & 4294967295) | (((0) & 4294967295) << 32)) in
   let s3r = rec(s3, 36, he_rd(s3, 1133) == 26 ? 1 : 0) in
-  let s4 = wal_append_record(s3r, 2131, 173, 3, 2, 1, 3072, 0, 3074, 0) in
+  let s4 = wal_append_record(s3r, ((2131) & 4294967295) | (((173) & 4294967295) << 32), ((3) & 4294967295) | (((2) & 4294967295) << 32), 1, ((3072) & 4294967295) | (((0) & 4294967295) << 32), ((3074) & 4294967295) | (((0) & 4294967295) << 32)) in
   rec(s4, 37, he_rd(s4, 1133) == 24 ? 1 : 0);
 
 // 38: Recover all 4 clean records (107B)
@@ -363,15 +363,15 @@ fn c42(s:ints) -> ints =
 // 43: Non-monotonic seq (append e=1,seq=2 then e=1,seq=2 into s[2200..]) -> ok=0, stop_err=-2
 /// Execute phase24 HTTP/KV contract check c43.
 fn c43(s:ints) -> ints =
-  let s1 = wal_append_record(s, 2200, 128, 1, 1, 2, 3072, 2, 3074, 2) in
-  let s2 = wal_append_record(s1, 2228, 100, 1, 1, 2, 3072, 2, 3074, 2) in
+  let s1 = wal_append_record(s, ((2200) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 2, ((3072) & 4294967295) | (((2) & 4294967295) << 32), ((3074) & 4294967295) | (((2) & 4294967295) << 32)) in
+  let s2 = wal_append_record(s1, ((2228) & 4294967295) | (((100) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 2, ((3072) & 4294967295) | (((2) & 4294967295) << 32), ((3074) & 4294967295) | (((2) & 4294967295) << 32)) in
   let a = wal_recover_scan(s2, 2200, 56, 8) in
   rec(a, 43, (he_rd(a, 1120) == 0 && he_rd(a, 1121) == -2 && he_rd(a, 1122) == 1 && he_rd(a, 1123) == 28) ? 1 : 0);
 
 // 44: Buffer too small for append -> out_written == -1
 /// Execute phase24 HTTP/KV contract check c44.
 fn c44(s:ints) -> ints =
-  let a = wal_append_record(s, 2400, 20, 1, 1, 1, 3072, 2, 3074, 2) in
+  let a = wal_append_record(s, ((2400) & 4294967295) | (((20) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 1, ((3072) & 4294967295) | (((2) & 4294967295) << 32), ((3074) & 4294967295) | (((2) & 4294967295) << 32)) in
   rec(a, 44, he_rd(a, 1133) == -1 ? 1 : 0);
 
 // ---------------------------------------------------------------------------
@@ -860,7 +860,11 @@ fn c69(s:ints) -> ints =
 // Shared multi-callsite checkers (prevents single-callsite inlining from
 // re-evaluating the mutating http_kv_dispatch argument across he_rd(a, ...)).
 /// Verify HTTP PUT KV response status and persisted state.
-fn hkr_chk_put(a:ints, id:int, exp_req:int, exp_dup:int, exp_seq:int, exp_wal:int, exp_dupc:int, exp_arev:int) -> ints =
+fn hkr_chk_put(a:ints, id:int, exp_req:int, exp_dup:int, exp_seq_wal:int, exp_dupc_arev:int) -> ints =
+  let exp_seq = ((exp_seq_wal & 4294967295) << 32) >> 32 in
+  let exp_wal = exp_seq_wal >> 32 in
+  let exp_dupc = ((exp_dupc_arev & 4294967295) << 32) >> 32 in
+  let exp_arev = exp_dupc_arev >> 32 in
   let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 1 && he_rd(a, 5002) == exp_req &&
             he_rd(a, 5003) == exp_dup && he_rd(a, 5004) == exp_seq &&
             he_rd(a, 5013) == exp_wal && he_rd(a, 5014) == exp_dupc &&
@@ -868,7 +872,9 @@ fn hkr_chk_put(a:ints, id:int, exp_req:int, exp_dup:int, exp_seq:int, exp_wal:in
   rec(a, id, ok);
 
 /// Verify HTTP migration response status and updated schema version.
-fn hkr_chk_mig(a:ints, id:int, exp_st:int, exp_err:int, exp_arev:int, exp_rb:int, exp_cm:int) -> ints =
+fn hkr_chk_mig(a:ints, id:int, exp_st:int, exp_err:int, exp_arev:int, exp_rb_cm:int) -> ints =
+  let exp_rb = ((exp_rb_cm & 4294967295) << 32) >> 32 in
+  let exp_cm = exp_rb_cm >> 32 in
   let ok = (he_rd(a, 5000) == exp_st && he_rd(a, 5001) == 5 && he_rd(a, 5010) == exp_err &&
             he_rd(a, 5009) == exp_arev && he_rd(a, 5011) == exp_rb && he_rd(a, 5012) == exp_cm) ? 1 : 0 in
   rec(a, id, ok);
@@ -876,17 +882,17 @@ fn hkr_chk_mig(a:ints, id:int, exp_st:int, exp_err:int, exp_arev:int, exp_rb:int
 // 70: PUT /kv X-Req-Id: 701 -> 200, dup=0, seq=1, wal_written=1
 /// Execute phase24 HTTP/KV contract check c70.
 fn c70(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 70, 701, 0, 1, 1, 0, 0);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 70, 701, 0, (((1) & 4294967295) | (((1) & 4294967295) << 32)), (((0) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 71: Replay PUT /kv X-Req-Id: 701 -> 200, dup=1, seq=1, wal_written still 1
 /// Execute phase24 HTTP/KV contract check c71.
 fn c71(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 71, 701, 1, 1, 1, 1, 0);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 71, 701, 1, (((1) & 4294967295) | (((1) & 4294967295) << 32)), (((1) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 72: Second PUT /kv X-Req-Id: 702 body="vB" -> 200, dup=0, seq=2, wal_written=2
 /// Execute phase24 HTTP/KV contract check c72.
 fn c72(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 55, 48, 50), 0, 44), 72, 702, 0, 2, 2, 1, 0);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 55, 48, 50), 0, 44), 72, 702, 0, (((2) & 4294967295) | (((2) & 4294967295) << 32)), (((1) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 73: WAL recovery scanner confirms exactly 2 unique records at s[2700..]
 /// Finalize and record assertion result for check c73.
@@ -994,7 +1000,7 @@ fn c80(s:ints) -> ints =
   let c1 = he_rd(s, 4945) in
   let f0 = he_rd(s, 4946) in
   let f1 = he_rd(s, 4947) in
-  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 80, 409, -1, 7, 1, 0);
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 80, 409, -1, 7, (((1) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 81: POST /mig/rev8 with tampered FNV-1a -> 409 rollback, active stays 7
 /// Execute phase24 HTTP/KV contract check c81.
@@ -1003,7 +1009,7 @@ fn c81(s:ints) -> ints =
   let c1 = he_rd(s, 4945) in
   let f0 = he_rd(s, 4946) in
   let f1 = he_rd(s, 4947) ^ 1 in
-  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 81, 409, -2, 7, 2, 0);
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 81, 409, -2, 7, (((2) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 82: POST /mig/rev8 with length mismatch -> 409 rollback, active stays 7
 /// Execute phase24 HTTP/KV contract check c82.
@@ -1012,7 +1018,7 @@ fn c82(s:ints) -> ints =
   let c1 = he_rd(s, 4945) in
   let f0 = he_rd(s, 4946) in
   let f1 = he_rd(s, 4947) in
-  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 9, c0, c1, f0, f1)), 0, 36), 82, 409, -3, 7, 3, 0);
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 9, c0, c1, f0, f1)), 0, 36), 82, 409, -3, 7, (((3) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 83: POST /mig/rev8 valid CRC-32C + FNV-1a + len -> 200 commit, active=8
 /// Execute phase24 HTTP/KV contract check c83.
@@ -1021,7 +1027,7 @@ fn c83(s:ints) -> ints =
   let c1 = he_rd(s, 4945) in
   let f0 = he_rd(s, 4946) in
   let f1 = he_rd(s, 4947) in
-  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 83, 200, 0, 8, 3, 1);
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 83, 200, 0, 8, (((3) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 84: Pinned GET /v/rev7 AFTER rev8 activated -> still reads immutable "REV7IMM"
 /// Finalize and record assertion result for check c84.
@@ -1071,7 +1077,7 @@ fn c87(s:ints) -> ints =
 // 88: Replay PUT /kv X-Req-Id: 701 AFTER migration to rev8 -> still returns dup=1, seq=1, wal_written=2
 /// Execute phase24 HTTP/KV contract check c88.
 fn c88(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 88, 701, 1, 1, 2, 2, 8);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 88, 701, 1, (((1) & 4294967295) | (((2) & 4294967295) << 32)), (((2) & 4294967295) | (((8) & 4294967295) << 32)));
 
 // ---------------------------------------------------------------------------
 // MP-KV3: Torn WAL Crash-Recovery, 3-Rev (rev7->rev8->rev9) Isolation,
@@ -1080,7 +1086,9 @@ fn c88(s:ints) -> ints =
 
 // Shared multi-callsite checkers (prevents eager single-callsite re-eval)
 /// Scan WAL records and verify sequential integrity during gate check.
-fn wal_chk_scan(a:ints, id:int, e_ok:int, e_err:int, e_cnt:int, e_bytes:int, e_torn:int) -> ints =
+fn wal_chk_scan(a:ints, id:int, e_ok:int, e_err:int, e_cnt:int, e_bytes_torn:int) -> ints =
+  let e_bytes = ((e_bytes_torn & 4294967295) << 32) >> 32 in
+  let e_torn = e_bytes_torn >> 32 in
   let ok = (he_rd(a, 1120) == e_ok && he_rd(a, 1121) == e_err &&
             he_rd(a, 1122) == e_cnt && he_rd(a, 1123) == e_bytes &&
             he_rd(a, 1129) == e_torn) ? 1 : 0 in
@@ -1092,7 +1100,15 @@ fn hkr_chk_bad_http(a:ints, id:int, exp_wal:int) -> ints =
   rec(a, id, ok);
 
 /// Compare two 8-byte words inside a snapshot header or digest.
-fn snap_eq8(s:ints, off:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
+fn snap_eq8(s:ints, off:int, b01:int, b23:int, b45:int, b67:int) -> int =
+  let b0 = ((b01 & 4294967295) << 32) >> 32 in
+  let b1 = b01 >> 32 in
+  let b2 = ((b23 & 4294967295) << 32) >> 32 in
+  let b3 = b23 >> 32 in
+  let b4 = ((b45 & 4294967295) << 32) >> 32 in
+  let b5 = b45 >> 32 in
+  let b6 = ((b67 & 4294967295) << 32) >> 32 in
+  let b7 = b67 >> 32 in
   (he_rb(s, off) == b0 && he_rb(s, off + 1) == b1 &&
    he_rb(s, off + 2) == b2 && he_rb(s, off + 3) == b3 &&
    he_rb(s, off + 4) == b4 && he_rb(s, off + 5) == b5 &&
@@ -1108,17 +1124,17 @@ fn kv_chk_mig_only(a:ints, id:int, e_err:int, e_arev:int, e_rb:int, e_cm:int) ->
 // 89: Clean recovery of 2 committed records (56B)
 /// Execute phase24 HTTP/KV contract check c89.
 fn c89(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 2700, 56, 8), 89, 1, 0, 2, 56, 0);
+  wal_chk_scan(wal_recover_scan(s, 2700, 56, 8), 89, 1, 0, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 90: Tail truncated by 1 byte (55B) -> discard rec #2 cleanly, preserve rec #1 (28B)
 /// Execute phase24 HTTP/KV contract check c90.
 fn c90(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 2700, 55, 8), 90, 1, -7, 1, 28, 1);
+  wal_chk_scan(wal_recover_scan(s, 2700, 55, 8), 90, 1, -7, 1, (((28) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 91: Tail truncated inside rec #2 header (31B) -> discard rec #2, preserve rec #1 (28B)
 /// Execute phase24 HTTP/KV contract check c91.
 fn c91(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 2700, 31, 8), 91, 1, -7, 1, 28, 1);
+  wal_chk_scan(wal_recover_scan(s, 2700, 31, 8), 91, 1, -7, 1, (((28) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 92: Corrupt CRC byte on rec #2 (restore byte afterward) -> stop_err=-5, preserve rec #1
 /// Finalize and record assertion result for check c92.
@@ -1134,12 +1150,12 @@ fn c92(s:ints) -> ints =
 // 93: Truncated first frame (4B) -> 0 committed records, 0 valid bytes, torn=1
 /// Execute phase24 HTTP/KV contract check c93.
 fn c93(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 2700, 4, 8), 93, 1, -7, 0, 0, 1);
+  wal_chk_scan(wal_recover_scan(s, 2700, 4, 8), 93, 1, -7, 0, (((0) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 94: Empty WAL buffer (0B) -> clean ok=1, err=0, count=0, valid_bytes=0
 /// Execute phase24 HTTP/KV contract check c94.
 fn c94(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 2700, 0, 8), 94, 1, 0, 0, 0, 0);
+  wal_chk_scan(wal_recover_scan(s, 2700, 0, 8), 94, 1, 0, 0, (((0) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // Group B: 3-Revision rev7 -> rev8 -> rev9 Concurrent Pinned Isolation & Tampered rev9 Rollback
 // 95: Seed "REV9PROD" (8B) at s[5200..5207], compute CRC-32C (5210..5211) & FNV-1a (5212..5213)
@@ -1195,13 +1211,13 @@ fn c99(s:ints) -> ints =
 fn c100(s:ints) -> ints =
   let a = kv_snap_read(s, 8, 5220) in
   rec(a, 100, (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 8 &&
-               snap_eq8(a, 5220, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0);
+               snap_eq8(a, 5220, (((82) & 4294967295) | (((69) & 4294967295) << 32)), (((86) & 4294967295) | (((56) & 4294967295) << 32)), (((76) & 4294967295) | (((73) & 4294967295) << 32)), (((86) & 4294967295) | (((69) & 4294967295) << 32))) == 1) ? 1 : 0);
 
 // 101: Valid rev9 manifest commits -> active=9, cm=2, rb=6, read_active="REV9PROD"
 /// Finalize and record assertion result for check c101.
 fn c101_done(a:ints) -> ints =
   let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4364) == 9 && he_rd(a, 4923) == 2 &&
-            he_rd(a, 4922) == 6 && snap_eq8(a, 5230, 82, 69, 86, 57, 80, 82, 79, 68) == 1) ? 1 : 0 in
+            he_rd(a, 4922) == 6 && snap_eq8(a, 5230, (((82) & 4294967295) | (((69) & 4294967295) << 32)), (((86) & 4294967295) | (((57) & 4294967295) << 32)), (((80) & 4294967295) | (((82) & 4294967295) << 32)), (((79) & 4294967295) | (((68) & 4294967295) << 32))) == 1) ? 1 : 0 in
   rec(a, 101, ok);
 /// Execute phase24 HTTP/KV contract check c101.
 fn c101(s:ints) -> ints =
@@ -1216,7 +1232,7 @@ fn c101(s:ints) -> ints =
 /// Finalize and record assertion result for check c102.
 fn c102_done(a:ints) -> ints =
   let ok = (he_rd(a, 4364) == 9 && he_rd(a, 4374) == 0 &&
-            snap_eq8(a, 5240, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
+            snap_eq8(a, 5240, (((82) & 4294967295) | (((69) & 4294967295) << 32)), (((86) & 4294967295) | (((56) & 4294967295) << 32)), (((76) & 4294967295) | (((73) & 4294967295) << 32)), (((86) & 4294967295) | (((69) & 4294967295) << 32))) == 1) ? 1 : 0 in
   rec(a, 102, ok);
 /// Execute phase24 HTTP/KV contract check c102.
 fn c102(s:ints) -> ints =
@@ -1228,17 +1244,17 @@ fn c102(s:ints) -> ints =
 // 103: Replay PUT /kv X-Req-Id: 701 across rev8->rev9 boundary -> 200, dup=1, seq=1, wal=2, active=9
 /// Execute phase24 HTTP/KV contract check c103.
 fn c103(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 103, 701, 1, 1, 2, 3, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 103, 701, 1, (((1) & 4294967295) | (((2) & 4294967295) << 32)), (((3) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 104: New PUT /kv X-Req-Id: 703 on rev9 -> 200, dup=0, seq=3, wal=3, active=9
 /// Execute phase24 HTTP/KV contract check c104.
 fn c104(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 55, 48, 51), 0, 44), 104, 703, 0, 3, 3, 3, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 55, 48, 51), 0, 44), 104, 703, 0, (((3) & 4294967295) | (((3) & 4294967295) << 32)), (((3) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 105: Back-to-back keep-alive replay X-Req-Id: 703 -> 200, dup=1, seq=3, wal=3, dupc=4, active=9
 /// Execute phase24 HTTP/KV contract check c105.
 fn c105(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 51), 0, 44), 105, 703, 1, 3, 3, 4, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 51), 0, 44), 105, 703, 1, (((3) & 4294967295) | (((3) & 4294967295) << 32)), (((4) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 106: Malformed header (missing colon: "BadHdr\r\n") -> 400, wal unchanged (3)
 /// Execute phase24 HTTP/KV contract check c106.
@@ -1356,24 +1372,24 @@ fn chk_rc(a:ints, id:int, exp_err:int) -> ints =
 // 109: Append 2 compacted checkpoint records (seq=10,11 in epoch=2) at s[5600..] -> 56B
 /// Finalize and record assertion result for check c109.
 fn c109_done(a:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(a, 5600, 56, 8), 109, 1, 0, 2, 56, 0);
+  wal_chk_scan(wal_recover_scan(a, 5600, 56, 8), 109, 1, 0, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 /// Execute phase24 HTTP/KV contract check c109.
 fn c109(s:ints) -> ints =
   let s1 = p24_p4(s, 5580, 99, 107, 118, 49) in
-  let s2 = wal_append_record(s1, 5600, 128, 1, 2, 10, 5580, 2, 5582, 2) in
+  let s2 = wal_append_record(s1, ((5600) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 10, ((5580) & 4294967295) | (((2) & 4294967295) << 32), ((5582) & 4294967295) | (((2) & 4294967295) << 32)) in
   let s3 = p24_p4(s2, 5584, 118, 50, 118, 51) in
-  c109_done(wal_append_record(s3, 5628, 128, 1, 2, 11, 5580, 2, 5584, 2));
+  c109_done(wal_append_record(s3, ((5628) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 11, ((5580) & 4294967295) | (((2) & 4294967295) << 32), ((5584) & 4294967295) | (((2) & 4294967295) << 32)));
 
 // 110: Append 3rd record (seq=12) at s[5656..] -> 84B clean recovery
 /// Execute phase24 HTTP/KV contract check c110.
 fn c110(s:ints) -> ints =
-  let s1 = wal_append_record(s, 5656, 128, 1, 2, 12, 5580, 2, 5586, 2) in
-  wal_chk_scan(wal_recover_scan(s1, 5600, 84, 8), 110, 1, 0, 3, 84, 0);
+  let s1 = wal_append_record(s, ((5656) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 12, ((5580) & 4294967295) | (((2) & 4294967295) << 32), ((5586) & 4294967295) | (((2) & 4294967295) << 32)) in
+  wal_chk_scan(wal_recover_scan(s1, 5600, 84, 8), 110, 1, 0, 3, (((84) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 111: Mid-compaction torn tail (truncate at 70B inside rec#3) -> preserve seq=10..11 (56B)
 /// Execute phase24 HTTP/KV contract check c111.
 fn c111(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 5600, 70, 8), 111, 1, -7, 2, 56, 1);
+  wal_chk_scan(wal_recover_scan(s, 5600, 70, 8), 111, 1, -7, 2, (((56) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 112: Mid-compaction bad magic on rec#3 (restore byte) -> fail-closed -1, preserve 56B
 /// Finalize and record assertion result for check c112.
@@ -1400,7 +1416,7 @@ fn c113(s:ints) -> ints =
 // 114: Full compacted WAL recovers cleanly after corruption tests (84B, 3 records)
 /// Execute phase24 HTTP/KV contract check c114.
 fn c114(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 5600, 84, 8), 114, 1, 0, 3, 84, 0);
+  wal_chk_scan(wal_recover_scan(s, 5600, 84, 8), 114, 1, 0, 3, (((84) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // Group B: Multi-Reader Concurrent Snapshot Pinning Across rev8/rev9 During Write Bursts
 /// Verify pinned snapshot slot metadata matches expected digest.
@@ -1420,18 +1436,18 @@ fn c116(s:ints) -> ints =
 // 117: Burst PUT #1 X-Req-Id: 801 on rev9 -> 200, dup=0, seq=4, wal=4, dupc=4, active=9
 /// Execute phase24 HTTP/KV contract check c117.
 fn c117(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 56, 48, 49), 0, 44), 117, 801, 0, 4, 4, 4, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 56, 48, 49), 0, 44), 117, 801, 0, (((4) & 4294967295) | (((4) & 4294967295) << 32)), (((4) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 118: Burst PUT #2 X-Req-Id: 802 on rev9 -> 200, dup=0, seq=5, wal=5, dupc=4, active=9
 /// Execute phase24 HTTP/KV contract check c118.
 fn c118(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 56, 48, 50), 0, 44), 118, 802, 0, 5, 5, 4, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 56, 48, 50), 0, 44), 118, 802, 0, (((5) & 4294967295) | (((5) & 4294967295) << 32)), (((4) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 119: Pinned reader rev8 still sees immutable "REV8LIVE" during write burst (4374=2)
 /// Finalize and record assertion result for check c119.
 fn c119_done(a:ints) -> ints =
   let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4374) == 2 &&
-            snap_eq8(a, 5500, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
+            snap_eq8(a, 5500, (((82) & 4294967295) | (((69) & 4294967295) << 32)), (((86) & 4294967295) | (((56) & 4294967295) << 32)), (((76) & 4294967295) | (((73) & 4294967295) << 32)), (((86) & 4294967295) | (((69) & 4294967295) << 32))) == 1) ? 1 : 0 in
   rec(a, 119, ok);
 /// Execute phase24 HTTP/KV contract check c119.
 fn c119(s:ints) -> ints =
@@ -1441,7 +1457,7 @@ fn c119(s:ints) -> ints =
 /// Finalize and record assertion result for check c120.
 fn c120_done(a:ints) -> ints =
   let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 3 &&
-            snap_eq8(a, 5510, 82, 69, 86, 57, 80, 82, 79, 68) == 1) ? 1 : 0 in
+            snap_eq8(a, 5510, (((82) & 4294967295) | (((69) & 4294967295) << 32)), (((86) & 4294967295) | (((57) & 4294967295) << 32)), (((80) & 4294967295) | (((82) & 4294967295) << 32)), (((79) & 4294967295) | (((68) & 4294967295) << 32))) == 1) ? 1 : 0 in
   rec(a, 120, ok);
 /// Execute phase24 HTTP/KV contract check c120.
 fn c120(s:ints) -> ints =
@@ -1584,51 +1600,51 @@ fn tr_chk_rc(a:ints, id:int, exp_err:int) -> ints =
 // 129: Pre-compaction recovery -> ok=1, count=4, valid_bytes=110
 /// Finalize and record assertion result for check c129.
 fn c129_done(a:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(a, 5800, 110, 8), 129, 1, 0, 4, 110, 0);
+  wal_chk_scan(wal_recover_scan(a, 5800, 110, 8), 129, 1, 0, 4, (((110) & 4294967295) | (((0) & 4294967295) << 32)));
 /// Execute phase24 HTTP/KV contract check c129.
 fn c129(s:ints) -> ints =
   let s1 = p24_p4(p24_p4(p24_p4(s, 5780, 107, 49, 107, 50), 5784, 107, 51, 97, 49), 5788, 98, 49, 97, 50) in
   let s2 = he_wr(he_wr(s1, 5792, 99), 5793, 49) in
-  let s3 = wal_append_record(s2, 5800, 160, 1, 2, 1, 5780, 2, 5786, 2) in
-  let s4 = wal_append_record(s3, 5828, 160, 1, 2, 2, 5782, 2, 5788, 2) in
-  let s5 = wal_append_record(s4, 5856, 160, 1, 2, 3, 5780, 2, 5790, 2) in
-  c129_done(wal_append_record(s5, 5884, 160, 2, 2, 4, 5782, 2, 5790, 0));
+  let s3 = wal_append_record(s2, ((5800) & 4294967295) | (((160) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 1, ((5780) & 4294967295) | (((2) & 4294967295) << 32), ((5786) & 4294967295) | (((2) & 4294967295) << 32)) in
+  let s4 = wal_append_record(s3, ((5828) & 4294967295) | (((160) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 2, ((5782) & 4294967295) | (((2) & 4294967295) << 32), ((5788) & 4294967295) | (((2) & 4294967295) << 32)) in
+  let s5 = wal_append_record(s4, ((5856) & 4294967295) | (((160) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 3, ((5780) & 4294967295) | (((2) & 4294967295) << 32), ((5790) & 4294967295) | (((2) & 4294967295) << 32)) in
+  c129_done(wal_append_record(s5, ((5884) & 4294967295) | (((160) & 4294967295) << 32), ((2) & 4294967295) | (((2) & 4294967295) << 32), 4, ((5782) & 4294967295) | (((2) & 4294967295) << 32), ((5790) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 130: Compacted WAL at s[5960..] with epoch bump (epoch=3, seq=1): only live PUT k1=a2 (28B)
 /// Execute phase24 HTTP/KV contract check c130.
 fn c130(s:ints) -> ints =
-  let s1 = wal_append_record(s, 5960, 128, 1, 3, 1, 5780, 2, 5790, 2) in
-  wal_chk_scan(wal_recover_scan(s1, 5960, 28, 8), 130, 1, 0, 1, 28, 0);
+  let s1 = wal_append_record(s, ((5960) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((3) & 4294967295) << 32), 1, ((5780) & 4294967295) | (((2) & 4294967295) << 32), ((5790) & 4294967295) | (((2) & 4294967295) << 32)) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 28, 8), 130, 1, 0, 1, (((28) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 131: Append live PUT k3=c1 (epoch=3, seq=2) -> 56B, count=2
 /// Execute phase24 HTTP/KV contract check c131.
 fn c131(s:ints) -> ints =
-  let s1 = wal_append_record(s, 5988, 128, 1, 3, 2, 5784, 2, 5792, 2) in
-  wal_chk_scan(wal_recover_scan(s1, 5960, 56, 8), 131, 1, 0, 2, 56, 0);
+  let s1 = wal_append_record(s, ((5988) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((3) & 4294967295) << 32), 2, ((5784) & 4294967295) | (((2) & 4294967295) << 32), ((5792) & 4294967295) | (((2) & 4294967295) << 32)) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 56, 8), 131, 1, 0, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 132: Non-monotonic sequence regression (epoch=3, seq=2 repeated) -> fail-closed -2
 /// Execute phase24 HTTP/KV contract check c132.
 fn c132(s:ints) -> ints =
-  let s1 = wal_append_record(s, 6016, 128, 1, 3, 2, 5780, 2, 5790, 2) in
-  wal_chk_scan(wal_recover_scan(s1, 5960, 84, 8), 132, 0, -2, 2, 56, 0);
+  let s1 = wal_append_record(s, ((6016) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((3) & 4294967295) << 32), 2, ((5780) & 4294967295) | (((2) & 4294967295) << 32), ((5790) & 4294967295) | (((2) & 4294967295) << 32)) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 84, 8), 132, 0, -2, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 133: Epoch regression (epoch=2 after epoch=3) -> fail-closed -3
 /// Execute phase24 HTTP/KV contract check c133.
 fn c133(s:ints) -> ints =
-  let s1 = wal_append_record(s, 6016, 128, 1, 2, 9, 5780, 2, 5790, 2) in
-  wal_chk_scan(wal_recover_scan(s1, 5960, 84, 8), 133, 0, -3, 2, 56, 0);
+  let s1 = wal_append_record(s, ((6016) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 9, ((5780) & 4294967295) | (((2) & 4294967295) << 32), ((5790) & 4294967295) | (((2) & 4294967295) << 32)) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 84, 8), 133, 0, -3, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 134: Invalid op=9 in WAL record header -> fail-closed -6
 /// Execute phase24 HTTP/KV contract check c134.
 fn c134(s:ints) -> ints =
-  let s1 = wal_append_record(s, 6016, 128, 1, 3, 3, 5780, 2, 5790, 2) in
+  let s1 = wal_append_record(s, ((6016) & 4294967295) | (((128) & 4294967295) << 32), ((1) & 4294967295) | (((3) & 4294967295) << 32), 3, ((5780) & 4294967295) | (((2) & 4294967295) << 32), ((5790) & 4294967295) | (((2) & 4294967295) << 32)) in
   let s2 = he_wr(s1, 6016 + 6, 9) in
-  wal_chk_scan(wal_recover_scan(s2, 5960, 84, 8), 134, 0, -6, 2, 56, 0);
+  wal_chk_scan(wal_recover_scan(s2, 5960, 84, 8), 134, 0, -6, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 135: Clean compacted WAL (56B, 2 live entries) still intact after negative tests
 /// Execute phase24 HTTP/KV contract check c135.
 fn c135(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 5960, 56, 8), 135, 1, 0, 2, 56, 0);
+  wal_chk_scan(wal_recover_scan(s, 5960, 56, 8), 135, 1, 0, 2, (((56) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // Group B: Adversarial HTTP/1.1 Chunked Trailer Smuggling Rejections
 // 136: Empty trailer "\r\n" (2B) -> valid (0)
@@ -1681,32 +1697,32 @@ fn c142(s:ints) -> ints =
 // 143: Replay X-Req-Id: 701 (from rev8) after burst writes -> dup=1, seq=1, wal=5, dupc=5, active=9
 /// Execute phase24 HTTP/KV contract check c143.
 fn c143(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 143, 701, 1, 1, 5, 5, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 143, 701, 1, (((1) & 4294967295) | (((5) & 4294967295) << 32)), (((5) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 144: New PUT X-Req-Id: 901 -> dup=0, seq=6, wal=6, dupc=5, active=9
 /// Execute phase24 HTTP/KV contract check c144.
 fn c144(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 57, 48, 49), 0, 44), 144, 901, 0, 6, 6, 5, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 57, 48, 49), 0, 44), 144, 901, 0, (((6) & 4294967295) | (((6) & 4294967295) << 32)), (((5) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 145: New PUT X-Req-Id: 902 -> dup=0, seq=7, wal=7, dupc=5, active=9
 /// Execute phase24 HTTP/KV contract check c145.
 fn c145(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 57, 48, 50), 0, 44), 145, 902, 0, 7, 7, 5, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 57, 48, 50), 0, 44), 145, 902, 0, (((7) & 4294967295) | (((7) & 4294967295) << 32)), (((5) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 146: New PUT X-Req-Id: 903 -> dup=0, seq=8, wal=8, dupc=5, active=9
 /// Execute phase24 HTTP/KV contract check c146.
 fn c146(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 57, 48, 51), 0, 44), 146, 903, 0, 8, 8, 5, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 57, 48, 51), 0, 44), 146, 903, 0, (((8) & 4294967295) | (((8) & 4294967295) << 32)), (((5) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 147: Replay X-Req-Id: 902 -> dup=1, seq=7, wal=8, dupc=6, active=9
 /// Execute phase24 HTTP/KV contract check c147.
 fn c147(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 57, 48, 50), 0, 44), 147, 902, 1, 7, 8, 6, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 57, 48, 50), 0, 44), 147, 902, 1, (((7) & 4294967295) | (((8) & 4294967295) << 32)), (((6) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // 148: Replay X-Req-Id: 802 (from MP-KV4 burst) -> dup=1, seq=5, wal=8, dupc=7, active=9
 /// Execute phase24 HTTP/KV contract check c148.
 fn c148(s:ints) -> ints =
-  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 56, 48, 50), 0, 44), 148, 802, 1, 5, 8, 7, 9);
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 56, 48, 50), 0, 44), 148, 802, 1, (((5) & 4294967295) | (((8) & 4294967295) << 32)), (((7) & 4294967295) | (((9) & 4294967295) << 32)));
 
 // ---------------------------------------------------------------------------
 // MP-KV6: HTTP Smuggling Matrix, Torn-Header Compaction & Snapshot Rollback
@@ -1801,7 +1817,7 @@ fn c156(s:ints) -> ints =
 // Group B: WAL Compaction Torn-Header Recovery (s[6200..6399])
 /// Execute one WAL persistence check step for v6 suite.
 fn v6_wal_step(s:ints, dst:int, op:int, seq:int, klen:int, vlen:int) -> ints =
-  wal_append_record(s, dst, 200 - (dst - 6200), op, 3, seq, 3072, klen, 3074, vlen);
+  wal_append_record(s, ((dst) & 4294967295) | (((200 - (dst - 6200)) & 4294967295) << 32), ((op) & 4294967295) | (((3) & 4294967295) << 32), seq, ((3072) & 4294967295) | (((klen) & 4294967295) << 32), ((3074) & 4294967295) | (((vlen) & 4294967295) << 32));
 
 // 157: Append 3 records at s[6200..] (28B + 28B + 24B = 80B) & clean scan
 /// Execute phase24 HTTP/KV contract check c157.
@@ -1814,7 +1830,7 @@ fn c157(s:ints) -> ints =
   let s3 = v6_wal_step(s2, p2, 3, 3, 0, 0) in
   let tot = (p2 + he_rd(s3, 1133)) - 6200 in
   let s4 = he_wr(s3, 6390, tot) in
-  wal_chk_scan(wal_recover_scan(s4, 6200, tot, 8), 157, 1, 0, 3, tot, 0);
+  wal_chk_scan(wal_recover_scan(s4, 6200, tot, 8), 157, 1, 0, 3, (((tot) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 158: Corrupted length prefix (klen += 100) in rec 3 -> torn stop at rec 2 (err=-7, cnt=2, torn=1)
 /// Execute phase24 HTTP/KV contract check c158.
@@ -1823,7 +1839,7 @@ fn c158(s:ints) -> ints =
   let tot = he_rd(s, 6390) in
   let old_k = he_rb(s, p2 + 16) in
   let a = wal_recover_scan(he_wr(s, p2 + 16, old_k + 100), 6200, tot, 8) in
-  let r = wal_chk_scan(a, 158, 1, -7, 2, p2 - 6200, 1) in
+  let r = wal_chk_scan(a, 158, 1, -7, 2, (((p2 - 6200) & 4294967295) | (((1) & 4294967295) << 32))) in
   he_wr(r, p2 + 16, old_k);
 
 // 159: Truncated CRC trailer (tot - 2) -> torn stop at rec 2 (err=-7, cnt=2, torn=1)
@@ -1831,7 +1847,7 @@ fn c158(s:ints) -> ints =
 fn c159(s:ints) -> ints =
   let p2 = he_rd(s, 6391) in
   let tot = he_rd(s, 6390) in
-  wal_chk_scan(wal_recover_scan(s, 6200, tot - 2, 8), 159, 1, -7, 2, p2 - 6200, 1);
+  wal_chk_scan(wal_recover_scan(s, 6200, tot - 2, 8), 159, 1, -7, 2, (((p2 - 6200) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 160: Bit-flip in rec 3 CRC trailer -> fail-closed (ok=0, err=-5, cnt=2, torn=0)
 /// Execute phase24 HTTP/KV contract check c160.
@@ -1841,7 +1857,7 @@ fn c160(s:ints) -> ints =
   let tail = 6200 + tot - 1 in
   let old_b = he_rb(s, tail) in
   let a = wal_recover_scan(he_wr(s, tail, old_b ^ 1), 6200, tot, 8) in
-  let r = wal_chk_scan(a, 160, 0, -5, 2, p2 - 6200, 0) in
+  let r = wal_chk_scan(a, 160, 0, -5, 2, (((p2 - 6200) & 4294967295) | (((0) & 4294967295) << 32))) in
   he_wr(r, tail, old_b);
 
 // 161: Partial checkpoint swap (invalid op=9 in rec 3) -> fail-closed (ok=0, err=-6, cnt=2, torn=0)
@@ -1851,7 +1867,7 @@ fn c161(s:ints) -> ints =
   let tot = he_rd(s, 6390) in
   let old_op = he_rb(s, p2 + 6) in
   let a = wal_recover_scan(he_wr(s, p2 + 6, 9), 6200, tot, 8) in
-  let r = wal_chk_scan(a, 161, 0, -6, 2, p2 - 6200, 0) in
+  let r = wal_chk_scan(a, 161, 0, -6, 2, (((p2 - 6200) & 4294967295) | (((0) & 4294967295) << 32))) in
   he_wr(r, p2 + 6, old_op);
 
 // 162: Corrupted magic byte in rec 3 -> fail-closed (ok=0, err=-1, cnt=2, torn=0)
@@ -1861,7 +1877,7 @@ fn c162(s:ints) -> ints =
   let tot = he_rd(s, 6390) in
   let old_m = he_rb(s, p2) in
   let a = wal_recover_scan(he_wr(s, p2, old_m ^ 255), 6200, tot, 8) in
-  let r = wal_chk_scan(a, 162, 0, -1, 2, p2 - 6200, 0) in
+  let r = wal_chk_scan(a, 162, 0, -1, 2, (((p2 - 6200) & 4294967295) | (((0) & 4294967295) << 32))) in
   he_wr(r, p2, old_m);
 
 // Group C: Multi-Epoch rev8 -> rev9 -> rollback Snapshot Isolation (s[6400..6499])
@@ -2018,8 +2034,10 @@ fn c178(s:ints) -> ints =
 
 // Group B: Multi-Epoch WAL Compaction, Interleaved Tombstone+Reinsert & Zero-Orphan Pins
 /// Execute one WAL operation check for v7 suite.
-fn v7_wal_op(s:ints, dst:int, op:int, ep:int, seq:int, klen:int, vlen:int) -> ints =
-  wal_append_record(s, dst, 200 - (dst - 7000), op, ep, seq, 3072, klen, 3074, vlen);
+fn v7_wal_op(s:ints, dst:int, op:int, ep:int, seq:int, klen_vlen:int) -> ints =
+  let klen = ((klen_vlen & 4294967295) << 32) >> 32 in
+  let vlen = klen_vlen >> 32 in
+  wal_append_record(s, ((dst) & 4294967295) | (((200 - (dst - 7000)) & 4294967295) << 32), ((op) & 4294967295) | (((ep) & 4294967295) << 32), seq, ((3072) & 4294967295) | (((klen) & 4294967295) << 32), ((3074) & 4294967295) | (((vlen) & 4294967295) << 32));
 
 // 179: Interleaved PUT + DEL + PUT reinsert at s[7000..] -> 3 recs (put=2, del=1)
 /// Finalize and record assertion result for check c179.
@@ -2028,11 +2046,11 @@ fn c179_done(a:ints) -> ints =
                he_rd(a, 1126) == 2 && he_rd(a, 1127) == 1 && he_rd(a, 1129) == 0) ? 1 : 0);
 /// Execute phase24 HTTP/KV contract check c179.
 fn c179(s:ints) -> ints =
-  let s0 = v7_wal_op(s, 7000, 1, 4, 1, 2, 2) in
+  let s0 = v7_wal_op(s, 7000, 1, 4, 1, (((2) & 4294967295) | (((2) & 4294967295) << 32))) in
   let p1 = 7000 + he_rd(s0, 1133) in
-  let s1 = v7_wal_op(s0, p1, 2, 4, 2, 2, 0) in
+  let s1 = v7_wal_op(s0, p1, 2, 4, 2, (((2) & 4294967295) | (((0) & 4294967295) << 32))) in
   let p2 = p1 + he_rd(s1, 1133) in
-  let s2 = v7_wal_op(s1, p2, 1, 4, 3, 2, 2) in
+  let s2 = v7_wal_op(s1, p2, 1, 4, 3, (((2) & 4294967295) | (((2) & 4294967295) << 32))) in
   let tot = (p2 + he_rd(s2, 1133)) - 7000 in
   c179_done(wal_recover_scan(s2, 7000, tot, 8));
 
@@ -2065,22 +2083,22 @@ fn c183(s:ints) -> ints =
 // 184: Compacted surviving record PUT (ep=6, seq=1, 28B) at s[7300..] -> clean scan
 /// Execute phase24 HTTP/KV contract check c184.
 fn c184(s:ints) -> ints =
-  let s0 = wal_append_record(s, 7300, 200, 1, 6, 1, 3072, 2, 3074, 2) in
+  let s0 = wal_append_record(s, ((7300) & 4294967295) | (((200) & 4294967295) << 32), ((1) & 4294967295) | (((6) & 4294967295) << 32), 1, ((3072) & 4294967295) | (((2) & 4294967295) << 32), ((3074) & 4294967295) | (((2) & 4294967295) << 32)) in
   let l = he_rd(s0, 1133) in
-  wal_chk_scan(wal_recover_scan(he_wr(s0, 7490, l), 7300, l, 8), 184, 1, 0, 1, l, 0);
+  wal_chk_scan(wal_recover_scan(he_wr(s0, 7490, l), 7300, l, 8), 184, 1, 0, 1, (((l) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 185: Partial-page flush (truncate 5B off 1-record WAL) -> torn stop (ok=1, err=-7, cnt=0, torn=1)
 /// Execute phase24 HTTP/KV contract check c185.
 fn c185(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7300, he_rd(s, 7490) - 5, 8), 185, 1, -7, 0, 0, 1);
+  wal_chk_scan(wal_recover_scan(s, 7300, he_rd(s, 7490) - 5, 8), 185, 1, -7, 0, (((0) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 186: Append CHECKPOINT (ep=6, seq=2, 24B) after surviving PUT -> cnt=2
 /// Execute phase24 HTTP/KV contract check c186.
 fn c186(s:ints) -> ints =
   let p1 = 7300 + he_rd(s, 7490) in
-  let s0 = wal_append_record(s, p1, 100, 3, 6, 2, 3072, 0, 3074, 0) in
+  let s0 = wal_append_record(s, ((p1) & 4294967295) | (((100) & 4294967295) << 32), ((3) & 4294967295) | (((6) & 4294967295) << 32), 2, ((3072) & 4294967295) | (((0) & 4294967295) << 32), ((3074) & 4294967295) | (((0) & 4294967295) << 32)) in
   let tot = he_rd(s, 7490) + he_rd(s0, 1133) in
-  wal_chk_scan(wal_recover_scan(s0, 7300, tot, 8), 186, 1, 0, 2, tot, 0);
+  wal_chk_scan(wal_recover_scan(s0, 7300, tot, 8), 186, 1, 0, 2, (((tot) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 187: Zero-orphan snapshot refcount lifecycle (rev7 & rev8) -> pin0=0, pin1=0
 /// Execute phase24 HTTP/KV contract check c187.
@@ -2108,32 +2126,34 @@ fn c188(s:ints) -> ints =
 
 // Group A: WAL Truncated-Tail / Corrupt-CRC Crash Recovery & Replay Idempotency
 /// Execute one WAL operation check for v8 suite.
-fn v8_wal_op(s:ints, dst:int, op:int, ep:int, seq:int, klen:int, vlen:int) -> ints =
-  wal_append_record(s, dst, 200 - (dst - 7500), op, ep, seq, 3072, klen, 3074, vlen);
+fn v8_wal_op(s:ints, dst:int, op:int, ep:int, seq:int, klen_vlen:int) -> ints =
+  let klen = ((klen_vlen & 4294967295) << 32) >> 32 in
+  let vlen = klen_vlen >> 32 in
+  wal_append_record(s, ((dst) & 4294967295) | (((200 - (dst - 7500)) & 4294967295) << 32), ((op) & 4294967295) | (((ep) & 4294967295) << 32), seq, ((3072) & 4294967295) | (((klen) & 4294967295) << 32), ((3074) & 4294967295) | (((vlen) & 4294967295) << 32));
 
 // 189: Append 4 records (PUT ep=7 seq=1..3, CHECKPOINT ep=7 seq=4) at s[7500..]
 /// Execute phase24 HTTP/KV contract check c189.
 fn c189(s:ints) -> ints =
-  let s0 = v8_wal_op(s, 7500, 1, 7, 1, 2, 2) in
+  let s0 = v8_wal_op(s, 7500, 1, 7, 1, (((2) & 4294967295) | (((2) & 4294967295) << 32))) in
   let p1 = 7500 + he_rd(s0, 1133) in
-  let s1 = v8_wal_op(he_wr(s0, 7690, p1), p1, 1, 7, 2, 2, 2) in
+  let s1 = v8_wal_op(he_wr(s0, 7690, p1), p1, 1, 7, 2, (((2) & 4294967295) | (((2) & 4294967295) << 32))) in
   let p2 = p1 + he_rd(s1, 1133) in
-  let s2 = v8_wal_op(he_wr(s1, 7691, p2), p2, 1, 7, 3, 2, 2) in
+  let s2 = v8_wal_op(he_wr(s1, 7691, p2), p2, 1, 7, 3, (((2) & 4294967295) | (((2) & 4294967295) << 32))) in
   let p3 = p2 + he_rd(s2, 1133) in
-  let s3 = v8_wal_op(he_wr(s2, 7692, p3), p3, 3, 7, 4, 0, 0) in
+  let s3 = v8_wal_op(he_wr(s2, 7692, p3), p3, 3, 7, 4, (((0) & 4294967295) | (((0) & 4294967295) << 32))) in
   let tot = (p3 + he_rd(s3, 1133)) - 7500 in
   let s4 = he_wr(s3, 7693, tot) in
-  wal_chk_scan(wal_recover_scan(s4, 7500, tot, 8), 189, 1, 0, 4, tot, 0);
+  wal_chk_scan(wal_recover_scan(s4, 7500, tot, 8), 189, 1, 0, 4, (((tot) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 190: Truncate 3B from rec 4 -> clean torn stop at rec 3 (err=-7, cnt=3, torn=1)
 /// Execute phase24 HTTP/KV contract check c190.
 fn c190(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7500, he_rd(s, 7693) - 3, 8), 190, 1, -7, 3, he_rd(s, 7692) - 7500, 1);
+  wal_chk_scan(wal_recover_scan(s, 7500, he_rd(s, 7693) - 3, 8), 190, 1, -7, 3, (((he_rd(s, 7692) - 7500) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 191: Truncate rec 4 + 1B of rec 3 -> clean torn stop at rec 2 (err=-7, cnt=2, torn=1)
 /// Execute phase24 HTTP/KV contract check c191.
 fn c191(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7500, (he_rd(s, 7692) - 7500) - 1, 8), 191, 1, -7, 2, he_rd(s, 7691) - 7500, 1);
+  wal_chk_scan(wal_recover_scan(s, 7500, (he_rd(s, 7692) - 7500) - 1, 8), 191, 1, -7, 2, (((he_rd(s, 7691) - 7500) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 192: Flip 1 bit in rec 2 CRC trailer -> fail-closed (ok=0, err=-5, cnt=1, torn=0)
 /// Execute phase24 HTTP/KV contract check c192.
@@ -2142,7 +2162,7 @@ fn c192(s:ints) -> ints =
   let tail2 = he_rd(s, 7691) - 1 in
   let old_b = he_rb(s, tail2) in
   let a = wal_recover_scan(he_wr(s, tail2, old_b ^ 1), 7500, he_rd(s, 7693), 8) in
-  let r = wal_chk_scan(a, 192, 0, -5, 1, p1 - 7500, 0) in
+  let r = wal_chk_scan(a, 192, 0, -5, 1, (((p1 - 7500) & 4294967295) | (((0) & 4294967295) << 32))) in
   he_wr(r, tail2, old_b);
 
 // 193: Tamper rec 2 version byte (ver=2) -> bad version fail-closed before CRC (ok=0, err=-6, cnt=1, torn=0)
@@ -2151,7 +2171,7 @@ fn c193(s:ints) -> ints =
   let p1 = he_rd(s, 7690) in
   let old_v = he_rb(s, p1 + 4) in
   let a = wal_recover_scan(he_wr(s, p1 + 4, 2), 7500, he_rd(s, 7693), 8) in
-  let r = wal_chk_scan(a, 193, 0, -6, 1, p1 - 7500, 0) in
+  let r = wal_chk_scan(a, 193, 0, -6, 1, (((p1 - 7500) & 4294967295) | (((0) & 4294967295) << 32))) in
   he_wr(r, p1 + 4, old_v);
 
 // 194: Fresh idempotent PUT tx_id=2001 + replay -> wal=1, dupc=1, rev=9
@@ -2285,9 +2305,9 @@ fn c207_done(a:ints, p1:int) -> ints =
 /// Execute phase24 HTTP/KV contract check c207.
 fn c207(s:ints) -> ints =
   let s0 = p24_p4(s, 7876, 97, 98, 49, 50) in
-  let s1 = wal_append_record(s0, 7880, 100, 1, 8, 1, 7876, 1, 7878, 1) in
+  let s1 = wal_append_record(s0, ((7880) & 4294967295) | (((100) & 4294967295) << 32), ((1) & 4294967295) | (((8) & 4294967295) << 32), 1, ((7876) & 4294967295) | (((1) & 4294967295) << 32), ((7878) & 4294967295) | (((1) & 4294967295) << 32)) in
   let p1 = 7880 + he_rd(s1, 1133) in
-  let s2 = wal_append_record(s1, p1, 100, 1, 8, 2, 7877, 1, 7879, 1) in
+  let s2 = wal_append_record(s1, ((p1) & 4294967295) | (((100) & 4294967295) << 32), ((1) & 4294967295) | (((8) & 4294967295) << 32), 2, ((7877) & 4294967295) | (((1) & 4294967295) << 32), ((7879) & 4294967295) | (((1) & 4294967295) << 32)) in
   let tot = (p1 + he_rd(s2, 1133)) - 7880 in
   c207_done(wal_recover_scan(s2, 7880, tot, 8), p1);
 
@@ -2385,14 +2405,14 @@ fn v9_replay_chk(a:ints, id:int, exp_code:int, exp_next:int) -> ints =
 /// Execute phase24 HTTP/KV contract check c216.
 fn c216(s:ints) -> ints =
   let s0 = p24_p4(s, 7600, 103, 49, 118, 49) in
-  let s1 = wal_append_record(s0, 7604, 160, 1, 10, 1, 7600, 2, 7602, 2) in
+  let s1 = wal_append_record(s0, ((7604) & 4294967295) | (((160) & 4294967295) << 32), ((1) & 4294967295) | (((10) & 4294967295) << 32), 1, ((7600) & 4294967295) | (((2) & 4294967295) << 32), ((7602) & 4294967295) | (((2) & 4294967295) << 32)) in
   let p1 = 7604 + he_rd(s1, 1133) in
-  let s2 = wal_append_record(s1, p1, 160 - (p1 - 7604), 1, 10, 2, 7600, 2, 7602, 2) in
+  let s2 = wal_append_record(s1, ((p1) & 4294967295) | (((160 - (p1 - 7604)) & 4294967295) << 32), ((1) & 4294967295) | (((10) & 4294967295) << 32), 2, ((7600) & 4294967295) | (((2) & 4294967295) << 32), ((7602) & 4294967295) | (((2) & 4294967295) << 32)) in
   let p2 = p1 + he_rd(s2, 1133) in
-  let s3 = wal_append_record(s2, p2, 160 - (p2 - 7604), 1, 10, 3, 7600, 2, 7602, 2) in
+  let s3 = wal_append_record(s2, ((p2) & 4294967295) | (((160 - (p2 - 7604)) & 4294967295) << 32), ((1) & 4294967295) | (((10) & 4294967295) << 32), 3, ((7600) & 4294967295) | (((2) & 4294967295) << 32), ((7602) & 4294967295) | (((2) & 4294967295) << 32)) in
   let tot = (p2 + he_rd(s3, 1133)) - 7604 in
   let s4 = he_wr(s3, 7891, 1) in
-  wal_chk_scan(wal_recover_scan(s4, 7604, tot, 8), 216, 1, 0, 3, tot, 0);
+  wal_chk_scan(wal_recover_scan(s4, 7604, tot, 8), 216, 1, 0, 3, (((tot) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 217: Replay seq=1 on exp=1 -> applied (code=1, next=2)
 /// Execute phase24 HTTP/KV contract check c217.
@@ -2540,33 +2560,33 @@ fn c235(s:ints) -> ints =
 /// Execute phase24 HTTP/KV contract check c236.
 fn c236(s:ints) -> ints =
   let s0 = p24_p4(s, 7590, 107, 49, 118, 49) in
-  let s1 = wal_append_record(s0, 7600, 96, 1, 1, 1, 7590, 2, 7592, 2) in
+  let s1 = wal_append_record(s0, ((7600) & 4294967295) | (((96) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 1, ((7590) & 4294967295) | (((2) & 4294967295) << 32), ((7592) & 4294967295) | (((2) & 4294967295) << 32)) in
   let p1 = 7600 + he_rd(s1, 1133) in
-  let s2 = wal_append_record(he_wr(s1, 7580, p1), p1, 96 - (p1 - 7600), 1, 1, 2, 7590, 2, 7592, 2) in
+  let s2 = wal_append_record(he_wr(s1, 7580, p1), ((p1) & 4294967295) | (((96 - (p1 - 7600)) & 4294967295) << 32), ((1) & 4294967295) | (((1) & 4294967295) << 32), 2, ((7590) & 4294967295) | (((2) & 4294967295) << 32), ((7592) & 4294967295) | (((2) & 4294967295) << 32)) in
   let p2 = p1 + he_rd(s2, 1133) in
-  let s3 = wal_append_record(he_wr(s2, 7581, p2), p2, 96 - (p2 - 7600), 3, 1, 3, 0, 0, 0, 0) in
+  let s3 = wal_append_record(he_wr(s2, 7581, p2), ((p2) & 4294967295) | (((96 - (p2 - 7600)) & 4294967295) << 32), ((3) & 4294967295) | (((1) & 4294967295) << 32), 3, ((0) & 4294967295) | (((0) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32)) in
   let tot1 = (p2 + he_rd(s3, 1133)) - 7600 in
-  wal_chk_scan(wal_recover_scan(he_wr(s3, 7582, tot1), 7600, tot1, 8), 236, 1, 0, 3, tot1, 0);
+  wal_chk_scan(wal_recover_scan(he_wr(s3, 7582, tot1), 7600, tot1, 8), 236, 1, 0, 3, (((tot1) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 237: Seg 2 (post-rollover) at s[7700..]: append 2 uncheckpointed tail PUTs (ep=2, seq=4..5)
 /// Execute phase24 HTTP/KV contract check c237.
 fn c237(s:ints) -> ints =
-  let s1 = wal_append_record(s, 7700, 96, 1, 2, 4, 7590, 2, 7592, 2) in
+  let s1 = wal_append_record(s, ((7700) & 4294967295) | (((96) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 4, ((7590) & 4294967295) | (((2) & 4294967295) << 32), ((7592) & 4294967295) | (((2) & 4294967295) << 32)) in
   let q1 = 7700 + he_rd(s1, 1133) in
-  let s2 = wal_append_record(he_wr(s1, 7584, q1), q1, 96 - (q1 - 7700), 1, 2, 5, 7590, 2, 7592, 2) in
+  let s2 = wal_append_record(he_wr(s1, 7584, q1), ((q1) & 4294967295) | (((96 - (q1 - 7700)) & 4294967295) << 32), ((1) & 4294967295) | (((2) & 4294967295) << 32), 5, ((7590) & 4294967295) | (((2) & 4294967295) << 32), ((7592) & 4294967295) | (((2) & 4294967295) << 32)) in
   let tot2 = (q1 + he_rd(s2, 1133)) - 7700 in
-  wal_chk_scan(wal_recover_scan(he_wr(s2, 7583, tot2), 7700, tot2, 8), 237, 1, 0, 2, tot2, 0);
+  wal_chk_scan(wal_recover_scan(he_wr(s2, 7583, tot2), 7700, tot2, 8), 237, 1, 0, 2, (((tot2) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 238: After dropping seg 1 post-checkpoint, seg 2 uncheckpointed tail (seq=4,5) survives
 /// Execute phase24 HTTP/KV contract check c238.
 fn c238(s:ints) -> ints =
   let tot2 = he_rd(s, 7583) in
-  wal_chk_scan(wal_recover_scan(s, 7700, tot2, 8), 238, 1, 0, 2, tot2, 0);
+  wal_chk_scan(wal_recover_scan(s, 7700, tot2, 8), 238, 1, 0, 2, (((tot2) & 4294967295) | (((0) & 4294967295) << 32)));
 
 // 239: Corrupt last byte of seg 1 checkpoint record -> fail-closed (ok=0, err=-5, cnt=2)
 /// Finalize and record assertion result for check c239.
 fn c239_done(a:ints, off:int, old_b:int) -> ints =
-  he_wr(wal_chk_scan(a, 239, 0, -5, 2, he_rd(a, 7581) - 7600, 0), off, old_b);
+  he_wr(wal_chk_scan(a, 239, 0, -5, 2, (((he_rd(a, 7581) - 7600) & 4294967295) | (((0) & 4294967295) << 32))), off, old_b);
 /// Execute phase24 HTTP/KV contract check c239.
 fn c239(s:ints) -> ints =
   let off = 7600 + he_rd(s, 7582) - 1 in
@@ -2576,7 +2596,7 @@ fn c239(s:ints) -> ints =
 // 240: Seg 2 with 4B torn tail on record 5 -> clean torn stop keeps record 4 (err=-7, cnt=1, torn=1)
 /// Execute phase24 HTTP/KV contract check c240.
 fn c240(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7700, he_rd(s, 7583) - 4, 8), 240, 1, -7, 1, he_rd(s, 7584) - 7700, 1);
+  wal_chk_scan(wal_recover_scan(s, 7700, he_rd(s, 7583) - 4, 8), 240, 1, -7, 1, (((he_rd(s, 7584) - 7700) & 4294967295) | (((1) & 4294967295) << 32)));
 
 // 241: Rollover idempotent PUT req_id=4001 (seg1) & req_id=4002 (seg2) -> wal=2, dupc=0
 /// Execute phase24 HTTP/KV contract check c241.

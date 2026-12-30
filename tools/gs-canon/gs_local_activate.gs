@@ -1153,7 +1153,21 @@ effect(mmap) fn s_st_g3(st:int) -> int =
 
 // Emit JSON receipt into st + 70000, returns length
 /// gs_local_activate: emit receipt activate [effect(mmap)] (st, final_state, consumer, active_link, ...) -> int =.
-effect(mmap) fn emit_receipt_activate(st:int, final_state:int, consumer:int, active_link:int, source_ref:int, proof_digest:int, idem_key:int, replay:int, staged_art:int, src_art:int, art_sha:int, prev_target:int, prev_ver:int, new_ver:int, active_after:int, rolled_back:int, confirm_rc:int, dry_run:int) -> int =
+effect(mmap) fn emit_receipt_activate(st:int, final_state:int, consumer:int, active_link:int) -> int =
+  let source_ref = sget(st, 40) in
+  let proof_digest = sget(st, 41) in
+  let idem_key = sget(st, 42) in
+  let replay = sget(st, 43) in
+  let staged_art = sget(st, 44) in
+  let src_art = sget(st, 45) in
+  let art_sha = sget(st, 46) in
+  let prev_target = sget(st, 47) in
+  let prev_ver = sget(st, 48) in
+  let new_ver = sget(st, 49) in
+  let active_after = sget(st, 50) in
+  let rolled_back = sget(st, 51) in
+  let confirm_rc = sget(st, 52) in
+  let dry_run = sget(st, 53) in
   let b = bp_set(st, st + 70000, 0) in
   let b = bp_put4(b, 123, 10, 32, 32) in
   let b = bp_put4(b, 34, 115, 99, 104) in
@@ -1326,7 +1340,17 @@ effect(mmap) fn emit_receipt_activate(st:int, final_state:int, consumer:int, act
   sget(b, 2);
 
 /// gs_local_activate: emit receipt rollback [effect(mmap)] (st, final_state, consumer, active_link, ...) -> int =.
-effect(mmap) fn emit_receipt_rollback(st:int, final_state:int, consumer:int, active_link:int, source_ref:int, proof_digest:int, idem_key:int, replay:int, from_key:int, prev_target:int, prev_ver:int, restore_target:int, restore_ver:int, confirm_rc:int) -> int =
+effect(mmap) fn emit_receipt_rollback(st:int, final_state:int, consumer:int, active_link:int) -> int =
+  let source_ref = sget(st, 56) in
+  let proof_digest = sget(st, 57) in
+  let idem_key = sget(st, 58) in
+  let replay = sget(st, 59) in
+  let from_key = sget(st, 60) in
+  let prev_target = sget(st, 61) in
+  let prev_ver = sget(st, 62) in
+  let restore_target = sget(st, 63) in
+  let restore_ver = sget(st, 64) in
+  let confirm_rc = sget(st, 65) in
   let b = bp_set(st, st + 70000, 0) in
   let b = bp_put4(b, 123, 10, 32, 32) in
   let b = bp_put4(b, 34, 115, 99, 104) in
@@ -1593,7 +1617,16 @@ effect(mmap, net_tcp, read, write, close) fn atlas_confirm_activated(st:int, tas
 
 // Core activate (returns 0=Confirmed/replay/dryrun, 1=ROLLBACK, 2=missing art, 3=io)
 /// gs_local_activate: do activate [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st, state_dir, consumer, art_path, ...) -> int =.
-effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, net_tcp) fn do_activate(st:int, state_dir:int, consumer:int, art_path:int, new_ver:int, src_ref:int, proof_d:int, idem_key:int, link_arg:int, dry_run:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
+effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, net_tcp) fn do_activate(st:int, state_dir:int, consumer:int, art_path:int) -> int =
+  let new_ver = sget(st, 68) in
+  let src_ref = sget(st, 69) in
+  let proof_d = sget(st, 70) in
+  let idem_key = sget(st, 71) in
+  let link_arg = sget(st, 72) in
+  let dry_run = sget(st, 73) in
+  let from_cli = sget(st, 74) in
+  let arr_ptr = sget(st, 75) in
+  let cnt = sget(st, 76) in
   let mk0 = dry_run == 0 ? mkdir_p(st, state_dir) : 0 in
   let lfd = dry_run == 0 ? lock_open(st + (mk0 & 0), state_dir) : 0 in
   (dry_run == 0 && lfd < 0) ? (let w = write_err(st, s_err_io(st)) in 3 + ((mk0 + w) & 0)) :
@@ -1626,7 +1659,7 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   dry_run != 0 ? (
     let z0 = wr_b(st + 4096, 0, 0) in
     let z1 = wr_b(st + 140000, 0, 0) in
-    let jlen = emit_receipt_activate(st + ((z0 + z1) & 0), s_st_conf(st), consumer, active_link, src_ref, proof_d, idem_key, 0, staged, art_path, art_sha, prev_t, prev_v, new_ver, staged, 0, 0, 1) in
+    let jlen = emit_receipt_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(st + ((z0 + z1) & 0), 40, src_ref), 41, proof_d), 42, idem_key), 43, 0), 44, staged), 45, art_path), 46, art_sha), 47, prev_t), 48, prev_v), 49, new_ver), 50, staged), 51, 0), 52, 0), 53, 1), s_st_conf(st), consumer, active_link) in
     let u = lock_close(lfd) in
     let w = write_out(st + 70000, jlen) in
     0 + ((u + w) & 0)
@@ -1656,7 +1689,7 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   let ae = ac_rc != 0 ? write_err(st, s_err_atlas(st)) : 0 in
   let fstate = crc == 0 ? s_st_conf(st) : s_st_rb(st) in
   let after_t = readlink_pool(st, active_link) in
-  let jlen = emit_receipt_activate(st, fstate, consumer, active_link, src_ref, proof_d, idem_key, 0, staged, art_path, art_sha, prev_t, prev_v, new_ver, after_t, rb_flag, crc, 0) in
+  let jlen = emit_receipt_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(st, 40, src_ref), 41, proof_d), 42, idem_key), 43, 0), 44, staged), 45, art_path), 46, art_sha), 47, prev_t), 48, prev_v), 49, new_ver), 50, after_t), 51, rb_flag), 52, crc), 53, 0), fstate, consumer, active_link) in
   let wr = atomic_write_buf(st, rpath, st + 70000, jlen) in
   let u = lock_close(lfd) in
   let w = write_out(st + 70000, jlen) in
@@ -1664,7 +1697,14 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
 
 // Core rollback (returns 0=RolledBackConfirmed/replay, 1=RollbackConfirmFailed, 2=missing src/no prev_target, 3=io)
 /// gs_local_activate: do rollback [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st, state_dir, consumer, from_key, ...) -> int =.
-effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, unlink, dup2, fork, execve, wait4, getpid, mmap) fn do_rollback(st:int, state_dir:int, consumer:int, from_key:int, idem_key:int, src_ref:int, proof_d:int, link_arg:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
+effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, unlink, dup2, fork, execve, wait4, getpid, mmap) fn do_rollback(st:int, state_dir:int, consumer:int, from_key:int) -> int =
+  let idem_key = sget(st, 80) in
+  let src_ref = sget(st, 81) in
+  let proof_d = sget(st, 82) in
+  let link_arg = sget(st, 83) in
+  let from_cli = sget(st, 84) in
+  let arr_ptr = sget(st, 85) in
+  let cnt = sget(st, 86) in
   let mk0 = mkdir_p(st, state_dir) in
   let lfd = lock_open(st + (mk0 & 0), state_dir) in
   lfd < 0 ? (let w = write_err(st, s_err_io(st)) in 3 + ((mk0 + w) & 0)) :
@@ -1703,7 +1743,7 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   ) :
   let crc = run_confirm(st, active_link, restore_v, from_cli, arr_ptr, cnt) in
   let fstate = crc == 0 ? s_st_rbc(st) : s_st_rbf(st) in
-  let jlen = emit_receipt_rollback(st, fstate, consumer, active_link, src_ref, proof_d, idem_key, 0, from_key, cur_t, cur_v, restore_t, restore_v, crc) in
+  let jlen = emit_receipt_rollback(sset(sset(sset(sset(sset(sset(sset(sset(sset(sset(st, 56, src_ref), 57, proof_d), 58, idem_key), 59, 0), 60, from_key), 61, cur_t), 62, cur_v), 63, restore_t), 64, restore_v), 65, crc), fstate, consumer, active_link) in
   let wr = atomic_write_buf(st, rpath, st + 70000, jlen) in
   let u = lock_close(lfd) in
   let w = write_out(st + 70000, jlen) in
@@ -1891,24 +1931,24 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   let u0 = wr_u64_le(st, 400000, s_active_tok(st)) in
   let z = u0 & 0 in
   // 1. activate v1
-  let r1 = do_activate(st + z, state, s_def_cons(st), a1, s_st_t1(st), s_st_g1(st), s_st_p1(st), s_st_iv1(st), link, 0, 0, st + 400000, 1) in
+  let r1 = do_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(st + z, 68, s_st_t1(st)), 69, s_st_g1(st)), 70, s_st_p1(st)), 71, s_st_iv1(st)), 72, link), 73, 0), 74, 0), 75, st + 400000), 76, 1), state, s_def_cons(st), a1) in
   (r1 != 0 || st_has(st, s_chk_v2(st)) == 0 || st_has(st, s_chk_conf(st)) == 0 || st_has(st, s_chk_pnone(st)) == 0) ? 11 :
   // 2. rollback on initial v1 must fail closed (rc=2)
-  let rbad = do_rollback(st, state, s_def_cons(st), s_st_iv1(st), s_st_rbb(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 1) in
+  let rbad = do_rollback(sset(sset(sset(sset(sset(sset(sset(st, 80, s_st_rbb(st)), 81, s_op_rb(st)), 82, s_op_rb(st)), 83, link), 84, 0), 85, st + 400000), 86, 1), state, s_def_cons(st), s_st_iv1(st)) in
   rbad != 2 ? 12 :
   // 3. activate v2
-  let r2 = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 1) in
+  let r2 = do_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(st, 68, s_st_t2(st)), 69, s_st_g2(st)), 70, s_st_p2(st)), 71, s_st_iv2(st)), 72, link), 73, 0), 74, 0), 75, st + 400000), 76, 1), state, s_def_cons(st), a2) in
   (r2 != 0 || st_has(st, s_chk_conf(st)) == 0) ? 13 :
   // 4. replay idem-v2
-  let r2p = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 1) in
+  let r2p = do_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(st, 68, s_st_t2(st)), 69, s_st_g2(st)), 70, s_st_p2(st)), 71, s_st_iv2(st)), 72, link), 73, 0), 74, 0), 75, st + 400000), 76, 1), state, s_def_cons(st), a2) in
   (r2p != 0 || st_has(st, s_chk_rep_t(st)) == 0) ? 14 :
   // 5. explicit rollback v2 -> v1 with confirming probe + replay
-  let rb1 = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 1) in
+  let rb1 = do_rollback(sset(sset(sset(sset(sset(sset(sset(st, 80, s_st_rb1(st)), 81, s_op_rb(st)), 82, s_op_rb(st)), 83, link), 84, 0), 85, st + 400000), 86, 1), state, s_def_cons(st), s_st_iv2(st)) in
   (rb1 != 0 || st_has(st, s_chk_v2(st)) == 0 || st_has(st, s_chk_rbc(st)) == 0 || st_has(st, s_chk_nv1(st)) == 0 || st_eq_v1(st, link) == 0) ? 15 :
-  let rb1p = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 1) in
+  let rb1p = do_rollback(sset(sset(sset(sset(sset(sset(sset(st, 80, s_st_rb1(st)), 81, s_op_rb(st)), 82, s_op_rb(st)), 83, link), 84, 0), 85, st + 400000), 86, 1), state, s_def_cons(st), s_st_iv2(st)) in
   (rb1p != 0 || st_has(st, s_chk_rep_t(st)) == 0) ? 17 :
   // 6. activate failing v3 -> auto-rollback to v1 (rc=1)
-  let r3 = do_activate(st, state, s_def_cons(st), a3, s_st_t3(st), s_st_g3(st), s_st_p3(st), s_st_iv3(st), link, 0, 0, st + 400000, 1) in
+  let r3 = do_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(st, 68, s_st_t3(st)), 69, s_st_g3(st)), 70, s_st_p3(st)), 71, s_st_iv3(st)), 72, link), 73, 0), 74, 0), 75, st + 400000), 76, 1), state, s_def_cons(st), a3) in
   (r3 != 1 || st_has(st, s_chk_rb(st)) == 0 || st_has(st, s_chk_rbt(st)) == 0 || st_has(st, s_chk_okf(st)) == 0 || st_eq_v1(st, link) == 0) ? 16 :
   let ok = write_out(s_st_pass(st), bslice_cstr_len(s_st_pass(st), 8192)) in
   0 + (ok & 0);
@@ -1956,11 +1996,11 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
   let cc = sget(s1, 33) in
   rbof != 0 ? (
     (idem == 0 || cc <= 0) ? (let w = write_err(s1, s_err_args(s1)) in sys_exit(2 + (w & 0))) :
-    sys_exit(do_rollback(s1, sget(s1, 23), sget(s1, 24), rbof, idem, sget(s1, 28), sget(s1, 29), sget(s1, 25), 1, 0, cc))
+    sys_exit(do_rollback(sset(sset(sset(sset(sset(sset(sset(s1, 80, idem), 81, sget(s1, 28)), 82, sget(s1, 29)), 83, sget(s1, 25)), 84, 1), 85, 0), 86, cc), sget(s1, 23), sget(s1, 24), rbof))
   ) : (
     let art = sget(s1, 26) in
     let ver = sget(s1, 27) in
     let dr = sget(s1, 21) in
     (art == 0 || ver == 0 || idem == 0 || (dr == 0 && cc <= 0)) ? (let w = write_err(s1, s_err_args(s1)) in sys_exit(2 + (w & 0))) :
-    sys_exit(do_activate(s1, sget(s1, 23), sget(s1, 24), art, ver, sget(s1, 28), sget(s1, 29), idem, sget(s1, 25), dr, 1, 0, cc))
+    sys_exit(do_activate(sset(sset(sset(sset(sset(sset(sset(sset(sset(s1, 68, ver), 69, sget(s1, 28)), 70, sget(s1, 29)), 71, idem), 72, sget(s1, 25)), 73, dr), 74, 1), 75, 0), 76, cc), sget(s1, 23), sget(s1, 24), art))
   );

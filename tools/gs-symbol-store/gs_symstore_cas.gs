@@ -100,42 +100,6 @@ effect(mmap) fn sha_k_init_step(b:int, i:int) -> int =
 /// Ensure SHA-256 round constants are initialized in memory.
 effect(mmap) fn sha_ensure_k(b:int) -> int = b;
 
-/// Execute one SHA-256 compression round.
-effect(mmap) fn sha_r_step(b:int, i:int) -> int =
-  let va = buf_u64(b, 320) in let vb = buf_u64(b, 328) in let vc = buf_u64(b, 336) in let vd = buf_u64(b, 344) in
-  let ve = buf_u64(b, 352) in let vf = buf_u64(b, 360) in let vg = buf_u64(b, 368) in let vh = buf_u64(b, 376) in
-  let s1 = (((ve >> 6) | (ve << 26)) ^ ((ve >> 11) | (ve << 21)) ^ ((ve >> 25) | (ve << 7))) & 4294967295 in
-  let ch = vg ^ (ve & (vf ^ vg)) in
-  let t1 = vh + s1 + ch + sha256_k(i) + buf_u64(b, 512 + (i << 3)) in
-  let s0 = (((va >> 2) | (va << 30)) ^ ((va >> 13) | (va << 19)) ^ ((va >> 22) | (va << 10))) & 4294967295 in
-  let maj = (va & (vb | vc)) | (vb & vc) in
-  let z = buf_set_u64(b, 376, vg) + buf_set_u64(b, 368, vf) + buf_set_u64(b, 360, ve) +
-          buf_set_u64(b, 352, (vd + t1) & 4294967295) + buf_set_u64(b, 344, vc) +
-          buf_set_u64(b, 336, vb) + buf_set_u64(b, 328, va) + buf_set_u64(b, 320, (t1 + s0 + maj) & 4294967295) in
-  b + (z & 0);
-
-/// Load four message schedule words from a 64-byte block.
-effect(mmap) fn sha_load_w4_step(b:int, g:int, blk_off:int) -> int = sha_load_w4(b, blk_off, g);
-
-/// Compress one 64-byte block into the SHA-256 state.
-effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
-  let b1 = iterate(sha_load_w4_step, 4, b, blk_off) in
-  let b2 = iterate(sha_ext_w4, 12, b1) in
-  let h0 = buf_u64(b2, 256) in let h1 = buf_u64(b2, 264) in let h2 = buf_u64(b2, 272) in let h3 = buf_u64(b2, 280) in
-  let h4 = buf_u64(b2, 288) in let h5 = buf_u64(b2, 296) in let h6 = buf_u64(b2, 304) in let h7 = buf_u64(b2, 312) in
-  let zc = buf_set_u64(b2, 320, h0) + buf_set_u64(b2, 328, h1) + buf_set_u64(b2, 336, h2) + buf_set_u64(b2, 344, h3) +
-           buf_set_u64(b2, 352, h4) + buf_set_u64(b2, 360, h5) + buf_set_u64(b2, 368, h6) + buf_set_u64(b2, 376, h7) in
-  let b4 = iterate(sha_r_step, 64, b2 + (zc & 0)) in
-  let za = buf_set_u64(b4, 256, (h0 + buf_u64(b4, 320)) & 4294967295) +
-           buf_set_u64(b4, 264, (h1 + buf_u64(b4, 328)) & 4294967295) +
-           buf_set_u64(b4, 272, (h2 + buf_u64(b4, 336)) & 4294967295) +
-           buf_set_u64(b4, 280, (h3 + buf_u64(b4, 344)) & 4294967295) +
-           buf_set_u64(b4, 288, (h4 + buf_u64(b4, 352)) & 4294967295) +
-           buf_set_u64(b4, 296, (h5 + buf_u64(b4, 360)) & 4294967295) +
-           buf_set_u64(b4, 304, (h6 + buf_u64(b4, 368)) & 4294967295) +
-           buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
-  b4 + (za & 0);
-
 /// Zero remaining bytes in the SHA-256 padding tail block.
 effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let bp = buf_u64(b, 168) in
@@ -448,7 +412,9 @@ effect(mmap) fn ssca_make_shard2(b:int, dst:int, sha_off:int) -> int =
 //       P_DIR_A(10624)=obj_dir, P_DIR_B(11136)=ref_dir, P_DIR_C(11648)=lease_dir,
 //       P_PATH_A(9600)=lease_path, P_PATH_B(10112)=ref_path/obj_path
 /// Insert a symbol body and ref record into the CAS store atomically.
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:int, json_mode:int, quiet:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn do_cas_put(b:int, store:int, sym:int, body_spec:int, expect_off:int, mq:int) -> int =
+  let body_off = body_spec >> 32 in let body_len = body_spec & 4294967295 in
+  let json_mode = (mq >> 1) & 1 in let quiet = mq & 1 in
   ensure_store_dirs(b, store) != 0 ?
     (let e = quiet == 0 ? ssc_emit_err(b, 16428, store, 16441) : b in (e >= 0 ? 1 : 1)) :
   (let symlen = ssc_slen_at(b, sym, 256) in
@@ -974,7 +940,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    (seq_at(b4, 4096, 17012, 8) != 0 ?
      (let blen = ssc_read_all(b4, 0, 262144, 1048576) in
       blen < 0 ? (let e = ssc_emit_err(b4, 17014, 17012, 17024) in (e >= 0 ? 1 : 1)) :
-      do_cas_put(b4, 8192, 8704, 262144, blen, buf_u64(b4, 2456), buf_u64(b4, 2448), 0)) :
+      do_cas_put(b4, 8192, 8704, (262144 << 32) | blen, buf_u64(b4, 2456), (buf_u64(b4, 2448) << 1) | 0)) :
      (let fd = openat_ro_nf(b4, 4096) in
       fd < 0 ? (let e = ssc_emit_err(b4, 17041, 4096, 17056) in (e >= 0 ? 1 : 1)) :
       (let sz = ssc_fstat_size(b4, fd) in
@@ -986,7 +952,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let c0 = sys_close(fd) in
          got < 0 ?
            (let e = ssc_emit_err(b4, 17014, 4096, 17118) in (e >= 0 ? 1 : 1)) :
-           do_cas_put(b4, 8192, 8704, 262144, sz, buf_u64(b4, 2456), buf_u64(b4, 2448), 0))))))));
+           do_cas_put(b4, 8192, 8704, (262144 << 32) | sz, buf_u64(b4, 2456), (buf_u64(b4, 2448) << 1) | 0))))))));
 
 // ---- cmd_get: get <store> <symbol> [--sha-only|--json] ----
 /// Parse one CLI flag for the get subcommand.
@@ -2294,7 +2260,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
      let q2 = buf_app_cstr(b, 197248, q1, 19361, 200) in
      let q3 = ssc_buf_append_i64(b, 197248, q2, id) in
      let q4 = buf_app_cstr(b, 197248, q3, 19383, 250) in
-     let rc = do_cas_put(b, 8192, 197184, 197248, q4, 16556, 0, 1) in
+     let rc = do_cas_put(b, 8192, 197184, (197248 << 32) | q4, 16556, 1) in
      let ex = sys_exit(rc) in b) :
     ((buf_set_u64(b, 196608 + k * 8, pid) & 0) + b);
 
@@ -2320,7 +2286,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     (let q0 = buf_app_cstr(b, 197248, 0, 19386, 200) in
      let q1 = ssc_buf_append_i64(b, 197248, q0, k + 100) in
      let q2 = buf_app_cstr(b, 197248, q1, 19383, 250) in
-     let rc = do_cas_put(b, 8192, 19426, 197248, q2, 16556, 0, 1) in
+     let rc = do_cas_put(b, 8192, 19426, (197248 << 32) | q2, 16556, 1) in
      let ex = sys_exit(rc) in b) :
     ((buf_set_u64(b, 196608 + k * 8, pid) & 0) + b);
 

@@ -527,14 +527,17 @@ effect(mmap) fn find_sub2(p:int, n:int, c0:int, c1:int) -> int =
   (r >> 32) != 0 ? (r & 4294967295) : (0 - 1);
 
 /// Advance one byte while searching for a 3-byte pattern.
-effect(mmap) fn find_sub3_step(st:int, i:int, p:int, c0:int, c1:int, c2:int) -> int =
+effect(mmap) fn find_sub3_step(st:int, i:int, p:int, cs:int) -> int =
+  let c0 = (cs >> 16) & 255 in
+  let c1 = (cs >> 8) & 255 in
+  let c2 = cs & 255 in
   (st >> 32) != 0 ? st :
   (buf_byte(p, i) == c0 && buf_byte(p, i + 1) == c1 && buf_byte(p, i + 2) == c2) ? ((1 << 32) | i) : st;
 
 /// Find the first occurrence of a 3-byte pattern within a slice.
 effect(mmap) fn find_sub3(p:int, n:int, c0:int, c1:int, c2:int) -> int =
   n < 3 ? (0 - 1) :
-  let r = iterate(find_sub3_step, n - 2, 0, p, c0, c1, c2) in
+  let r = iterate(find_sub3_step, n - 2, 0, p, ((c0 & 255) << 16) | ((c1 & 255) << 8) | (c2 & 255)) in
   (r >> 32) != 0 ? (r & 4294967295) : (0 - 1);
 
 /// Advance while scanning for the top-level '=' starting a function body.
@@ -751,7 +754,12 @@ effect(write, mmap) fn emit_stmt(a:int, stmt:int, slen:int, base:int, blen:int, 
   (_s0 + _s1 + _rc + _s2 + _bc + _sh + _sr + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11) & 0;
 
 /// Iterate over function statements while emitting the index file.
-effect(write, mmap) fn emit_loop_step(st:int, i:int, a:int, fl:int, flen:int, base:int, blen:int, stem_len:int) -> int =
+effect(write, mmap) fn emit_loop_step(st:int, i:int, a:int, lens:int) -> int =
+  let fl = buf_u64(a + a_scratch(), 16000) in
+  let base = buf_u64(a + a_scratch(), 16008) in
+  let flen = (lens >> 40) & 2097151 in
+  let blen = (lens >> 20) & 1048575 in
+  let stem_len = lens & 1048575 in
   st >= flen ? st :
   let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
@@ -771,7 +779,9 @@ effect(openat, read, write, close, mmap) fn emit_index_file(a:int, path:int) -> 
   let base = path_basename(path, plen) in
   let blen = w27_sdd_cstrlen(base) in
   let stem_len = (blen > 3 && buf_byte(base,blen-3)==46 && buf_byte(base,blen-2)==103 && buf_byte(base,blen-1)==115) ? (blen - 3) : blen in
-  let _r = iterate(emit_loop_step, 16384, 0, a, fl, flen, base, blen, stem_len) in
+  let _p0 = buf_set_u64(a + a_scratch(), 16000, fl) in
+  let _p1 = buf_set_u64(a + a_scratch() + (_p0 & 0), 16008, base) in
+  let _r = iterate(emit_loop_step, 16384, _p1 & 0, a, (flen << 40) | ((blen & 1048575) << 20) | (stem_len & 1048575)) in
   _r & 0;
 
 // process_file (default & --json)
@@ -849,7 +859,9 @@ effect(write, mmap) fn proc_stmt(a:int, stmt:int, slen:int, json_mode:int) -> in
   (_s0 + _s1 + _s2 + _bc + _ci + _sh + _out + _hi) & 0;
 
 /// Iterate over function statements while checking a file.
-effect(write, mmap) fn proc_loop_step(st:int, i:int, a:int, fl:int, flen:int, json_mode:int) -> int =
+effect(write, mmap) fn proc_loop_step(st:int, i:int, a:int, fl:int, fm:int) -> int =
+  let flen = (fm >> 1) & 4194303 in
+  let json_mode = fm & 1 in
   st >= flen ? st :
   let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
@@ -865,7 +877,7 @@ effect(openat, read, write, close, mmap) fn process_file(a:int, path:int, json_m
   sz < 0 ? (0 - 1) :
   let fl = a + a_flat_buf() in
   let flen = flatten_source(src, sz, fl) in
-  let _r = iterate(proc_loop_step, 16384, 0, a, fl, flen, json_mode) in
+  let _r = iterate(proc_loop_step, 16384, 0, a, fl, (flen << 1) | (json_mode & 1)) in
   _r & 0;
 
 // ---- Alpha-renaming deduplication (gs_alpha_dedup.h) ----
@@ -998,7 +1010,11 @@ effect(mmap) fn seg_end_step(st:int, i:int, p:int) -> int =
   ((d << 32) | (i + 1));
 
 /// Extract and register one parameter name for alpha normalization.
-effect(mmap) fn alpha_param_step(st:int, i:int, a:int, lp1:int, plen:int, out:int, cap:int) -> int =
+effect(mmap) fn alpha_param_step(st:int, i:int, a:int, pc:int) -> int =
+  let lp1 = buf_u64(a + a_scratch(), 16016) in
+  let out = buf_u64(a + a_scratch(), 16024) in
+  let plen = (pc >> 32) & 4294967295 in
+  let cap = pc & 4294967295 in
   let pos = (st >> 32) & 16777215 in
   let olen = st & 16777215 in
   pos >= plen ? st :
@@ -1036,7 +1052,10 @@ effect(mmap) fn alpha_match_param_step(st:int, i:int, a:int, idp:int, idl:int) -
   (buf_u64(pe, 0) == idl && memeq_b(pe + 8, idp, idl) != 0) ? i : st;
 
 /// Copy a string literal unchanged during alpha normalization.
-effect(mmap) fn alpha_str_step(st:int, i:int, bp:int, blen:int, out:int, cap:int, qch:int) -> int =
+effect(mmap) fn alpha_str_step(st:int, i:int, bp:int, out:int, bcq:int) -> int =
+  let blen = (bcq >> 32) & 4294967295 in
+  let cap = (bcq >> 8) & 16777215 in
+  let qch = bcq & 255 in
   let done = (st >> 60) & 1 in
   let pos = (st >> 30) & 16777215 in
   let olen = st & 16777215 in
@@ -1050,7 +1069,11 @@ effect(mmap) fn alpha_str_step(st:int, i:int, bp:int, blen:int, out:int, cap:int
   (((pos + 1) << 30) | (olen + 1) + (_w & 0));
 
 /// Normalize identifiers and whitespace in a function body.
-effect(mmap) fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int, cap:int) -> int =
+effect(mmap) fn alpha_body_step(st:int, i:int, a:int, bc:int) -> int =
+  let bp = buf_u64(a + a_scratch(), 16032) in
+  let out = buf_u64(a + a_scratch(), 16040) in
+  let blen = (bc >> 32) & 4294967295 in
+  let cap = bc & 4294967295 in
   let pns = (st >> 48) & 255 in
   let pos = (st >> 24) & 16777215 in
   let olen = st & 16777215 in
@@ -1059,7 +1082,7 @@ effect(mmap) fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int,
   c == 32 ? ((pns << 48) | ((pos + 1) << 24) | olen) :
   (c == 34 || c == 39) ? (
     let _q0 = buf_set_byte(out, olen, c) in
-    let sr = iterate(alpha_str_step, blen - pos, ((pos + 1) << 30) | (olen + 1), bp, blen, out, cap, c) in
+    let sr = iterate(alpha_str_step, blen - pos, ((pos + 1) << 30) | (olen + 1), bp, out, (blen << 32) | ((cap & 16777215) << 8) | (c & 255)) in
     let npos = (sr >> 30) & 16777215 in
     let nolen = sr & 16777215 in
     (c << 48) | (npos << 24) | (nolen + (_q0 & 0))
@@ -1078,10 +1101,18 @@ effect(mmap) fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int,
    (c << 48) | ((pos + 1) << 24) | (olen + 1 + (_w & 0)));
 
 /// Build an alpha-normalized canonical signature for a function.
-effect(mmap) fn build_alpha_sig(a:int, rest:int, lp:int, rp:int, ar:int, eq:int, b0:int, blen:int, out:int, cap:int) -> int =
+effect(mmap) fn build_alpha_sig(a:int, rest:int, offs:int, b0:int, bc:int, out:int) -> int =
+  let lp = (offs >> 48) & 65535 in
+  let rp = (offs >> 32) & 65535 in
+  let ar = (offs >> 16) & 65535 in
+  let eq = offs & 65535 in
+  let blen = (bc >> 32) & 4294967295 in
+  let cap = bc & 4294967295 in
   let _zn = gsd18_cset(a, 136, 0) in
   let _o0 = buf_set_byte(out + (_zn & 0), 0, 40) in
-  let pr = iterate(alpha_param_step, 64, 1, a, rest + lp + 1, rp - lp - 1, out + (_o0 & 0), cap) in
+  let _ap0 = buf_set_u64(a + a_scratch() + (_o0 & 0), 16016, rest + lp + 1) in
+  let _ap1 = buf_set_u64(a + a_scratch() + (_ap0 & 0), 16024, out) in
+  let pr = iterate(alpha_param_step, 64, 1, a + (_ap1 & 0), ((rp - lp - 1) << 32) | (cap & 4294967295)) in
   let o1 = pr & 16777215 in
   o1 + 4 >= cap ? 0 :
   let _o1a = buf_set_byte(out, o1, 41) in
@@ -1092,7 +1123,9 @@ effect(mmap) fn build_alpha_sig(a:int, rest:int, lp:int, rp:int, ar:int, eq:int,
   let o3 = o2 + rn in
   let _o2 = buf_set_byte(out, o3, 61) in
   let o4 = o3 + 1 in
-  let br = iterate(alpha_body_step, blen, o4, a, b0, blen, out + (_o2 & 0), cap) in
+  let _ab0 = buf_set_u64(a + a_scratch() + (_o2 & 0), 16032, b0) in
+  let _ab1 = buf_set_u64(a + a_scratch() + (_ab0 & 0), 16040, out) in
+  let br = iterate(alpha_body_step, blen, o4, a + (_ab1 & 0), (blen << 32) | (cap & 4294967295)) in
   let o5 = br & 16777215 in
   let _zz = buf_set_byte(out, o5, 0) in
   o5 + (_zz & 0);
@@ -1156,7 +1189,7 @@ effect(write, mmap) fn alpha_stmt(a:int, stmt:int, slen:int, path:int, plen:int,
   ic != 0 ? (cinc(a, 48) & 0) :
   it != 0 ? (cinc(a, 56) & 0) :
   let sig = a + a_sig_buf() in
-  let sl = build_alpha_sig(a, rest, lp, rp, ar, eq, b0 + bl0, br0, sig, max_sig()) in
+  let sl = build_alpha_sig(a, rest, ((lp & 65535) << 48) | ((rp & 65535) << 32) | ((ar & 65535) << 16) | (eq & 65535), b0 + bl0, (br0 << 32) | (max_sig() & 4294967295), sig) in
   sl == 0 ? 0 :
   let _ft = cinc(a, 40) in
   let sha = a + a_scratch() + 8512 in
@@ -1211,7 +1244,10 @@ effect(openat, read, write, close, mmap) fn alpha_check_file(a:int, path:int, qu
   _r & 0;
 
 /// Iterate over all target files in alpha-duplicate mode.
-effect(openat, read, write, close, mmap) fn alpha_files_step(st:int, i:int, a:int, quiet:int, sconst:int, striv:int) -> int =
+effect(openat, read, write, close, mmap) fn alpha_files_step(st:int, i:int, a:int, qf:int) -> int =
+  let quiet = (qf >> 2) & 1 in
+  let sconst = (qf >> 1) & 1 in
+  let striv = qf & 1 in
   st != 0 ? st :
   let fp = buf_u64(a + a_files(), i * 8) in
   alpha_check_file(a, fp, quiet, sconst, striv) != 0 ? (i + 1) : 0;
@@ -1224,7 +1260,7 @@ effect(openat, read, write, close, mmap) fn run_alpha_mode(a:int, nfiles:int, fl
   let strict = flags & 1 in
   let has_md = (flags >> 9) & 1 in
   let max_d = cget(a, 152) in
-  let bad = iterate(alpha_files_step, nfiles, 0, a, quiet, sconst, striv) in
+  let bad = iterate(alpha_files_step, nfiles, 0, a, ((quiet & 1) << 2) | ((sconst & 1) << 1) | (striv & 1)) in
   let lb = a + a_scratch() + 9200 in
   bad != 0 ? (
     let fp = buf_u64(a + a_files(), (bad - 1) * 8) in
@@ -1259,7 +1295,9 @@ effect(mmap) fn skip_psep_step(st:int, i:int, p:int) -> int =
   (c == 32 || c == 9 || c == 10 || c == 13 || c == 44) ? (st + 1) : ((1 << 32) | st);
 
 /// Extract one parameter name into the parameter buffer.
-effect(mmap) fn extract_pnames_step(st:int, i:int, p:int, plen:int, out:int, cap:int) -> int =
+effect(mmap) fn extract_pnames_step(st:int, i:int, p:int, out:int, pc:int) -> int =
+  let plen = (pc >> 32) & 4294967295 in
+  let cap = pc & 4294967295 in
   let bad = (st >> 60) & 1 in
   let first = (st >> 59) & 1 in
   let pos = (st >> 24) & 16777215 in
@@ -1281,7 +1319,7 @@ effect(mmap) fn extract_pnames_step(st:int, i:int, p:int, plen:int, out:int, cap
 
 /// Extract all parameter names from a function signature.
 effect(mmap) fn extract_pnames(p:int, plen:int, out:int, cap:int) -> int =
-  let r = iterate(extract_pnames_step, 64, (1 << 59), p, plen, out, cap) in
+  let r = iterate(extract_pnames_step, 64, (1 << 59), p, out, (plen << 32) | (cap & 4294967295)) in
   ((r >> 60) & 1) != 0 ? (0 - 1) :
   let w = r & 16777215 in
   let _z = buf_set_byte(out, w, 0) in
@@ -1294,7 +1332,12 @@ effect(mmap) fn w27_sdd_skip_hws_step(st:int, i:int, p:int) -> int =
   (c == 32 || c == 9) ? (i + 1) : ((1 << 32) | i);
 
 /// Scan one line to check if an import statement is already present.
-effect(mmap) fn has_import_step(st:int, i:int, buf:int, n:int, modp:int, modl:int, lb:int) -> int =
+effect(mmap) fn has_import_step(st:int, i:int, a:int, nm:int) -> int =
+  let buf = buf_u64(a + a_scratch(), 16048) in
+  let modp = buf_u64(a + a_scratch(), 16056) in
+  let lb = a + a_scratch() + 9400 in
+  let n = (nm >> 32) & 4294967295 in
+  let modl = nm & 4294967295 in
   let found = (st >> 32) & 1 in
   let pos = st & 4294967295 in
   (found != 0 || pos >= n) ? st :
@@ -1313,7 +1356,9 @@ effect(mmap) fn has_import_step(st:int, i:int, buf:int, n:int, modp:int, modl:in
 effect(mmap) fn has_import_line(a:int, buf:int, n:int, modp:int, modl:int) -> int =
   let lb = a + a_scratch() + 9400 in
   let _il = lit_import_pfx(lb) in
-  ((iterate(has_import_step, 4096, 0, buf, n, modp, modl, lb + (_il & 0)) >> 32) & 1);
+  let _hi0 = buf_set_u64(a + a_scratch() + (_il & 0), 16048, buf) in
+  let _hi1 = buf_set_u64(a + a_scratch() + (_hi0 & 0), 16056, modp) in
+  ((iterate(has_import_step, 4096, 0, a + (_hi1 & 0), (n << 32) | (modl & 4294967295)) >> 32) & 1);
 
 /// Check whether a target path matches an index entry's module path.
 effect(mmap) fn path_matches_entry(path:int, efile:int, eflen:int) -> int =
@@ -1359,7 +1404,12 @@ effect(mmap) fn mod_exists_step(st:int, i:int, a:int, modp:int, modl:int) -> int
   (buf_u64(mp, 8) == modl && memeq_b(buf_u64(mp, 0), modp, modl) != 0) ? 1 : 0;
 
 /// Plan an autofix replacement for a matched duplicate function.
-effect(write, mmap) fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_end:int, path:int, dry_run:int, sconst:int) -> int =
+effect(write, mmap) fn af_handle_fn(a:int, src:int, span:int, path:int, nflags:int) -> int =
+  let fn_start = (span >> 32) & 4294967295 in
+  let stmt_end = span & 4294967295 in
+  let n = (nflags >> 2) & 4194303 in
+  let dry_run = (nflags >> 1) & 1 in
+  let sconst = nflags & 1 in
   let fl = a + a_flat_buf() in
   let raw_len = stmt_end + 1 - fn_start in
   let flen0 = flatten_source(src + fn_start, raw_len, fl) in
@@ -1454,7 +1504,12 @@ effect(write, mmap) fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_en
   gsd18_cset(a, 120, ned + 1) + ((_ac + _s0 + _s1 + _s2 + _bc + _sh + _e0 + _e1 + _fl + _im + _w0 + _w1 + _w2 + _w3 + _w4) & 0);
 
 /// Scan source statements to collect autofix edits.
-effect(write, mmap) fn af_scan_step(st:int, i:int, a:int, src:int, n:int, path:int, dry_run:int, sconst:int) -> int =
+effect(write, mmap) fn af_scan_step(st:int, i:int, a:int, nflags:int) -> int =
+  let src = buf_u64(a + a_scratch(), 16064) in
+  let path = buf_u64(a + a_scratch(), 16072) in
+  let n = (nflags >> 2) & 4194303 in
+  let dry_run = (nflags >> 1) & 1 in
+  let sconst = nflags & 1 in
   st >= n ? st :
   let c = buf_byte(src, st) in
   (c == 47 && st + 1 < n && buf_byte(src, st + 1) == 47) ? (
@@ -1467,7 +1522,7 @@ effect(write, mmap) fn af_scan_step(st:int, i:int, a:int, src:int, n:int, path:i
     let sr = iterate(find_stmt_semi_step, n - st, st, src, n) in
     ((sr >> 48) & 1) == 0 ? n :
     let se = sr & 16777215 in
-    let _h = af_handle_fn(a, src, n, st, se, path, dry_run, sconst) in
+    let _h = af_handle_fn(a, src, (st << 32) | (se & 4294967295), path, nflags) in
     (se + 1) + (_h & 0)
   ) : (
     let nl = gsd18_find_byte(src + st, n - st, 10) in
@@ -1500,7 +1555,9 @@ effect(openat, read, write, fsync, close, rename, unlinkat, mmap) fn autofix_fil
   let n = read_entire_file(path, src, max_src()) in
   n < 0 ? (0 - 1) :
   let _z = gsd18_cset(a, 120, 0) + gsd18_cset(a, 128, 0) in
-  let _sc = iterate(af_scan_step, 16384, 0, a + (_z & 0), src, n, path, dry_run, sconst) in
+  let _af0 = buf_set_u64(a + a_scratch() + (_z & 0), 16064, src) in
+  let _af1 = buf_set_u64(a + a_scratch() + (_af0 & 0), 16072, path) in
+  let _sc = iterate(af_scan_step, 16384, 0, a + (_af1 & 0), (n << 2) | ((dry_run & 1) << 1) | (sconst & 1)) in
   let ned = cget(a + (_sc & 0), 120) in let nadd = cget(a + (_sc & 0), 128) in
   ned == 0 ? ((_z + _sc) & 0) :
   let _f = cadd(a, 96, ned) + cadd(a, 104, nadd) in

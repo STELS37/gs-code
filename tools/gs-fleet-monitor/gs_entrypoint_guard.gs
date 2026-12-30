@@ -68,8 +68,10 @@ effect(mmap) fn eg_find(hay:int, hlen:int, ndl:int, nlen:int, cfg:int, sc:int) -
     iterate(eg_find_step, hlen - nlen + 1, 0 - 1, cfg) + (z & 0));
 
 // Returns 1 if active (non-commented) line contains `command="` followed by needle
-/// gs_entrypoint_guard: eg line has cmd target [effect(mmap)] (line, llen, ndl, nlen, cmdlit, cfg, sc) -> int.
-effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int) -> int =
+/// gs_entrypoint_guard: eg line has cmd target [effect(mmap)] (line, lnlen, ndl, cmdlit, cfg, sc) -> int.
+effect(mmap) fn eg_line_has_cmd_target(line:int, lnlen:int, ndl:int, cmdlit:int, cfg:int, sc:int) -> int =
+  let llen = lnlen >> 32 in
+  let nlen = lnlen & 4294967295 in
   llen <= 0 ? 0 : (
     let c0 = buf_byte(line, 0) in
     (c0 == 35 || c0 == 10 || c0 == 0) ? 0 : (
@@ -132,30 +134,30 @@ effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
       let c = buf_byte(buf, pos) in
       (c == 10 || pos == blen - 1) ? (
         let llen = (c == 10 ? pos - start : pos - start + 1) in
-        let hit = eg_line_has_cmd_target(buf + start, llen, ndl, nlen, cmdlit, lcfg, sc) in
+        let hit = eg_line_has_cmd_target(buf + start, (llen << 32) | (nlen & 4294967295), ndl, cmdlit, lcfg, sc) in
         let z = buf_set_u64(cfg, 56, pos + 1) + buf_set_u64(cfg, 64, pos + 1) in
         hit + (z & 0) + (i & 0)
       ) : (
         let z = buf_set_u64(cfg, 64, pos + 1) in
         (z & 0) + (i & 0))));
 
-/// gs_entrypoint_guard: eg scan buf [effect(mmap)] (buf, blen, ndl, nlen, cmdlit, cfg, sc, lcfg) -> int.
-effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
+/// gs_entrypoint_guard: eg scan buf [effect(mmap)] (buf, blen, ndl, nlen, cmdlit, cfg) -> int.
+effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cfg:int) -> int =
   blen <= 0 ? 0 : (
     let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, ndl) +
-            buf_set_u64(cfg, 24, nlen) + buf_set_u64(cfg, 32, cmdlit) + buf_set_u64(cfg, 40, sc) +
-            buf_set_u64(cfg, 48, lcfg) + buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 64, 0) in
+            buf_set_u64(cfg, 24, nlen) + buf_set_u64(cfg, 32, cmdlit) +
+            buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 64, 0) in
     iterate(eg_scan_buf_step, blen, 0, cfg) + (z & 0));
 
-/// gs_entrypoint_guard: eg scan file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cmdlit, cfg, sc, lcfg) -> int.
-effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
+/// gs_entrypoint_guard: eg scan file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cmdlit, cfg) -> int.
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
     let cl = sys_close(fd) in
     nr <= 0 ? (0 + (cl & 0)) : (
       let z = buf_set_byte(buf, nr, 0) in
-      eg_scan_buf(buf, nr, ndl, nlen, cmdlit, cfg, sc, lcfg) + ((cl + z) & 0)));
+      eg_scan_buf(buf, nr, ndl, nlen, cmdlit, cfg) + ((cl + z) & 0)));
 
 
 /// gs_entrypoint_guard: eg u16 [effect(mmap)] (b, o) -> int.
@@ -214,23 +216,23 @@ effect(mmap) fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
         let z = buf_set_u64(cfg, 64, pos + 1) in
         (z & 0) + (i & 0))));
 
-/// gs_entrypoint_guard: eg scan plain buf [effect(mmap)] (buf, blen, ndl, nlen, cfg, sc, lcfg) -> int.
-effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
+/// gs_entrypoint_guard: eg scan plain buf [effect(mmap)] (buf, blen, ndl, nlen, cfg, sc) -> int.
+effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   blen <= 0 ? 0 : (
     let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, ndl) +
-            buf_set_u64(cfg, 24, nlen) + buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) +
+            buf_set_u64(cfg, 24, nlen) + buf_set_u64(cfg, 40, sc) +
             buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 64, 0) in
     iterate(eg_scan_plain_step, blen, 0, cfg) + (z & 0));
 
-/// gs_entrypoint_guard: eg scan plain file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cfg, sc, lcfg) -> int.
-effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
+/// gs_entrypoint_guard: eg scan plain file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cfg, sc) -> int.
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
     let cl = sys_close(fd) in
     nr <= 0 ? (0 + (cl & 0)) : (
       let z = buf_set_byte(buf, nr, 0) in
-      eg_scan_plain_buf(buf, nr, ndl, nlen, cfg, sc, lcfg) + ((cl + z) & 0)));
+      eg_scan_plain_buf(buf, nr, ndl, nlen, cfg, sc) + ((cl + z) & 0)));
 
 /// Streaming overlap step for eg_scan_elf_file (reads remaining ELF chunks up to ~128 MiB without silent 512 KiB truncation).
 effect(mmap, fs_ro, read) fn eg_scan_elf_more_step(acc:int, i:int, st:int) -> int =
@@ -301,7 +303,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_dirent_step(acc:int, i:int, 
           let lcfg = buf_u64(dctx, 80) in
           let nm_len = eg_cstr_len(name, 200) in
           let jp = eg_join_path(fpath, dpath, dlen, name, nm_len, sc) in
-          let h = eg_scan_plain_file(fpath, fbuf, ndl, nlen, cfg, sc, lcfg) in
+          let zcf = buf_set_u64(cfg, 48, lcfg) in let h = eg_scan_plain_file(fpath, fbuf, ndl, nlen, cfg, sc + (zcf & 0)) in
           h + ((zoff + jp + i) & 0)))));
 
 /// gs_entrypoint_guard: eg scan dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dpath, dlen, dctx) -> int.
@@ -392,17 +394,17 @@ effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
   let z = eg_put_cmdlit(cmdlit) + eg_put_t_witness(tw) in
   // Positive: command="/usr/local/sbin/serverguard-witness"
   let z1 = buf_set_u64(s1, 0, 4423782098711441251) + buf_set_byte(s1, 8, 34) + eg_put_t_witness(s1 + 9) + buf_set_byte(s1, 44, 34) + buf_set_byte(s1, 45, 10) in
-  let h1 = eg_scan_buf(s1, 46, tw, 35, cmdlit, cfg, sc, lcfg) in
+  let zc1 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in let h1 = eg_scan_buf(s1, 46, tw, 35, cmdlit, cfg + (zc1 & 0)) in
   // Negative: commented line #command="/usr/local/sbin/serverguard-witness"
   let s2 = mem + 4200 in
   let z2 = buf_set_byte(s2, 0, 35) + eg_put_cmdlit(s2 + 1) + eg_put_t_witness(s2 + 10) + buf_set_byte(s2, 45, 34) + buf_set_byte(s2, 46, 10) in
-  let h2 = eg_scan_buf(s2, 47, tw, 35, cmdlit, cfg, sc, lcfg) in
+  let zc2 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in let h2 = eg_scan_buf(s2, 47, tw, 35, cmdlit, cfg + (zc2 & 0)) in
   let s3 = mem + 4400 in
   let z3 = buf_set_byte(s3, 0, 32) + buf_set_byte(s3, 1, 9) + eg_put_t_witness(s3 + 2) + buf_set_byte(s3, 37, 10) in
-  let h3 = eg_scan_plain_buf(s3, 38, tw, 35, cfg, sc, lcfg) in
+  let zc3 = buf_set_u64(cfg, 48, lcfg) in let h3 = eg_scan_plain_buf(s3, 38, tw, 35, cfg, sc + (zc3 & 0)) in
   let s4 = mem + 4600 in
   let z4 = buf_set_byte(s4, 0, 32) + buf_set_byte(s4, 1, 35) + eg_put_t_witness(s4 + 2) + buf_set_byte(s4, 37, 10) in
-  let h4 = eg_scan_plain_buf(s4, 38, tw, 35, cfg, sc, lcfg) in
+  let zc4 = buf_set_u64(cfg, 48, lcfg) in let h4 = eg_scan_plain_buf(s4, 38, tw, 35, cfg, sc + (zc4 & 0)) in
   let s5 = mem + 4800 in
   let z5 = buf_set_byte(s5, 0, 127) + buf_set_byte(s5, 1, 69) + buf_set_byte(s5, 2, 76) + buf_set_byte(s5, 3, 70) + eg_put_t_witness(s5 + 8) in
   let p5 = eg_find(s5, 48, tw, 35, lcfg, sc) in
@@ -583,12 +585,12 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir_chunk(acc:i
     let z2 = iterate(eg_sweep_dirent_step, 512, 0, cfg) in
     acc + ((z + z2) & 0));
 
-/// gs_entrypoint_guard: eg sweep dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dirp, dirlen, cfg, sctx, rctx, dbuf, fpath) -> int.
-effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int, dbuf:int, fpath:int) -> int =
+/// gs_entrypoint_guard: eg sweep dir [effect(mmap, fs_ro, openat, read, close, getdents64)] (dirp, dirlen, cfg, sctx, rctx) -> int.
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int) -> int =
   let dfd = sys_openat(0 - 100, dirp, 720896, 0) in
   dfd < 0 ? 0 : (
-    let z = buf_set_u64(cfg, 0, dbuf) + buf_set_u64(cfg, 16, dirp) + buf_set_u64(cfg, 24, dirlen) +
-            buf_set_u64(cfg, 32, fpath) + buf_set_u64(cfg, 40, sctx) + buf_set_u64(cfg, 48, rctx) +
+    let z = buf_set_u64(cfg, 16, dirp) + buf_set_u64(cfg, 24, dirlen) +
+            buf_set_u64(cfg, 40, sctx) + buf_set_u64(cfg, 48, rctx) +
             buf_set_u64(cfg, 56, dfd) in
     let z2 = iterate(eg_sweep_dir_chunk, 32, 0, cfg) in
     let zc = sys_close(dfd) in
@@ -815,8 +817,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
              eg_append_sha(pge, 45, sctx, rctx) +
              eg_append_sha(pgc, 46, sctx, rctx) +
              eg_append_sha(pwit, 35, sctx, rctx) in
-    let zd = eg_sweep_dir(pcrond, 11, swcfg, sctx, rctx, dbuf, fpath) +
-             eg_sweep_dir(pudev, 17, swcfg, sctx, rctx, dbuf, fpath) in
+    let zsw = buf_set_u64(swcfg, 0, dbuf) + buf_set_u64(swcfg, 32, fpath) in
+    let zd = eg_sweep_dir(pcrond, 11, swcfg + (zsw & 0), sctx, rctx) +
+             eg_sweep_dir(pudev, 17, swcfg, sctx, rctx) in
     let nents = buf_u64(sctx, 24) in
     let zso = iterate(eg_sort_outer_step, nents, 0, sctx) in
     let outlen = iterate(eg_emit_sorted_step, nents, 0, sctx) in
@@ -1202,10 +1205,10 @@ effect(mmap) fn eg_yaml_scan_line(acc:int, i:int, cfg:int) -> int =
       let z_adv = buf_set_u64(cfg, 72, nlp) in
       acc + ((z_sec + z_adv) & 0)));
 
-/// gs_entrypoint_guard: eg yaml find val [effect(mmap)] (buf, blen, sec, seclen, key, klen, cfg, sc) -> int.
-effect(mmap) fn eg_yaml_find_val(buf:int, blen:int, sec:int, seclen:int, key:int, klen:int, cfg:int, sc:int) -> int =
-  let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, sec) + buf_set_u64(cfg, 24, seclen) +
-          buf_set_u64(cfg, 32, key) + buf_set_u64(cfg, 40, klen) + buf_set_u64(cfg, 48, sc) + buf_set_u64(cfg, 56, 0) +
+/// gs_entrypoint_guard: eg yaml find val [effect(mmap)] (buf, blen, sec, key, cfg) -> int.
+effect(mmap) fn eg_yaml_find_val(buf:int, blen:int, sec:int, key:int, cfg:int) -> int =
+  let z = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, sec) +
+          buf_set_u64(cfg, 32, key) + buf_set_u64(cfg, 56, 0) +
           buf_set_u64(cfg, 64, 0 - 1) + buf_set_u64(cfg, 72, 0) in
   let zr = iterate(eg_yaml_scan_line, 2048, 0, cfg) in
   buf_u64(cfg, 64) + ((z + zr) & 0);
@@ -1219,14 +1222,15 @@ effect(mmap) fn eg_yaml_parse_bool_at(buf:int, blen:int, pos:int, def_val:int) -
       let c = buf_byte(buf, p) in
       (c == 116 || c == 84 || c == 49) ? 1 : ((c == 102 || c == 70 || c == 48) ? 0 : def_val)));
 
-/// gs_entrypoint_guard: eg yaml bool in sec [effect(mmap)] (buf, blen, sec, seclen, key, klen, def_val, cfg, sc) -> int.
-effect(mmap) fn eg_yaml_bool_in_sec(buf:int, blen:int, sec:int, seclen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
-  let vp = eg_yaml_find_val(buf, blen, sec, seclen, key, klen, cfg, sc) in
+/// gs_entrypoint_guard: eg yaml bool in sec [effect(mmap)] (buf, blen, sec, key, def_val, cfg) -> int.
+effect(mmap) fn eg_yaml_bool_in_sec(buf:int, blen:int, sec:int, key:int, def_val:int, cfg:int) -> int =
+  let vp = eg_yaml_find_val(buf, blen, sec, key, cfg) in
   vp < 0 ? def_val : eg_yaml_parse_bool_at(buf, blen, vp, def_val);
 
-/// gs_entrypoint_guard: eg yaml int in sec [effect(mmap)] (buf, blen, sec, seclen, key, klen, def_val, cfg, sc) -> int.
-effect(mmap) fn eg_yaml_int_in_sec(buf:int, blen:int, sec:int, seclen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
-  let vp = eg_yaml_find_val(buf, blen, sec, seclen, key, klen, cfg, sc) in
+/// gs_entrypoint_guard: eg yaml int in sec [effect(mmap)] (buf, blen, sec, key, def_val, cfg) -> int.
+effect(mmap) fn eg_yaml_int_in_sec(buf:int, blen:int, sec:int, key:int, def_val:int, cfg:int) -> int =
+  let sc = buf_u64(cfg, 48) in
+  let vp = eg_yaml_find_val(buf, blen, sec, key, cfg) in
   vp < 0 ? def_val : eg_parse_u64(buf, blen, vp, def_val, sc);
 
 // Bounded JSON "key": value finder.
@@ -1240,20 +1244,26 @@ effect(mmap) fn eg_json_val_pos(buf:int, blen:int, key:int, klen:int, cfg:int, s
       let p1 = eg_gp_skip_ws(buf, blen, kp + klen + 2, sc) in
       (p1 < blen && buf_byte(buf, p1) == 58) ? eg_gp_skip_ws(buf, blen, p1 + 1, sc) + (zq & 0) : (0 - 1 + (zq & 0))));
 
-/// gs_entrypoint_guard: eg json bool [effect(mmap)] (buf, blen, key, klen, def_val, cfg, sc) -> int.
-effect(mmap) fn eg_json_bool(buf:int, blen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
+/// gs_entrypoint_guard: eg json bool [effect(mmap)] (buf, bklen, key, def_val, cfg, sc) -> int.
+effect(mmap) fn eg_json_bool(buf:int, bklen:int, key:int, def_val:int, cfg:int, sc:int) -> int =
+  let blen = bklen >> 32 in
+  let klen = bklen & 4294967295 in
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_val : (
     let c = buf_byte(buf, vp) in
     c == 116 ? 1 : (c == 102 ? 0 : def_val));
 
-/// gs_entrypoint_guard: eg json int [effect(mmap)] (buf, blen, key, klen, def_val, cfg, sc) -> int.
-effect(mmap) fn eg_json_int(buf:int, blen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
+/// gs_entrypoint_guard: eg json int [effect(mmap)] (buf, bklen, key, def_val, cfg, sc) -> int.
+effect(mmap) fn eg_json_int(buf:int, bklen:int, key:int, def_val:int, cfg:int, sc:int) -> int =
+  let blen = bklen >> 32 in
+  let klen = bklen & 4294967295 in
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_val : eg_parse_u64(buf, blen, vp, def_val, sc);
 
-/// gs_entrypoint_guard: eg json bp [effect(mmap)] (buf, blen, key, klen, def_bp, cfg, sc) -> int.
-effect(mmap) fn eg_json_bp(buf:int, blen:int, key:int, klen:int, def_bp:int, cfg:int, sc:int) -> int =
+/// gs_entrypoint_guard: eg json bp [effect(mmap)] (buf, bklen, key, def_bp, cfg, sc) -> int.
+effect(mmap) fn eg_json_bp(buf:int, bklen:int, key:int, def_bp:int, cfg:int, sc:int) -> int =
+  let blen = bklen >> 32 in
+  let klen = bklen & 4294967295 in
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_bp : eg_parse_bp(buf, blen, vp, def_bp, sc);
 
@@ -1284,9 +1294,12 @@ effect(mmap) fn eg_parse_iso_utc(p:int, max_len:int) -> int =
       days * 86400 + hh * 3600 + mm * 60 + ss));
 
 // Check a required readiness key inside status.json: appends key name to outbuf if missing/false.
-/// gs_entrypoint_guard: eg chk req key [effect(mmap)] (jbuf, jlen, key, klen, outbuf, outpos, cfg, sc) -> int.
-effect(mmap) fn eg_chk_req_key(jbuf:int, jlen:int, key:int, klen:int, outbuf:int, outpos:int, cfg:int, sc:int) -> int =
-  eg_json_bool(jbuf, jlen, key, klen, 0, cfg, sc) == 1 ? outpos : (
+/// gs_entrypoint_guard: eg chk req key [effect(mmap)] (jbuf, jko, key, outbuf, cfg, sc) -> int.
+effect(mmap) fn eg_chk_req_key(jbuf:int, jko:int, key:int, outbuf:int, cfg:int, sc:int) -> int =
+  let jlen = jko >> 40 in
+  let klen = (jko >> 16) & 16777215 in
+  let outpos = jko & 65535 in
+  eg_json_bool(jbuf, (jlen << 32) | (klen & 4294967295), key, 0, cfg, sc) == 1 ? outpos : (
     let p1 = outpos > 0 ? (let zc = buf_set_byte(outbuf, outpos, 44) in outpos + 1 + (zc & 0)) : outpos in
     eg_out_bytes(outbuf, 4096, p1, key, klen, sc));
 
@@ -1370,9 +1383,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
         let we = sys_write(2, "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL policy\n", 39) in
         sys_exit(79 + (we & 0))
       ) : (
-        let d_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, 6, lbase + 832, 19, 0, cfg, sc) in
-        let rp_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, 6, lbase + 896, 32, d_en, cfg, sc) in
-        let rc_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, 6, lbase + 960, 27, d_en, cfg, sc) in
+        let zyd = buf_set_u64(cfg, 24, 6) + buf_set_u64(cfg, 40, 19) + buf_set_u64(cfg, 48, sc) in let d_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, lbase + 832, 0, cfg + (zyd & 0)) in
+        let zyrp = buf_set_u64(cfg, 24, 6) + buf_set_u64(cfg, 40, 32) + buf_set_u64(cfg, 48, sc) in let rp_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, lbase + 896, d_en, cfg + (zyrp & 0)) in
+        let zyrc = buf_set_u64(cfg, 24, 6) + buf_set_u64(cfg, 40, 27) + buf_set_u64(cfg, 48, sc) in let rc_en = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, lbase + 960, d_en, cfg + (zyrc & 0)) in
         d_en == 0 ? (
           let w = (rp_en == 1 && rc_en == 1) ? sys_write(1, "AUTO_DESTRUCTIVE_GATE=DRY_RUN_POLICY_DISABLED safe_tiers=reproducible,recovery\n", 79) :
                   (rp_en == 1 ? sys_write(1, "AUTO_DESTRUCTIVE_GATE=DRY_RUN_POLICY_DISABLED safe_tiers=reproducible\n", 70) :
@@ -1386,7 +1399,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
               let we = sys_write(2, "AUTO_DESTRUCTIVE_GATE=OPEN_FAIL readiness\n", 42) in
               sys_exit(79 + (we & 0))
             ) : (
-              let rdy = eg_json_bool(jbuf, jlen, lbase + 1024, 5, 0, cfg, sc) in
+              let rdy = eg_json_bool(jbuf, (jlen << 32) | 5, lbase + 1024, 0, cfg, sc) in
               rdy == 1 ? (
                 let w = sys_write(1, "AUTO_DESTRUCTIVE_GATE=READY backend=github\n", 43) in
                 sys_exit(w == 43 ? 0 : 1)
@@ -1402,13 +1415,13 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_auto_destructi
               sys_exit(79 + (we & 0))
             ) : (
               let f0 = 0 in
-              let f1 = eg_chk_req_key(jbuf, jlen, lbase + 1216, 30, outbuf, f0, cfg, sc) in
-              let f2 = eg_chk_req_key(jbuf, jlen, lbase + 1280, 31, outbuf, f1, cfg, sc) in
-              let f3 = eg_chk_req_key(jbuf, jlen, lbase + 1344, 24, outbuf, f2, cfg, sc) in
-              let f4 = eg_chk_req_key(jbuf, jlen, lbase + 1408, 25, outbuf, f3, cfg, sc) in
-              let f5 = eg_chk_req_key(jbuf, jlen, lbase + 1472, 37, outbuf, f4, cfg, sc) in
-              let f6 = eg_chk_req_key(jbuf, jlen, lbase + 1536, 29, outbuf, f5, cfg, sc) in
-              let f7 = eg_chk_req_key(jbuf, jlen, lbase + 1600, 34, outbuf, f6, cfg, sc) in
+              let f1 = eg_chk_req_key(jbuf, (jlen << 40) | (30 << 16) | (f0 & 65535), lbase + 1216, outbuf, cfg, sc) in
+              let f2 = eg_chk_req_key(jbuf, (jlen << 40) | (31 << 16) | (f1 & 65535), lbase + 1280, outbuf, cfg, sc) in
+              let f3 = eg_chk_req_key(jbuf, (jlen << 40) | (24 << 16) | (f2 & 65535), lbase + 1344, outbuf, cfg, sc) in
+              let f4 = eg_chk_req_key(jbuf, (jlen << 40) | (25 << 16) | (f3 & 65535), lbase + 1408, outbuf, cfg, sc) in
+              let f5 = eg_chk_req_key(jbuf, (jlen << 40) | (37 << 16) | (f4 & 65535), lbase + 1472, outbuf, cfg, sc) in
+              let f6 = eg_chk_req_key(jbuf, (jlen << 40) | (29 << 16) | (f5 & 65535), lbase + 1536, outbuf, cfg, sc) in
+              let f7 = eg_chk_req_key(jbuf, (jlen << 40) | (34 << 16) | (f6 & 65535), lbase + 1600, outbuf, cfg, sc) in
               f7 == 0 ? (
                 let w = sys_write(1, "AUTO_DESTRUCTIVE_GATE=READY backend=github\n", 43) in
                 sys_exit(w == 43 ? 0 : 1)
@@ -1556,26 +1569,26 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
         let we = sys_write(2, "DIRECT_RECLAIM_PRIORITY=OPEN_FAIL policy\n", 41) in
         sys_exit(79 + (we & 0))
       ) : (
-        let enabled = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, 22, lbase + 896, 7, 0, cfg, sc) in
+        let zye = buf_set_u64(cfg, 24, 22) + buf_set_u64(cfg, 40, 7) + buf_set_u64(cfg, 48, sc) in let enabled = eg_yaml_bool_in_sec(pbuf, plen, lbase + 768, lbase + 896, 0, cfg + (zye & 0)) in
         enabled == 0 ? sys_exit(0) : (
           let jlen = eg_read_all(pstale, jbuf, 262144, rctx) in
           (has_stale == 1 && jlen < 0) ? (
             let we = sys_write(2, "DIRECT_RECLAIM_PRIORITY=OPEN_FAIL stale_state\n", 46) in
             sys_exit(79 + (we & 0))
           ) : (
-            let pub_thr_bp = eg_yaml_int_in_sec(pbuf, plen, lbase + 768, 22, lbase + 960, 21, 80, cfg, sc) * 100 in
-            let min_backlog = eg_yaml_int_in_sec(pbuf, plen, lbase + 768, 22, lbase + 1024, 22, 8589934592, cfg, sc) in
-            let stale_thr_bp = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, 18, lbase + 960, 21, 75, cfg, sc) * 100 in
-            let max_age_sec = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, 18, lbase + 1088, 30, 30, cfg, sc) * 60 in
-            let min_del = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, 18, lbase + 1152, 25, 8, cfg, sc) in
-            let min_delb = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, 18, lbase + 1216, 29, 1073741824, cfg, sc) in
-            let used_bp = has_rbp == 1 ? buf_u64(st, 56) : (jlen > 0 ? eg_json_bp(jbuf, jlen, lbase + 1280, 17, 10000, cfg, sc) : 10000) in
+            let zypt = buf_set_u64(cfg, 24, 22) + buf_set_u64(cfg, 40, 21) + buf_set_u64(cfg, 48, sc) in let pub_thr_bp = eg_yaml_int_in_sec(pbuf, plen, lbase + 768, lbase + 960, 80, cfg + (zypt & 0)) * 100 in
+            let zymb = buf_set_u64(cfg, 24, 22) + buf_set_u64(cfg, 40, 22) + buf_set_u64(cfg, 48, sc) in let min_backlog = eg_yaml_int_in_sec(pbuf, plen, lbase + 768, lbase + 1024, 8589934592, cfg + (zymb & 0)) in
+            let zyst = buf_set_u64(cfg, 24, 18) + buf_set_u64(cfg, 40, 21) + buf_set_u64(cfg, 48, sc) in let stale_thr_bp = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, lbase + 960, 75, cfg + (zyst & 0)) * 100 in
+            let zyma = buf_set_u64(cfg, 24, 18) + buf_set_u64(cfg, 40, 30) + buf_set_u64(cfg, 48, sc) in let max_age_sec = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, lbase + 1088, 30, cfg + (zyma & 0)) * 60 in
+            let zymd = buf_set_u64(cfg, 24, 18) + buf_set_u64(cfg, 40, 25) + buf_set_u64(cfg, 48, sc) in let min_del = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, lbase + 1152, 8, cfg + (zymd & 0)) in
+            let zymdb = buf_set_u64(cfg, 24, 18) + buf_set_u64(cfg, 40, 29) + buf_set_u64(cfg, 48, sc) in let min_delb = eg_yaml_int_in_sec(pbuf, plen, lbase + 832, lbase + 1216, 1073741824, cfg + (zymdb & 0)) in
+            let used_bp = has_rbp == 1 ? buf_u64(st, 56) : (jlen > 0 ? eg_json_bp(jbuf, (jlen << 32) | 17, lbase + 1280, 10000, cfg, sc) : 10000) in
             let zt = sys_clock_gettime(0, ts) in
             let now_sec = zt == 0 ? buf_u64(ts, 0) : 0 in
             let gen_pos = jlen > 0 ? eg_json_val_pos(jbuf, jlen, lbase + 1344, 13, cfg, sc) : (0 - 1) in
             let stamp_sec = (gen_pos >= 0 && gen_pos + 20 < jlen && buf_byte(jbuf, gen_pos) == 34) ? eg_parse_iso_utc(jbuf + gen_pos + 1, jlen - gen_pos - 1) : (0 - 1) in
-            let deleted = jlen > 0 ? eg_json_int(jbuf, jlen, lbase + 1408, 7, 0, cfg, sc) : 0 in
-            let del_bytes = jlen > 0 ? eg_json_int(jbuf, jlen, lbase + 1472, 13, 0, cfg, sc) : 0 in
+            let deleted = jlen > 0 ? eg_json_int(jbuf, (jlen << 32) | 7, lbase + 1408, 0, cfg, sc) : 0 in
+            let del_bytes = jlen > 0 ? eg_json_int(jbuf, (jlen << 32) | 13, lbase + 1472, 0, cfg, sc) : 0 in
             let age_ok = (stamp_sec >= 0 && now_sec >= stamp_sec && now_sec - stamp_sec <= max_age_sec) ? 1 : 0 in
             let fresh = (used_bp >= stale_thr_bp && age_ok == 1) ? 1 : 0 in
             let stale_act = (fresh == 1 && (deleted >= min_del || del_bytes >= min_delb)) ? 1 : 0 in
@@ -1747,8 +1760,11 @@ effect(mmap) fn eg_on_jstr_step(st:int, i:int, cfg:int) -> int =
             let z = eg_sb(dst, i, c) in
             (pos << 1) + (z & 0))))));
 
-/// gs_entrypoint_guard: eg on json str [effect(mmap)] (buf, blen, key, klen, dst, dcap, cfg, sc) -> int.
-effect(mmap) fn eg_on_json_str(buf:int, blen:int, key:int, klen:int, dst:int, dcap:int, cfg:int, sc:int) -> int =
+/// gs_entrypoint_guard: eg on json str [effect(mmap)] (buf, bkd, key, dst, cfg, sc) -> int.
+effect(mmap) fn eg_on_json_str(buf:int, bkd:int, key:int, dst:int, cfg:int, sc:int) -> int =
+  let blen = bkd >> 40 in
+  let klen = (bkd >> 16) & 16777215 in
+  let dcap = bkd & 65535 in
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen || buf_byte(buf, vp) != 34) ? (0 - 1) : (
     let z = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, blen) + buf_set_u64(sc, 16, dst) + buf_set_u64(sc, 24, dcap) in
@@ -1917,20 +1933,20 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
     sys_exit(1 + (w1 & 0))
   ) : (
   let blen = buf_u64(lenslot, 0) in
-  let bslen = eg_on_json_str(bbuf, blen, lbase + 256, 11, bsid, 80, cfg, sc) in
+  let bslen = eg_on_json_str(bbuf, (blen << 40) | (11 << 16) | 80, lbase + 256, bsid, cfg, sc) in
   eg_on_is_hex64(bsid, bslen) == 0 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-snapshot-id-invalid\n", 52) +
             sys_write(2, "OFFSITE_NEEDED=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 132) in
     sys_exit(1 + (w & 0))
   ) : (
   let hlen = eg_on_read_hostname(hostp, hostbuf, 64) in
-  let bhlen = eg_on_json_str(bbuf, blen, lbase + 320, 4, bhost, 64, cfg, sc) in
+  let bhlen = eg_on_json_str(bbuf, (blen << 40) | (4 << 16) | 64, lbase + 320, bhost, cfg, sc) in
   (bhlen <= 0 || bhlen != hlen || eg_streq_n(bhost, hostbuf, hlen, sc) == 0) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-host-mismatch\n", 46) +
             sys_write(2, "OFFSITE_NEEDED=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 139) in
     sys_exit(1 + (w & 0))
   ) : (
-  let gen = eg_json_int(bbuf, blen, lbase + 384, 15, 0, cfg, sc) in
+  let gen = eg_json_int(bbuf, (blen << 32) | 15, lbase + 384, 0, cfg, sc) in
   gen <= 0 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-time-invalid\n", 45) +
             sys_write(2, "OFFSITE_NEEDED=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 140) in
@@ -1951,29 +1967,29 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
     sys_exit(0 + (w1 & 0))
   ) : (
   let olen = buf_u64(lenslot, 0) in
-  let oslen = eg_on_json_str(obuf, olen, lbase + 256, 11, osid, 80, cfg, sc) in
+  let oslen = eg_on_json_str(obuf, (olen << 40) | (11 << 16) | 80, lbase + 256, osid, cfg, sc) in
   (eg_on_is_hex64(osid, oslen) == 0 || eg_on_hex_eq64(bsid, osid, sc) == 0) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=snapshot-mismatch\n", 44) +
             sys_write(2, "OFFSITE_NEEDED=WARN what=snapshot-mismatch why=offsite-snapshot_id-differs-from-backup fix=re-run offsite sync for current backup snapshot_id\n", 142) in
     sys_exit(0 + (w & 0))
   ) : (
-  eg_json_bool(obuf, olen, lbase + 512, 25, 0, cfg, sc) != 1 ? (
+  eg_json_bool(obuf, (olen << 32) | 25, lbase + 512, 0, cfg, sc) != 1 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-latest_snapshot_ids_match\n", 74) in
     sys_exit(0 + (w & 0))
   ) : (
-  eg_json_bool(obuf, olen, lbase + 576, 33, 0, cfg, sc) != 1 ? (
+  eg_json_bool(obuf, (olen << 32) | 33, lbase + 576, 0, cfg, sc) != 1 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-recovery_key_local_snapshot_match\n", 82) in
     sys_exit(0 + (w & 0))
   ) : (
-  eg_json_bool(obuf, olen, lbase + 640, 34, 0, cfg, sc) != 1 ? (
+  eg_json_bool(obuf, (olen << 32) | 34, lbase + 640, 0, cfg, sc) != 1 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-recovery_key_remote_snapshot_match\n", 83) in
     sys_exit(0 + (w & 0))
   ) : (
-  eg_json_bool(obuf, olen, lbase + 704, 34, 0, cfg, sc) != 1 ? (
+  eg_json_bool(obuf, (olen << 32) | 34, lbase + 704, 0, cfg, sc) != 1 ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-remote_repository_opened_by_restic\n", 83) in
     sys_exit(0 + (w & 0))
   ) : (
-  let vlen = eg_on_json_str(obuf, olen, lbase + 448, 15, ovutc, 64, cfg, sc) in
+  let vlen = eg_on_json_str(obuf, (olen << 40) | (15 << 16) | 64, lbase + 448, ovutc, cfg, sc) in
   let vep = (vlen >= 20 && eg_on_has_tz(ovutc, vlen, sc) == 1) ? eg_parse_iso_utc(ovutc, vlen) : (0 - 1) in
   (vep < 0 || vep < gen || vep > now + 300 || now - vep > 129600) ? (
     let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-time-not-bound-to-current-backup\n", 73) +
@@ -2072,20 +2088,20 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
     sys_exit(0 + (w1 & 0))
   ) : (
   let blen = buf_u64(lenslot, 0) in
-  let bslen = eg_on_json_str(bbuf, blen, lbase + 256, 11, bsid, 80, cfg, sc) in
+  let bslen = eg_on_json_str(bbuf, (blen << 40) | (11 << 16) | 80, lbase + 256, bsid, cfg, sc) in
   eg_on_is_hex64(bsid, bslen) == 0 ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-snapshot-id-invalid\n", 61) +
              sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 137) in
     sys_exit(0 + (w1 & 0))
   ) : (
   let hlen = eg_on_read_hostname(hostp, hostbuf, 64) in
-  let bhlen = eg_on_json_str(bbuf, blen, lbase + 320, 4, bhost, 64, cfg, sc) in
+  let bhlen = eg_on_json_str(bbuf, (blen << 40) | (4 << 16) | 64, lbase + 320, bhost, cfg, sc) in
   (bhlen <= 0 || bhlen != hlen || eg_streq_n(bhost, hostbuf, hlen, sc) == 0) ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-host-mismatch\n", 55) +
              sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 144) in
     sys_exit(0 + (w1 & 0))
   ) : (
-  let gen = eg_json_int(bbuf, blen, lbase + 384, 15, 0, cfg, sc) in
+  let gen = eg_json_int(bbuf, (blen << 32) | 15, lbase + 384, 0, cfg, sc) in
   gen <= 0 ? (
     let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-time-invalid\n", 54) +
              sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 145) in
@@ -2773,14 +2789,16 @@ effect(mmap, fs_ro, lstat) fn eg_sog_pid_step(hit:int, i:int, pcfg:int) -> int =
         ) : (0 + (z & 0)))));
 
 /// Return 1 if entry name contains a live PID hint under proc_root.
-effect(mmap, fs_ro, lstat) fn eg_sog_live_pid(nm:int, nlen:int, proc_root:int, dst:int, sb:int, pcfg:int, sc:int) -> int =
+effect(mmap, fs_ro, lstat) fn eg_sog_live_pid(nm:int, nlen:int, proc_root:int, dst:int, sb:int, pcfg:int) -> int =
   let z = buf_set_u64(pcfg, 0, nm) + buf_set_u64(pcfg, 8, nlen) + buf_set_u64(pcfg, 16, proc_root) +
-          buf_set_u64(pcfg, 24, dst) + buf_set_u64(pcfg, 32, sb) + buf_set_u64(pcfg, 40, sc) +
+          buf_set_u64(pcfg, 24, dst) + buf_set_u64(pcfg, 32, sb) +
           buf_set_u64(pcfg, 48, 0) + buf_set_u64(pcfg, 56, 0) + buf_set_u64(pcfg, 64, 0) in
   iterate(eg_sog_pid_step, nlen + 1, 0, pcfg + (z & 0));
 
 /// Join root and entry name into dst[0..cap) with strict bounds.
-effect(mmap) fn eg_sog_join_path(dst:int, cap:int, root:int, rlen:int, nm:int, nlen:int, sc:int) -> int =
+effect(mmap) fn eg_sog_join_path(dst:int, crlen:int, root:int, nm:int, nlen:int, sc:int) -> int =
+  let cap = crlen >> 32 in
+  let rlen = crlen & 4294967295 in
   (rlen <= 0 || nlen <= 0 || rlen + 1 + nlen >= cap) ? (0 - 1) : (
     let z1 = eg_copy_bytes(dst, root, rlen, sc) in
     let z2 = buf_set_byte(dst, rlen, 47) in
@@ -2789,7 +2807,12 @@ effect(mmap) fn eg_sog_join_path(dst:int, cap:int, root:int, rlen:int, nm:int, n
     rlen + 1 + nlen + ((z1 + z2 + z3 + z4) & 0));
 
 /// Emit one CANDIDATE or SKIP line directly to stdout.
-effect(mmap, write) fn eg_sog_emit_line(kind:int, nm:int, nlen:int, sz:int, age:int, kbuf:int, out:int, sc:int) -> int =
+effect(mmap, write) fn eg_sog_emit_line(knlen:int, nm:int, sz:int, age:int, ctx:int) -> int =
+  let kind = knlen >> 32 in
+  let nlen = knlen & 4294967295 in
+  let sc = ctx + 348160 in
+  let kbuf = ctx + 362400 in
+  let out = ctx + 375000 in
   kind == 1 ? (
     let p1 = eg_gfw_out_cstr(out, 1024, 0, kbuf + 192, sc) in
     let p2 = eg_out_bytes(out, 1024, p1, nm, nlen, sc) in
@@ -2833,7 +2856,7 @@ effect(mmap, fs_ro, write, lstat) fn eg_sog_ent_step(acc:int, i:int, ctx:int) ->
         let pcfg = ctx + 362256 in
         let kbuf = ctx + 362400 in
         let lout = ctx + 375000 in
-        let jl = eg_sog_join_path(fpath, 512, p_root, rlen, nm, nlen, sc) in
+        let jl = eg_sog_join_path(fpath, (512 << 32) | (rlen & 4294967295), p_root, nm, nlen, sc) in
         jl < 0 ? acc + (zp & 0) : (
           let lr = sys_lstat(fpath, sb) in
           lr != 0 ? acc + (zp & 0) : (
@@ -2846,15 +2869,15 @@ effect(mmap, fs_ro, write, lstat) fn eg_sog_ent_step(acc:int, i:int, ctx:int) ->
               let min_age = buf_u64(st2, 40) in
               let age = now_s > mtime ? (now_s - mtime) : 0 in
               age < min_age ? acc + (zp & 0) : (
-                let hp = eg_sog_live_pid(nm, nlen, p_proc, pbuf, sb, pcfg, sc) in
+                let zpc = buf_set_u64(pcfg, 40, sc) in let hp = eg_sog_live_pid(nm, nlen, p_proc, pbuf, sb, pcfg + (zpc & 0)) in
                 hp == 1 ? (
                   let z1 = buf_set_u64(st2, 24, buf_u64(st2, 24) + 1) in
-                  let w = eg_sog_emit_line(0, nm, nlen, sz, age, kbuf, lout, sc) in
+                  let w = eg_sog_emit_line(nlen & 4294967295, nm, sz, age, ctx) in
                   acc + ((zp + z1 + w) & 0)
                 ) : (
                   let z1 = buf_set_u64(st2, 16, buf_u64(st2, 16) + 1) in
                   let z2 = buf_set_u64(st2, 32, buf_u64(st2, 32) + (sz > 0 ? sz : 0)) in
-                  let w = eg_sog_emit_line(1, nm, nlen, sz, age, kbuf, lout, sc) in
+                  let w = eg_sog_emit_line((1 << 32) | (nlen & 4294967295), nm, sz, age, ctx) in
                   acc + ((zp + z1 + z2 + w) & 0)))))))));
 
 /// Read getdents64 chunks until EOF for --state-orphan-gc.
@@ -3109,7 +3132,9 @@ effect(mmap) fn eg_da_parse_x100(ptr:int, maxn:int, cfg:int) -> int =
   ok == 0 ? (0 - 1 + (z & 0)) : (mode == 1 ? acc * 100 : acc) + (z & 0);
 
 /// Extract PSI avg10 value (x100) for key needle inside buffer[0..blen). Returns -1 if missing.
-effect(mmap) fn eg_da_psi_val(buf:int, blen:int, ndl:int, nlen:int, lcfg:int, sc:int, pcfg:int) -> int =
+effect(mmap) fn eg_da_psi_val(buf:int, bnlen:int, ndl:int, lcfg:int, sc:int, pcfg:int) -> int =
+  let blen = bnlen >> 32 in
+  let nlen = bnlen & 4294967295 in
   let pos = eg_find(buf, blen, ndl, nlen, lcfg, sc) in
   pos < 0 ? (0 - 1) : (
     let start = pos + nlen in
@@ -3245,14 +3270,14 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
   ) : (
   let zjc = eg_da_join(pbuf, proc_root, rel_cpu, sc) in
   let n_cpu = eg_read_all(pbuf, tbuf, 4096, rctx) in
-  let v_cs = n_cpu > 0 ? eg_da_psi_val(tbuf, n_cpu, ksome, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let v_cs = n_cpu > 0 ? eg_da_psi_val(tbuf, (n_cpu << 32) | 11, ksome, lcfg, sc, pcfg) : (0 - 1) in
   let zji = eg_da_join(pbuf, proc_root, rel_io, sc) in
   let n_io = eg_read_all(pbuf, tbuf, 4096, rctx) in
-  let v_is = n_io > 0 ? eg_da_psi_val(tbuf, n_io, ksome, 11, lcfg, sc, pcfg) : (0 - 1) in
-  let v_if = n_io > 0 ? eg_da_psi_val(tbuf, n_io, kfull, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let v_is = n_io > 0 ? eg_da_psi_val(tbuf, (n_io << 32) | 11, ksome, lcfg, sc, pcfg) : (0 - 1) in
+  let v_if = n_io > 0 ? eg_da_psi_val(tbuf, (n_io << 32) | 11, kfull, lcfg, sc, pcfg) : (0 - 1) in
   let zjm = eg_da_join(pbuf, proc_root, rel_mem, sc) in
   let n_mem = eg_read_all(pbuf, tbuf, 4096, rctx) in
-  let v_mf = n_mem > 0 ? eg_da_psi_val(tbuf, n_mem, kfull, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let v_mf = n_mem > 0 ? eg_da_psi_val(tbuf, (n_mem << 32) | 11, kfull, lcfg, sc, pcfg) : (0 - 1) in
   let zjl = eg_da_join(pbuf, proc_root, rel_load, sc) in
   let n_load = eg_read_all(pbuf, tbuf, 4096, rctx) in
   let v_l1 = n_load > 0 ? eg_da_parse_x100(tbuf, n_load, pcfg) : (0 - 1) in
@@ -3594,9 +3619,9 @@ effect(mmap) fn eg_gm_copy_val_step(st:int, i:int, cfg:int) -> int =
         let z = eg_sb(dst, i, c) in st + (z & 0))));
 
 /// Extract last_repo from state JSON buffer into out (max 240 B).
-effect(mmap) fn eg_gm_extract_last(buf:int, blen:int, key:int, out:int, st:int, cfg:int, mcfg:int) -> int =
+effect(mmap) fn eg_gm_extract_last(buf:int, blen:int, key:int, out:int, st:int, cfg:int) -> int =
   let z0 = buf_set_byte(out, 0, 0) + buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) +
-           buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, key) + buf_set_u64(cfg, 24, mcfg) in
+           buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) + buf_set_u64(cfg, 16, key) in
   let z1 = iterate(eg_gm_extract_last_step, 512, st, cfg) in
   buf_u64(st, 0) == 0 ? 0 + ((z0 + z1) & 0) : (
     let pos = buf_u64(st, 8) in
@@ -3711,20 +3736,26 @@ effect(mmap, write, exit_group) fn eg_gm_arg_step(acc:int, i:int, ctx:int) -> in
 
 /// Check direct-profile PSI admission in-process (cpu_some<=50, io_some<=25, io_full<=5, mem_full<=2).
 /// Returns 1 if admitted, 0 if blocked by pressure, -1 if telemetry missing/unreadable.
-effect(mmap, fs_ro, openat, read, close) fn eg_gm_check_admit(proc_p:int, sbuf:int, rbuf:int, sc:int, lcfg:int, pcfg:int, jbuf:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_gm_check_admit(mem:int, proc_p:int) -> int =
+  let sc = mem + 80 in
+  let lcfg = mem + 128 in
+  let sbuf = mem + 411648 in
+  let rbuf = mem + 412000 in
+  let jbuf = mem + 416128 in
+  let pcfg = mem + 419200 in
   let z1 = eg_da_join(jbuf, proc_p, sbuf + 0, sc) in
   let n1 = eg_gm_read_small(jbuf, rbuf) in
   n1 < 0 ? 0 - 1 + (z1 & 0) : (
-    let cs = eg_da_psi_val(rbuf, n1, sbuf + 96, 11, lcfg, sc, pcfg) in
+    let cs = eg_da_psi_val(rbuf, (n1 << 32) | 11, sbuf + 96, lcfg, sc, pcfg) in
     let z2 = eg_da_join(jbuf, proc_p, sbuf + 32, sc) in
     let n2 = eg_gm_read_small(jbuf, rbuf) in
     n2 < 0 ? 0 - 1 + ((z1 + z2) & 0) : (
-      let ios = eg_da_psi_val(rbuf, n2, sbuf + 96, 11, lcfg, sc, pcfg) in
-      let iof = eg_da_psi_val(rbuf, n2, sbuf + 128, 11, lcfg, sc, pcfg) in
+      let ios = eg_da_psi_val(rbuf, (n2 << 32) | 11, sbuf + 96, lcfg, sc, pcfg) in
+      let iof = eg_da_psi_val(rbuf, (n2 << 32) | 11, sbuf + 128, lcfg, sc, pcfg) in
       let z3 = eg_da_join(jbuf, proc_p, sbuf + 64, sc) in
       let n3 = eg_gm_read_small(jbuf, rbuf) in
       n3 < 0 ? 0 - 1 + ((z1 + z2 + z3) & 0) : (
-        let mf = eg_da_psi_val(rbuf, n3, sbuf + 128, 11, lcfg, sc, pcfg) in
+        let mf = eg_da_psi_val(rbuf, (n3 << 32) | 11, sbuf + 128, lcfg, sc, pcfg) in
         (cs < 0 || ios < 0 || iof < 0 || mf < 0) ? 0 - 1 + ((z1 + z2 + z3) & 0) : (
           (cs <= 5000 && ios <= 2500 && iof <= 500 && mf <= 200) ? 1 : 0))));
 
@@ -3771,7 +3802,13 @@ effect(mmap, write, exit_group) fn eg_gm_setup_ctx(mem:int, argc:int) -> int =
   (zf + zd + zs + zc0 + zpa) & 0;
 
 /// Execute git worktree prune, reflog expire, and gc for the selected repo.
-effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group) fn eg_gm_run_all(mem:int, picked:int, last:int, state_p:int, log_p:int, audit_p:int, git_p:int, lfd:int, sc:int) -> int =
+effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group) fn eg_gm_run_all(mem:int, picked:int, last:int, lfd:int) -> int =
+  let sc = mem + 80 in
+  let ctx = mem + 410000 in
+  let state_p = buf_u64(ctx, 56) in
+  let log_p = buf_u64(ctx, 72) in
+  let audit_p = buf_u64(ctx, 80) in
+  let git_p = buf_u64(ctx, 88) in
   let defs = mem + 410640 in
   let out = mem + 417024 in
   let tmpbuf = mem + 417664 in
@@ -3900,7 +3937,7 @@ effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group)
   ) in
   // Read previous last_repo from state file
   let sn = eg_gm_read_small(state_p, rbuf) in
-  let zln = sn > 0 ? eg_gm_extract_last(rbuf, sn, defs + 480, last, pstat, pcfg, envp) : buf_set_byte(last, 0, 0) in
+  let zln = sn > 0 ? (let zm = buf_set_u64(pcfg, 24, envp) in eg_gm_extract_last(rbuf, sn, defs + 480, last, pstat, pcfg + (zm & 0))) : buf_set_byte(last, 0, 0) in
   // Select round-robin candidate
   let zpc = buf_set_u64(pstat, 0, 0) + buf_set_u64(pstat, 8, 0) + buf_set_u64(pstat, 16, 0) + buf_set_u64(pstat, 24, 0) +
             buf_set_u64(pcfg, 0, repos) + buf_set_u64(pcfg, 8, last) + buf_set_u64(pcfg, 16, defs + 448) +
@@ -3917,7 +3954,7 @@ effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group)
     sys_exit(0 + ((zln + zpc + zpk + zs0 + zw1 + zws + zcl) & 0))
   ) : (
   // In-process direct PSI admission check
-  let adm = eg_gm_check_admit(proc_p, sbuf, rbuf, sc, lcfg, pcfg, jbuf) in
+  let adm = eg_gm_check_admit(mem, proc_p) in
   adm < 0 ? (
     let zcl = sys_close(lfd) in
     let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=psi_missing why=cannot_read_pressure fix=check_proc_root\n", 86) in
@@ -3940,7 +3977,7 @@ effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group)
     let zcl = sys_close(lfd) in
     sys_exit(0 + ((zs0 + zw1 + zcl) & 0))
   ) : (
-  eg_gm_run_all(mem, picked, last, state_p, log_p, audit_p, git_p, lfd, sc)))))));
+  eg_gm_run_all(mem, picked, last, lfd)))))));
 
 /// gs_entrypoint_guard: main [effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, rename, proc, exit_group)] () -> int.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, rename, proc, exit_group) fn main() -> int =
@@ -4051,11 +4088,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
       let zd = buf_set_u64(dctx, 0, dbuf) + buf_set_u64(dctx, 32, fpath) + buf_set_u64(dctx, 40, buf2) +
                buf_set_u64(dctx, 48, tgt) + buf_set_u64(dctx, 56, tlen) + buf_set_u64(dctx, 64, cfg) +
                buf_set_u64(dctx, 72, sc) + buf_set_u64(dctx, 80, lcfg) in
-      let h1 = eg_scan_file(p1, buf2, tgt, tlen, cmdlit, cfg, sc, lcfg) in
-      let h2 = eg_scan_file(p2, buf2, tgt, tlen, cmdlit, cfg, sc, lcfg) in
-      let h3 = eg_scan_file(p3, buf2, tgt, tlen, cmdlit, cfg, sc, lcfg) in
-      let hc1 = eg_scan_plain_file(pcrontab, buf2, tgt, tlen, cfg, sc, lcfg) in
-      let hc2 = eg_scan_plain_file(prcron, buf2, tgt, tlen, cfg, sc, lcfg) in
+      let zsc0 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in
+      let h1 = eg_scan_file(p1, buf2, tgt, tlen, cmdlit, cfg + (zsc0 & 0)) in
+      let zsc1 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in
+      let h2 = eg_scan_file(p2, buf2, tgt, tlen, cmdlit, cfg + (zsc1 & 0)) in
+      let zsc2 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in
+      let h3 = eg_scan_file(p3, buf2, tgt, tlen, cmdlit, cfg + (zsc2 & 0)) in
+      let zsc3 = buf_set_u64(cfg, 48, lcfg) in
+      let hc1 = eg_scan_plain_file(pcrontab, buf2, tgt, tlen, cfg, sc + (zsc3 & 0)) in
+      let zsc4 = buf_set_u64(cfg, 48, lcfg) in
+      let hc2 = eg_scan_plain_file(prcron, buf2, tgt, tlen, cfg, sc + (zsc4 & 0)) in
       let hcd = eg_scan_dir(pcrond, 11, dctx) in
       let huv = eg_scan_dir(pudev, 17, dctx) in
       let prot = (h1 != 0 || h2 != 0 || h3 != 0 || hc1 != 0 || hc2 != 0 || hcd != 0 || huv != 0) ? 1 : 0 in
@@ -4065,9 +4107,12 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
       let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in
       sys_exit(2 + ((we + z + zx + zsw + zvsl + zhl) & 0))
     ) : (
-      let hw1 = eg_scan_file(p1, buf, tw, 35, cmdlit, cfg, sc, lcfg) in
-      let hw3 = eg_scan_file(p3, buf, tw, 35, cmdlit, cfg, sc, lcfg) in
-      let hp2 = eg_scan_file(p2, buf, tp, 44, cmdlit, cfg, sc, lcfg) in
+      let zw1 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in
+      let hw1 = eg_scan_file(p1, buf, tw, 35, cmdlit, cfg + (zw1 & 0)) in
+      let zw3 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in
+      let hw3 = eg_scan_file(p3, buf, tw, 35, cmdlit, cfg + (zw3 & 0)) in
+      let zp2 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in
+      let hp2 = eg_scan_file(p2, buf, tp, 44, cmdlit, cfg + (zp2 & 0)) in
       let hw = (hw1 != 0 || hw3 != 0) ? 1 : 0 in
       let hp = hp2 != 0 ? 1 : 0 in
       let w = hw == 1 ? (

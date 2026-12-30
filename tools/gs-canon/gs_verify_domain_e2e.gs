@@ -706,15 +706,19 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
     (w < 0 || (st_w & 127) != 0 || ((st_w >> 8) & 255) != 0 || rn < out_len) ? (0 - 5) + (u2 & 0) : 0 + (u2 & 0)
   );
 
-/// gs_verify_domain_e2e: call scalar [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st, elf_p, op, a, ...) -> int =.
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn call_scalar(st:int, elf_p:int, op:int, a:int, b:int, c:int, d:int, e:int) -> int =
+/// gs_verify_domain_e2e: stage first 3 scalar request words into scratch buffer.
+effect(mmap) fn cs_set_ab(st:int, op:int, a:int, b:int) -> int =
   let w0 = wr_u64_le(st, 112520, op) in
   let w1 = wr_u64_le(st, 112528, a) in
   let w2 = wr_u64_le(st, 112536, b) in
+  st + ((w0 + w1 + w2) & 0);
+
+/// gs_verify_domain_e2e: call scalar [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap)] (st, elf_p, c, d, e) -> int =.
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, mmap) fn call_scalar(st:int, elf_p:int, c:int, d:int, e:int) -> int =
   let w3 = wr_u64_le(st, 112544, c) in
   let w4 = wr_u64_le(st, 112552, d) in
   let w5 = wr_u64_le(st, 112560, e) in
-  let z = (w0 + w1 + w2 + w3 + w4 + w5) & 0 in
+  let z = (w3 + w4 + w5) & 0 in
   let rc = gvde_run_elf_io(st + z, elf_p, st + 112520, 48, 8) in
   rc != 0 ? (0 - 999999) : rd_u64_le(st + (rc & 0), 112000);
 
@@ -851,13 +855,13 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let es = gvde_s_tmp_elf(st, pid, 1, 1) in
   let eb = gvde_s_tmp_elf(st, pid, 2, 1) in
   // Scalar smoke
-  (call_scalar(st, es, 0, 0, 0, 0, 0, 0) != 1 ||
-   call_scalar(st, es, 1, 0, 0, 0, 0, 0) != 256 ||
-   call_scalar(st, es, 2, 5, 0, 0, 0, 0) != 0 ||
-   call_scalar(st, es, 3, 5, 0, 0, 0, 0) != 0 ||
-   call_scalar(st, es, 4, 0, 5, 0, 0, 0) != 14 ||
-   call_scalar(st, es, 5, 830, 2, 680, 0, 1) != 0 ||
-   call_scalar(st, es, 10, 2, 2, 100, 100, 1) != 6) ? fail(st, 22) :
+  (call_scalar(cs_set_ab(st, 0, 0, 0), es, 0, 0, 0) != 1 ||
+   call_scalar(cs_set_ab(st, 1, 0, 0), es, 0, 0, 0) != 256 ||
+   call_scalar(cs_set_ab(st, 2, 5, 0), es, 0, 0, 0) != 0 ||
+   call_scalar(cs_set_ab(st, 3, 5, 0), es, 0, 0, 0) != 0 ||
+   call_scalar(cs_set_ab(st, 4, 0, 5), es, 0, 0, 0) != 14 ||
+   call_scalar(cs_set_ab(st, 5, 830, 2), es, 680, 0, 1) != 0 ||
+   call_scalar(cs_set_ab(st, 10, 2, 2), es, 100, 100, 1) != 6) ? fail(st, 22) :
   // Batch v1
   let b1 = slt_build(st, magic_gsf1(), 1, 680, 30) in
   let r1 = slt_ref_eval(st + b1, 1) in
@@ -869,7 +873,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let v1_sfp = gvde_out_get(st, 8) in
   let sv1 = wr_u64_le(st, 112328, v1_rcpt) + wr_u64_le(st, 112336, v1_ret) + wr_u64_le(st, 112344, v1_mfp) + wr_u64_le(st, 112352, v1_sfp) in
   // Check op=8 OK
-  call_scalar(st + (sv1 & 0), es, 8, 1, v1_mfp, v1_mfp, v1_sfp, v1_sfp) != 0 ? fail(st, 24) :
+  call_scalar(cs_set_ab(st + (sv1 & 0), 8, 1, v1_mfp), es, v1_mfp, v1_sfp, v1_sfp) != 0 ? fail(st, 24) :
   // Neg 1: identical-severity event swap
   let s0 = rd_i32_le(st + 70008, 9 * 4) in
   let s1 = rd_i32_le(st + 70008, 14 * 4) in
@@ -877,7 +881,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let cfs = gvde_call_frame(st + (sw & 0), eb, 1296) in
   let mut_mfp = gvde_out_get(st, 7) in
   (cfs != 0 || gvde_out_get(st, 4) != 256 || mut_mfp == v1_mfp) ? fail(st, 25) :
-  call_scalar(st, es, 8, 1, mut_mfp, v1_mfp, v1_sfp, v1_sfp) != 4 ? fail(st, 26) :
+  call_scalar(cs_set_ab(st, 8, 1, mut_mfp), es, v1_mfp, v1_sfp, v1_sfp) != 4 ? fail(st, 26) :
   // Neg 2: source/sensor tamper
   let rst1 = fw_set(st, 9, s0) + fw_set(st, 14, s1) in
   let orig_sns = rd_i32_le(st + 70008, (8 + 7 * 5 + 4) * 4) in
@@ -885,7 +889,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let cft = gvde_call_frame(st + (ts & 0), eb, 1296) in
   let mut_sfp = gvde_out_get(st, 8) in
   (cft != 0 || mut_sfp == v1_sfp) ? fail(st, 27) :
-  call_scalar(st, es, 8, 1, v1_mfp, v1_mfp, mut_sfp, v1_sfp) != 5 ? fail(st, 28) :
+  call_scalar(cs_set_ab(st, 8, 1, v1_mfp), es, v1_mfp, mut_sfp, v1_sfp) != 5 ? fail(st, 28) :
   // Neg 3: bad source_type (rc=2)
   let r2 = fw_set(st, 8 + 7 * 5 + 4, orig_sns) in
   let orig_st = rd_i32_le(st + 70008, (8 + 3 * 5 + 2) * 4) in
@@ -910,10 +914,10 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   (v2_rcpt == rd_u64_le(st, 112328) || gvde_out_get(st, 7) == rd_u64_le(st, 112344) ||
    gvde_out_get(st, 8) != rd_u64_le(st, 112352) || gvde_out_get(st, 6) <= rd_u64_le(st, 112336)) ? fail(st, 33) :
   // History gates
-  (call_scalar(st, es, 10, 1, 2, 1111, 1111, 1) != 0 ||
-   call_scalar(st, es, 11, 1, 2, 1111, 1111, 1) != 7 ||
-   call_scalar(st, es, 10, 1, 2, 1111, 2222, 1) != 8 ||
-   call_scalar(st, es, 10, 2, 1, 1111, 1111, 1) != 6) ? fail(st, 34) :
+  (call_scalar(cs_set_ab(st, 10, 1, 2), es, 1111, 1111, 1) != 0 ||
+   call_scalar(cs_set_ab(st, 11, 1, 2), es, 1111, 1111, 1) != 7 ||
+   call_scalar(cs_set_ab(st, 10, 1, 2), es, 1111, 2222, 1) != 8 ||
+   call_scalar(cs_set_ab(st, 10, 2, 1), es, 1111, 1111, 1) != 6) ? fail(st, 34) :
   let cl = sys_unlink(es) + sys_unlink(eb) + sys_unlink(gvde_s_tmp_elf(st, pid, 1, 2)) + sys_unlink(gvde_s_tmp_elf(st, pid, 2, 2)) in
   let p = print_str(s_slt_ok(st + (cl & 0))) + print_str(s_kv_v1(st)) + print_int(st, rd_u64_le(st, 112328)) +
           print_str(s_kv_v2(st)) + print_int(st, v2_rcpt) + print_str(s_nl(st)) in
@@ -1019,13 +1023,13 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   nb <= 0 ? fail(st, 41) :
   let es = gvde_s_tmp_elf(st, pid, 3, 1) in
   let eb = gvde_s_tmp_elf(st, pid, 4, 1) in
-  (call_scalar(st, es, 0, 0, 0, 0, 0, 0) != 1 ||
-   call_scalar(st, es, 1, 0, 0, 0, 0, 0) != 256 ||
-   call_scalar(st, es, 2, 5, 0, 0, 0, 0) != 0 ||
-   call_scalar(st, es, 3, 5, 0, 0, 0, 0) != 0 ||
-   call_scalar(st, es, 4, 0, 3, 0, 0, 0) != 7 ||
-   call_scalar(st, es, 5, 850, 2, 700, 0, 1) != 0 ||
-   call_scalar(st, es, 10, 2, 2, 100, 100, 1) != 6) ? fail(st, 42) :
+  (call_scalar(cs_set_ab(st, 0, 0, 0), es, 0, 0, 0) != 1 ||
+   call_scalar(cs_set_ab(st, 1, 0, 0), es, 0, 0, 0) != 256 ||
+   call_scalar(cs_set_ab(st, 2, 5, 0), es, 0, 0, 0) != 0 ||
+   call_scalar(cs_set_ab(st, 3, 5, 0), es, 0, 0, 0) != 0 ||
+   call_scalar(cs_set_ab(st, 4, 0, 3), es, 0, 0, 0) != 7 ||
+   call_scalar(cs_set_ab(st, 5, 850, 2), es, 700, 0, 1) != 0 ||
+   call_scalar(cs_set_ab(st, 10, 2, 2), es, 100, 100, 1) != 6) ? fail(st, 42) :
   let b1 = gc_build(st, magic_gsf1(), 1, 700, 30) in
   let r1 = gc_ref_eval(st + b1, 1) in
   let cf1 = gvde_call_frame(st + (r1 & 0), eb, 1296) in
@@ -1035,7 +1039,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let v1_mfp = gvde_out_get(st, 7) in
   let v1_sfp = gvde_out_get(st, 8) in
   let sv1 = wr_u64_le(st, 112328, v1_rcpt) + wr_u64_le(st, 112336, v1_ret) + wr_u64_le(st, 112344, v1_mfp) + wr_u64_le(st, 112352, v1_sfp) in
-  call_scalar(st + (sv1 & 0), es, 8, 1, v1_mfp, v1_mfp, v1_sfp, v1_sfp) != 0 ? fail(st, 44) :
+  call_scalar(cs_set_ab(st + (sv1 & 0), 8, 1, v1_mfp), es, v1_mfp, v1_sfp, v1_sfp) != 0 ? fail(st, 44) :
   // Neg 1: risk swap
   let s0 = rd_i32_le(st + 70008, 9 * 4) in
   let s1 = rd_i32_le(st + 70008, 14 * 4) in
@@ -1043,7 +1047,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let cfs = gvde_call_frame(st + (sw & 0), eb, 1296) in
   let mut_mfp = gvde_out_get(st, 7) in
   (cfs != 0 || gvde_out_get(st, 4) != 256 || mut_mfp == v1_mfp) ? fail(st, 45) :
-  call_scalar(st, es, 8, 1, mut_mfp, v1_mfp, v1_sfp, v1_sfp) != 4 ? fail(st, 46) :
+  call_scalar(cs_set_ab(st, 8, 1, mut_mfp), es, v1_mfp, v1_sfp, v1_sfp) != 4 ? fail(st, 46) :
   // Neg 2: source tamper
   let rst1 = fw_set(st, 9, s0) + fw_set(st, 14, s1) in
   let orig_src = rd_i32_le(st + 70008, (8 + 7 * 5 + 4) * 4) in
@@ -1051,7 +1055,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let cft = gvde_call_frame(st + (ts & 0), eb, 1296) in
   let mut_sfp = gvde_out_get(st, 8) in
   (cft != 0 || mut_sfp == v1_sfp) ? fail(st, 47) :
-  call_scalar(st, es, 8, 1, v1_mfp, v1_mfp, mut_sfp, v1_sfp) != 5 ? fail(st, 48) :
+  call_scalar(cs_set_ab(st, 8, 1, v1_mfp), es, v1_mfp, mut_sfp, v1_sfp) != 5 ? fail(st, 48) :
   // Neg 3: bad channel (rc=2)
   let r2 = fw_set(st, 8 + 7 * 5 + 4, orig_src) in
   let orig_ch = rd_i32_le(st + 70008, (8 + 3 * 5 + 2) * 4) in
@@ -1070,10 +1074,10 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let v2_rcpt = gvde_out_get(st, 3) in
   (v2_rcpt == rd_u64_le(st, 112328) || gvde_out_get(st, 7) == rd_u64_le(st, 112344) ||
    gvde_out_get(st, 8) != rd_u64_le(st, 112352) || gvde_out_get(st, 6) <= rd_u64_le(st, 112336)) ? fail(st, 52) :
-  (call_scalar(st, es, 10, 1, 2, 1111, 1111, 1) != 0 ||
-   call_scalar(st, es, 11, 1, 2, 1111, 1111, 1) != 7 ||
-   call_scalar(st, es, 10, 1, 2, 1111, 2222, 1) != 8 ||
-   call_scalar(st, es, 10, 2, 1, 1111, 1111, 1) != 6) ? fail(st, 53) :
+  (call_scalar(cs_set_ab(st, 10, 1, 2), es, 1111, 1111, 1) != 0 ||
+   call_scalar(cs_set_ab(st, 11, 1, 2), es, 1111, 1111, 1) != 7 ||
+   call_scalar(cs_set_ab(st, 10, 1, 2), es, 1111, 2222, 1) != 8 ||
+   call_scalar(cs_set_ab(st, 10, 2, 1), es, 1111, 1111, 1) != 6) ? fail(st, 53) :
   let cl = sys_unlink(es) + sys_unlink(eb) + sys_unlink(gvde_s_tmp_elf(st, pid, 3, 2)) + sys_unlink(gvde_s_tmp_elf(st, pid, 4, 2)) in
   let p = print_str(s_gc_ok(st + (cl & 0))) + print_str(s_kv_v1(st)) + print_int(st, rd_u64_le(st, 112328)) +
           print_str(s_kv_v2(st)) + print_int(st, v2_rcpt) + print_str(s_nl(st)) in
@@ -1181,13 +1185,13 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   nb <= 0 ? fail(st, 61) :
   let es = gvde_s_tmp_elf(st, pid, 5, 1) in
   let eb = gvde_s_tmp_elf(st, pid, 6, 1) in
-  (call_scalar(st, es, 0, 0, 0, 0, 0, 0) != 1 ||
-   call_scalar(st, es, 1, 0, 0, 0, 0, 0) != 2048 ||
-   call_scalar(st, es, 2, 643, 0, 0, 0, 0) != 1 ||
-   call_scalar(st, es, 2, 999, 0, 0, 0, 0) != 0 ||
-   call_scalar(st, es, 3, 5, 0, 0, 0, 0) != 0 ||
-   call_scalar(st, es, 4, 100000, 2000, 0, 0, 0) != 20000 ||
-   call_scalar(st, es, 10, 2, 2, 100, 100, 1) != 6) ? fail(st, 62) :
+  (call_scalar(cs_set_ab(st, 0, 0, 0), es, 0, 0, 0) != 1 ||
+   call_scalar(cs_set_ab(st, 1, 0, 0), es, 0, 0, 0) != 2048 ||
+   call_scalar(cs_set_ab(st, 2, 643, 0), es, 0, 0, 0) != 1 ||
+   call_scalar(cs_set_ab(st, 2, 999, 0), es, 0, 0, 0) != 0 ||
+   call_scalar(cs_set_ab(st, 3, 5, 0), es, 0, 0, 0) != 0 ||
+   call_scalar(cs_set_ab(st, 4, 100000, 2000), es, 0, 0, 0) != 20000 ||
+   call_scalar(cs_set_ab(st, 10, 2, 2), es, 100, 100, 1) != 6) ? fail(st, 62) :
   let b1 = o2048_build(st, magic_gsf1(), 1, 50000000, 2000) in
   let r1 = o2048_ref_eval(st + b1, 1) in
   let cf1 = gvde_call_frame(st + (r1 & 0), eb, 10256) in
@@ -1197,7 +1201,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let v1_sfp = gvde_out_get(st, 10) in
   let v1_gt = rd_u64_le(st, 112264) in
   let sv1 = wr_u64_le(st, 112328, v1_rcpt) + wr_u64_le(st, 112336, v1_gt) + wr_u64_le(st, 112344, v1_mfp) + wr_u64_le(st, 112352, v1_sfp) in
-  call_scalar(st + (sv1 & 0), es, 8, 1, v1_mfp, v1_mfp, v1_sfp, v1_sfp) != 0 ? fail(st, 64) :
+  call_scalar(cs_set_ab(st + (sv1 & 0), 8, 1, v1_mfp), es, v1_mfp, v1_sfp, v1_sfp) != 0 ? fail(st, 64) :
   // Neg 1: identical-sum row swap
   let a0 = rd_i32_le(st + 70008, 9 * 4) in
   let a1 = rd_i32_le(st + 70008, 14 * 4) in
@@ -1205,7 +1209,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let cfs = gvde_call_frame(st + (sw & 0), eb, 10256) in
   let mut_mfp = gvde_out_get(st, 9) in
   (cfs != 0 || ((gvde_out_get(st, 6) << 30) | gvde_out_get(st, 5)) != v1_gt || mut_mfp == v1_mfp) ? fail(st, 65) :
-  call_scalar(st, es, 8, 1, mut_mfp, v1_mfp, v1_sfp, v1_sfp) != 4 ? fail(st, 66) :
+  call_scalar(cs_set_ab(st, 8, 1, mut_mfp), es, v1_mfp, v1_sfp, v1_sfp) != 4 ? fail(st, 66) :
   // Neg 2: source identity tamper
   let rst1 = fw_set(st, 9, a0) + fw_set(st, 14, a1) in
   let orig_src = rd_i32_le(st + 70008, (8 + 7 * 5 + 4) * 4) in
@@ -1213,7 +1217,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let cft = gvde_call_frame(st + (ts & 0), eb, 10256) in
   let mut_sfp = gvde_out_get(st, 10) in
   (cft != 0 || mut_sfp == v1_sfp) ? fail(st, 67) :
-  call_scalar(st, es, 8, 1, v1_mfp, v1_mfp, mut_sfp, v1_sfp) != 5 ? fail(st, 68) :
+  call_scalar(cs_set_ab(st, 8, 1, v1_mfp), es, v1_mfp, mut_sfp, v1_sfp) != 5 ? fail(st, 68) :
   // Neg 3: invalid currency (rc=2)
   let r2 = fw_set(st, 8 + 7 * 5 + 4, orig_src) in
   let orig_c = rd_i32_le(st + 70008, (8 + 3 * 5 + 2) * 4) in
@@ -1232,10 +1236,10 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, ex
   let v2_rcpt = gvde_out_get(st, 3) in
   (v2_rcpt == rd_u64_le(st, 112328) || gvde_out_get(st, 9) == rd_u64_le(st, 112344) ||
    gvde_out_get(st, 10) != rd_u64_le(st, 112352)) ? fail(st, 72) :
-  (call_scalar(st, es, 10, 1, 2, 1111, 1111, 1) != 0 ||
-   call_scalar(st, es, 11, 1, 2, 1111, 1111, 1) != 7 ||
-   call_scalar(st, es, 10, 1, 2, 1111, 2222, 1) != 8 ||
-   call_scalar(st, es, 10, 2, 1, 1111, 1111, 1) != 6) ? fail(st, 73) :
+  (call_scalar(cs_set_ab(st, 10, 1, 2), es, 1111, 1111, 1) != 0 ||
+   call_scalar(cs_set_ab(st, 11, 1, 2), es, 1111, 1111, 1) != 7 ||
+   call_scalar(cs_set_ab(st, 10, 1, 2), es, 1111, 2222, 1) != 8 ||
+   call_scalar(cs_set_ab(st, 10, 2, 1), es, 1111, 1111, 1) != 6) ? fail(st, 73) :
   let cl = sys_unlink(es) + sys_unlink(eb) + sys_unlink(gvde_s_tmp_elf(st, pid, 5, 2)) + sys_unlink(gvde_s_tmp_elf(st, pid, 6, 2)) in
   let p = print_str(s_o2048_ok(st + (cl & 0))) + print_str(s_kv_v1(st)) + print_int(st, rd_u64_le(st, 112328)) +
           print_str(s_kv_v2(st)) + print_int(st, v2_rcpt) + print_str(s_nl(st)) in

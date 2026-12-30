@@ -241,33 +241,6 @@ effect(mmap) fn ssd_sha_round8(b:int, g:int) -> int =
           buf_set_u64(b, 344, a5) + buf_set_u64(b, 336, a6) + buf_set_u64(b, 328, a7) + buf_set_u64(b, 320, a8) in
   b + (z & 0);
 
-/// SHA-256 digest helper: sha compress.
-effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
-  let l0 = sha_load_w4(b, blk_off, 0) in
-  let l1 = sha_load_w4(l0, blk_off, 1) in
-  let l2 = sha_load_w4(l1, blk_off, 2) in
-  let b1 = sha_load_w4(l2, blk_off, 3) in
-  let e0 = sha_ext_w4(b1, 0) in let e1 = sha_ext_w4(e0, 1) in let e2 = sha_ext_w4(e1, 2) in let e3 = sha_ext_w4(e2, 3) in
-  let e4 = sha_ext_w4(e3, 4) in let e5 = sha_ext_w4(e4, 5) in let e6 = sha_ext_w4(e5, 6) in let e7 = sha_ext_w4(e6, 7) in
-  let e8 = sha_ext_w4(e7, 8) in let e9 = sha_ext_w4(e8, 9) in let e10 = sha_ext_w4(e9, 10) in let b2 = sha_ext_w4(e10, 11) in
-  let h0 = buf_u64(b2, 256) in let h1 = buf_u64(b2, 264) in let h2 = buf_u64(b2, 272) in let h3 = buf_u64(b2, 280) in
-  let h4 = buf_u64(b2, 288) in let h5 = buf_u64(b2, 296) in let h6 = buf_u64(b2, 304) in let h7 = buf_u64(b2, 312) in
-  let zc = buf_set_u64(b2, 320, h0) + buf_set_u64(b2, 328, h1) + buf_set_u64(b2, 336, h2) + buf_set_u64(b2, 344, h3) +
-           buf_set_u64(b2, 352, h4) + buf_set_u64(b2, 360, h5) + buf_set_u64(b2, 368, h6) + buf_set_u64(b2, 376, h7) in
-  let r0 = ssd_sha_round8(b2 + (zc & 0), 0) in let r1 = ssd_sha_round8(r0, 1) in
-  let r2 = ssd_sha_round8(r1, 2) in let r3 = ssd_sha_round8(r2, 3) in
-  let r4 = ssd_sha_round8(r3, 4) in let r5 = ssd_sha_round8(r4, 5) in
-  let r6 = ssd_sha_round8(r5, 6) in let b4 = ssd_sha_round8(r6, 7) in
-  let za = buf_set_u64(b4, 256, (h0 + buf_u64(b4, 320)) & 4294967295) +
-           buf_set_u64(b4, 264, (h1 + buf_u64(b4, 328)) & 4294967295) +
-           buf_set_u64(b4, 272, (h2 + buf_u64(b4, 336)) & 4294967295) +
-           buf_set_u64(b4, 280, (h3 + buf_u64(b4, 344)) & 4294967295) +
-           buf_set_u64(b4, 288, (h4 + buf_u64(b4, 352)) & 4294967295) +
-           buf_set_u64(b4, 296, (h5 + buf_u64(b4, 360)) & 4294967295) +
-           buf_set_u64(b4, 304, (h6 + buf_u64(b4, 368)) & 4294967295) +
-           buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
-  b4 + (za & 0);
-
 /// SHA-256 digest helper: sha zero tail.
 effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 168) + i, 0) in
@@ -362,7 +335,11 @@ fn build_store_dir(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int) -> i
   b2 + (z2 & 0);
 
 /// Symstore DAG internal helper: build store file.
-effect(mmap) fn build_store_file(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int, sha_off:int, suf_off:int, suf_len:int) -> int =
+effect(mmap) fn build_store_file(b:int, dst:int, kind:int, shard_off:int, sha_off:int) -> int =
+  let sub_off = kind == 0 ? 16411 : (kind == 1 ? 16406 : 16398) in
+  let sub_len = kind == 0 ? 6 : (kind == 1 ? 4 : 7) in
+  let suf_off = kind == 0 ? 16702 : (kind == 1 ? 16551 : 16697) in
+  let suf_len = kind == 0 ? 6 : (kind == 1 ? 4 : 3) in
   let sl = buf_u64(b, 3592) in
   let n = sl > 0 ? sl : ssc_slen_at(b, 8192, 512) in
   let b1 = bslice_move_n(b, dst, b, 8192, n) in
@@ -3227,7 +3204,11 @@ effect(mmap) fn ssd_verify_gs_source(b:int, src_off:int, len:int) -> int =
     buf_u64(b1, 3504) >= buf_u64(b1, 3496)) ? 0 : -1);
 
 /// Atomically write a content-addressed object file exclusively if not already present.
-effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, proc) fn write_obj_excl_lazy(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int, allow_exist:int, bm_off:int) -> int =
+effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, proc) fn write_obj_excl_lazy(b:int, kind:int, data_off:int, len:int, do_sync:int) -> int =
+  let dir_off = kind == 0 ? 10624 : 11136 in
+  let final_off = kind == 0 ? 8704 : 10112 in
+  let allow_exist = kind == 0 ? 1 : 0 in
+  let bm_off = kind == 0 ? 8999256 : 8999000 in
   let fd0 = sys_openat(-100, b + final_off, 655553, 384) in
   let fd = (fd0 == -2) ?
     (let m = mkdir_ok(b, dir_off) in
@@ -3291,10 +3272,10 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let b13 = buf_u64(b12, 3608) != 0 ? b12 : build_store_dir(b12, 11648, 16411, 6, 13696) in
     (prechecked == 0 && ensure_shard_dirs_fast(b13, 0) != 0) ?
       (emit_json != 0 ? (let e = ssc_emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-    (let b15 = buf_u64(b13, 3608) != 0 ? b13 : build_store_file(b13, 9600, 16411, 6, 13696, 12800, 16702, 6) in
+    (let b15 = buf_u64(b13, 3608) != 0 ? b13 : build_store_file(b13, 9600, 0, 13696, 12800) in
      (buf_u64(b13, 3608) == 0 && ssd_acquire_lease(b15, 9600) != 0) ?
        (emit_json != 0 ? (let e = ssc_emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) : 3) :
-     (let b17 = build_store_file(b15, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+     (let b17 = build_store_file(b15, 10112, 1, 13696, 12800) in
       let exp_none = (prechecked != 0 && seq_at(b17, 15104, 16683, 8) != 0) ? 1 : 0 in
       let has_prev = exp_none != 0 ? 0 : (ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0) in
       let prev_str = has_prev != 0 ? 13184 : 16683 in
@@ -3308,8 +3289,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
             let bo7 = ssc_out_cstr(bo6, 21044) in let fl = ssc_out_flush(bo7, 1) in
             3) :
            3) :
-      (let b19 = build_store_file(b17, 8704, 16398, 7, 13704, 12928, 16697, 3) in
-       let ow_rc = prechecked != 0 ? write_obj_excl_lazy(b19, 10624, 8704, data_off, prop_len, do_sync, 1, 8999256) : write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
+      (let b19 = build_store_file(b17, 8704, 2, 13704, 12928) in
+       let ow_rc = prechecked != 0 ? write_obj_excl_lazy(b19, 0, data_off, prop_len, do_sync) : write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
        ow_rc != 0 ? (let ul = buf_u64(b19, 3608) != 0 ? 0 : sys_unlink(b19 + 9600) in 1) :
        (let z_ok = buf_set_u64(b19, 15376, 8247280737127965307) + buf_set_u64(b19, 15384, 2909557) in
         let t0 = buf_app_cstr(b19 + (z_ok & 0), 15376, 11, 21061, 500) in
@@ -3349,7 +3330,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let p4v = buf_app_u8(b_ex, 15376, p4e, 9, 508) in
          let p4m = buf_app_bytes(b_ex, 15376, p4v, 36512848, 64, 508) in
          let p5 = buf_app_u8(b_ex, 15376, p4m, 10, 510) in
-         let rw_rc = buf_u64(b_ex, 3760) != 0 ? 1 : ((prechecked != 0 && has_prev == 0) ? write_obj_excl_lazy(b_ex, 11136, 10112, 15376, p5, do_sync, 0, 8999000) : write_file_atomic_fast(b_ex, 11136, 10112, 15376, p5, do_sync)) in
+         let rw_rc = buf_u64(b_ex, 3760) != 0 ? 1 : ((prechecked != 0 && has_prev == 0) ? write_obj_excl_lazy(b_ex, 1, 15376, p5, do_sync) : write_file_atomic_fast(b_ex, 11136, 10112, 15376, p5, do_sync)) in
          let z_rb = (prechecked != 0 && rw_rc != 0) ? buf_set_u64(b_txw, 3584, tx_base) : 0 in
          let ul = buf_u64(b_txw, 3608) != 0 ? (z_rb & 0) : sys_unlink(b_txw + 9600 + (z_rb & 0)) in
          let b_ri = (prechecked == 0 && rw_rc == 0) ? build_path4(b_txw, 12160, 8192, 16693, 19584, 0) : b_txw in
@@ -3633,7 +3614,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
        let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
        let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
          (let bs = ssd_make_shard2(b8, 13696, 12800) in
-          let br = build_store_file(bs, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+          let br = build_store_file(bs, 10112, 1, 13696, 12800) in
           ssd_read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
        let prev_str = has_prev != 0 ? 13184 : 16683 in
        pack_commit_emit(b8, 262144, prop_len, prev_str))) :
@@ -3646,7 +3627,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
     let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
       (let bs = ssd_make_shard2(b8, 13696, 12800) in
-       let br = build_store_file(bs, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+       let br = build_store_file(bs, 10112, 1, 13696, 12800) in
        ssd_read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
     let prev_str = has_prev != 0 ? 13184 : 16683 in
     pack_commit_emit(b8, data_off, prop_len, prev_str)));
@@ -3715,9 +3696,9 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
       let c2 = bslice_move_n(c1 + (z1 & 0), 12928, c1 + (z1 & 0), pos + 88, 64) in let z2 = buf_set_byte(c2, 12992, 0) in
       let c3 = bslice_move_n(c2 + (z2 & 0), 13056, c2 + (z2 & 0), pos + 152, 64) in let z3 = buf_set_byte(c3, 13120, 0) in
       let c4 = bslice_move_n(c3 + (z3 & 0), 8500000, c3 + (z3 & 0), pos + 216, sl) in let z4 = buf_set_byte(c4, 8500000 + sl, 0) in
-      let b13 = build_store_file(build_store_dir(build_store_dir(ssd_make_shard2(ssd_make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 16398, 7, 13704, 12928, 16697, 3) in
-      let ow = write_obj_excl_lazy(b13, 10624, 8704, pos + 216 + sl, bl, 0, 1, 8999256) in
-      let b14 = build_store_file(b13, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+      let b13 = build_store_file(build_store_dir(build_store_dir(ssd_make_shard2(ssd_make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 2, 13704, 12928) in
+      let ow = write_obj_excl_lazy(b13, 0, pos + 216 + sl, bl, 0) in
+      let b14 = build_store_file(b13, 10112, 1, 13696, 12800) in
       let p5 = buf_app_u8(b14, 15376, ssc_buf_append_i64(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, buf_app_u8(b14, 15376, buf_app_cstr(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, 0, 12928, 64, 508), 9, 508), 8500000, 508), 9, 508), 13056, 64, 508), 9, 508), bl), 10, 510) in
       let mr = sys_mkdir(b14 + 11136, 448) in
       let rw = write_file_atomic_fast(b14 + (mr & 0), 11136, 10112, 15376, p5, 0) in

@@ -18,8 +18,8 @@ effect(mmap) fn fe_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = fe_eb(b, o
 effect(mmap) fn fe_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_eb(b, o1, x2);
 /// gs_multiarch_frontend_lower: fe b4 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_b2(b, o1, x2, x3);.
 effect(mmap) fn fe_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = fe_b2(b, o, x0, x1) in fe_b2(b, o1, x2, x3);
-/// gs_multiarch_frontend_lower: fe b5 [effect(mmap)] (b, o, x0, x1, ...) -> int = let o1 = fe_b4(b, o, x0, x1, x2, x3) in fe_eb(b, o1, x4);.
-effect(mmap) fn fe_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = fe_b4(b, o, x0, x1, x2, x3) in fe_eb(b, o1, x4);
+/// gs_multiarch_frontend_lower: fe b5 [effect(mmap)] (b, o, x0, x1, x2, x34) -> int = let o1 = fe_b4(b, o, x0, x1, x2, x34 & 255) in fe_eb(b, o1, (x34 >> 8) & 255);.
+effect(mmap) fn fe_b5(b:int, o:int, x0:int, x1:int, x2:int, x34:int) -> int = let o1 = fe_b4(b, o, x0, x1, x2, x34 & 255) in fe_eb(b, o1, (x34 >> 8) & 255);
 
 /// gs_multiarch_frontend_lower: fe p16 [effect(mmap)] (b, o, v) -> int = let _0 = fe_sb(b, o, v & 255) in let _1 = fe_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;.
 effect(mmap) fn fe_p16(b:int, o:int, v:int) -> int = let _0 = fe_sb(b, o, v & 255) in let _1 = fe_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
@@ -312,7 +312,7 @@ effect(mmap) fn fe_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let o1 = (op != 10) ? o : (
     let t0 = fe_b4(b, o, 15, 182, 71, idx) in
     let t1 = fe_b4(b, t0, 136, 68, 36, idx) in
-    let t2 = fe_b5(b, t1, 15, 182, 68, 36, idx) in
+    let t2 = fe_b5(b, t1, 15, 182, 68, (((36) & 255) | (((idx) & 255) << 8))) in
     let t3 = fe_b3(b, t2, 131, 248, exp) in
     let t4 = fe_b2(b, t3, 116, 10) in
     let t5 = fe_eb(b, t4, 184) in
@@ -342,9 +342,9 @@ effect(mmap) fn fe_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let j_done = p3 in let p4 = fe_b2(b, p3, 115, 0) in
   let p5 = fe_b3(b, p4, 131, 254, cap) in
   let j_oob = p5 in let p6 = fe_b2(b, p5, 115, 0) in
-  let q7 = fe_b5(b, p6, 68, 15, 182, 12, 55) in
+  let q7 = fe_b5(b, p6, 68, 15, 182, 14092) in
   let q8 = fe_b4(b, q7, 68, 136, 12, 36) in
-  let q9 = fe_b5(b, q8, 68, 15, 182, 12, 36) in
+  let q9 = fe_b5(b, q8, 68, 15, 182, 9228) in
   let qa = fe_b3(b, q9, 68, 49, 200) in
   let qb = fe_b2(b, qa, 65, 186) in let qc = fe_ew(b, qb, prime) in
   let qd = fe_b4(b, qc, 65, 15, 175, 194) in
@@ -366,7 +366,7 @@ effect(mmap) fn fe_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let _j1 = fe_sb(b, j_done + 1, (done_off - (j_done + 2)) & 255) in
   let _j2 = fe_sb(b, j_oob + 1, (oob_off - (j_oob + 2)) & 255) in
   let fn2_off = s3 + ((_j1 + _j2) & 0) in
-  let t0 = fe_b5(b, fn2_off, 87, 86, 82, 81, 65) in let t1 = fe_eb(b, t0, 80) in
+  let t0 = fe_b5(b, fn2_off, 87, 86, 82, 16721) in let t1 = fe_eb(b, t0, 80) in
   let t2 = fe_eb(b, t1, 232) in let t3 = fe_ew(b, t2, 120 - (t1 + 5)) in
   let t4 = fe_b2(b, t3, 133, 192) in
   let j_err = t4 in let t5 = fe_b2(b, t4, 117, 0) in
@@ -381,27 +381,27 @@ effect(mmap) fn fe_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let entry_off = tc + (_je & 0) in
   let u0 = fe_b4(b, entry_off, 72, 131, 236, 32) in
   let u1 = fe_b4(b, u0, 49, 192, 49, 255) in
-  let u2 = fe_b5(b, u1, 72, 141, 116, 36, 16) in
-  let u3 = fe_b5(b, u2, 186, 1, 0, 0, 0) in
+  let u2 = fe_b5(b, u1, 72, 141, 116, 4132) in
+  let u3 = fe_b5(b, u2, 186, 1, 0, 0) in
   let u4 = fe_b2(b, u3, 15, 5) in
   let lea_p = u4 in let u5 = fe_b3(b, u4, 72, 141, 61) in let u6 = fe_ew(b, u5, 0) in
-  let u7 = fe_b5(b, u6, 190, 4, 0, 0, 0) in
-  let u8 = fe_b5(b, u7, 186, cap, 0, 0, 0) in
+  let u7 = fe_b5(b, u6, 190, 4, 0, 0) in
+  let u8 = fe_b5(b, u7, 186, cap, 0, 0) in
   let u9 = fe_b3(b, u8, 72, 137, 225) in
   let ua = fe_b2(b, u9, 65, 184) in let ub = fe_ew(b, ua, exp_tag) in
-  let uc = fe_b5(b, ub, 128, 124, 36, 16, 49) in
+  let uc = fe_b5(b, ub, 128, 124, 36, 12560) in
   let ud = fe_b2(b, uc, 117, 5) in let ue = fe_eb(b, ud, 186) in let uf = fe_ew(b, ue, cap + 8) in
-  let ug = fe_b5(b, uf, 128, 124, 36, 16, 50) in
+  let ug = fe_b5(b, uf, 128, 124, 36, 12816) in
   let uh = fe_b2(b, ug, 117, 4) in let ui = fe_b4(b, uh, 72, 131, 199, 16) in
-  let uj = fe_b5(b, ui, 128, 124, 36, 16, 51) in
+  let uj = fe_b5(b, ui, 128, 124, 36, 13072) in
   let uk = fe_b2(b, uj, 117, 6) in let ul = fe_b2(b, uk, 65, 184) in let um = fe_ew(b, ul, exp_tag ^ 255) in
   let un = fe_eb(b, um, 232) in let uo = fe_ew(b, un, fn2_off - (um + 5)) in
   let up = fe_b2(b, uo, 137, 195) in
   let uq = fe_b4(b, up, 133, 192, 117, 20) in
-  let ur = fe_b5(b, uq, 184, 1, 0, 0, 0) in
-  let us = fe_b5(b, ur, 191, 1, 0, 0, 0) in
+  let ur = fe_b5(b, uq, 184, 1, 0, 0) in
+  let us = fe_b5(b, ur, 191, 1, 0, 0) in
   let ut = fe_b3(b, us, 72, 137, 230) in
-  let uu = fe_b5(b, ut, 186, 4, 0, 0, 0) in
+  let uu = fe_b5(b, ut, 186, 4, 0, 0) in
   let uv = fe_b2(b, uu, 15, 5) in
   let uw = fe_b3(b, uv, 137, 223, 184) in let ux = fe_ew(b, uw, 60) in
   let uy = fe_b2(b, ux, 15, 5) in
@@ -475,10 +475,10 @@ effect(mmap) fn fe_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let t2 = fe_b4(b, t1, 96, 4, 127, 127) in
   let t3 = fe_b4(b, t2, 127, 127, 1, 127) in
   let t4 = fe_b4(b, t3, 96, 5, 127, 127) in
-  let t5 = fe_b5(b, t4, 127, 127, 127, 1, 127) in
+  let t5 = fe_b5(b, t4, 127, 127, 127, 32513) in
   let _tsl = fe_sb(b, tsec + 1, t5 - (tsec + 2)) in
-  let f0 = fe_b5(b, t5 + (_tsl & 0), 3, 4, 3, 0, 1) in let f1 = fe_eb(b, f0, 2) in
-  let m0 = fe_b5(b, f1, 5, 3, 1, 0, 1) in
+  let f0 = fe_b5(b, t5 + (_tsl & 0), 3, 4, 3, 256) in let f1 = fe_eb(b, f0, 2) in
+  let m0 = fe_b5(b, f1, 5, 3, 1, 256) in
   let e0 = fe_b4(b, m0, 7, 16, 2, 6) in let e1 = fe_b4(b, e0, 109, 101, 109, 111) in
   let e2 = fe_b4(b, e1, 114, 121, 2, 0) in let e3 = fe_b4(b, e2, 3, 114, 117, 110) in let e4 = fe_b2(b, e3, 0, 2) in
   let csec = e4 in let c0 = fe_b4(b, e4, 10, 0, 0, 3) in
@@ -491,23 +491,23 @@ effect(mmap) fn fe_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let b1_len_p = b0_end + (_pb0 & 0) in let b1_s = fe_b4(b, b1_len_p, 0, 1, 2, 127) in
   let h0 = fe_wic(b, b1_s, basis, st + 16) in let h1 = fe_b2(b, h0, 33, 4) in
   let h2 = fe_b4(b, h1, 2, 64, 3, 64) in
-  let h3 = fe_b5(b, h2, 32, 1, 32, 2, 79) in
+  let h3 = fe_b5(b, h2, 32, 1, 32, 20226) in
   let h4 = fe_b2(b, h3, 13, 1) in
   let h5 = fe_b2(b, h4, 32, 1) in let h6 = fe_b2(b, h5, 65, cap) in
-  let h7 = fe_b5(b, h6, 79, 4, 64, 65, 11) in let h8 = fe_b2(b, h7, 15, 11) in
+  let h7 = fe_b5(b, h6, 79, 4, 64, 2881) in let h8 = fe_b2(b, h7, 15, 11) in
   let h9_ = fe_wic(b, h8, 80, st + 16) in let h9 = fe_b2(b, h9_, 32, 0) in
   let ha = fe_b4(b, h9, 32, 1, 106, 45) in
-  let hb = fe_b5(b, ha, 0, 0, 58, 0, 0) in
+  let hb = fe_b5(b, ha, 0, 0, 58, 0) in
   let hc_ = fe_wic(b, hb, 80, st + 16) in let hc = fe_b3(b, hc_, 45, 0, 0) in
   let hd = fe_b2(b, hc, 33, 5) in
-  let he = fe_b5(b, hd, 32, 4, 32, 5, 115) in
+  let he = fe_b5(b, hd, 32, 4, 32, 29445) in
   let hf = fe_wic(b, he, prime, st + 16) in let hg = fe_b3(b, hf, 108, 33, 4) in
-  let hh = fe_b5(b, hg, 32, 1, 65, 1, 106) in let hi = fe_b4(b, hh, 33, 1, 12, 0) in
+  let hh = fe_b5(b, hg, 32, 1, 65, 27137) in let hi = fe_b4(b, hh, 33, 1, 12, 0) in
   let hj = fe_b2(b, hi, 11, 11) in
   let hk = fe_b2(b, hj, 32, 4) in let hl = fe_wic(b, hk, 255, st + 16) in
-  let hm = fe_b3(b, hl, 113, 32, 3) in let hn = fe_b5(b, hm, 71, 4, 64, 65, 13) in
+  let hm = fe_b3(b, hl, 113, 32, 3) in let hn = fe_b5(b, hm, 71, 4, 64, 3393) in
   let ho = fe_b2(b, hn, 15, 11) in
-  let hp = fe_b5(b, ho, 65, 0, 32, 4, 54) in let hq = fe_b5(b, hp, 2, 0, 65, 0, 11) in
+  let hp = fe_b5(b, ho, 65, 0, 32, 13828) in let hq = fe_b5(b, hp, 2, 0, 65, 2816) in
   let _pb1 = fe_sb(b, b1_len_p, hq - (b1_len_p + 1)) in
   let b2_len_p = hq + (_pb1 & 0) in let b2_s = fe_b4(b, b2_len_p, 0, 1, 1, 127) in
   let k0 = fe_b4(b, b2_s, 32, 0, 16, 0) in
@@ -519,7 +519,7 @@ effect(mmap) fn fe_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let clen = k6 - (csec + 3) in
   let _pcs1 = fe_sb(b, csec + 1, (clen & 127) | 128) in
   let _pcs2 = fe_sb(b, csec + 2, clen >> 7) in
-  let ds = fe_b5(b, k6 + ((_pb2 + _pcs1 + _pcs2) & 0), 11, 38, 1, 0, 65) in
+  let ds = fe_b5(b, k6 + ((_pb2 + _pcs1 + _pcs2) & 0), 11, 38, 1, 16640) in
   let ds1 = fe_b3(b, ds, 16, 11, 32) in
   let d0 = fe_ew(b, ds1, fe_g32(data, 0)) in let d1 = fe_ew(b, d0, fe_g32(data, 4)) in
   let d2 = fe_ew(b, d1, fe_g32(data, 8)) in let d3 = fe_ew(b, d2, fe_g32(data, 12)) in

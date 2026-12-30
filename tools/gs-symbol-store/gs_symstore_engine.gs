@@ -310,7 +310,13 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn compute_g
   buf_u64(b7, 14336);
 
 /// Perform build store sub (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_store_sub(b:int, dst:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_store_sub(b:int, dst:int, kind:int) -> int =
+  let c0 = 47 in
+  let c1 = kind == 1 ? 116 : (kind == 2 ? 108 : 114) in
+  let c2 = kind == 1 ? 120 : (kind == 2 ? 111 : 101) in
+  let c3 = kind == 1 ? 108 : (kind == 2 ? 99 : 102) in
+  let c4 = kind == 1 ? 111 : (kind == 2 ? 107 : 115) in
+  let c5 = kind == 0 ? 0 : (kind == 1 ? 103 : (kind == 2 ? 115 : 47)) in
   let slen = buf_u64(b, 360) in
   let b1 = bslice_move_n(b, dst, b, 4096, slen) in
   let p = slen in
@@ -325,13 +331,13 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_sto
 /// Perform ensure store dirs fn (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn ensure_store_dirs_fn(b:int) -> int =
   let m0 = sys_mkdir(b + 4096, 493) in
-  let p1 = build_store_sub(b, 4608, 47, 114, 101, 102, 115, 0) in
+  let p1 = build_store_sub(b, 4608, 0) in
   let m1 = p1 >= 0 ? sys_mkdir(b + 4608, 493) : -1 in
-  let p2 = build_store_sub(b, 4608, 47, 116, 120, 108, 111, 103) in
+  let p2 = build_store_sub(b, 4608, 1) in
   let m2 = p2 >= 0 ? sys_mkdir(b + 4608, 493) : -1 in
-  let p3 = build_store_sub(b, 4608, 47, 108, 111, 99, 107, 115) in
+  let p3 = build_store_sub(b, 4608, 2) in
   let m3 = p3 >= 0 ? sys_mkdir(b + 4608, 493) : -1 in
-  let p4 = build_store_sub(b, 4608, 47, 114, 101, 102, 115, 47) in
+  let p4 = build_store_sub(b, 4608, 3) in
   let p4b = buf_byte_app(b, 4608, p4, 115) in
   let p4c = buf_byte_app(b, 4608, p4b, 104) in
   let p4d = buf_byte_app(b, 4608, p4c, 97) in
@@ -344,7 +350,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn ensure_st
 
 /// Perform build wal path (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_wal_path(b:int, dst:int) -> int =
-  let p = build_store_sub(b, dst, 47, 116, 120, 108, 111, 103) in
+  let p = build_store_sub(b, dst, 1) in
   let p1 = buf_byte_app(b, dst, p, 47) in
   let p2 = buf_byte_app(b, dst, p1, 101) in
   let p3 = buf_byte_app(b, dst, p2, 110) in
@@ -360,7 +366,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_wal
 
 /// Perform build shard head path (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_shard_head_path(b:int, dst:int, sid:int) -> int =
-  let p = build_store_sub(b, dst, 47, 114, 101, 102, 115, 47) in
+  let p = build_store_sub(b, dst, 3) in
   let p1 = buf_byte_app(b, dst, p, 115) in
   let p2 = buf_byte_app(b, dst, p1, 104) in
   let p3 = buf_byte_app(b, dst, p2, 97) in
@@ -380,7 +386,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_sha
 
 /// Perform build refs main path (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_refs_main_path(b:int, dst:int) -> int =
-  let p = build_store_sub(b, dst, 47, 114, 101, 102, 115, 47) in
+  let p = build_store_sub(b, dst, 3) in
   let p1 = buf_byte_app(b, dst, p, 109) in
   let p2 = buf_byte_app(b, dst, p1, 97) in
   let p3 = buf_byte_app(b, dst, p2, 105) in
@@ -459,7 +465,15 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn open_wal_
   (let _w = buf_set_u64(b, 104, fd) in fd);
 
 /// Append wal record into the target buffer or fd.
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn append_wal_record(b:int, sid:int, seq:int, sym_id:int, kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int, sym_hash:int, tx_hash:int, new_root:int, chain:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn append_wal_record(b:int, sid:int, seq:int, sym_id:int, kind:int) -> int =
+  let name_hash = buf_u64(b, 704) in
+  let arity = buf_u64(b, 712) in
+  let eff_mask = buf_u64(b, 720) in
+  let body_hash = buf_u64(b, 728) in
+  let sym_hash = buf_u64(b, 736) in
+  let tx_hash = buf_u64(b, 744) in
+  let new_root = buf_u64(b, 752) in
+  let chain = buf_u64(b, 760) in
   let fd = buf_u64(b, 104) in
   fd < 0 ? -1 :
   (let p0 = w28_sseng_buf_append_i64(b, 1064960, 0, sid) in
@@ -507,7 +521,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn snap_buf_
 
 /// Perform build snapshot path (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_snapshot_path(b:int, dst:int) -> int =
-  let p = build_store_sub(b, dst, 47, 114, 101, 102, 115, 47) in
+  let p = build_store_sub(b, dst, 3) in
   let p1 = buf_byte_app(b, dst, p, 115) in
   let p2 = buf_byte_app(b, dst, p1, 110) in
   let p3 = buf_byte_app(b, dst, p2, 97) in
@@ -694,7 +708,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn apply_pat
         let new_groot = (mode == 2) ? compute_global_root_fn(b1) : buf_u64(b1, 272) in
         let z2 = buf_set_u64(b1, 272, new_groot) + buf_set_u64(b1, 336, 0) + buf_set_u64(b1, 344, sid) + buf_set_u64(b1, 352, new_sroot) + buf_set_u64(b1, 368, new_sym_h) in
         let wp = (persist != 0) ?
-          append_wal_record(b1, sid, new_seq, sym_id, kind, name_hash, arity, eff_mask, body_hash, new_sym_h, tx_h, new_sroot, chain) : 0 in
+          (let _zw = buf_set_u64(b1, 704, name_hash) + buf_set_u64(b1, 712, arity) + buf_set_u64(b1, 720, eff_mask) + buf_set_u64(b1, 728, body_hash) + buf_set_u64(b1, 736, new_sym_h) + buf_set_u64(b1, 744, tx_h) + buf_set_u64(b1, 752, new_sroot) + buf_set_u64(b1, 760, chain) in append_wal_record(b1 + (_zw & 0), sid, new_seq, sym_id, kind)) : 0 in
         let hp = (persist != 0) ? persist_shard_head(b1, sid) : 0 in
         let mp = (persist != 0 && mode == 2) ? persist_refs_main(b1, new_groot, 1) : 0 in
         0)))))))))))))));

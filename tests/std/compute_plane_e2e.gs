@@ -62,11 +62,11 @@ fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
 
 effect(mmap)
 /// Encodes a compute plane task request frame into buffer req_ptr.
-fn cp_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int,
+fn cp_encode_req(req_ptr:int, kind:int, tmo_mem:int,
                  pay_ptr:int, plen:int, ctx:int) -> int =
   let _0 = buf_set_u64(req_ptr, 0, 3544385890838336327) in // "GSSR0001"
   let _2 = buf_set_u64(req_ptr, 8, 1 | ((kind & 4294967295) << 32)) in
-  let _4 = buf_set_u64(req_ptr, 16, (timeout_ms & 4294967295) | ((mem_kb & 4294967295) << 32)) in
+  let _4 = buf_set_u64(req_ptr, 16, tmo_mem) in
   let _6 = k_put_u32_le(req_ptr, 24, plen) in
   let _cp = plen > 0 ? k_memcpy(req_ptr, 32, pay_ptr, 0, plen) : 0 in
   let h = cp_task_hash(req_ptr, plen, ctx) in
@@ -85,8 +85,10 @@ fn cp_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int,
 //   +28..   id[id_len], data[data_len], trailer_fnv32(u32 LE over [0..end-4))
 effect(mmap)
 /// Encodes a compute plane worker delta frame into buffer buf.
-fn cp_encode_delta(buf:int, rtype:int, id_ptr:int, id_len:int,
-                   data_ptr:int, data_len:int, ctx:int) -> int =
+fn cp_encode_delta(buf:int, rtype:int, id_ptr:int,
+                   data_ptr:int, lens:int, ctx:int) -> int =
+  let id_len = lens & 4294967295 in
+  let data_len = (lens >> 32) & 4294967295 in
   let body_len = 16 + 12 + id_len + data_len in
   let total = body_len + 4 in
   let _0 = buf_set_u64(buf, 0, 3544385890838336327) in // "GSSR0001"
@@ -95,7 +97,7 @@ fn cp_encode_delta(buf:int, rtype:int, id_ptr:int, id_len:int,
   let _5 = ksb(buf, 17, 0) in
   let _6 = ksb(buf, 18, 0) in
   let _7 = ksb(buf, 19, 0) in
-  let _8 = buf_set_u64(buf, 20, (id_len & 4294967295) | ((data_len & 4294967295) << 32)) in
+  let _8 = buf_set_u64(buf, 20, lens) in
   let _ci = k_memcpy(buf, 28, id_ptr, 0, id_len) in
   let _cd = k_memcpy(buf, 28 + id_len, data_ptr, 0, data_len) in
   let crc = cw_fnv_range(buf, 0, body_len, ctx) in
@@ -143,10 +145,12 @@ fn cp_dispatch_worker(req_ptr:int, req_len:int, max_tmo:int, max_mem:int, ctx:in
 // Full Phase 3 Compute Plane pipeline: GCRA admission -> GSSR0001 worker dispatch -> CAS-delta verify
 effect(mmap)
 /// Applies GCRA admission and submits a compute plane task request.
-fn cp_submit(lane:int, tat:int, now_ns:int, emit_ns:int, burst_ns:int,
-             req_ptr:int, req_len:int, max_tmo:int, max_mem:int,
-             delta_ptr:int, delta_len:int, ctx:int) -> int =
-  let adm = cp_gcra_admit(lane, tat, now_ns, emit_ns, burst_ns) in
+fn cp_submit(adm:int, req_ptr:int, lims:int,
+             delta_ptr:int, lens:int, ctx:int) -> int =
+  let req_len = lens & 4294967295 in
+  let delta_len = (lens >> 32) & 4294967295 in
+  let max_tmo = lims & 4294967295 in
+  let max_mem = (lims >> 32) & 4294967295 in
   adm != 0 ? adm :
   let wrc = cp_dispatch_worker(req_ptr, req_len, max_tmo, max_mem, ctx) in
   wrc != 0 ? wrc :
@@ -167,41 +171,41 @@ fn main(argc_dummy:int) -> int =
   let _p0 = k_put_u64_le(pay, 0, 5139543284795220308) in
   let _i0 = k_put_u32_le(idb, 0, 825115219) in // "S001"
   let _d0 = k_put_u64_le(dat, 0, 4993441068808144452) in
-  let rlen = cp_encode_req(req, 1, 5000, 4096, pay, 8, ctx) in
-  let dlen = cp_encode_delta(dlt, 83, idb, 4, dat, 8, ctx) in
+  let rlen = cp_encode_req(req, 1, 5000 | (4096 << 32), pay, 8, ctx) in
+  let dlen = cp_encode_delta(dlt, 83, idb, dat, 4 | (8 << 32), ctx) in
 
   // Pos 1: P0 bypass admitted even when bulk TAT saturated
-  let p1 = cp_submit(0, 99999, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 0 ? 1 : 0 in
+  let p1 = cp_submit(cp_gcra_admit(0, 99999, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 0 ? 1 : 0 in
   // Pos 2: Bulk admitted within burst offset (120 - 20 == 100) + next_tat == 130
-  let p2 = (cp_submit(1, 120, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 0 &&
+  let p2 = (cp_submit(cp_gcra_admit(1, 120, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 0 &&
             cp_gcra_next_tat(120, 100, 10) == 130) ? 1 : 0 in
   // Pos 3: retry_after exact computation
   let p3 = cp_gcra_retry_after(150, 100, 10, 20) == 30 ? 1 : 0 in
 
   // Neg 1: Bulk throttled under saturated TAT
-  let n1 = cp_submit(1, 150, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 1 ? 1 : 0 in
+  let n1 = cp_submit(cp_gcra_admit(1, 150, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 1 ? 1 : 0 in
   // Neg 2: Invalid priority lane
-  let n2 = cp_submit(9, 100, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 3 ? 1 : 0 in
+  let n2 = cp_submit(cp_gcra_admit(9, 100, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 3 ? 1 : 0 in
   // Neg 3: Clock regression on bulk lane
-  let n3 = cp_submit(1, 50000, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 2 ? 1 : 0 in
+  let n3 = cp_submit(cp_gcra_admit(1, 50000, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 2 ? 1 : 0 in
   // Neg 4: Expired/exceeded worker timeout budget (max_tmo=2000 < req tmo=5000)
-  let n4 = cp_submit(0, 0, 100, 10, 20, req, rlen, 2000, 65536, dlt, dlen, ctx) == 14 ? 1 : 0 in
+  let n4 = cp_submit(cp_gcra_admit(0, 0, 100, 10, 20), req, (2000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 14 ? 1 : 0 in
   // Neg 5: Bad CAS-delta rtype
   let ort = kb(dlt, 16) in
   let _srt = ksb(dlt, 16, 88) in
-  let n5 = cp_submit(0, 0, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 22 ? 1 : 0 in
+  let n5 = cp_submit(cp_gcra_admit(0, 0, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 22 ? 1 : 0 in
   let _rrt = ksb(dlt, 16, ort) in
   // Neg 6: Non-zero CAS-delta padding
   let _spd = ksb(dlt, 17, 1) in
-  let n6 = cp_submit(0, 0, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 22 ? 1 : 0 in
+  let n6 = cp_submit(cp_gcra_admit(0, 0, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 22 ? 1 : 0 in
   let _rpd = ksb(dlt, 17, 0) in
   // Neg 7: Corrupted CAS-delta data byte (checksum mismatch)
   let odb = kb(dlt, 34) in
   let _sdb = ksb(dlt, 34, 255 - odb) in
-  let n7 = cp_submit(0, 0, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen, ctx) == 23 ? 1 : 0 in
+  let n7 = cp_submit(cp_gcra_admit(0, 0, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen & 4294967295) << 32), ctx) == 23 ? 1 : 0 in
   let _rdb = ksb(dlt, 34, odb) in
   // Neg 8: Truncated CAS-delta header
-  let n8 = cp_submit(0, 0, 100, 10, 20, req, rlen, 30000, 65536, dlt, dlen - 4, ctx) == 21 ? 1 : 0 in
+  let n8 = cp_submit(cp_gcra_admit(0, 0, 100, 10, 20), req, (30000 & 4294967295) | ((65536 & 4294967295) << 32), dlt, (rlen & 4294967295) | ((dlen - 4 & 4294967295) << 32), ctx) == 21 ? 1 : 0 in
 
   let ok_pos = p1 + p2 + p3 in
   let ok_neg = n1 + n2 + n3 + n4 + n5 + n6 + n7 + n8 in

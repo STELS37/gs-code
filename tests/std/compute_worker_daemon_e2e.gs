@@ -33,11 +33,11 @@ fn cwd_bytes_eq(a:int, b:int, len:int, ctx:int) -> int =
 
 effect(mmap)
 /// Encode a worker daemon request frame with lane, kind, deadline, and token bucket.
-fn cwd_encode_req(buf:int, lane:int, kind:int, dl:int, now:int, tat:int, burst:int, ctx:int) -> int =
+fn cwd_encode_req(buf:int, lk:int, dn:int, tb:int, ctx:int) -> int =
   let _0 = buf_set_u64(buf, 0, (cwd_magic_lo() & 4294967295) | ((cwd_magic_hi() & 4294967295) << 32)) in
-  let _2 = buf_set_u64(buf, 8, (lane & 4294967295) | ((kind & 4294967295) << 32)) in
-  let _4 = buf_set_u64(buf, 16, (dl & 4294967295) | ((now & 4294967295) << 32)) in
-  let _6 = buf_set_u64(buf, 24, (tat & 4294967295) | ((burst & 4294967295) << 32)) in
+  let _2 = buf_set_u64(buf, 8, lk) in
+  let _4 = buf_set_u64(buf, 16, dn) in
+  let _6 = buf_set_u64(buf, 24, tb) in
   let h = cw_fnv_range(buf, 8, 24, ctx) in
   let _8 = k_put_u32_le(buf, 32, h) in
   36 + ((_0 + _2 + _4 + _6 + _8) & 0);
@@ -68,7 +68,7 @@ fn cwd_wal_verify_one(wal_buf:int, off:int, file_sz:int, prev_seq:int, ctx:int) 
   let vlen = k_get_u32_le(rec, 20) in
   let stored_crc = k_get_u32_le(rec, 24) in
   let actual_crc = (klen == 4 && vlen == 4) ? cw_fnv_range(rec, 28, 8, ctx) : 0 in
-  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4, stored_crc, actual_crc, prev_seq, seq);
+  std_kv_wal_verify_record(magic, ((ver) & 65535) | (((op) & 255) << 16) | (((0) & 255) << 24), ((klen) & 65535) | (((vlen) & 65535) << 16), avail - 4, ((stored_crc) & 4294967295) | (((actual_crc) & 4294967295) << 32), ((prev_seq) & 4294967295) | (((seq) & 4294967295) << 32));
 
 effect(mmap)
 /// Replay one indexed worker WAL entry into recovery context rctx.
@@ -175,23 +175,23 @@ fn main(argc_dummy:int) -> int =
   let rctx = mem + 8864 in
   let srv_ok = ass_tcp_srv_open(mem + (_ai & 0)) in
 
-  let _e1 = cwd_encode_req(req, 0, 1, 5000, 100, 9999, 20, fctx) in
+  let _e1 = cwd_encode_req(req, ((0) & 4294967295) | (((1) & 4294967295) << 32), ((5000) & 4294967295) | (((100) & 4294967295) << 32), ((9999) & 4294967295) | (((20) & 4294967295) << 32), fctx) in
   let w1 = srv_ok == 1 ? cwd_tcp_roundtrip(mem, req, wal, 0, 1) : 0 in
   let ok1 = (w1 == 36 && k_get_u32_le(mem + 8800, 0) == 0 && k_get_u32_le(mem + 8800, 4) != 0) ? 1 : 0 in
 
-  let _e2 = cwd_encode_req(req, 1, 2, 5000, 100, 150, 20, fctx) in
+  let _e2 = cwd_encode_req(req, ((1) & 4294967295) | (((2) & 4294967295) << 32), ((5000) & 4294967295) | (((100) & 4294967295) << 32), ((150) & 4294967295) | (((20) & 4294967295) << 32), fctx) in
   let w2 = cwd_tcp_roundtrip(mem, req, wal, w1, 2) in
   let ok2 = (w2 == w1 && k_get_u32_le(mem + 8800, 0) == 429 && k_get_u32_le(mem + 8800, 4) == 30) ? 1 : 0 in
 
-  let _e3 = cwd_encode_req(req, 1, 3, 5000, 100, 120, 20, fctx) in
+  let _e3 = cwd_encode_req(req, ((1) & 4294967295) | (((3) & 4294967295) << 32), ((5000) & 4294967295) | (((100) & 4294967295) << 32), ((120) & 4294967295) | (((20) & 4294967295) << 32), fctx) in
   let w3 = cwd_tcp_roundtrip(mem, req, wal, w2, 2) in
   let ok3 = (w3 == 72 && k_get_u32_le(mem + 8800, 0) == 0) ? 1 : 0 in
 
-  let _e4 = cwd_encode_req(req, 0, 1, 500, 1000, 0, 20, fctx) in
+  let _e4 = cwd_encode_req(req, ((0) & 4294967295) | (((1) & 4294967295) << 32), ((500) & 4294967295) | (((1000) & 4294967295) << 32), ((0) & 4294967295) | (((20) & 4294967295) << 32), fctx) in
   let w4 = cwd_tcp_roundtrip(mem, req, wal, w3, 3) in
   let ok4 = (w4 == w3 && k_get_u32_le(mem + 8800, 0) == 4) ? 1 : 0 in
 
-  let _e5 = cwd_encode_req(req, 0, 1, 5000, 100, 0, 20, fctx) in
+  let _e5 = cwd_encode_req(req, ((0) & 4294967295) | (((1) & 4294967295) << 32), ((5000) & 4294967295) | (((100) & 4294967295) << 32), ((0) & 4294967295) | (((20) & 4294967295) << 32), fctx) in
   let _tp = k_put_u32_le(req, 12, 2) in
   let w5 = cwd_tcp_roundtrip(mem, req, wal, w4, 3) in
   let ok5 = (w5 == w4 && k_get_u32_le(mem + 8800, 0) == 3) ? 1 : 0 in

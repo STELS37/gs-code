@@ -62,8 +62,10 @@ fn hmac_to(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int, out_off:i
 fn hkdf_extract_to(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int, out_off:int) -> ints =
   copy_n(std_hkdf_extract_run(s, salt_off, salt_len, ikm_off, ikm_len), 96, out_off, 32);
 /// Apply ChaCha20 XOR keystream transformation to a slice.
-fn chacha_xor_to(s:ints, key_off:int, nonce_off:int, ctr:int, in_off:int, in_len:int, out_off:int) -> ints =
-  std_chacha20_xor_run(s, key_off, 32, ctr, nonce_off, 12, in_off, in_len, out_off);
+fn chacha_xor_to(s:ints, key_off:int, nonce_off:int, ctr:int, in_off:int, in_len_out_off:int) -> ints =
+  let in_len = ((in_len_out_off & 4294967295) << 32) >> 32 in
+  let out_off = in_len_out_off >> 32 in
+  std_chacha20_xor_run(s, ((key_off & 4294967295) | ((32 & 4294967295) << 32)), ctr, ((nonce_off & 4294967295) | ((12 & 4294967295) << 32)), ((in_off & 1048575) | ((in_len & 1048575) << 20) | ((out_off & 1048575) << 40)));
 
 /// Encode a TLS 1.3 HkdfLabel prefix into the destination buffer.
 fn write_label(s:ints, off:int, tag:int) -> ints =
@@ -89,7 +91,9 @@ fn label_full_len(tag:int) -> int =
 
 // Staging strictly inside [2048..3487] per std/crypto_kdf_mac.gs contract
 /// Execute TLS 1.3 HKDF-Expand-Label derivation into the output offset.
-fn expand_label_run(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_len:int, out_off:int) -> ints =
+fn expand_label_run(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_len_out_off:int) -> ints =
+  let ctx_len = ((ctx_len_out_off & 4294967295) << 32) >> 32 in
+  let out_off = ctx_len_out_off >> 32 in
   let fl = label_full_len(tag) in
   let s0 = copy_n(s, sec_off, 3200, 32) in
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s0, 3300, 0), 3301, out_len), 3302, fl) in
@@ -98,7 +102,7 @@ fn expand_label_run(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_
   let s3 = w22_tls13_core_p25al_gate_8f31bc_wr(s2, ctx_pos, ctx_len) in
   let s4 = ctx_len > 0 ? copy_n(s3, ctx_off, ctx_pos + 1, ctx_len) : s3 in
   let info_len = 3 + fl + 1 + ctx_len in
-  let s5 = std_hkdf_expand_run(s4, 3200, 32, 3300, info_len, 3400, out_len) in
+  let s5 = std_hkdf_expand_run(s4, ((3200 & 4294967295) | ((32 & 4294967295) << 32)), ((3300 & 4294967295) | ((info_len & 4294967295) << 32)), ((3400 & 4294967295) | ((out_len & 4294967295) << 32))) in
   copy_n(s5, 3400, out_off, out_len);
 
 /// Derive a 12-byte TLS 1.3 AEAD per-record nonce from IV and sequence number.
@@ -162,7 +166,9 @@ fn ep_alert_to_http_status(desc:int) -> int =
 
 /// TLS 1.3 core gate helper: w22 tls13 core p25al gate 8f31bc ep ingress decide full.
 fn w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(dns_rc:int, tls_rc:int, tls13_rc:int, x509_rc:int,
-                          http_rc:int, wal_rc:int, schema_rc:int) -> int =
+                          http_rc:int, wal_schema_rc:int) -> int =
+  let wal_rc = wal_schema_rc & 4294967295 in
+  let schema_rc = wal_schema_rc >> 32 in
   (dns_rc != 0) ? 701 :
   (tls_rc != 0) ? 702 :
   (tls13_rc != 0) ? 707 :
@@ -376,16 +382,16 @@ fn run_g2a(s:ints) -> ints =
   let s0 = put_kex_neg(put_ch1(put_sh(put_ee(put_ctm(put_cv(z, 3040), 3032), 3024), 3008), 3000), 3840) in
   let s1 = sha256_to(s0, 3800, 0, 3880) in
   let s2 = hkdf_extract_to(s1, 3800, 32, 3800, 32, 3920) in
-  let s3 = expand_label_run(s2, 3920, 32, 1, 3880, 32, 3960) in
+  let s3 = expand_label_run(s2, 3920, 32, 1, 3880, (((32) & 4294967295) | ((((3960) & 4294967295) << 32)))) in
   let s4 = hkdf_extract_to(s3, 3960, 32, 3840, 32, 4000) in
-  let s5 = expand_label_run(s4, 4000, 32, 1, 3880, 32, 4040) in
+  let s5 = expand_label_run(s4, 4000, 32, 1, 3880, (((32) & 4294967295) | ((((4040) & 4294967295) << 32)))) in
   let s6 = hkdf_extract_to(s5, 4040, 32, 3800, 32, 4080) in
   let s7 = copy_n(copy_n(s6, 3000, 5000, 8), 3008, 5008, 8) in
   let s8 = sha256_to(s7, 5000, 16, 5040) in
-  let s9 = expand_label_run(s8, 4000, 32, 2, 5040, 32, 5200) in
-  let s10 = expand_label_run(s9, 4000, 32, 3, 5040, 32, 5240) in
-  let s11 = expand_label_run(s10, 5200, 32, 4, 3800, 0, 5280) in
-  let s12 = expand_label_run(s11, 5240, 32, 4, 3800, 0, 5320) in
+  let s9 = expand_label_run(s8, 4000, 32, 2, 5040, (((32) & 4294967295) | ((((5200) & 4294967295) << 32)))) in
+  let s10 = expand_label_run(s9, 4000, 32, 3, 5040, (((32) & 4294967295) | ((((5240) & 4294967295) << 32)))) in
+  let s11 = expand_label_run(s10, 5200, 32, 4, 3800, (((0) & 4294967295) | ((((5280) & 4294967295) << 32)))) in
+  let s12 = expand_label_run(s11, 5240, 32, 4, 3800, (((0) & 4294967295) | ((((5320) & 4294967295) << 32)))) in
   let s13 = copy_n(copy_n(copy_n(copy_n(s12, 3000, 5400, 8), 3008, 5408, 8), 3024, 5416, 8), 3032, 5424, 8) in
   let s14 = copy_n(s13, 3040, 5432, 8) in
   let s15 = sha256_to(s14, 5400, 40, 5480) in
@@ -399,11 +405,11 @@ fn run_g2a(s:ints) -> ints =
 /// Run TLS 1.3 P25AL verification group 2b and update pass/fail counters.
 fn run_g2b(s:ints) -> ints =
   // epoch 0 -> 1 -> 2 ratchet
-  let s0 = expand_label_run(s, 4080, 32, 6, 5560, 32, 5680) in
+  let s0 = expand_label_run(s, 4080, 32, 6, 5560, (((32) & 4294967295) | ((((5680) & 4294967295) << 32)))) in
   let s1 = ct_eq_n_run(put_exp_c_ap_0(s0, 5720), 5680, 5720, 32, 7960) in
-  let s2 = expand_label_run(s1, 5680, 32, 7, 3800, 0, 5760) in
+  let s2 = expand_label_run(s1, 5680, 32, 7, 3800, (((0) & 4294967295) | ((((5760) & 4294967295) << 32)))) in
   let s3 = ct_eq_n_run(put_exp_c_ap_1(s2, 5800), 5760, 5800, 32, 7961) in
-  let s4 = expand_label_run(s3, 5760, 32, 7, 3800, 0, 5840) in
+  let s4 = expand_label_run(s3, 5760, 32, 7, 3800, (((0) & 4294967295) | ((((5840) & 4294967295) << 32)))) in
   let s5 = ct_eq_n_run(put_exp_c_ap_2(s4, 5880), 5840, 5880, 32, 7962) in
   // Pairwise distinctness
   let s6 = ct_eq_n_run(s5, 5680, 5760, 32, 6032) in
@@ -413,9 +419,9 @@ fn run_g2b(s:ints) -> ints =
   let s10 = w22_tls13_core_p25al_gate_8f31bc_wr(s9, 7964, w22_tls13_core_p25al_gate_8f31bc_rd(s9, 6033)==0 ? 1 : 0) in
   let s11 = w22_tls13_core_p25al_gate_8f31bc_wr(s10, 7965, w22_tls13_core_p25al_gate_8f31bc_rd(s10, 6034)==0 ? 1 : 0) in
   // Derive k1/k2/iv2 and check k1 != k2
-  let s12 = expand_label_run(s11, 5760, 32, 8, 3800, 0, 4200) in
-  let s13 = expand_label_run(s12, 5840, 32, 8, 3800, 0, 4240) in
-  let s14 = expand_label_run(s13, 5840, 12, 9, 3800, 0, 4280) in
+  let s12 = expand_label_run(s11, 5760, 32, 8, 3800, (((0) & 4294967295) | ((((4200) & 4294967295) << 32)))) in
+  let s13 = expand_label_run(s12, 5840, 32, 8, 3800, (((0) & 4294967295) | ((((4240) & 4294967295) << 32)))) in
+  let s14 = expand_label_run(s13, 5840, 12, 9, 3800, (((0) & 4294967295) | ((((4280) & 4294967295) << 32)))) in
   let s15 = ct_eq_n_run(s14, 4200, 4240, 32, 6035) in
   run_g2c(w22_tls13_core_p25al_gate_8f31bc_wr(s15, 7966, w22_tls13_core_p25al_gate_8f31bc_rd(s15, 6035)==0 ? 1 : 0));
 
@@ -431,7 +437,7 @@ fn run_g2c(s:ints) -> ints =
   // Epoch 2 AEAD seal/open
   let s6 = put_pt_e2(s5, 4300) in
   let s7 = w22_tls13_core_p25al_gate_8f31bc_wr(w4(s6, 4360, 23, 3, 3, 0), 4364, 32) in
-  let s8 = chacha_xor_to(derive_nonce(s7, 4280, 0, 4380), 4240, 4380, 1, 4300, 16, 4400) in
+  let s8 = chacha_xor_to(derive_nonce(s7, 4280, 0, 4380), 4240, 4380, 1, 4300, (((16) & 4294967295) | ((((4400) & 4294967295) << 32)))) in
   let s9 = ct_eq_n_run(put_exp_ct_e2(s8, 4440), 4400, 4440, 16, 7970) in
   let s10 = poly1305_aead_16(s9, 4240, 4380, 4360, 4400, 4480) in
   let s11 = ct_eq_n_run(put_exp_tag_e2(s10, 4500), 4480, 4500, 16, 7971) in
@@ -450,14 +456,14 @@ fn run_g2c(s:ints) -> ints =
 // Group 3: Session-resumption ticket rotation 0->1->2 (checks 33..48 -> 7976..7991)
 /// Run TLS 1.3 P25AL verification group 3a and update pass/fail counters.
 fn run_g3a(s:ints) -> ints =
-  let s0 = expand_label_run(s, 4080, 32, 10, 5640, 32, 5920) in
+  let s0 = expand_label_run(s, 4080, 32, 10, 5640, (((32) & 4294967295) | ((((5920) & 4294967295) << 32)))) in
   let s1 = ct_eq_n_run(put_exp_res_master(s0, 5960), 5920, 5960, 32, 7976) in
   let s2 = w4(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s1, 6064, 0), 6065, 2), 6060, 0, 0, 0, 1) in
-  let s3 = expand_label_run(s2, 5920, 32, 11, 6060, 2, 6100) in
+  let s3 = expand_label_run(s2, 5920, 32, 11, 6060, (((2) & 4294967295) | ((((6100) & 4294967295) << 32)))) in
   let s4 = ct_eq_n_run(put_exp_psk0(s3, 6140), 6100, 6140, 32, 7977) in
-  let s5 = expand_label_run(s4, 5920, 32, 11, 6062, 2, 6180) in
+  let s5 = expand_label_run(s4, 5920, 32, 11, 6062, (((2) & 4294967295) | ((((6180) & 4294967295) << 32)))) in
   let s6 = ct_eq_n_run(put_exp_psk1(s5, 6220), 6180, 6220, 32, 7978) in
-  let s7 = expand_label_run(s6, 5920, 32, 11, 6064, 2, 6260) in
+  let s7 = expand_label_run(s6, 5920, 32, 11, 6064, (((2) & 4294967295) | ((((6260) & 4294967295) << 32)))) in
   let s8 = ct_eq_n_run(put_exp_psk2(s7, 6300), 6260, 6300, 32, 7979) in
   let s9 = ct_eq_n_run(s8, 6100, 6180, 32, 6038) in
   let s10 = ct_eq_n_run(s9, 6180, 6260, 32, 6039) in
@@ -470,8 +476,8 @@ fn run_g3a(s:ints) -> ints =
 fn run_g3b(s:ints) -> ints =
   // PSK2 binder HMAC verification + tamper/wrong-PSK rejections
   let s0 = hkdf_extract_to(s, 3800, 32, 6260, 32, 6340) in
-  let s1 = expand_label_run(s0, 6340, 32, 12, 3880, 32, 6380) in
-  let s2 = expand_label_run(s1, 6380, 32, 4, 3800, 0, 6420) in
+  let s1 = expand_label_run(s0, 6340, 32, 12, 3880, (((32) & 4294967295) | ((((6380) & 4294967295) << 32)))) in
+  let s2 = expand_label_run(s1, 6380, 32, 4, 3800, (((0) & 4294967295) | ((((6420) & 4294967295) << 32)))) in
   let s3 = sha256_to(s2, 3000, 8, 6460) in
   let s4 = hmac_to(s3, 6420, 32, 6460, 32, 6500) in
   let s5 = ct_eq_n_run(put_exp_binder2(s4, 6540), 6500, 6540, 32, 7983) in
@@ -480,8 +486,8 @@ fn run_g3b(s:ints) -> ints =
   let s8 = ct_eq_n_run(s7, 6580, 6540, 32, 6041) in
   let s9 = w22_tls13_core_p25al_gate_8f31bc_wr(s8, 7984, w22_tls13_core_p25al_gate_8f31bc_rd(s8, 6041)==0 ? 1 : 0) in
   let s10 = hkdf_extract_to(s9, 3800, 32, 6180, 32, 6620) in
-  let s11 = expand_label_run(s10, 6620, 32, 12, 3880, 32, 6660) in
-  let s12 = expand_label_run(s11, 6660, 32, 4, 3800, 0, 6700) in
+  let s11 = expand_label_run(s10, 6620, 32, 12, 3880, (((32) & 4294967295) | ((((6660) & 4294967295) << 32)))) in
+  let s12 = expand_label_run(s11, 6660, 32, 4, 3800, (((0) & 4294967295) | ((((6700) & 4294967295) << 32)))) in
   let s13 = sha256_to(s12, 3000, 8, 6740) in
   let s14 = hmac_to(s13, 6700, 32, 6740, 32, 6780) in
   let s15 = ct_eq_n_run(s14, 6780, 6540, 32, 6042) in
@@ -529,8 +535,8 @@ fn run_g4b(s:ints) -> ints =
   let na = x509_ymdhms_to_unix(2027, 1, 1, 0, 0, 0) in
   let now = x509_ymdhms_to_unix(2026, 12, 26, 0, 0, 0) in
   let exp_now = x509_ymdhms_to_unix(2028, 1, 1, 0, 0, 0) in
-  let s0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8000, x509_tbs_check(2, 16, nb, na, 65, 1, 48, 2, 100)==xok ? 1 : 0) in
-  let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s0, 8001, x509_tbs_check(0, 16, nb, na, 65, 1, 48, 2, 100)!=xok ? 1 : 0) in
+  let s0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8000, x509_tbs_check(5, 16, nb, na, 65, (48 << 40) | (2 << 32) | 100)==xok ? 1 : 0) in
+  let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s0, 8001, x509_tbs_check(1, 16, nb, na, 65, (48 << 40) | (2 << 32) | 100)!=xok ? 1 : 0) in
   let s2 = w22_tls13_core_p25al_gate_8f31bc_wr(s1, 8002, (x509_der_hdr_len(127, 200)==2 && x509_der_hdr_len(130, 200)==4) ? 1 : 0) in
   let s3 = w22_tls13_core_p25al_gate_8f31bc_wr(s2, 8003, (x509_der_time_tag_ok(23, 13, 90)==1 && x509_der_time_tag_ok(22, 13, 90)==0) ? 1 : 0) in
   let s4 = w22_tls13_core_p25al_gate_8f31bc_wr(s3, 8004, (now >= nb && now <= na) ? 1 : 0) in
@@ -560,16 +566,16 @@ fn run_g5a(s:ints) -> ints =
 fn run_g5b(s:ints) -> ints =
   let live_t13 = (w22_tls13_core_p25al_gate_8f31bc_rd(s,7944)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7962)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7971)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7983)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7994)==1) ? 0 : 1 in
   let live_x509 = (w22_tls13_core_p25al_gate_8f31bc_rd(s,8004)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,8007)==1) ? 0 : 1 in
-  let s0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8022, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, live_t13, live_x509, 0, 0, 0)==0 ? 1 : 0) in
-  let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s0, 8023, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(1, 0, 0, 0, 0, 0, 0)==701 ? 1 : 0) in
-  let s2 = w22_tls13_core_p25al_gate_8f31bc_wr(s1, 8024, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 1, 0, 0, 0, 0, 0)==702 ? 1 : 0) in
-  let s3 = w22_tls13_core_p25al_gate_8f31bc_wr(s2, 8025, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s2,6026)==0 ? 1 : 0, 0, 0, 0, 0)==707 ? 1 : 0) in
-  let s4 = w22_tls13_core_p25al_gate_8f31bc_wr(s3, 8026, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s3,6027)==0 ? 1 : 0, 0, 0, 0, 0)==707 ? 1 : 0) in
-  let s5 = w22_tls13_core_p25al_gate_8f31bc_wr(s4, 8027, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s4,6036)==0 ? 1 : 0, 0, 0, 0, 0)==707 ? 1 : 0) in
-  let s6 = w22_tls13_core_p25al_gate_8f31bc_wr(s5, 8028, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s5,6041)==0 ? 1 : 0, 0, 0, 0, 0)==707 ? 1 : 0) in
-  let s7 = w22_tls13_core_p25al_gate_8f31bc_wr(s6, 8029, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s6,8005)==1 ? 1 : 0, 0, 0, 0)==703 ? 1 : 0) in
-  let s8 = w22_tls13_core_p25al_gate_8f31bc_wr(s7, 8030, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, 0, 0, 1, 0, 0)==704 ? 1 : 0) in
-  let p = (w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0,0,0,0,0,1,0)==705 && w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0,0,0,0,0,0,1)==706 && w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0,1,1,1,0,0,0)==702) ? 1 : 0 in
+  let s0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8022, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, live_t13, live_x509, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==0 ? 1 : 0) in
+  let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s0, 8023, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(1, 0, 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==701 ? 1 : 0) in
+  let s2 = w22_tls13_core_p25al_gate_8f31bc_wr(s1, 8024, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 1, 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==702 ? 1 : 0) in
+  let s3 = w22_tls13_core_p25al_gate_8f31bc_wr(s2, 8025, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s2,6026)==0 ? 1 : 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==707 ? 1 : 0) in
+  let s4 = w22_tls13_core_p25al_gate_8f31bc_wr(s3, 8026, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s3,6027)==0 ? 1 : 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==707 ? 1 : 0) in
+  let s5 = w22_tls13_core_p25al_gate_8f31bc_wr(s4, 8027, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s4,6036)==0 ? 1 : 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==707 ? 1 : 0) in
+  let s6 = w22_tls13_core_p25al_gate_8f31bc_wr(s5, 8028, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s5,6041)==0 ? 1 : 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==707 ? 1 : 0) in
+  let s7 = w22_tls13_core_p25al_gate_8f31bc_wr(s6, 8029, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, 0, w22_tls13_core_p25al_gate_8f31bc_rd(s6,8005)==1 ? 1 : 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==703 ? 1 : 0) in
+  let s8 = w22_tls13_core_p25al_gate_8f31bc_wr(s7, 8030, w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, 0, 0, 1, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==704 ? 1 : 0) in
+  let p = (w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, 0, 0, 0, (((1) & 4294967295) | ((((0) & 4294967295) << 32))))==705 && w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 0, 0, 0, 0, (((0) & 4294967295) | ((((1) & 4294967295) << 32))))==706 && w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0, 1, 1, 1, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==702) ? 1 : 0 in
   w22_tls13_core_p25al_gate_8f31bc_wr(s8, 8031, p);
 
 /// TLS 1.3 core gate helper: w22 tls13 core p25al gate 8f31bc sum step.
@@ -633,7 +639,7 @@ fn z0_cnt_eq_dst(s:ints, expect:int, dst:int) -> ints = w22_tls13_core_p25al_gat
 /// Run TLS 1.3 P25AL verification group 6a and update pass/fail counters.
 fn run_g6a(s:ints) -> ints =
   // 89: triple KeyUpdate ratchet epoch 0 -> 1 -> 2 -> 3 (c_ap_2 at 5360 -> c_ap_3 at 5400)
-  let s0 = expand_label_run(s, 5360, 32, 3, 3800, 0, 5400) in
+  let s0 = expand_label_run(s, 5360, 32, 3, 3800, (((0) & 4294967295) | ((((5400) & 4294967295) << 32)))) in
   let s1a = ct_eq_n_run(s0, 5400, 5360, 32, 6090) in
   let s1 = not_dst(s1a, 6090, 8032) in
   // 90: c_ap_3 distinct from c_ap_0 (5280) and c_ap_1 (5320)
@@ -953,7 +959,9 @@ fn run_g8c(s:ints) -> ints =
 // --- Phase 2.5j helpers: 0-RTT strike window, bidirectional KeyUpdate, inner padding ---
 
 /// TLS 1.3 core gate helper: ed window check.
-fn ed_window_check(seq:int, base_seq:int, age:int, max_age:int, ed_bytes:int, max_ed:int, seen_mask:int) -> int =
+fn ed_window_check(seq:int, base_seq:int, age:int, max_age:int, ed_bytes:int, max_ed_seen:int) -> int =
+  let max_ed = ((max_ed_seen & 4294967295) << 32) >> 32 in
+  let seen_mask = (max_ed_seen >> 32) & 4294967295 in
   (age < 0 || age > max_age) ? 2 :
   ((ed_bytes < 0 || ed_bytes > max_ed) ? 3 :
    ((seq < base_seq || seq >= base_seq + 32) ? 4 :
@@ -996,25 +1004,25 @@ fn inner_find_ct_pos(s:ints, off:int, idx:int) -> int =
 /// Run TLS 1.3 P25AL verification group 9a and update pass/fail counters.
 fn run_g9a(s:ints) -> ints =
   // 149: first accept
-  let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8092, (ed_window_check(10, 10, 100, 600, 1024, 16384, 0)==0) ? 1 : 0) in
+  let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8092, (ed_window_check(10, 10, 100, 600, 1024, (((16384) & 4294967295) | ((((0) & 4294967295) << 32))))==0) ? 1 : 0) in
   // 150: exact replay reject
   let m1 = ed_window_mark(0, 10, 10) in
-  let a1 = w22_tls13_core_p25al_gate_8f31bc_wr(a0, 8093, (ed_window_check(10, 10, 100, 600, 1024, 16384, m1)==1) ? 1 : 0) in
+  let a1 = w22_tls13_core_p25al_gate_8f31bc_wr(a0, 8093, (ed_window_check(10, 10, 100, 600, 1024, (((16384) & 4294967295) | ((((m1) & 4294967295) << 32))))==1) ? 1 : 0) in
   // 151: aged ticket reject (age > max_age & negative)
-  let a2 = w22_tls13_core_p25al_gate_8f31bc_wr(a1, 8094, (ed_window_check(11, 10, 601, 600, 1024, 16384, m1)==2 &&
-                         ed_window_check(11, 10, 0 - 1, 600, 1024, 16384, m1)==2) ? 1 : 0) in
+  let a2 = w22_tls13_core_p25al_gate_8f31bc_wr(a1, 8094, (ed_window_check(11, 10, 601, 600, 1024, (((16384) & 4294967295) | ((((m1) & 4294967295) << 32))))==2 &&
+                         ed_window_check(11, 10, 0 - 1, 600, 1024, (((16384) & 4294967295) | ((((m1) & 4294967295) << 32))))==2) ? 1 : 0) in
   // 152: max_early_data boundary (16384 accept, 16385 reject, -1 reject)
-  let a3 = w22_tls13_core_p25al_gate_8f31bc_wr(a2, 8095, (ed_window_check(11, 10, 100, 600, 16384, 16384, m1)==0 &&
-                         ed_window_check(11, 10, 100, 600, 16385, 16384, m1)==3 &&
-                         ed_window_check(11, 10, 100, 600, 0 - 1, 16384, m1)==3) ? 1 : 0) in
+  let a3 = w22_tls13_core_p25al_gate_8f31bc_wr(a2, 8095, (ed_window_check(11, 10, 100, 600, 16384, (((16384) & 4294967295) | ((((m1) & 4294967295) << 32))))==0 &&
+                         ed_window_check(11, 10, 100, 600, 16385, (((16384) & 4294967295) | ((((m1) & 4294967295) << 32))))==3 &&
+                         ed_window_check(11, 10, 100, 600, 0 - 1, (((16384) & 4294967295) | ((((m1) & 4294967295) << 32))))==3) ? 1 : 0) in
   // 153: out-of-window stale/future seq rejected
-  let a4 = w22_tls13_core_p25al_gate_8f31bc_wr(a3, 8096, (ed_window_check(9, 10, 100, 600, 1024, 16384, 0)==4 &&
-                         ed_window_check(42, 10, 100, 600, 1024, 16384, 0)==4) ? 1 : 0) in
+  let a4 = w22_tls13_core_p25al_gate_8f31bc_wr(a3, 8096, (ed_window_check(9, 10, 100, 600, 1024, (((16384) & 4294967295) | ((((0) & 4294967295) << 32))))==4 &&
+                         ed_window_check(42, 10, 100, 600, 1024, (((16384) & 4294967295) | ((((0) & 4294967295) << 32))))==4) ? 1 : 0) in
   // 154: strike register bitset advance (accept 0, 3; reject replay 0, 3; accept 2)
   let m2 = ed_window_mark(ed_window_mark(0, 0, 0), 3, 0) in
-  let a5 = w22_tls13_core_p25al_gate_8f31bc_wr(a4, 8097, (ed_window_check(0, 0, 0, 600, 1, 16384, m2)==1 &&
-                         ed_window_check(3, 0, 0, 600, 1, 16384, m2)==1 &&
-                         ed_window_check(2, 0, 0, 600, 1, 16384, m2)==0) ? 1 : 0) in
+  let a5 = w22_tls13_core_p25al_gate_8f31bc_wr(a4, 8097, (ed_window_check(0, 0, 0, 600, 1, (((16384) & 4294967295) | ((((m2) & 4294967295) << 32))))==1 &&
+                         ed_window_check(3, 0, 0, 600, 1, (((16384) & 4294967295) | ((((m2) & 4294967295) << 32))))==1 &&
+                         ed_window_check(2, 0, 0, 600, 1, (((16384) & 4294967295) | ((((m2) & 4294967295) << 32))))==0) ? 1 : 0) in
   // 155: live hmac_to early-data binder key distinctness across ticket IDs
   let a6 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(a5, 6240, 11), 6241, 12) in
   let a7 = hmac_to(a6, 5280, 32, 6240, 1, 6250) in
@@ -1717,8 +1725,8 @@ fn p25q_sigalg_alert(s0:int, s1:int) -> int =
 // edge-proxy request-smuggling guard
 // Returns HTTP status: 200=ok, 400=smuggling/malformed header reject
 /// TLS 1.3 P25Q gate helper for smuggle http.
-fn p25q_smuggle_http(has_cl:int, has_te:int, dup_cl:int, cl1:int, cl2:int, bare_cr:int, bare_lf:int) -> int =
-  (bare_cr != 0 || bare_lf != 0) ? 400 :
+fn p25q_smuggle_http(has_cl:int, has_te:int, dup_cl:int, cl1:int, cl2:int, bare_cr_lf:int) -> int =
+  (bare_cr_lf != 0) ? 400 :
   ((has_cl != 0 && has_te != 0) ? 400 :
    ((dup_cl != 0 && cl1 != cl2) ? 400 :
     ((has_cl != 0 && (cl1 < 0 || cl2 < 0)) ? 400 : 200)));
@@ -1767,24 +1775,24 @@ fn run_g16b(s:ints) -> ints =
 /// Run TLS 1.3 P25AL verification group 16c and update pass/fail counters.
 fn run_g16c(s:ints) -> ints =
   // 303: valid Content-Length-only and Transfer-Encoding-only requests accepted (200, no close_notify)
-  let s_cl = p25q_smuggle_http(1, 0, 0, 128, 128, 0, 0) in
-  let s_te = p25q_smuggle_http(0, 1, 0, 0, 0, 0, 0) in
+  let s_cl = p25q_smuggle_http(1, 0, 0, 128, 128, (((0) & 4294967295) | ((((0) & 4294967295) << 32)))) in
+  let s_te = p25q_smuggle_http(0, 1, 0, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32)))) in
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8246, (s_cl==200 && s_te==200 && p25q_smuggle_close(s_cl)==0) ? 1 : 0) in
   // 304: dual Content-Length + Transfer-Encoding -> HTTP 400 + close_notify
-  let s_both = p25q_smuggle_http(1, 1, 0, 10, 10, 0, 0) in
+  let s_both = p25q_smuggle_http(1, 1, 0, 10, 10, (((0) & 4294967295) | ((((0) & 4294967295) << 32)))) in
   let c1 = w22_tls13_core_p25al_gate_8f31bc_wr(c0, 8247, (s_both==400 && p25q_smuggle_close(s_both)==1) ? 1 : 0) in
   // 305: duplicate conflicting Content-Length -> HTTP 400 + close_notify
-  let s_dup = p25q_smuggle_http(1, 0, 1, 10, 20, 0, 0) in
+  let s_dup = p25q_smuggle_http(1, 0, 1, 10, 20, (((0) & 4294967295) | ((((0) & 4294967295) << 32)))) in
   let c2 = w22_tls13_core_p25al_gate_8f31bc_wr(c1, 8248, (s_dup==400 && p25q_smuggle_close(s_dup)==1) ? 1 : 0) in
   // 306: duplicate identical Content-Length allowed (200)
-  let s_same = p25q_smuggle_http(1, 0, 1, 42, 42, 0, 0) in
+  let s_same = p25q_smuggle_http(1, 0, 1, 42, 42, (((0) & 4294967295) | ((((0) & 4294967295) << 32)))) in
   let c3 = w22_tls13_core_p25al_gate_8f31bc_wr(c2, 8249, (s_same==200 && p25q_smuggle_close(s_same)==0) ? 1 : 0) in
   // 307: bare CR or bare LF in header name/value -> HTTP 400 + close_notify
-  let s_cr = p25q_smuggle_http(1, 0, 0, 10, 10, 1, 0) in
-  let s_lf = p25q_smuggle_http(1, 0, 0, 10, 10, 0, 1) in
+  let s_cr = p25q_smuggle_http(1, 0, 0, 10, 10, (((1) & 4294967295) | ((((0) & 4294967295) << 32)))) in
+  let s_lf = p25q_smuggle_http(1, 0, 0, 10, 10, (((0) & 4294967295) | ((((1) & 4294967295) << 32)))) in
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8250, (s_cr==400 && s_lf==400 && p25q_smuggle_close(s_cr)==1 && p25q_smuggle_close(s_lf)==1) ? 1 : 0) in
   // 308: negative Content-Length rejected -> HTTP 400 + close_notify
-  let s_neg = p25q_smuggle_http(1, 0, 0, 0 - 1, 0 - 1, 0, 0) in
+  let s_neg = p25q_smuggle_http(1, 0, 0, 0 - 1, 0 - 1, (((0) & 4294967295) | ((((0) & 4294967295) << 32)))) in
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8251, (s_neg==400 && p25q_smuggle_close(s_neg)==1) ? 1 : 0);
 
 // --- Phase 2.5r helpers: key_share, psk_key_exchange_modes & NewSessionTicket bounds ---
@@ -3160,7 +3168,9 @@ fn p25ah_sigalg_cert_alert(list_len:int, alg0:int, alg1:int, has_legacy:int, has
   0;
 
 /// Verify TLS 1.3 P25AH fatal alert condition for alpn.
-fn p25ah_alpn_alert(client_count:int, c0:int, c1:int, c2:int, srv_count:int, srv_id:int, srv_len:int) -> int =
+fn p25ah_alpn_alert(client_count:int, c0:int, c1:int, c2:int, srv_count:int, srv_id_len:int) -> int =
+  let srv_id = ((srv_id_len & 4294967295) << 32) >> 32 in
+  let srv_len = srv_id_len >> 32 in
   (client_count <= 0 || client_count > 16) ? 47 :
   (srv_count == 0) ? 120 :
   (srv_count != 1) ? 47 :
@@ -3199,19 +3209,19 @@ fn run_g33a(s:ints) -> ints =
 /// Run TLS 1.3 P25AL verification group 33b and update pass/fail counters.
 fn run_g33b(s:ints) -> ints =
   // 636: valid single h2 (id=2, len=2) selected from [h2, http/1.1]
-  let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8579, (p25ah_alpn_alert(2, 2, 1, 0, 1, 2, 2)==0) ? 1 : 0) in
+  let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8579, (p25ah_alpn_alert(2, 2, 1, 0, 1, (((2) & 4294967295) | ((((2) & 4294967295) << 32))))==0) ? 1 : 0) in
   // 637: valid selection of 3rd offered protocol (http/1.1=1, h2=2, h3=3)
-  let c1 = w22_tls13_core_p25al_gate_8f31bc_wr(c0, 8580, (p25ah_alpn_alert(3, 1, 2, 3, 1, 3, 2)==0 && p25ah_alpn_alert(3, 1, 2, 3, 1, 1, 8)==0) ? 1 : 0) in
+  let c1 = w22_tls13_core_p25al_gate_8f31bc_wr(c0, 8580, (p25ah_alpn_alert(3, 1, 2, 3, 1, (((3) & 4294967295) | ((((2) & 4294967295) << 32))))==0 && p25ah_alpn_alert(3, 1, 2, 3, 1, (((1) & 4294967295) | ((((8) & 4294967295) << 32))))==0) ? 1 : 0) in
   // 638: unselected mismatch rejected with no_application_protocol (120)
-  let c2 = w22_tls13_core_p25al_gate_8f31bc_wr(c1, 8581, (p25ah_alpn_alert(2, 1, 2, 0, 1, 3, 2)==120 && p25ah_alpn_alert(1, 2, 1, 0, 1, 1, 8)==120) ? 1 : 0) in
+  let c2 = w22_tls13_core_p25al_gate_8f31bc_wr(c1, 8581, (p25ah_alpn_alert(2, 1, 2, 0, 1, (((3) & 4294967295) | ((((2) & 4294967295) << 32))))==120 && p25ah_alpn_alert(1, 2, 1, 0, 1, (((1) & 4294967295) | ((((8) & 4294967295) << 32))))==120) ? 1 : 0) in
   // 639: zero-length or oversized protocol name rejected with alert 120
-  let c3 = w22_tls13_core_p25al_gate_8f31bc_wr(c2, 8582, (p25ah_alpn_alert(2, 2, 1, 0, 1, 2, 0)==120 && p25ah_alpn_alert(2, 2, 1, 0, 1, 2, 256)==120 && p25ah_alpn_alert(2, 2, 1, 0, 1, 2, 0 - 1)==120) ? 1 : 0) in
+  let c3 = w22_tls13_core_p25al_gate_8f31bc_wr(c2, 8582, (p25ah_alpn_alert(2, 2, 1, 0, 1, (((2) & 4294967295) | ((((0) & 4294967295) << 32))))==120 && p25ah_alpn_alert(2, 2, 1, 0, 1, (((2) & 4294967295) | ((((256) & 4294967295) << 32))))==120 && p25ah_alpn_alert(2, 2, 1, 0, 1, (((2) & 4294967295) | ((((0 - 1) & 4294967295) << 32))))==120) ? 1 : 0) in
   // 640: empty server selection (srv_count==0) rejected with alert 120
-  let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8583, (p25ah_alpn_alert(2, 2, 1, 0, 0, 0, 0)==120) ? 1 : 0) in
+  let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8583, (p25ah_alpn_alert(2, 2, 1, 0, 0, (((0) & 4294967295) | ((((0) & 4294967295) << 32))))==120) ? 1 : 0) in
   // 641: multiple server selections (srv_count>=2) rejected with alert 47
-  let c5 = w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8584, (p25ah_alpn_alert(2, 2, 1, 0, 2, 2, 2)==47 && p25ah_alpn_alert(2, 2, 1, 0, 0 - 1, 2, 2)==47) ? 1 : 0) in
+  let c5 = w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8584, (p25ah_alpn_alert(2, 2, 1, 0, 2, (((2) & 4294967295) | ((((2) & 4294967295) << 32))))==47 && p25ah_alpn_alert(2, 2, 1, 0, 0 - 1, (((2) & 4294967295) | ((((2) & 4294967295) << 32))))==47) ? 1 : 0) in
   // 642: invalid client_count (0, -1, 17) rejected with alert 47
-  w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8585, (p25ah_alpn_alert(0, 2, 1, 0, 1, 2, 2)==47 && p25ah_alpn_alert(0 - 1, 2, 1, 0, 1, 2, 2)==47 && p25ah_alpn_alert(17, 2, 1, 0, 1, 2, 2)==47) ? 1 : 0);
+  w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8585, (p25ah_alpn_alert(0, 2, 1, 0, 1, (((2) & 4294967295) | ((((2) & 4294967295) << 32))))==47 && p25ah_alpn_alert(0 - 1, 2, 1, 0, 1, (((2) & 4294967295) | ((((2) & 4294967295) << 32))))==47 && p25ah_alpn_alert(17, 2, 1, 0, 1, (((2) & 4294967295) | ((((2) & 4294967295) << 32))))==47) ? 1 : 0);
 
 // g33c: checks 643..648 -> s[8586..8591] (NewSessionTicket nonce & max_ticket_age, RFC 8446 s4.6.1)
 /// Run TLS 1.3 P25AL verification group 33c and update pass/fail counters.

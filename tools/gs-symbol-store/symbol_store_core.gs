@@ -679,7 +679,7 @@ effect(mmap) fn fn_space_step(b:int, _k:int) -> int =
   b;
 
 /// Parse whether a source line declares a GS function.
-effect(mmap) fn line_has_fn_decl_at(b:int, base:int, n:int, ls:int, le:int, name_dst:int, name_cap:int) -> int =
+effect(mmap) fn line_has_fn_decl_at(b:int, base:int, n:int, ls:int, le:int, name_dst:int) -> int =
   (le - ls < 4) ? 0 :
   ((buf_byte(b, base + ls) == 102 && buf_byte(b, base + ls + 1) == 110 && buf_byte(b, base + ls + 2) == 32) ?
     (let p0 = ls + 3 in
@@ -688,7 +688,7 @@ effect(mmap) fn line_has_fn_decl_at(b:int, base:int, n:int, ls:int, le:int, name
       let b1 = iterate(fn_ident_step, le - p0, b) in
       let p1 = buf_u64(b1, 224) in
       let nl = p1 - p0 in
-      (nl == 0 || nl + 1 > name_cap) ? 0 :
+      (nl == 0 || nl + 1 > 96) ? 0 :
       (let b2 = iterate(fn_space_step, le - p1, b1) in
        let p2 = buf_u64(b2, 224) in
        (p2 >= le || buf_byte(b2, base + p2) != 40) ? 0 :
@@ -728,7 +728,7 @@ effect(mmap) fn parse_file_step(b:int, _k:int) -> int =
    let np = le < n ? (le + 1) : le in
    let line = buf_u64(b, 128) in
    let z0 = (buf_set_u64(b, 120, np) & 0) in
-   let has = line_has_fn_decl_at(b, 2097152, n, ls, le, 5376, 96) in
+   let has = line_has_fn_decl_at(b, 2097152, n, ls, le, 5376) in
    let b1 = has == 0 ? b :
      (let sig_end = find_sig_end_at(b, 2097152, ls, le) in
       let fe = line_ends_with_semi_at(b, 2097152, ls, le) in
@@ -1388,7 +1388,7 @@ effect(mmap) fn repl_line_step(b:int, _k:int) -> int =
    let le = find_nl_gen(b, 3145728, pos, n) in
    let np = le < n ? (le + 1) : le in
    let z0 = (buf_set_u64(b, 120, np) & 0) in
-   let has = line_has_fn_decl_at(b, 3145728, n, ls, le, 5376, 96) in
+   let has = line_has_fn_decl_at(b, 3145728, n, ls, le, 5376) in
    (has != 0 && ssc18_seq_at(b, 5376, 2560, 96) != 0) ? ((let _w = (buf_set_u64(b, 2032, 1) & 0) in b)) : b);
 
 /// Trim trailing whitespace from replacement source text.

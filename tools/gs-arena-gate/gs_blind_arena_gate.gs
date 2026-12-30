@@ -3,10 +3,14 @@
 // honest LLM API status contract against live Rust/Python baselines.
 // Includes self-contained negative P0 regression checks (returns 0=PASS, 1=P0_FAIL).
 
-/// Evaluate whether a GS benchmark task passes latency, size, and determinism gates.
-fn task_ok(gs_cold_ms:int, gs_warm_ms:int, rs_ms:int, gs_b:int, gs_p50:int, rs_p50:int, det:int) -> int =
+/// Evaluate GS benchmark task latency, binary size, and determinism gates.
+fn task_lat_ok(gs_cold_ms:int, gs_warm_ms:int, rs_ms:int, gs_b:int, det:int) -> int =
   (det == 1 && gs_b <= 8192 && gs_cold_ms <= 200 && gs_warm_ms < 10 &&
-   gs_warm_ms <= gs_cold_ms && gs_cold_ms < rs_ms && gs_p50 < rs_p50) ? 1 : 0;
+   gs_warm_ms <= gs_cold_ms && gs_cold_ms < rs_ms) ? 1 : 0;
+
+/// Evaluate whether a GS benchmark task passes latency verdict and p50 comparison.
+fn task_ok(lat_ok:int, gs_p50:int, rs_p50:int) -> int =
+  (lat_ok == 1 && gs_p50 < rs_p50) ? 1 : 0;
 
 /// Compute friction metric comparing GS, Rust, and Python source sizes.
 fn count_friction(gs_chars:int, rs_chars:int, py_chars:int) -> int =
@@ -20,21 +24,21 @@ fn api_honest_ok(has_key:int, api_score_reported:int) -> int =
 
 /// Check that invalid benchmark and ungrounded API score inputs are rejected.
 fn gbagw16_eval_negatives() -> int =
-  let neg_cold = task_ok(250, 3, 114, 1602, 285, 1007, 1) in
-  let neg_warm = task_ok(68, 12, 114, 1602, 285, 1007, 1) in
-  let neg_det  = task_ok(68, 3, 114, 1602, 285, 1007, 0) in
+  let neg_cold = task_ok(task_lat_ok(250, 3, 114, 1602, 1), 285, 1007) in
+  let neg_warm = task_ok(task_lat_ok(68, 12, 114, 1602, 1), 285, 1007) in
+  let neg_det  = task_ok(task_lat_ok(68, 3, 114, 1602, 0), 285, 1007) in
   let neg_api  = api_honest_ok(0, 85) in
   let neg_fric = (count_friction(250, 200, 96) == 2) ? 0 : 1 in
   (neg_cold == 0 && neg_warm == 0 && neg_det == 0 && neg_api == 0 && neg_fric == 0) ? 1 : 0;
 
 /// Execute all positive and negative checks for the blind arena gate.
 fn eval_suite() -> int =
-  let t1 = task_ok(68, 3, 114, 1602, 285, 1007, 1) in
-  let t2 = task_ok(51, 3, 115, 1634, 312, 1137, 1) in
-  let t3 = task_ok(42, 3, 97,  1586, 294, 974,  1) in
-  let t4 = task_ok(48, 3, 122, 1618, 297, 930,  1) in
-  let t5 = task_ok(43, 3, 143, 1458, 255, 1123, 1) in
-  let t6 = task_ok(37, 3, 134, 1650, 323, 1031, 1) in
+  let t1 = task_ok(task_lat_ok(68, 3, 114, 1602, 1), 285, 1007) in
+  let t2 = task_ok(task_lat_ok(51, 3, 115, 1634, 1), 312, 1137) in
+  let t3 = task_ok(task_lat_ok(42, 3, 97,  1586, 1), 294, 974) in
+  let t4 = task_ok(task_lat_ok(48, 3, 122, 1618, 1), 297, 930) in
+  let t5 = task_ok(task_lat_ok(43, 3, 143, 1458, 1), 255, 1123) in
+  let t6 = task_ok(task_lat_ok(37, 3, 134, 1650, 1), 323, 1031) in
   let pass_cnt = t1 + t2 + t3 + t4 + t5 + t6 in
   let fric = count_friction(201, 202, 96) + count_friction(201, 140, 97) +
              count_friction(190, 160, 117) + count_friction(163, 138, 99) +

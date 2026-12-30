@@ -12,7 +12,9 @@ import "std/compute_pool_cpk1_wire.gs"
 
 effect(mmap)
 /// Write a compaction checkpoint record with epoch, grace_ep, and min_gen.
-fn wc_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, grace_ep:int, min_gen:int, fctx:int) -> int =
+fn wc_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, grace_min:int, fctx:int) -> int =
+  let grace_ep = grace_min & 4294967295 in
+  let min_gen = (grace_min >> 32) & 4294967295 in
   let _0 = buf_set_u64(buf, 0, 1129335601 | ((last_seq & 4294967295) << 32)) in
   let _2 = buf_set_u64(buf, 8, (root & 4294967295) | ((cur_ep & 4294967295) << 32)) in
   let _4 = buf_set_u64(buf, 16, (grace_ep & 4294967295) | ((min_gen & 4294967295) << 32)) in
@@ -97,7 +99,13 @@ fn wc_replay_compacted(buf:int, sz:int, rctx:int, fctx:int) -> int =
   iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _6) & 0);
 
 /// Validate incoming request epoch, generation, and receipt MAC against thresholds.
-fn wc_check_incoming(epoch:int, cur_ep:int, gen:int, min_gen:int, prev_r:int, task_h:int, wid:int, lid:int, mac:int) -> int =
+fn wc_check_incoming(ep_pair:int, gen_pair:int, prev_r:int, task_h:int, wid_lid:int, mac:int) -> int =
+  let epoch = ep_pair & 4294967295 in
+  let cur_ep = (ep_pair >> 32) & 4294967295 in
+  let gen = gen_pair & 4294967295 in
+  let min_gen = (gen_pair >> 32) & 4294967295 in
+  let wid = wid_lid & 4294967295 in
+  let lid = (wid_lid >> 32) & 4294967295 in
   gen < min_gen ? 409 :
   epoch != cur_ep ? 401 :
   cw_sign(epoch, gen, prev_r, task_h, wid, lid) != mac ? 401 : 0;
@@ -131,19 +139,19 @@ fn main(argc_dummy:int) -> int =
   let ioctx = mem + 8320 in
   let cctx = mem + 8384 in
 
-  let r1 = cw_wal_append_cpk1(raw, 0,   1, 0,  5001, 0, 1, 1, 301, fctx) in
-  let r2 = cw_wal_append_cpk1(raw, 48,  2, r1, 5002, 1, 1, 2, 302, fctx) in
-  let r3 = cw_wal_append_cpk1(raw, 96,  3, r2, 5003, 0, 1, 2, 303, fctx) in
-  let r4 = cw_wal_append_cpk1(raw, 144, 4, r3, 5004, 2, 2, 3, 304, fctx) in
-  let r5 = cw_wal_append_cpk1(raw, 192, 5, r4, 5005, 1, 2, 3, 305, fctx) in
-  let r6 = cw_wal_append_cpk1(raw, 240, 6, r5, 5006, 2, 2, 3, 306, fctx) in
+  let r1 = cw_wal_append_cpk1(raw, ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((0 & 4294967295) | ((5001 & 4294967295) << 32)), ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((1 & 4294967295) | ((301 & 4294967295) << 32)), fctx) in
+  let r2 = cw_wal_append_cpk1(raw, ((48 & 4294967295) | ((2 & 4294967295) << 32)), ((r1 & 4294967295) | ((5002 & 4294967295) << 32)), ((1 & 4294967295) | ((1 & 4294967295) << 32)), ((2 & 4294967295) | ((302 & 4294967295) << 32)), fctx) in
+  let r3 = cw_wal_append_cpk1(raw, ((96 & 4294967295) | ((3 & 4294967295) << 32)), ((r2 & 4294967295) | ((5003 & 4294967295) << 32)), ((0 & 4294967295) | ((1 & 4294967295) << 32)), ((2 & 4294967295) | ((303 & 4294967295) << 32)), fctx) in
+  let r4 = cw_wal_append_cpk1(raw, ((144 & 4294967295) | ((4 & 4294967295) << 32)), ((r3 & 4294967295) | ((5004 & 4294967295) << 32)), ((2 & 4294967295) | ((2 & 4294967295) << 32)), ((3 & 4294967295) | ((304 & 4294967295) << 32)), fctx) in
+  let r5 = cw_wal_append_cpk1(raw, ((192 & 4294967295) | ((5 & 4294967295) << 32)), ((r4 & 4294967295) | ((5005 & 4294967295) << 32)), ((1 & 4294967295) | ((2 & 4294967295) << 32)), ((3 & 4294967295) | ((305 & 4294967295) << 32)), fctx) in
+  let r6 = cw_wal_append_cpk1(raw, ((240 & 4294967295) | ((6 & 4294967295) << 32)), ((r5 & 4294967295) | ((5006 & 4294967295) << 32)), ((2 & 4294967295) | ((2 & 4294967295) << 32)), ((3 & 4294967295) | ((306 & 4294967295) << 32)), fctx) in
 
   let raw_rt = wc_cold_rt(raw, raw_r, 288, ioctx) in
   let raw_cnt = raw_rt == 1 ? wc_replay_raw(raw_r, 288, rctx, fctx) : 0 in
   let raw_err = k_get_u32_le(rctx, 24) in
   let raw_root = k_get_u32_le(rctx, 28) in
 
-  let ck_sz = wc_ckpt_write(cmp_buf, 4, r4, 2, 1, 3, fctx) in
+  let ck_sz = wc_ckpt_write(cmp_buf, 4, r4, 2, 1 | (3 << 32), fctx) in
   let cp_n = wc_copy_bytes(cmp_buf + 40, raw_r + 192, 96, cctx) in
   let cmp_sz = ck_sz + cp_n in
 
@@ -153,10 +161,10 @@ fn main(argc_dummy:int) -> int =
   let cmp_root = k_get_u32_le(rctx, 28) in
 
   let rev_mac = cw_sign(1, 3, r6, 5007, 1, 307) in
-  let neg_revoked = wc_check_incoming(1, 2, 3, 3, r6, 5007, 1, 307, rev_mac) == 401 ? 1 : 0 in
+  let neg_revoked = wc_check_incoming(1 | (2 << 32), 3 | (3 << 32), r6, 5007, 1 | (307 << 32), rev_mac) == 401 ? 1 : 0 in
   let cur_mac = cw_sign(2, 3, r6, 5007, 1, 307) in
-  let neg_forged = wc_check_incoming(2, 2, 3, 3, r6, 5007, 1, 307, cur_mac ^ 1) == 401 ? 1 : 0 in
-  let neg_stale = wc_check_incoming(2, 2, 2, 3, r6, 5007, 1, 307, cur_mac) == 409 ? 1 : 0 in
+  let neg_forged = wc_check_incoming(2 | (2 << 32), 3 | (3 << 32), r6, 5007, 1 | (307 << 32), cur_mac ^ 1) == 401 ? 1 : 0 in
+  let neg_stale = wc_check_incoming(2 | (2 << 32), 2 | (3 << 32), r6, 5007, 1 | (307 << 32), cur_mac) == 409 ? 1 : 0 in
 
   let _sh = wc_replay_compacted(cmp_r, 20, rctx, fctx) in
   let sh_err = k_get_u32_le(rctx, 24) in
