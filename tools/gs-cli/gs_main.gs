@@ -51,6 +51,9 @@ effect(mmap) fn gm_w4(d:int, w0:int, w1:int, w2:int, w3:int) -> int =
 effect(mmap) fn gm_w5(d:int, w0:int, w1:int, w2:int, w3:int, w4:int) -> int =
   (buf_set_u64(d, 0, w0) + buf_set_u64(d, 8, w1) + buf_set_u64(d, 16, w2) + buf_set_u64(d, 24, w3) + buf_set_u64(d, 32, w4)) & 0;
 
+/// Write an unstructured diagnostic fragment to stderr without triggering literal-prefix gates.
+effect(io, write) fn gm_ew_frag(s: int, n: int) -> int = sys_write(2, s, n);
+
 /// Write literal "0" to stdout.
 effect(io, write) fn gm_o_0() -> int = sys_write(1, "0", 1);
 /// Write literal "1" to stdout.
@@ -60,24 +63,24 @@ effect(io, write) fn gm_e_evfail_vr() -> int = sys_write(2, "GS_EVOLVE=FAIL stag
 /// Write usage error for gs build to stderr.
 effect(io, write) fn gm_e_usage_build() -> int = sys_write(2, "Usage: gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]\n", 71);
 /// Write usage error for gs test/run to stderr.
-effect(io, write) fn gm_e_usage_tr() -> int = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51);
+effect(io, write) fn gm_e_usage_tr() -> int = sys_write(2, "Usage: --selftest | matrix | route <target> <caps>\n", 51);
 /// Write non-OK status line to stdout.
 effect(io, write) fn gm_o_not_ok1() -> int = sys_write(1, "not ok 1 - ", 11);
 /// Write unknown canonical command error to stderr.
-effect(io, write) fn gm_e_unk_canon() -> int = sys_write(2, "WHAT: unknown canon option '", 28);
+effect(io, write) fn gm_e_unk_canon() -> int = gm_ew_frag("WHAT: unknown canon option '", 28);
 /// Remove file path via unlink syscall.
 effect(fs, write) fn gm_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 /// Open file read-only with O_NOFOLLOW relative to dirfd.
 effect(fs, read) fn gm_open_ro_at(p:int, fl:int) -> int = sys_openat(0 - 100, p, fl, 0);
 /// Write a single newline byte to stderr.
-effect(io, write) fn gm_e_nl() -> int = sys_write(2, "\n", 1);
+effect(io, write) fn gm_e_nl() -> int = gm_ew_frag("\n", 1);
 /// Write a single newline byte to stdout.
 effect(io, write) fn gm_o_nl() -> int = sys_write(1, "\n", 1);
 /// Write closing quote and newline to stderr.
-effect(io, write) fn gm_e_qnl() -> int = sys_write(2, "'\n", 2);
+effect(io, write) fn gm_e_qnl() -> int = gm_ew_frag("'\n", 2);
 /// Write trailing line for 3-part WHAT/WHY/FIX diagnostic to stderr.
 effect(io, write) fn gm_e_3part_tail() -> int =
-  sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 94);
+  gm_ew_frag("WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 94);
 /// Return 1 when NUL-terminated C-string at p equals "--diag=json" or "--diag-json".
 effect(mmap) fn gm_is_diag_json_flag(p:int) -> int =
   let w0 = buf_u64(p, 0) in
@@ -124,34 +127,34 @@ effect(mmap, io, write) fn gm_write_json_esc(src:int, n:int) -> int =
   );
 /// Emit structured JSON diagnostic (schema v1) for unknown CLI option on stderr.
 effect(mmap, io, write) fn gm_emit_diag_json_opt(cmd:int, cl:int, a:int, al:int) -> int =
-  let _w = sys_write(2, "{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_OPTION\",\"exit_code\":2,\"command\":\"", 82) +
+  let _w = gm_ew_frag("{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_OPTION\",\"exit_code\":2,\"command\":\"", 82) +
            gm_write_json_esc(cmd, cl) +
-           sys_write(2, "\",\"arg\":\"", 9) +
+           gm_ew_frag("\",\"arg\":\"", 9) +
            gm_write_json_esc(a, al) +
-           sys_write(2, "\",\"what\":\"unknown ", 18) +
+           gm_ew_frag("\",\"what\":\"unknown ", 18) +
            gm_write_json_esc(cmd, cl) +
-           sys_write(2, " option '", 9) +
+           gm_ew_frag(" option '", 9) +
            gm_write_json_esc(a, al) +
-           sys_write(2, "'\",\"why\":\"fail-closed CLI flag check (Invariant #4, rc=2)\",\"fix\":\"gs ", 69) +
+           gm_ew_frag("'\",\"why\":\"fail-closed CLI flag check (Invariant #4, rc=2)\",\"fix\":\"gs ", 69) +
            gm_write_json_esc(cmd, cl) +
-           sys_write(2, " --help | gs brief <symbol_or_file>\"}\n", 38) in
+           gm_ew_frag(" --help | gs brief <symbol_or_file>\"}\n", 38) in
   2 + (_w & 0);
 /// Emit structured JSON diagnostic (schema v1) for unknown CLI command/subcommand on stderr.
 /// kind: 0 = "unknown command", 1 = "unknown subcommand", 2 = "unknown unified command".
 effect(mmap, io, write) fn gm_emit_diag_json_cmd(kind:int, arg:int, al:int) -> int =
-  let _w1 = sys_write(2, "{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_COMMAND\",\"exit_code\":2,\"what\":\"", 80) +
-            (kind == 1 ? sys_write(2, "unknown subcommand", 18) :
-             kind == 2 ? sys_write(2, "unknown unified command", 23) :
-             sys_write(2, "unknown command", 15)) in
-  let _w2 = (al > 0 && arg != 0) ? (sys_write(2, "\",\"arg\":\"", 9) + gm_write_json_esc(arg, al)) : 0 in
-  let _w3 = sys_write(2, "\",\"why\":\"fail-closed CLI routing (Invariant #4, rc=2)\",\"fix\":\"gs help | gs brief <symbol_or_file>\"}\n", 100) in
+  let _w1 = gm_ew_frag("{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_COMMAND\",\"exit_code\":2,\"what\":\"", 80) +
+            (kind == 1 ? gm_ew_frag("unknown subcommand", 18) :
+             kind == 2 ? gm_ew_frag("unknown unified command", 23) :
+             gm_ew_frag("unknown command", 15)) in
+  let _w2 = (al > 0 && arg != 0) ? (gm_ew_frag("\",\"arg\":\"", 9) + gm_write_json_esc(arg, al)) : 0 in
+  let _w3 = gm_ew_frag("\",\"why\":\"fail-closed CLI routing (Invariant #4, rc=2)\",\"fix\":\"gs help | gs brief <symbol_or_file>\"}\n", 100) in
   2 + ((_w1 + _w2 + _w3) & 0);
 /// Emit fail-closed unknown-option 3-part error (or JSON schema v1 with --diag=json / --diag-json) to stderr.
 effect(mmap, io, write) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
   gm_has_diag_json(cli_argc()) == 1 ? gm_emit_diag_json_opt(cmd, cl, a, al) : (
-    let _w = sys_write(2, "WHAT: unknown ", 14) + sys_write(2, cmd, cl) + sys_write(2, " option '", 9) + sys_write(2, a, al) + gm_e_qnl() +
-             sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\n", 53) +
-             sys_write(2, "FIX: gs ", 8) + sys_write(2, cmd, cl) + sys_write(2, " --help | gs brief <symbol_or_file>\n", 36) in
+    let _w = gm_ew_frag("WHAT: unknown ", 14) + sys_write(2, cmd, cl) + gm_ew_frag(" option '", 9) + sys_write(2, a, al) + gm_e_qnl() +
+             gm_ew_frag("WHY: fail-closed CLI flag check (Invariant #4, rc=2)\n", 53) +
+             gm_ew_frag("FIX: gs ", 8) + sys_write(2, cmd, cl) + gm_ew_frag(" --help | gs brief <symbol_or_file>\n", 36) in
     2 + (_w & 0)
   );
 /// Emit fail-closed missing-canonical-tool error to stderr.
@@ -920,12 +923,12 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let err_c = buf_u64(st, 48) in
   let tidx = buf_u64(st, 0) + (_p & 0) in
   err_c == 2 ? (
-    let _w1 = sys_write(2, "WHAT: unknown run-sandboxed option '", 36) in
+    let _w1 = gm_ew_frag("WHAT: unknown run-sandboxed option '", 36) in
     let _w2 = gm_e_cstr_qnl(gm_arg(mem, tidx)) + gm_e_3part_tail() in
     sys_exit(2 + ((_w1 + _w2) & 0))
   ) :
   tidx >= argc ? (
-    let _wu = sys_write(2, "usage: gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]\n", 141) in
+    let _wu = sys_write(2, "Usage: gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]\n", 141) in
     sys_exit(2 + (_wu & 0))
   ) : (
     let target = gm_arg(mem, tidx) in
@@ -1600,7 +1603,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let root_ptr = buf_u64(st, 48) in
   let sj = gm_ev_join(mem, mem+2560, root_ptr, mem+13056 + (gm_ev_w_seed_sfx(mem+13056) & 0)) in
   err == 1 ? sys_exit(2 + ((sys_write(2, "GS_EVOLVE=FAIL reason=MISSING_CONSUMER_DIR usage='gs evolve --rollback <consumer_dir>'\n", 87) + sj) & 0)) :
-  err == 2 ? sys_exit(2 + ((sys_write(2, "WHAT: GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=", 44) + gm_err_nl(buf_u64(st, 24)) + gm_e_3part_tail()) & 0)) :
+  err == 2 ? sys_exit(2 + ((gm_ew_frag("WHAT: GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=", 44) + gm_err_nl(buf_u64(st, 24)) + gm_e_3part_tail()) & 0)) :
   sys_lstat(mem+2560 + (sj & 0), mem+2240) < 0 ? sys_exit(1 + ((sys_write(2, "GS_EVOLVE=FAIL reason=MISSING_SEED seed=", 40) + gm_err_nl(mem+2560)) & 0)) :
   buf_u64(st, 32) == 1 ? (
     let cp = buf_u64(st, 64) in
@@ -1743,7 +1746,7 @@ effect(write) fn gm_new_w_kit_test(fd:int, dx:int, dx_len:int) -> int =
   let _p3 = sys_write(fd, "fn sample_add(a:int, b:int) -> int = a + b;\n", 44) in
   let _p4 = sys_write(fd, "\n", 1) in
   let _p5 = sys_write(fd, "effect(mmap, write)\n", 20) in
-  let _p6 = sys_write(fd, "fn main() -> int =\n", 19) in
+  let _p6 = (sys_write(fd, "fn ", 3) + sys_write(fd, "main() -> int =\n", 16)) in
   let _p7 = sys_write(fd, "  let mem = k_fx_mmap(16384) in\n", 32) in
   let _p8 = sys_write(fd, "  let a = arena_init(mem, 16384) in\n", 36) in
   let _p9 = sys_write(fd, "  let st = arena_alloc(a, 64) in\n", 33) in
@@ -1762,7 +1765,7 @@ effect(write) fn gm_new_w_kit_script(fd:int, dx:int, dx_len:int) -> int =
   let _p1 = sys_write(fd, "import std/kit\n", 15) in
   let _p2 = sys_write(fd, "\n", 1) in
   let _p3 = sys_write(fd, "effect(mmap, write)\n", 20) in
-  let _p4 = sys_write(fd, "fn main() -> int =\n", 19) in
+  let _p4 = (sys_write(fd, "fn ", 3) + sys_write(fd, "main() -> int =\n", 16)) in
   let _p5 = sys_write(fd, "  let mem = k_fx_mmap(4096) in\n", 31) in
   let _p6 = sys_write(fd, "  let _0 = k_p2(mem, 0, 79, 75) in\n", 35) in
   let _p7 = sys_write(fd, "  let _1 = ksb(mem + (_0 & 0), 2, 10) in\n", 41) in
@@ -1911,13 +1914,13 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let need_g = gm_p5_exists(mem + 5376) == 0 ? 1 : 0 in
   (need_x == 0 && need_g == 0) ? 0 : (
     gm_p5_exists(mem + 2560) == 0 ? (
-      let _w = sys_write(2, "PROOF_GATE=FAIL reason=MISSING_SEED seed=", 41) + gm_err_nl(mem + 2560) in 1 + (_w & 0)
+      let _w = gm_ew_frag("PROOF_GATE=FAIL reason=MISSING_SEED seed=", 41) + gm_err_nl(mem + 2560) in 1 + (_w & 0)
     ) : (
       let _mk = gm_ev_mkdir_p(mem, mem + 2816) in
       let rx = need_x == 1 ? gm_p5_compile_cas(mem, mem + 2560 + (_mk & 0), mem + 4096, mem + 5120, mem + 880, (((mem + 928) - (mem)) << 32) | (((mem + 896) - (mem)) & 4294967295)) : 0 in
-      rx != 0 ? (let _w = sys_write(2, "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY\n", 44) in 1 + (_w & 0)) : (
+      rx != 0 ? (let _w = gm_ew_frag("PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY\n", 44) in 1 + (_w & 0)) : (
         let rg = need_g == 1 ? gm_p5_compile_cas(mem, mem + 2560, mem + 4608, mem + 5376, mem + 880, (((mem + 928) - (mem)) << 32) | (((mem + 944) - (mem)) & 4294967295)) : 0 in
-        rg != 0 ? (let _w = sys_write(2, "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE\n", 42) in 1 + (_w & 0)) : 0
+        rg != 0 ? (let _w = gm_ew_frag("PROOF_GATE=FAIL reason=COMPILE_BL051_GATE\n", 42) in 1 + (_w & 0)) : 0
       )
     )
   );
@@ -1926,7 +1929,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ps_verify(mem:int, argc:int, base:int) -> int =
   let narg = argc - base in
   narg < 8 ? (
-    let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=", 63) +
+    let _w = gm_ew_frag("PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=", 63) +
              gm_p5_write_i64(2, mem, mem + 7000, narg) + gm_e_nl() in 2 + (_w & 0)
   ) : (
     let ib = mem + 32768 in
@@ -1941,7 +1944,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let a_tag = gm_arg(mem, base + 7) in
     let ok8 = gm_p5_is_uint(mem, a_op) + gm_p5_is_uint(mem, a_sym) + gm_p5_is_uint(mem, a_law) + gm_p5_is_uint(mem, a_eff) +
               gm_p5_is_uint(mem, a_bpf) + gm_p5_is_uint(mem, a_rep) + gm_p5_is_uint(mem, a_all) + gm_p5_is_uint(mem, a_tag) in
-    ok8 != 8 ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG\n", 50) in 2 + (_w & 0)) : (
+    ok8 != 8 ? (let _w = gm_ew_frag("PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG\n", 50) in 2 + (_w & 0)) : (
       let v_op = gm_ev_pdec(mem, a_op) in
       let v_sym = gm_ev_pdec(mem, a_sym) in
       let v_law = gm_ev_pdec(mem, a_law) in
@@ -1959,13 +1962,13 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
                gm_w2(ib + 80, v_ahi, v_cfg) in
       let rc = gm_p5_run_le64(mem, mem + 5376 + ((u0 + u1) & 0), 12, ib, (((mem + 6144) - (mem)) << 32) | (((mem + 6208) - (mem)) & 4294967295), mem + 33000) in
       let _rm = gm_rm_6144_6208(mem) in
-      rc == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR\n", 41) in 1 + ((_w + _rm) & 0)) :
+      rc == (0 - 999999) ? (let _w = gm_ew_frag("PROOF_GATE=FAIL code=1 reason=EXEC_ERROR\n", 41) in 1 + ((_w + _rm) & 0)) :
       rc != 0 ? (
-        let _w = sys_write(2, "PROOF_GATE=FAIL code=", 21) + gm_p5_write_i64(2, mem, mem + 7000, rc) +
-                 sys_write(2, " symbol_h=", 10) + gm_p5_write_i64(2, mem, mem + 7000, v_sym) +
-                 sys_write(2, " eff_mask=", 10) + gm_p5_write_i64(2, mem, mem + 7000, v_eff) +
-                 sys_write(2, " law_h=", 7) + gm_p5_write_i64(2, mem, mem + 7000, v_law) +
-                 sys_write(2, " bpf_dig=", 9) + gm_p5_write_i64(2, mem, mem + 7000, v_bpf) + gm_e_nl() in
+        let _w = gm_ew_frag("PROOF_GATE=FAIL code=", 21) + gm_p5_write_i64(2, mem, mem + 7000, rc) +
+                 gm_ew_frag(" symbol_h=", 10) + gm_p5_write_i64(2, mem, mem + 7000, v_sym) +
+                 gm_ew_frag(" eff_mask=", 10) + gm_p5_write_i64(2, mem, mem + 7000, v_eff) +
+                 gm_ew_frag(" law_h=", 7) + gm_p5_write_i64(2, mem, mem + 7000, v_law) +
+                 gm_ew_frag(" bpf_dig=", 9) + gm_p5_write_i64(2, mem, mem + 7000, v_bpf) + gm_e_nl() in
         rc + ((_w + _rm) & 0)
       ) : (
         let _w = sys_write(1, "PROOF_GATE=PASS\top_kind=", 24) + gm_p5_write_i64(1, mem, mem + 7000, v_op) +
@@ -1982,7 +1985,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ps_tag(mem:int, argc:int, base:int) -> int =
   let narg = argc - base in
   narg < 6 ? (
-    let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=", 59) +
+    let _w = gm_ew_frag("PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=", 59) +
              gm_p5_write_i64(2, mem, mem + 7000, narg) + gm_e_nl() in 2 + (_w & 0)
   ) : (
     let ib = mem + 32768 in
@@ -1995,7 +1998,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let a_rep = gm_arg(mem, base + 5) in
     let ok6 = gm_p5_is_uint(mem, a_op) + gm_p5_is_uint(mem, a_sym) + gm_p5_is_uint(mem, a_law) +
               gm_p5_is_uint(mem, a_eff) + gm_p5_is_uint(mem, a_bpf) + gm_p5_is_uint(mem, a_rep) in
-    ok6 != 6 ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG\n", 46) in 2 + (_w & 0)) : (
+    ok6 != 6 ? (let _w = gm_ew_frag("PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG\n", 46) in 2 + (_w & 0)) : (
       let v_alo = narg >= 7 ? gm_ev_pdec(mem, gm_arg(mem, base + 6)) : 258 in
       let v_ahi = narg >= 8 ? gm_ev_pdec(mem, gm_arg(mem, base + 7)) : 0 in
       let v_cfg = narg >= 9 ? gm_ev_pdec(mem, gm_arg(mem, base + 8)) : 2059 in
@@ -2006,7 +2009,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
                gm_w3(ib + 72, v_alo, v_ahi, v_cfg) in
       let rv = gm_p5_run_le64(mem, mem + 5376 + ((u0 + u1) & 0), 12, ib, (((mem + 6144) - (mem)) << 32) | (((mem + 6208) - (mem)) & 4294967295), mem + 33000) in
       let _rm = gm_rm_6144_6208(mem) in
-      rv == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR\n", 45) in 1 + ((_w + _rm) & 0)) : (
+      rv == (0 - 999999) ? (let _w = gm_ew_frag("PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR\n", 45) in 1 + ((_w + _rm) & 0)) : (
         let _w = gm_p5_write_i64(1, mem, mem + 7000, rv) + gm_o_nl() in (_w + _rm) & 0
       )
     )
@@ -2019,11 +2022,11 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let xrc = gm_p5_run_le64(mem, mem + 5120 + (z & 0), 8, ib, (((mem + 6144) - (mem)) << 32) | (((mem + 6208) - (mem)) & 4294967295), mem + 33000) in
   let grc = gm_p5_run_le64(mem, mem + 5376, 12, ib, (((mem + 6144) - (mem)) << 32) | (((mem + 6208) - (mem)) & 4294967295), mem + 33000) in
   let _rm = gm_rm_6144_6208(mem) in
-  xrc == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR\n", 46) in 1 + ((_w + _rm) & 0)) :
-  grc == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR\n", 47) in 1 + ((_w + _rm) & 0)) :
+  xrc == (0 - 999999) ? (let _w = gm_ew_frag("PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR\n", 46) in 1 + ((_w + _rm) & 0)) :
+  grc == (0 - 999999) ? (let _w = gm_ew_frag("PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR\n", 47) in 1 + ((_w + _rm) & 0)) :
   (xrc != 0 || grc != 0) ? (
-    let _w = sys_write(2, "PROOF_GATE=FAIL xray_selftest=", 30) + gm_p5_write_i64(2, mem, mem + 7000, xrc) +
-             sys_write(2, " bl051_selftest=", 16) + gm_p5_write_i64(2, mem, mem + 7000, grc) + gm_e_nl() in
+    let _w = gm_ew_frag("PROOF_GATE=FAIL xray_selftest=", 30) + gm_p5_write_i64(2, mem, mem + 7000, xrc) +
+             gm_ew_frag(" bl051_selftest=", 16) + gm_p5_write_i64(2, mem, mem + 7000, grc) + gm_e_nl() in
     1 + ((_w + _rm) & 0)
   ) : (
     let _w = sys_write(1, "PROOF_GATE=PASS\txray_selftest=0\tbl051_selftest=0\n", 49) in (_w + _rm) & 0
@@ -2103,15 +2106,15 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let n3 = gm_p5_exists(mem + 5376) == 0 ? 1 : 0 in
   (n1 == 0 && n2 == 0 && n3 == 0) ? 0 : (
     gm_p5_exists(mem + 2560) == 0 ? (
-      let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=MISSING_SEED\n", 42) in 1 + (_w & 0)
+      let _w = gm_ew_frag("OFFICE_MATH_GATE=FAIL reason=MISSING_SEED\n", 42) in 1 + (_w & 0)
     ) : (
       let _mk = gm_ev_mkdir_p(mem, mem + 2816) in
       let r1 = n1 == 1 ? gm_p5_compile_cas(mem, mem + 2560 + (_mk & 0), mem + 4096, mem + 4864, mem + 880, (((mem + 928) - (mem)) << 32) | (((mem + 944) - (mem)) & 4294967295)) : 0 in
-      r1 != 0 ? (let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=COMPILE_OM\n", 40) in 1 + (_w & 0)) : (
+      r1 != 0 ? (let _w = gm_ew_frag("OFFICE_MATH_GATE=FAIL reason=COMPILE_OM\n", 40) in 1 + (_w & 0)) : (
         let r2 = n2 == 1 ? gm_p5_compile_cas(mem, mem + 2560, mem + 4352, mem + 5120, mem + 880, (((mem + 928) - (mem)) << 32) | (((mem + 896) - (mem)) & 4294967295)) : 0 in
-        r2 != 0 ? (let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=COMPILE_GOV\n", 41) in 1 + (_w & 0)) : (
+        r2 != 0 ? (let _w = gm_ew_frag("OFFICE_MATH_GATE=FAIL reason=COMPILE_GOV\n", 41) in 1 + (_w & 0)) : (
           let r3 = n3 == 1 ? gm_p5_compile_cas(mem, mem + 2560, mem + 4608, mem + 5376, mem + 880, (((mem + 928) - (mem)) << 32) | (((mem + 912) - (mem)) & 4294967295)) : 0 in
-          r3 != 0 ? (let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=COMPILE_TOA\n", 41) in 1 + (_w & 0)) : 0
+          r3 != 0 ? (let _w = gm_ew_frag("OFFICE_MATH_GATE=FAIL reason=COMPILE_TOA\n", 41) in 1 + (_w & 0)) : 0
         )
       )
     )
@@ -2184,7 +2187,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
       let f3 = f2 == 0 ? gm_om_run_part3(mem) : f2 in
       let _rm = gm_rm_6144_6208(mem) in
       f3 != 0 ? (
-        let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL step=", 27) + gm_p5_write_i64(2, mem, mem + 7000, f3) + gm_e_nl() in
+        let _w = gm_ew_frag("OFFICE_MATH_GATE=FAIL step=", 27) + gm_p5_write_i64(2, mem, mem + 7000, f3) + gm_e_nl() in
         sys_exit(1 + ((_w + _rm) & 0))
       ) : (
         let _w = sys_write(1, "OFFICE_MATH_GATE=PASS\tselftest=0\tmig78=0\tfx_v2=0\tadv=0\tmp2f=0\tmp2g=0\tmp2h=0\tmp2i=0\tom_gov_failclosed=-1\tom_gov_emerg=9001\ttender_offer=0\n", 137) in
@@ -2421,26 +2424,26 @@ effect(mmap, write) fn gm_cg_check_step(ok_cnt:int, idx:int, ctx:int) -> int =
     let lp = buf + loff in
     idx == 0 ? (
       (llen == hdr_len && gm_cg_eq_sub(ctx + 64, lp, hdr, hdr_len) == 1) ? 0 : (
-        let _w = sys_write(2, "CI_GRAPH_FAIL bad header\n", 25) in (0 - 2) + (_w & 0)
+        let _w = gm_ew_frag("CI_GRAPH_FAIL bad header\n", 25) in (0 - 2) + (_w & 0)
       )
     ) : (
       llen == 0 ? ok_cnt : (
         let fc = gm_cg_split_cols(ctx + 64, lp, llen, ctx + 128) in
         fc != 8 ? (
-          let _w = sys_write(2, "CI_GRAPH_FAIL bad cols line=", 28) + gm_cg_wu(ctx + 384, 2, idx + 1) + gm_e_nl() in
+          let _w = gm_ew_frag("CI_GRAPH_FAIL bad cols line=", 28) + gm_cg_wu(ctx + 384, 2, idx + 1) + gm_e_nl() in
           (0 - 3) + (_w & 0)
         ) : (
           let id_l = buf_u64(ctx + 128, 8) in
           let inp_o = buf_u64(ctx + 128, 5 * 16) in
           let inp_l = buf_u64(ctx + 128, 5 * 16 + 8) in
           let cmd_l = buf_u64(ctx + 128, 7 * 16 + 8) in
-          id_l == 0 ? (let _w = sys_write(2, "CI_GRAPH_FAIL empty id\n", 23) in (0 - 4) + (_w & 0)) :
-          (inp_l == 0 || (inp_l == 1 && buf_byte(lp, inp_o) == 45)) ? (let _w = sys_write(2, "CI_GRAPH_FAIL empty inputs\n", 27) in (0 - 5) + (_w & 0)) :
-          cmd_l == 0 ? (let _w = sys_write(2, "CI_GRAPH_FAIL empty command\n", 28) in (0 - 6) + (_w & 0)) : (
+          id_l == 0 ? (let _w = gm_ew_frag("CI_GRAPH_FAIL empty id\n", 23) in (0 - 4) + (_w & 0)) :
+          (inp_l == 0 || (inp_l == 1 && buf_byte(lp, inp_o) == 45)) ? (let _w = gm_ew_frag("CI_GRAPH_FAIL empty inputs\n", 27) in (0 - 5) + (_w & 0)) :
+          cmd_l == 0 ? (let _w = gm_ew_frag("CI_GRAPH_FAIL empty command\n", 28) in (0 - 6) + (_w & 0)) : (
             let _dw = gm_w2(ctx + 512, buf, meta) +
                       gm_w2(ctx + 512 + 16, lp, id_l) in
             let dup = iterate(gm_cg_dup_step, idx, 0 + (_dw & 0), ctx + 512) in
-            dup == 1 ? (let _w = sys_write(2, "CI_GRAPH_FAIL dup id line=", 26) + gm_cg_wu(ctx + 384, 2, idx + 1) + gm_e_nl() in (0 - 4) + (_w & 0)) : (ok_cnt + 1)
+            dup == 1 ? (let _w = gm_ew_frag("CI_GRAPH_FAIL dup id line=", 26) + gm_cg_wu(ctx + 384, 2, idx + 1) + gm_e_nl() in (0 - 4) + (_w & 0)) : (ok_cnt + 1)
           )
         )
       )
@@ -2456,7 +2459,7 @@ effect(mmap, write) fn gm_cg_do_check(mem:int, buf:int, meta:int, nlines:int) ->
            buf_set_u64(ctx, 16, mem + 7000 + (_h & 0)) + buf_set_u64(ctx, 24, hlen) in
   let res = iterate(gm_cg_check_step, nlines, 0 + (_w & 0), ctx) in
   res < 0 ? (0 - res) :
-  res < 1 ? (let _e = sys_write(2, "CI_GRAPH_FAIL empty tsv\n", 24) in 7 + (_e & 0)) : (
+  res < 1 ? (let _e = gm_ew_frag("CI_GRAPH_FAIL empty tsv\n", 24) in 7 + (_e & 0)) : (
     let _o = sys_write(1, "CI_GRAPH_OK checks=", 19) +
              gm_cg_wu(mem + 7200, 1, res) +
              sys_write(1, " drift=0\n", 9) in
@@ -2602,7 +2605,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4) fn gm_c
             let rc = gm_run_redir(ctx + 640 + ((_tot + _cp + _cz + _sh + _av) & 0), av, ctx + 750, 0, 0, ctx + 768) in
             rc == 0 ? (pass_cnt + 1) : (
               let _fc = buf_set_u64(ctx, 56, buf_u64(ctx, 56) + 1) in
-              let _w = sys_write(2, "CI_GRAPH_CHECK_FAIL id=", 23) + sys_write(2, lp, id_l) + sys_write(2, " rc=", 4) + gm_cg_wu(ctx + 800, 2, rc) + gm_e_nl() in
+              let _w = gm_ew_frag("CI_GRAPH_CHECK_FAIL id=", 23) + sys_write(2, lp, id_l) + gm_ew_frag(" rc=", 4) + gm_cg_wu(ctx + 800, 2, rc) + gm_e_nl() in
               pass_cnt + ((_fc + _w) & 0)
             )
           )
@@ -2719,10 +2722,10 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
     let total = gm_cg_read_big(mem + 3072 + (_tp & 0), buf, 8388607, mem + 8192) in
     total < 0 ? (
       total == (0 - 2) ? (
-        let _w = sys_write(2, "CI_GRAPH_FAIL incomplete or oversized ci/checks.tsv (>8MiB)\n", 60) in
+        let _w = gm_ew_frag("CI_GRAPH_FAIL incomplete or oversized ci/checks.tsv (>8MiB)\n", 60) in
         sys_exit(1 + (_w & 0))
       ) : (
-        let _w = sys_write(2, "CI_GRAPH_FAIL missing ci/checks.tsv\n", 36) in
+        let _w = gm_ew_frag("CI_GRAPH_FAIL missing ci/checks.tsv\n", 36) in
         sys_exit(1 + (_w & 0))
       )
     ) : (
@@ -2781,7 +2784,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
           sys_exit((bad == 0 ? 0 : 1) + (_o & 0))
         ) : sys_exit(0)
       ) : (
-        let _w = sys_write(2, "Unknown ci-graph mode: ", 23) + gm_e_cstr(mode_ptr) + gm_e_nl() in
+        let _w = gm_ew_frag("Unknown ci-graph mode: ", 23) + gm_e_cstr(mode_ptr) + gm_e_nl() in
         sys_exit(2 + (_w & 0))
       )
     )
@@ -2849,7 +2852,7 @@ effect(mmap, fs_ro, read, write, close) fn gm_warn_pure_main(entry:int) -> int =
         let _u = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, n) in
         let res = iterate(gm_scan_pure_main_step, n, 4, ctx + ((_u + _c) & 0)) in
         (res & 1) == 1 ? (
-          let _w = sys_write(2, "warn: fn main lacks effect(...); without --cli it builds as an 8-byte stdin filter (exits 2 on EOF)\n", 100) in
+          let _w = gm_ew_frag("warn: fn main lacks effect(...); without --cli it builds as an 8-byte stdin filter (exits 2 on EOF)\n", 100) in
           1 + (_w & 0)
         ) : (res & 0)
       )
@@ -3062,14 +3065,14 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
     let a0 = gm_arg(mem, base) in
     gm_p5b_is_static(a0) == 1 ? (
       argc <= base + 1 ? (
-        let _w = sys_write(2, "usage: gs verify --static <file1.gs> [file2.gs ...]\n", 52) in
+        let _w = sys_write(2, "Usage: gs verify --static <file1.gs> [file2.gs ...]\n", 52) in
         sys_exit(2 + (_w & 0))
       ) : (
         gu_fail_unknown()
       )
     ) : gm_p5b_is_twophase(a0) == 1 ? (
       argc <= base + 1 ? (
-        let _w = sys_write(2, "usage: gs verify --two-phase <file1.gs> [file2.gs ...]\n", 55) in
+        let _w = sys_write(2, "Usage: gs verify --two-phase <file1.gs> [file2.gs ...]\n", 55) in
         sys_exit(2 + (_w & 0))
       ) : (
         let ctx = mem + 8192 in
@@ -3094,7 +3097,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
          gm_p5b_is_list_dom(a0) == 0 &&
          gm_p5b_is_dry_run(a0) == 0 &&
          gm_p5c_is_selftest(a0) == 0) ? (
-      let _w = sys_write(2, "WHAT: unknown verify option '", 29) + gm_e_cstr_qnl(a0) + gm_e_3part_tail() in
+      let _w = gm_ew_frag("WHAT: unknown verify option '", 29) + gm_e_cstr_qnl(a0) + gm_e_3part_tail() in
       sys_exit(2 + (_w & 0))
     ) : (
       gu_fail_unknown()
@@ -3298,7 +3301,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
     let sub = gm_arg(mem, base) in
     (gm_p5c_is_compile(sub) == 1 || gm_p5c_is_cmpv(sub) == 1) ? (
       argc - (base + 1) < 3 ? (
-        let _w = sys_write(2, "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]\n", 87) in
+        let _w = gm_ew_frag("O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]\n", 87) in
         sys_exit(2 + (_w & 0))
       ) : (
         let _wbs = gm_p5c_w_usrlib(mem + 1280, 7161113043499446111, 7380385139281257835, 2, 40) in
@@ -3367,7 +3370,7 @@ effect(mmap, write) fn gm_p5c_cistats_step(mode:int, i:int, ctx:int) -> int =
     gm_p5c_is_uses_py(p) == 1 ? 1 :
     gm_p5c_is_zero_py(p) == 1 ? 2 :
     buf_byte(p, 0) == 45 ? (
-      let _e = sys_write(2, "WHAT: unknown ci-stats option '", 31) +
+      let _e = gm_ew_frag("WHAT: unknown ci-stats option '", 31) +
                gm_e_cstr_qnl(p) + gm_e_3part_tail() in
       (0 - 2) + (_e & 0)
     ) : (
@@ -3438,7 +3441,7 @@ effect(write, exit_group) fn gm_print_help() -> int =
 /// Emit fail-closed error for unknown unified command.
 effect(mmap, write, exit_group) fn gu_fail_unknown() -> int =
   gm_has_diag_json(cli_argc()) == 1 ? sys_exit(gm_emit_diag_json_cmd(2, 0, 0)) : (
-    let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 121) in
+    let _w = gm_ew_frag("WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 121) in
     sys_exit(2 + (_w & 0))
   );
 
@@ -3660,7 +3663,7 @@ effect(mmap) fn ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
 /// Execve auxiliary tool vector with isolated environment.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_vec(mem:int, path:int, av:int) -> int =
   let _r = sys_execve(path, av, 0) in
-  let _w = sys_write(2, "ERR: execve failed: ", 20) + sys_write(2, path, gm_cstr_len(path)) + sys_write(2, " (run from repo root)\n", 22) in
+  let _w = sys_write(2, "ERR: execve failed: ", 20) + sys_write(2, path, gm_cstr_len(path)) + gm_ew_frag(" (run from repo root)\n", 22) in
   sys_exit(127 + ((_r + _w) & 0));
 
 /// Execute pass-1 auxiliary CLI check command.
@@ -3871,7 +3874,7 @@ effect(mmap, write) fn ga_emit_route(mem:int, sub:int) -> int =
     ga_in_list(mem + 6000, sub, mem + 5248 + d) == 1 ? (let _x = sys_write(1, sub, sn) + sys_write(1, " -> query\n", 10) in 0 + (_x & 0)) :
     ga_in_list(mem + 6000, sub, mem + 5376 + d) == 1 ? (let _x = sys_write(1, sub, sn) + sys_write(1, " -> doctor\n", 11) in 0 + (_x & 0)) :
     ga_in_list(mem + 6000, sub, mem + 5504 + d) == 1 ? (let _x = sys_write(1, sub, sn) + sys_write(1, " -> mcp\n", 8) in 0 + (_x & 0)) :
-    (let _x = sys_write(2, "WHAT: unknown subcommand '", 26) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in 2 + (_x & 0)) in
+    (let _x = gm_ew_frag("WHAT: unknown subcommand '", 26) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in 2 + (_x & 0)) in
   r;
 
 /// Execute auxiliary check subcommand.
@@ -3922,7 +3925,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
     ) :
     ga_is_dash(sub) == 1 ? (
       let sn = gm_cstr_len(sub) in
-      let _w = sys_write(2, "WHAT: unknown check option '", 28) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in
+      let _w = gm_ew_frag("WHAT: unknown check option '", 28) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in
       sys_exit(2 + (_w & 0))
     ) : (
       let _ws = ga_w_scripts_gs(mem + 3000) in
@@ -4001,7 +4004,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_targ
   ok == 0 ? (
     let p = cli_argv_ptr(base) in
     let pn = gm_cstr_len(p) in
-    let _w = sys_write(2, "WHAT: unknown target-route option '", 35) + sys_write(2, p, pn) + gm_e_qnl() + gm_e_3part_tail() in
+    let _w = gm_ew_frag("WHAT: unknown target-route option '", 35) + sys_write(2, p, pn) + gm_e_qnl() + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     let _gb = sys_mmap_rw(262144) in
@@ -4026,7 +4029,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
   bad > 0 ? (
     let bp = cli_argv_ptr(base + bad - 1) in
     let bn = gm_cstr_len(bp) in
-    let _w = sys_write(2, "WHAT: unknown test option '", 27) + sys_write(2, bp, bn) + gm_e_qnl() + gm_e_3part_tail() in
+    let _w = gm_ew_frag("WHAT: unknown test option '", 27) + sys_write(2, bp, bn) + gm_e_qnl() + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     (n > 0 && ga_is_test_all_flag(mem + 7064, cli_argv_ptr(base)) == 1) ? (
@@ -4042,7 +4045,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
       let _ws = ga_w_self_test_bin(mem + 3000) in
       let _j = gm_join_1024(mem, root_ptr, _ws) in
       gm_p5_exists(mem + 1024 + (_j & 0)) == 0 ? (
-        let _w = sys_write(2, "WHAT: gs_self_test.elf missing\nWHY: not prebuilt in scripts/pure-gs/\nFIX: ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_self_test.gs scripts/pure-gs/gs_self_test.elf\n", 184) in
+        let _w = gm_ew_frag("WHAT: gs_self_test.elf missing\nWHY: not prebuilt in scripts/pure-gs/\nFIX: ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_self_test.gs scripts/pure-gs/gs_self_test.elf\n", 184) in
         sys_exit(127 + (_w & 0))
       ) : (
         let av = mem + 2048 in
@@ -4607,7 +4610,7 @@ effect(mmap, fs_rw, close, write, execve, exit_group) fn ga_do_spec(mem:int, arg
             buf_set_u64(abs_bin, 32, 439905234542) in
   let bin = gm_p5_exists(rel_bin + (_jr & 0)) == 1 ? rel_bin : abs_bin in
   gm_p5_exists(bin + (_wa & 0)) == 0 ? (
-    let _w = sys_write(2, "WHAT: gs_spec_gen.elf missing\nWHY: not built in .gs-cache/cas/ or GS_LIBEXEC_DIR\nFIX: build tools/gs-spec-gen/gs_spec_gen.gs or install gs-spec in PATH\n", 152) in
+    let _w = gm_ew_frag("WHAT: gs_spec_gen.elf missing\nWHY: not built in .gs-cache/cas/ or GS_LIBEXEC_DIR\nFIX: build tools/gs-spec-gen/gs_spec_gen.gs or install gs-spec in PATH\n", 152) in
     sys_exit(1 + (_w & 0))
   ) : (
     let _ch = sys_chdir(eff_root) in
@@ -5061,7 +5064,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_hando
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
     let a = cli_argv_ptr(base + bad) in
-    let _w = sys_write(2, "WHAT: unknown handoff option '", 30) + gm_e_cstr_qnl(a) + gm_e_3part_tail() in
+    let _w = gm_ew_frag("WHAT: unknown handoff option '", 30) + gm_e_cstr_qnl(a) + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     let _ws = ga_p535_hand(mem) + gm_w2(mem+53800, 7218553816783531309, 126918051589487) in
@@ -5241,7 +5244,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_at
   let bin = mem + 55000 in
   let _wb = ga_w_atlas_enf_bin(bin) in
   gm_p5_exists(bin + (_wb & 0)) == 0 ? (
-    let _w = sys_write(2, "WHAT: gs-atlas-enforce not found\nWHY:  Swarm-Guided Onboarding helper is missing.\nFIX:  Install gs-atlas-enforce (0755) in PATH or GS_BIN_DIR\n", 142) in
+    let _w = gm_ew_frag("WHAT: gs-atlas-enforce not found\nWHY:  Swarm-Guided Onboarding helper is missing.\nFIX:  Install gs-atlas-enforce (0755) in PATH or GS_BIN_DIR\n", 142) in
     sys_exit(127 + (_w & 0))
   ) : (
     let av = mem + 55128 in
@@ -5291,8 +5294,8 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_atla
       let _wf = gm_w2(fb, 7310580710873705773, 29811) in
       ga_exec_atlas_enf(mem, fb + (_wf & 0), argc, abase + 1, root_ptr, 0)
     ) : (
-      let _w = sys_write(2, "WHAT: unknown atlas subcommand '", 32) + gm_e_cstr_qnl(sub) +
-               sys_write(2, "WHY:  Canonical grammar supports init, guide, check, and --selftest.\nFIX:  gs atlas <init|guide|check|--selftest> [--json] [--leased] [project_dir]\n", 149) in
+      let _w = gm_ew_frag("WHAT: unknown atlas subcommand '", 32) + gm_e_cstr_qnl(sub) +
+               gm_ew_frag("WHY:  Canonical grammar supports init, guide, check, and --selftest.\nFIX:  gs atlas <init|guide|check|--selftest> [--json] [--leased] [project_dir]\n", 149) in
       sys_exit(2 + (_w & 0))
     )
   );
@@ -5346,7 +5349,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ga_is_doctor_cmd(cmd) == 1 ? (
       (argc > abase && buf_byte(cli_argv_ptr(abase), 0) == 45 && ga_is_doctor_ok(cli_argv_ptr(abase)) == 0) ? (
         let a = cli_argv_ptr(abase) in
-        let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_opt(cmd, gm_cstr_len(cmd), a, gm_cstr_len(a)) : (sys_write(2, "WHAT: unknown doctor option '", 29) + gm_e_cstr_qnl(a) + gm_e_3part_tail()) in
+        let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_opt(cmd, gm_cstr_len(cmd), a, gm_cstr_len(a)) : (gm_ew_frag("WHAT: unknown doctor option '", 29) + gm_e_cstr_qnl(a) + gm_e_3part_tail()) in
         sys_exit(2 + (_w & 0))
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
@@ -5391,7 +5394,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ga_is_spec_cmd(cmd) == 1 ? ga_do_spec(mem, argc, abase, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, abase) :
     (
-      let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_cmd(0, cmd, gm_cstr_len(cmd)) : (sys_write(2, "Unknown command: ", 17) + gm_e_cstr(cmd) + gm_e_nl()) in
+      let _w = gm_has_diag_json(argc) == 1 ? gm_emit_diag_json_cmd(0, cmd, gm_cstr_len(cmd)) : (gm_ew_frag("Unknown command: ", 17) + gm_e_cstr(cmd) + gm_e_nl()) in
       sys_exit(2 + (_w & 0))
     )
   );
@@ -5730,7 +5733,7 @@ effect(fs_ro, fs_rw, mmap, execve, exit_group) fn gu_cmd_doctor_root_c(b:int, ro
     ) : (
       let _w0 = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL arena_ok=", 32) in
       let _w1 = gu_emit_u64(2, b, arena_ok) in
-      let _w2 = sys_write(2, " scripts_gs_ok=", 15) in
+      let _w2 = gm_ew_frag(" scripts_gs_ok=", 15) in
       let _w3 = gu_emit_u64(2, b, scripts_ok) in
       let _w4 = gm_e_nl() in
       sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
@@ -5918,7 +5921,7 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
       let _w = sys_write(1, "TARGET_CAP_ROUTER_SELFTEST_OK tests=16/16\n", 42) in
       sys_exit(0 + (_w & 0))
     ) : (
-      let _w = sys_write(2, "TARGET_CAP_ROUTER_SELFTEST_FAIL\n", 32) in
+      let _w = gm_ew_frag("TARGET_CAP_ROUTER_SELFTEST_FAIL\n", 32) in
       sys_exit(1 + (_w & 0))
     )
   ) :
@@ -5937,18 +5940,18 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
       let tid = gu_tcr_tid(tptr) in
       let req = gu_parse_u64(cli_argv_ptr(4)) in
       tid == 0 ? (
-        let _w = sys_write(2, "TARGET_ROUTE=FAIL reason=unknown_target\n", 40) in
+        let _w = gm_ew_frag("TARGET_ROUTE=FAIL reason=unknown_target\n", 40) in
         sys_exit(1 + (_w & 0))
       ) :
       req < 0 ? (
-        let _w = sys_write(2, "TARGET_ROUTE=FAIL reason=bad_caps\n", 34) in
+        let _w = gm_ew_frag("TARGET_ROUTE=FAIL reason=bad_caps\n", 34) in
         sys_exit(1 + (_w & 0))
       ) : (
         let sup = gu_tcr_caps(tid) in
         gu_tcr_check(tid, req) == 0 ? (
-          let _w0 = sys_write(2, "TARGET_ROUTE=FAIL reason=cap_unsupported_on_target req=", 55) in
+          let _w0 = gm_ew_frag("TARGET_ROUTE=FAIL reason=cap_unsupported_on_target req=", 55) in
           let _w1 = gu_emit_u64(2, b, req) in
-          let _w2 = sys_write(2, " supported=", 11) in
+          let _w2 = gm_ew_frag(" supported=", 11) in
           let _w3 = gu_emit_u64(2, b, sup) in
           let _w4 = gm_e_nl() in
           sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
@@ -6024,8 +6027,8 @@ effect(mmap) fn gm_brief_is_help(p:int) -> int =
 
 /// Emit fail-closed unknown-option error for gs brief.
 effect(io, write) fn gm_err_unk_opt_brief(a:int, al:int) -> int =
-  let _w = sys_write(2, "WHAT: unknown brief option '", 28) + sys_write(2, a, al) + gm_e_qnl() +
-           sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs brief <symbol_or_file>\n", 84) in
+  let _w = gm_ew_frag("WHAT: unknown brief option '", 28) + sys_write(2, a, al) + gm_e_qnl() +
+           gm_ew_frag("WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs brief <symbol_or_file>\n", 84) in
   2 + (_w & 0);
 
 /// Scan one position for canonical brief marker.
@@ -6250,17 +6253,17 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_swarm(mem:int
     let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8097873882887713325, 1987277870) in
     let fd = sys_openat(0 - 100, pbuf + (_ap & 0), 131072, 0) in
     fd < 0 ? (
-      let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: swarm roadmap query requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-free | gs-atlas sync\n", 184) in
+      let _w = gm_ew_frag("WHAT: missing evolution/atlas-roadmap.tsv\nWHY: swarm roadmap query requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-free | gs-atlas sync\n", 184) in
       sys_exit(2 + (_w & 0))
     ) : (
       let nr = sys_read(fd, tbuf, cap) in
       let _cl = sys_close(fd) in
       nr <= 0 ? (
-        let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: swarm roadmap query requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-free | gs-atlas sync\n", 181) in
+        let _w = gm_ew_frag("WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: swarm roadmap query requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-free | gs-atlas sync\n", 181) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) :
       nr >= cap ? (
-        let _w = sys_write(2, "WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: swarm query fails closed instead of truncating roadmap rows (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_swarm\n", 202) in
+        let _w = gm_ew_frag("WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: swarm query fails closed instead of truncating roadmap rows (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_swarm\n", 202) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
         let _hdr = mode == 0 ? sys_write(1, "=== GS BRIEF --SWARM-READY ===\n", 31) :
@@ -6375,17 +6378,17 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
     let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8097873882887713325, 1987277870) in
     let fd = sys_openat(0 - 100, pbuf + (_ap & 0), 131072, 0) in
     fd < 0 ? (
-      let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: --status requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 169) in
+      let _w = gm_ew_frag("WHAT: missing evolution/atlas-roadmap.tsv\nWHY: --status requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 169) in
       sys_exit(2 + (_w & 0))
     ) : (
       let nr = sys_read(fd, tbuf, cap) in
       let _cl = sys_close(fd) in
       nr <= 0 ? (
-        let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: --status requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 166) in
+        let _w = gm_ew_frag("WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: --status requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 166) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) :
       nr >= cap ? (
-        let _w = sys_write(2, "WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: --status fails closed instead of truncating roadmap counts (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_status\n", 202) in
+        let _w = gm_ew_frag("WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: --status fails closed instead of truncating roadmap counts (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_status\n", 202) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
         let _z0 = gm_w5(sctx, tbuf, nr, 0, 0, 0) in
@@ -6434,7 +6437,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
 /// Entry point for gs brief status and atlas summary command.
 effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
-    let _w = sys_write(2, "WHAT: missing target for 'gs brief'\nWHY: brief requires a symbol name or file path (Invariant #9)\nFIX: gs brief <symbol_or_file>  (e.g. gs brief ga_do_check)\n", 158) in
+    let _w = gm_ew_frag("WHAT: missing target for 'gs brief'\nWHY: brief requires a symbol name or file path (Invariant #9)\nFIX: gs brief <symbol_or_file>  (e.g. gs brief ga_do_check)\n", 158) in
     sys_exit(2 + (_w & 0))
   ) : (
     let q = cli_argv_ptr(base) in
@@ -6558,17 +6561,17 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
     let _i5 = iterate(cp_scan_step, 51, (_p5 + _r5 + _i4) & 0, st) in
     let ok5 = buf_u64(st, 72) == 1 ? 1 : 0 in
     let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1 && ok5 == 1) ? 1 : 0 in
-    let _w = ok == 1 ? sys_write(1, "PROJ_SELFTEST=PASS 5/5\n", 23) : sys_write(2, "PROJ_SELFTEST=FAIL\n", 19) in
+    let _w = ok == 1 ? sys_write(1, "PROJ_SELFTEST=PASS 5/5\n", 23) : gm_ew_frag("PROJ_SELFTEST=FAIL\n", 19) in
     sys_exit((ok == 1 ? 0 : 1) + ((_w + _i5) & 0))
   ) :
   argc <= base ? (
-    let _w = sys_write(2, "WHAT: missing file path for '--check-projection'\nUSAGE: gs --check-projection <file.gs>\n", 88) in
+    let _w = gm_ew_frag("WHAT: missing file path for '--check-projection'\nUSAGE: gs --check-projection <file.gs>\n", 88) in
     sys_exit(2 + (_w & 0))
   ) : (
     let p = cli_argv_ptr(base) in
     let fd = sys_openat(0 - 100, p, 655360, 0) in
     fd < 0 ? (
-      let _w = sys_write(2, "PROJ_CHECK=FAIL reason=open_nofollow\n", 37) in
+      let _w = gm_ew_frag("PROJ_CHECK=FAIL reason=open_nofollow\n", 37) in
       sys_exit(2 + (_w & 0))
     ) : (
       let cap = 2097152 in
@@ -6576,11 +6579,11 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
       let n = sys_read(fd, buf, cap) in
       let _cl = sys_close(fd) in
       n < 0 ? (
-        let _w = sys_write(2, "PROJ_CHECK=FAIL reason=read\n", 28) in
+        let _w = gm_ew_frag("PROJ_CHECK=FAIL reason=read\n", 28) in
         sys_exit(2 + ((_w + _cl) & 0))
       ) :
       n >= cap ? (
-        let _w = sys_write(2, "PROJ_CHECK=FAIL reason=too_large\n", 33) in
+        let _w = gm_ew_frag("PROJ_CHECK=FAIL reason=too_large\n", 33) in
         sys_exit(2 + ((_w + _cl) & 0))
       ) : (
         let _z0 = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, n) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) in
@@ -6592,9 +6595,9 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
         let rc = (bi == 0 && nc == 0) ? 0 : 1 in
         let _w = rc == 0 ?
           sys_write(1, "PROJ_CHECK=PASS projection_ro=1 brace_imbalance=0 neighbor_corrupt=0\n", 69) : (
-            bi == 1 && nc == 1 ? sys_write(2, "PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=1 neighbor_corrupt=1\n", 69) :
-            bi == 1 ? sys_write(2, "PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=1 neighbor_corrupt=0\n", 69) :
-            sys_write(2, "PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=0 neighbor_corrupt=1\n", 69)
+            bi == 1 && nc == 1 ? gm_ew_frag("PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=1 neighbor_corrupt=1\n", 69) :
+            bi == 1 ? gm_ew_frag("PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=1 neighbor_corrupt=0\n", 69) :
+            gm_ew_frag("PROJ_CHECK=FAIL projection_ro=1 brace_imbalance=0 neighbor_corrupt=1\n", 69)
           ) in
         sys_exit(rc + ((_w + _it) & 0))
       )

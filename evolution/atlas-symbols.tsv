@@ -30007,582 +30007,583 @@ tools/gs-cli/gs_main.gs:39	gm_w2	(d:int, w0:int, w1:int) -> int	buf	Write two pa
 tools/gs-cli/gs_main.gs:43	gm_w3	(d:int, w0:int, w1:int, w2:int) -> int	buf	Write three packed 64-bit string chunks to buffer at offset.
 tools/gs-cli/gs_main.gs:47	gm_w4	(d:int, w0:int, w1:int, w2:int, w3:int) -> int	buf	Write four packed 64-bit string chunks to buffer at offset.
 tools/gs-cli/gs_main.gs:51	gm_w5	(d:int, w0:int, w1:int, w2:int, w3:int, w4:int) -> int	buf	Write five packed 64-bit string chunks to buffer at offset.
-tools/gs-cli/gs_main.gs:55	gm_o_0	() -> int	io, write	Write literal "0" to stdout.
-tools/gs-cli/gs_main.gs:57	gm_o_1	() -> int	io, write	Write literal "1" to stdout.
-tools/gs-cli/gs_main.gs:59	gm_e_evfail_vr	() -> int	io, write	Write evolve verify-receipts failure prefix to stderr.
-tools/gs-cli/gs_main.gs:61	gm_e_usage_build	() -> int	io, write	Write usage error for gs build to stderr.
-tools/gs-cli/gs_main.gs:63	gm_e_usage_tr	() -> int	io, write	Write usage error for gs test/run to stderr.
-tools/gs-cli/gs_main.gs:65	gm_o_not_ok1	() -> int	io, write	Write non-OK status line to stdout.
-tools/gs-cli/gs_main.gs:67	gm_e_unk_canon	() -> int	io, write	Write unknown canonical command error to stderr.
-tools/gs-cli/gs_main.gs:69	gm_unlink	(p:int) -> int	fs, write	Remove file path via unlink syscall.
-tools/gs-cli/gs_main.gs:71	gm_open_ro_at	(p:int, fl:int) -> int	fs, read	Open file read-only with O_NOFOLLOW relative to dirfd.
-tools/gs-cli/gs_main.gs:73	gm_e_nl	() -> int	io, write	Write a single newline byte to stderr.
-tools/gs-cli/gs_main.gs:75	gm_o_nl	() -> int	io, write	Write a single newline byte to stdout.
-tools/gs-cli/gs_main.gs:77	gm_e_qnl	() -> int	io, write	Write closing quote and newline to stderr.
-tools/gs-cli/gs_main.gs:79	gm_e_3part_tail	() -> int	io, write	Write trailing line for 3-part WHAT/WHY/FIX diagnostic to stderr.
-tools/gs-cli/gs_main.gs:82	gm_is_diag_json_flag	(p:int) -> int	buf	Return 1 when NUL-terminated C-string at p equals "--diag=json" or "--diag-json".
-tools/gs-cli/gs_main.gs:87	gm_has_diag_json_step	(found:int, i:int, argc:int) -> int	buf	Step helper scanning argv for --diag=json or --diag-json.
-tools/gs-cli/gs_main.gs:90	gm_has_diag_json	(argc:int) -> int	buf	Return 1 when any argv entry matches --diag=json or --diag-json (schema v1).
-tools/gs-cli/gs_main.gs:94	gm_json_esc_step	(pos:int, i:int, src:int, dst:int) -> int	buf	Append one byte from src[i] into dst buffer with JSON string escaping (packed state: pos).
-tools/gs-cli/gs_main.gs:118	gm_write_json_esc	(src:int, n:int) -> int	mmap, io, write	Write bytes [src, src+n) to stderr (fd 2) JSON-string escaped in one write.
-tools/gs-cli/gs_main.gs:126	gm_emit_diag_json_opt	(cmd:int, cl:int, a:int, al:int) -> int	mmap, io, write	Emit structured JSON diagnostic (schema v1) for unknown CLI option on stderr.
-tools/gs-cli/gs_main.gs:141	gm_emit_diag_json_cmd	(kind:int, arg:int, al:int) -> int	mmap, io, write	kind: 0 = "unknown command", 1 = "unknown subcommand", 2 = "unknown unified command".
-tools/gs-cli/gs_main.gs:150	gm_err_unk_opt	(cmd:int, cl:int, a:int, al:int) -> int	mmap, io, write	Emit fail-closed unknown-option 3-part error (or JSON schema v1 with --diag=json / --diag-json) to stderr.
-tools/gs-cli/gs_main.gs:158	gm_err_canon_missing	() -> int	io, write	Emit fail-closed missing-canonical-tool error to stderr.
-tools/gs-cli/gs_main.gs:160	gm_rm_6144_6208	(mem:int) -> int	fs	Unlink temporary artifact paths stored at scratch offsets 6144 and 6208.
-tools/gs-cli/gs_main.gs:162	gm_open_ro	(path_ptr:int) -> int	fs, read	Open path read-only with O_NOFOLLOW|O_CLOEXEC.
-tools/gs-cli/gs_main.gs:164	gm_join_1024	(mem:int, root_ptr:int, tag:int) -> int	buf	Join root and relative suffix into scratch buffer at offset 1024.
-tools/gs-cli/gs_main.gs:166	gm_w_8026	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 8026.
-tools/gs-cli/gs_main.gs:168	gm_w_7521	(d:int, w2:int, w3:int) -> int	buf	Write constant path/token literal stored at scratch offset 7521.
-tools/gs-cli/gs_main.gs:170	gm_w_7815	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 7815.
-tools/gs-cli/gs_main.gs:172	gm_w_7957	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 7957.
-tools/gs-cli/gs_main.gs:174	gm_w_8241	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 8241.
-tools/gs-cli/gs_main.gs:176	gm_w2o	(d:int, o0:int, v0:int, o1:int, v1:int) -> int	buf	Write two packed u64 words to stdout via scratch buffer.
-tools/gs-cli/gs_main.gs:180	gm_w_4705	(d:int, w2:int, w3:int, w4:int) -> int	buf	Write constant string literal stored at scratch offset 4705.
-tools/gs-cli/gs_main.gs:185	gm_eq2	(p:int, a:int, b:int) -> int	buf	Compare NUL-terminated string against a 2-word packed literal.
-tools/gs-cli/gs_main.gs:189	gm_eq3	(p:int, a:int, b:int, c:int) -> int	buf	Compare NUL-terminated string against a 3-word packed literal.
-tools/gs-cli/gs_main.gs:193	gm_eq4	(p:int, a:int, b:int, c:int, d:int) -> int	buf	Compare NUL-terminated string against a 4-word packed literal.
-tools/gs-cli/gs_main.gs:197	gm_eq5	(p:int, a:int, b:int, c:int, d:int, e:int) -> int	buf	Compare NUL-terminated string against a 5-word packed literal.
-tools/gs-cli/gs_main.gs:201	gm_eq6	(p:int, a:int, b:int, c:int, d:int, ef:int) -> int	buf	Compare NUL-terminated string against a 6-word packed literal.
-tools/gs-cli/gs_main.gs:205	gm_is_evolve	(p:int) -> int	buf	Return 1 if argument matches subcommand "evolve".
-tools/gs-cli/gs_main.gs:208	gm_is_run_sandboxed	(p:int) -> int	buf	Return 1 if argument matches subcommand "run-sandboxed".
-tools/gs-cli/gs_main.gs:212	gm_is_new	(p:int) -> int	buf	Return 1 if argument matches subcommand "new".
-tools/gs-cli/gs_main.gs:214	gm_is_proof_summary	(p:int) -> int	buf	Return 1 if argument matches subcommand "proof-summary".
-tools/gs-cli/gs_main.gs:216	gm_is_office_math_gate	(p:int) -> int	buf	Return 1 if argument matches subcommand "office-math-gate".
-tools/gs-cli/gs_main.gs:218	gm_p5c_is_mcp	(p:int) -> int	buf	Return 1 if argument matches MCP route flag.
-tools/gs-cli/gs_main.gs:220	gm_p5c_is_o32	(p:int) -> int	buf	Return 1 if argument matches o32 backend route flag.
-tools/gs-cli/gs_main.gs:222	gm_p5c_is_cistats	(p:int) -> int	buf	Return 1 if argument matches ci-stats route flag.
-tools/gs-cli/gs_main.gs:224	gm_p5c_is_compile	(p:int) -> int	buf	Return 1 if argument matches compile route command.
-tools/gs-cli/gs_main.gs:226	gm_p5c_is_help_flag	(p:int) -> int	buf	Return 1 if argument is -h or --help.
-tools/gs-cli/gs_main.gs:228	gm_p5c_is_help_word	(p:int) -> int	buf	Return 1 if argument is "help".
-tools/gs-cli/gs_main.gs:230	gm_p5c_is_selftest	(p:int) -> int	buf	Return 1 if argument matches --selftest flag.
-tools/gs-cli/gs_main.gs:232	gm_p5c_is_uses_py	(p:int) -> int	buf	Return 1 if argument matches uses-py query flag.
-tools/gs-cli/gs_main.gs:234	gm_p5c_is_zero_py	(p:int) -> int	buf	Return 1 if argument matches zero-py check flag.
-tools/gs-cli/gs_main.gs:236	gm_p5c_is_cmpv	(p:int) -> int	buf	Return 1 if argument matches compare-version flag.
-tools/gs-cli/gs_main.gs:238	gm_p5c_is_link	(p:int) -> int	buf	Return 1 if argument matches link subcommand.
-tools/gs-cli/gs_main.gs:240	gm_p5c_is_linksec	(p:int) -> int	buf	Return 1 if argument matches link-sec subcommand.
-tools/gs-cli/gs_main.gs:242	gm_eq2_h	(p:int) -> int	buf	Compare first bytes of string against packed u64 pair.
-tools/gs-cli/gs_main.gs:246	gm_arg	(mem:int, i:int) -> int	buf	Return pointer to CLI argument i or 0 if out of range.
-tools/gs-cli/gs_main.gs:251	gm_route	(mem:int, argc:int) -> int	buf	Dispatch top-level gs CLI subcommand name to internal route ID.
-tools/gs-cli/gs_main.gs:284	gm_copy_lit_step	(pos:int, i:int, ctx:int) -> int	buf	Copy one byte of literal string into destination buffer.
-tools/gs-cli/gs_main.gs:295	gm_copy_cstr_n	(ctx:int, dst:int, src:int, maxn:int) -> int	buf	Copy up to n bytes of NUL-terminated string into destination buffer.
-tools/gs-cli/gs_main.gs:303	gm_copy_cstr	(ctx:int, dst:int, src:int) -> int	buf	Copy NUL-terminated string into destination buffer and return length.
-tools/gs-cli/gs_main.gs:307	gm_copy_bytes_step	(pos:int, i:int, ctx:int) -> int	buf	Copy one byte from source pointer to destination pointer.
-tools/gs-cli/gs_main.gs:314	gm_copy_bytes	(ctx:int, dst:int, pos:int, src:int, n:int) -> int	buf	Copy n bytes from source pointer to destination pointer.
-tools/gs-cli/gs_main.gs:320	gm_write_sock	(dst:int) -> int	buf	Write default AF_UNIX socket path "/run/gsd/gsd.sock" to buffer.
-tools/gs-cli/gs_main.gs:323	gm_write_key	(dst:int) -> int	buf	Write default status probe key to buffer.
-tools/gs-cli/gs_main.gs:328	gm_write_symstore_path	(dst:int) -> int	buf	Write path to gs_symstore_dag.elf binary into buffer.
-tools/gs-cli/gs_main.gs:332	gm_write_cas_land_path	(dst:int) -> int	buf	Write CAS path for gs_land.elf binary into buffer.
-tools/gs-cli/gs_main.gs:337	gm_write_cas_test_path	(dst:int) -> int	buf	Write CAS path for gs_test_all.elf binary into buffer.
-tools/gs-cli/gs_main.gs:343	gm_build_suffix_seed	(ctx:int, dst:int, root:int, rlen:int) -> int	buf	Append seed binary relative path suffix to buffer.
-tools/gs-cli/gs_main.gs:356	gm_build_suffix_cdir	(ctx:int, dst:int, root:int, rlen:int) -> int	buf	Append cache directory relative path suffix to buffer.
-tools/gs-cli/gs_main.gs:364	gm_build_suffix_cfile	(ctx:int, dst:int, root:int, rlen:int) -> int	buf	Append cache file relative path suffix to buffer.
-tools/gs-cli/gs_main.gs:373	gm_write_dot	(dst:int) -> int	buf	Write NUL-terminated "." path string into buffer.
-tools/gs-cli/gs_main.gs:378	gm_write_cas_lower_path	(dst:int) -> int	buf	Write CAS path for lowering helper binary into buffer.
-tools/gs-cli/gs_main.gs:389	gm_mix64	(x:int) -> int	buf	Apply 64-bit SplitMix finalizer mixing step to word.
-tools/gs-cli/gs_main.gs:397	gm_auth_tag	(key:int, chal:int, val:int) -> int	buf	Compute lightweight GHB3 authentication tag for status probe frame.
-tools/gs-cli/gs_main.gs:401	gm_append_dec	(ctx:int, _tmp:int, dst:int, pos:int, v:int) -> int	buf	Append decimal representation of non-negative integer to buffer.
-tools/gs-cli/gs_main.gs:405	gm_hex_nibble	(n:int) -> int	buf	Convert 4-bit nibble value (0..15) to lowercase ASCII hex character.
-tools/gs-cli/gs_main.gs:410	gm_append_hex16_step	(pos:int, i:int, ctx:int) -> int	buf	Write one lowercase hex nibble of a 64-bit value into buffer.
-tools/gs-cli/gs_main.gs:418	gm_append_hex16	(ctx:int, dst:int, pos:int, v:int) -> int	buf	Append 16-character lowercase hex encoding of u64 value to buffer.
-tools/gs-cli/gs_main.gs:423	gm_emit_status_hdr	(dst:int) -> int	buf	Format GHB3 status probe request header into buffer.
-tools/gs-cli/gs_main.gs:430	gm_read_exact_step	(got:int, i:int, ctx:int) -> int	buf, read	Read one chunk toward exact byte count from descriptor.
-tools/gs-cli/gs_main.gs:441	gm_do_status	(mem:int, ac:int) -> int	buf, net_tcp, fs_rw, read, write, close, exit_group	Execute direct AF_UNIX GHB3 status probe against /run/gsd/gsd.sock.
-tools/gs-cli/gs_main.gs:498	gm_fill_argv_step	(acc:int, i:int, fctx:int) -> int	buf	Forward one CLI argument pointer into child execve argv vector.
-tools/gs-cli/gs_main.gs:507	gm_exec_target	(mem:int, bp:int, argc:int, mode:int) -> int	buf, execve, exit_group	Replace process image with target ELF passing forwarded argv and envp.
-tools/gs-cli/gs_main.gs:532	gm_doctor_cached	(mem:int, root_ptr:int) -> int	fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Serve cached doctor output if gs-seed inode/size/mtime metadata matches.
-tools/gs-cli/gs_main.gs:582	gm_do_doctor	(mem:int, argc:int) -> int	fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Run cached or cold in-process doctor check for repository root.
-tools/gs-cli/gs_main.gs:604	gm_do_land	(mem:int, argc:int) -> int	buf, write, execve, exit_group	Route gs land subcommand to CAS binary or native fallback.
-tools/gs-cli/gs_main.gs:634	gm_p5c_w_usrlib	(d:int, w3:int, w4:int, z40:int, ret:int) -> int	buf	Write "<root>/local/libexec/gs/" prefix into buffer.
-tools/gs-cli/gs_main.gs:638	gm_p5b_w_inc	(d:int, w4:int, w5:int, ret:int) -> int	buf	Write include path fragment into buffer.
-tools/gs-cli/gs_main.gs:642	gm_w_seed_at	(d:int, off:int) -> int	buf	Write bootstrap/gs-seed.x86_64.elf path at buffer offset.
-tools/gs-cli/gs_main.gs:646	gm_w_tmp_gs	(d:int, w1:int, w2:int, ret:int) -> int	buf	Write <tmp>/gs scratch prefix into buffer.
-tools/gs-cli/gs_main.gs:652	gm_w_dot_cas	(d:int, w2:int, w3:int, w4:int, w5:int, ret:int) -> int	buf	Write ".gs-cache/cas/" path prefix into buffer.
-tools/gs-cli/gs_main.gs:659	gm_p5c_w_cas	(d:int, w2:int, w3:int, w4:int, ret:int) -> int	buf	Write CAS directory prefix for p5c route into buffer.
-tools/gs-cli/gs_main.gs:665	gm_p5c_w_name	(d:int, w1:int, ret:int) -> int	buf	Write target binary name for p5c route into buffer.
-tools/gs-cli/gs_main.gs:670	gm_p5_w_pdir	(d:int, w5:int, w6:int, w7:int, w8:int, ret:int) -> int	buf	Write project directory prefix for p5 route into buffer.
-tools/gs-cli/gs_main.gs:677	gm_p5_w_offsrc	(d:int, w5:int, w6:int, w7:int, w8:int, ret:int) -> int	buf	Write offline source path fragment for p5 route into buffer.
-tools/gs-cli/gs_main.gs:683	gm_p5_w_caso	(d:int, w2:int, w3:int, w4:int, w5:int, ret:int) -> int	buf	Write CAS output path fragment for p5 route into buffer.
-tools/gs-cli/gs_main.gs:689	gm_is_f_sha256	(p:int) -> int	buf	Return 1 if argument matches --sha256 flag.
-tools/gs-cli/gs_main.gs:692	gm_is_f_mask	(p:int) -> int	buf	Return 1 if argument matches --effect-mask flag.
-tools/gs-cli/gs_main.gs:695	gm_is_f_strict	(p:int) -> int	buf	Return 1 if argument matches --strict flag.
-tools/gs-cli/gs_main.gs:698	gm_is_f_nested	(p:int) -> int	buf	Return 1 if argument matches --nested flag.
-tools/gs-cli/gs_main.gs:701	gm_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Advance NUL-terminated string length scan by one byte.
-tools/gs-cli/gs_main.gs:707	gm_cstr_len	(p:int) -> int	buf	Return length in bytes of NUL-terminated string.
-tools/gs-cli/gs_main.gs:710	gm_e_cstr_qnl	(p:int) -> int	buf, io, write	Write NUL-terminated string followed by closing quote and newline to stderr.
-tools/gs-cli/gs_main.gs:712	gm_e_cstr	(p:int) -> int	buf, io, write	Write NUL-terminated string to stderr.
-tools/gs-cli/gs_main.gs:714	gm_o_cstr	(p:int) -> int	buf, io, write	Write NUL-terminated string to stdout.
-tools/gs-cli/gs_main.gs:716	gm_o_cstr_nl	(p:int) -> int	buf, io	Write NUL-terminated string followed by newline to stdout.
-tools/gs-cli/gs_main.gs:719	gm_has_dotdot_step	(acc:int, i:int, p:int) -> int	buf	Check one position for ".." parent directory traversal segment.
-tools/gs-cli/gs_main.gs:726	gm_has_dotdot	(p:int) -> int	buf	Return 1 if path contains a ".." traversal segment.
-tools/gs-cli/gs_main.gs:730	gm_last_slash_step	(acc:int, i:int, p:int) -> int	buf	Record index if byte at position is ASCII '/'.
-tools/gs-cli/gs_main.gs:737	gm_dirname	(ctx:int, dst:int, src:int) -> int	buf	Extract parent directory prefix of path into destination buffer.
-tools/gs-cli/gs_main.gs:747	gm_sb_dec_step	(acc:int, i:int, ctx:int) -> int	buf	Extract one decimal digit into reversed sandbox numeric buffer.
-tools/gs-cli/gs_main.gs:757	gm_rev_copy_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one byte in reverse order from temporary digit buffer.
-tools/gs-cli/gs_main.gs:764	gm_sb_append_dec	(ctx:int, dst:int, pos:int, val:int) -> int	buf	Append decimal encoding of integer into sandbox buffer.
-tools/gs-cli/gs_main.gs:774	gm_parse_uid_line	(p:int, len:int, i:int) -> int	buf	Parse UID field from a /proc/self/status "Uid:" line.
-tools/gs-cli/gs_main.gs:778	gm_find_uid_step	(acc:int, i:int, ctx:int) -> int	buf	Scan /proc/self/status line-by-line for the "Uid:" entry.
-tools/gs-cli/gs_main.gs:789	gm_parse_dec_step	(acc:int, i:int, ctx:int) -> int	buf	Accumulate one ASCII decimal digit into parsed integer value.
-tools/gs-cli/gs_main.gs:801	gm_get_uid	(mem:int) -> int	buf, fs_rw, read, close	Read effective process UID from /proc/self/status.
-tools/gs-cli/gs_main.gs:822	gm_sb_parse_step	(acc:int, _i:int, ctx:int) -> int	buf	Parse one CLI option token for run-sandboxed invocation.
-tools/gs-cli/gs_main.gs:859	gm_fill_argv_from	(mem:int, av:int, base_slot:int, start_i:int, argc:int) -> int	buf	Copy remaining CLI argv pointers starting at given index.
-tools/gs-cli/gs_main.gs:868	gm_run_redir	(bin:int, av:int, ev:int, in_path:int, out_path:int, wstat:int) -> int	buf, fs_rw, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute child command with redirected stdio descriptors.
-tools/gs-cli/gs_main.gs:889	gm_err_nl	(val:int) -> int	buf, write	Write error string followed by newline to stderr.
-tools/gs-cli/gs_main.gs:895	gm_do_run_sandboxed	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute target command under seccomp/sandbox isolation constraints.
-tools/gs-cli/gs_main.gs:1014	gm_ev_w_seed_sfx	(d:int) -> int	buf	Write gs-seed relative path suffix for evolve route.
-tools/gs-cli/gs_main.gs:1020	gm_ev_w_cas_sfx	(d:int) -> int	buf	Write CAS directory relative path suffix for evolve route.
-tools/gs-cli/gs_main.gs:1025	gm_ev_w_cons_sfx	(d:int) -> int	buf	Write consensus/receipt path suffix for evolve route.
-tools/gs-cli/gs_main.gs:1031	gm_ev_w_ct_sfx	(d:int) -> int	buf	Write contract path suffix for evolve route.
-tools/gs-cli/gs_main.gs:1039	gm_ev_w_main_sfx	(d:int) -> int	buf	Write main.gs path suffix for evolve route.
-tools/gs-cli/gs_main.gs:1044	gm_ev_w_cls_def	(d:int) -> int	buf	Write default --class value for evolve route.
-tools/gs-cli/gs_main.gs:1049	gm_ev_w_pgen_def	(d:int) -> int	buf	Write default --pgen value for evolve route.
-tools/gs-cli/gs_main.gs:1054	gm_ev_w_scl_def	(d:int) -> int	buf	Write default --scalars value for evolve route.
-tools/gs-cli/gs_main.gs:1059	gm_ev_w_geo_def	(d:int) -> int	buf	Write default --geo value for evolve route.
-tools/gs-cli/gs_main.gs:1064	gm_ev_w_req_def	(d:int) -> int	buf	Write default required flag value for evolve route.
-tools/gs-cli/gs_main.gs:1069	gm_ev_w_tmp_pfx	(d:int) -> int	buf	Write temporary workspace path prefix for evolve route.
-tools/gs-cli/gs_main.gs:1074	gm_ev_w_f_det	(d:int) -> int	buf	Write --det flag string for evolve route.
-tools/gs-cli/gs_main.gs:1079	gm_ev_w_f_noiso	(d:int) -> int	buf	Write --no-isolate flag string for evolve route.
-tools/gs-cli/gs_main.gs:1084	gm_ev_w_f_reg	(d:int) -> int	buf	Write --regions flag string for evolve route.
-tools/gs-cli/gs_main.gs:1089	gm_ev_w_f_scl	(d:int) -> int	buf	Write --scalars flag string for evolve route.
-tools/gs-cli/gs_main.gs:1094	gm_ev_w_f_geo	(d:int) -> int	buf	Write --geo flag string for evolve route.
-tools/gs-cli/gs_main.gs:1099	gm_ev_w_f_regres	(d:int) -> int	buf	Write --region-result flag string for evolve route.
-tools/gs-cli/gs_main.gs:1104	gm_ev_w_f_ord	(d:int) -> int	buf	Write --ordinal flag string for evolve route.
-tools/gs-cli/gs_main.gs:1109	gm_ev_w_f_m1	(d:int) -> int	buf	Write "-1" argument literal for evolve route.
-tools/gs-cli/gs_main.gs:1114	gm_ev_w_f_sclres	(d:int) -> int	buf	Write --scalar-result flag string for evolve route.
-tools/gs-cli/gs_main.gs:1119	gm_ev_w_f_cli	(d:int) -> int	buf	Write --cli flag string for evolve route.
-tools/gs-cli/gs_main.gs:1124	gm_ev_w_f_st	(d:int) -> int	buf	Write --state flag string for evolve route.
-tools/gs-cli/gs_main.gs:1129	gm_ev_w_f_sha	(d:int) -> int	buf	Write --sha256 flag string for evolve route.
-tools/gs-cli/gs_main.gs:1134	gm_ev_w_f_act	(d:int) -> int	buf	Write --activate flag string for evolve route.
-tools/gs-cli/gs_main.gs:1139	gm_ev_w_f_casdir	(d:int) -> int	buf	Write --cas-dir flag string for evolve route.
-tools/gs-cli/gs_main.gs:1144	gm_ev_w_f_vr	(d:int) -> int	buf	Write --verify-receipts flag string for evolve route.
-tools/gs-cli/gs_main.gs:1149	gm_ev_w_f_rb	(d:int) -> int	buf	Write --rollback flag string for evolve route.
-tools/gs-cli/gs_main.gs:1154	gm_ev_w_n_app	(d:int) -> int	buf	Write "app" stage label for evolve route.
-tools/gs-cli/gs_main.gs:1159	gm_ev_w_n_bld	(d:int) -> int	buf	Write "build" stage label for evolve route.
-tools/gs-cli/gs_main.gs:1164	gm_ev_w_n_rin	(d:int) -> int	buf	Write region input filename label for evolve route.
-tools/gs-cli/gs_main.gs:1169	gm_ev_w_n_rout	(d:int) -> int	buf	Write region output filename label for evolve route.
-tools/gs-cli/gs_main.gs:1174	gm_ev_w_n_ein	(d:int) -> int	buf	Write exam input filename label for evolve route.
-tools/gs-cli/gs_main.gs:1179	gm_ev_w_n_eout	(d:int) -> int	buf	Write exam output filename label for evolve route.
-tools/gs-cli/gs_main.gs:1184	gm_ev_w_n_ctelf	(d:int) -> int	buf	Write contract ELF filename label for evolve route.
-tools/gs-cli/gs_main.gs:1190	gm_ev_w_n_ctbld	(d:int) -> int	buf	Write contract build filename label for evolve route.
-tools/gs-cli/gs_main.gs:1195	gm_ev_w_n_cin	(d:int) -> int	buf	Write contract input filename label for evolve route.
-tools/gs-cli/gs_main.gs:1200	gm_ev_w_n_cout	(d:int) -> int	buf	Write contract output filename label for evolve route.
-tools/gs-cli/gs_main.gs:1205	gm_ev_w_n_asha	(d:int) -> int	buf	Write app SHA-256 filename label for evolve route.
-tools/gs-cli/gs_main.gs:1210	gm_ev_w_n_esha	(d:int) -> int	buf	Write exam SHA-256 filename label for evolve route.
-tools/gs-cli/gs_main.gs:1215	gm_ev_is_root	(p:int) -> int	buf	Return 1 if argument matches --root flag for evolve.
-tools/gs-cli/gs_main.gs:1217	gm_ev_is_rollback	(p:int) -> int	buf	Return 1 if argument matches --rollback flag for evolve.
-tools/gs-cli/gs_main.gs:1219	gm_ev_is_class	(p:int) -> int	buf	Return 1 if argument matches --class flag for evolve.
-tools/gs-cli/gs_main.gs:1221	gm_ev_is_consumer	(p:int) -> int	buf	Return 1 if argument matches --consumer flag for evolve.
-tools/gs-cli/gs_main.gs:1223	gm_ev_is_casdir	(p:int) -> int	buf	Return 1 if argument matches --cas-dir flag for evolve.
-tools/gs-cli/gs_main.gs:1225	gm_ev_is_reqid	(p:int) -> int	buf	Return 1 if argument matches --req-id flag for evolve.
-tools/gs-cli/gs_main.gs:1227	gm_ev_is_prevgen	(p:int) -> int	buf	Return 1 if argument matches --prev-gen flag for evolve.
-tools/gs-cli/gs_main.gs:1229	gm_ev_is_scalars	(p:int) -> int	buf	Return 1 if argument matches --scalars flag for evolve.
-tools/gs-cli/gs_main.gs:1231	gm_ev_is_noscl	(p:int) -> int	buf	Return 1 if argument matches --no-scalar-result flag for evolve.
-tools/gs-cli/gs_main.gs:1233	gm_ev_is_examst	(p:int) -> int	buf	Return 1 if argument matches --exam-selftest flag for evolve.
-tools/gs-cli/gs_main.gs:1235	gm_ev_is_regres	(p:int) -> int	buf	Return 1 if argument matches --region-result flag for evolve.
-tools/gs-cli/gs_main.gs:1237	gm_ev_is_geo	(p:int) -> int	buf	Return 1 if argument matches --geo flag for evolve.
-tools/gs-cli/gs_main.gs:1240	gm_ev_join	(ctx:int, dst:int, p1:int, p2:int) -> int	buf	Join two path segments with '/' into evolve destination buffer.
-tools/gs-cli/gs_main.gs:1249	gm_ev_join_c	(ctx:int, dst:int, p1:int, p2:int) -> int	buf	Join base path and C-string segment with '/' into evolve buffer.
-tools/gs-cli/gs_main.gs:1259	gm_ev_pdec_step	(acc:int, i:int, ctx:int) -> int	buf	Accumulate one decimal digit in evolve integer parser.
-tools/gs-cli/gs_main.gs:1266	gm_ev_pdec	(ctx:int, p:int) -> int	buf	Parse non-negative decimal integer string for evolve option.
-tools/gs-cli/gs_main.gs:1270	gm_ev_get_u32_s	(b:int, o:int) -> int	buf	Read signed 32-bit integer value from evolve state slot.
-tools/gs-cli/gs_main.gs:1275	gm_ev_zero_step	(acc:int, i:int, buf:int) -> int	buf	Zero one byte in evolve scratch memory range.
-tools/gs-cli/gs_main.gs:1277	gm_ev_zero	(buf:int, n:int) -> int	buf	Zero n bytes in evolve scratch memory region.
-tools/gs-cli/gs_main.gs:1280	gm_ev_find_det_step	(acc:int, i:int, ctx:int) -> int	buf	Scan evolve build log step for deterministic output marker.
-tools/gs-cli/gs_main.gs:1288	gm_ev_find_zl_step	(acc:int, i:int, ctx:int) -> int	buf	Scan evolve build log step for zero-libc verification marker.
-tools/gs-cli/gs_main.gs:1296	gm_ev_bld_ok	(ctx:int, buf:int, n:int) -> int	buf	Return 1 if evolve build log confirms deterministic zero-libc output.
-tools/gs-cli/gs_main.gs:1302	gm_ev_read_file	(path:int, buf:int, cap:int) -> int	buf, fs_rw, read, close	Read file contents into evolve scratch buffer with O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:1307	gm_ev_write_file	(path:int, buf:int, len:int, mode:int) -> int	buf, fs_rw, write, close, read	Write buffer bytes to file path for evolve workflow.
-tools/gs-cli/gs_main.gs:1312	gm_ev_mkdir_step	(acc:int, i:int, ctx:int) -> int	buf, fs_rw, mkdirat	Ensure one intermediate directory component exists during evolve.
-tools/gs-cli/gs_main.gs:1322	gm_ev_mkdir_p	(ctx:int, path:int) -> int	buf, fs_rw, mkdirat	Recursively create directory hierarchy for evolve workspace.
-tools/gs-cli/gs_main.gs:1329	gm_ev_copy_step	(acc:int, _i:int, ctx:int) -> int	buf, fs_rw, read, write, close	Copy one byte chunk from source fd to destination fd for evolve.
-tools/gs-cli/gs_main.gs:1336	gm_ev_copy_file	(ctx:int, src:int, dst:int, buf:int) -> int	buf, fs_rw, read, write, close	Copy file contents from source path to destination path for evolve.
-tools/gs-cli/gs_main.gs:1347	gm_ev_wreg_step	(rem:int, _i:int, ctx:int) -> int	buf, fs_rw, write, close	Write one chunk of region input bytes for evolve exam.
-tools/gs-cli/gs_main.gs:1354	gm_ev_write_region_in	(ctx:int, path:int, nw:int, zbuf:int) -> int	buf, fs_rw, write, close, read	Write region input fixture file for evolve verification.
-tools/gs-cli/gs_main.gs:1364	gm_ev_rm_one	(ctx:int, p_tmp:int, p_sub:int, len:int) -> int	buf, fs_rw	Unlink a single temporary file in evolve workspace.
-tools/gs-cli/gs_main.gs:1369	gm_ev_rm_tmp	(ctx:int, p_tmp:int, p_sub:int) -> int	buf, fs_rw	Clean up temporary files created by evolve run.
-tools/gs-cli/gs_main.gs:1386	gm_ev_init_consts	(mem:int) -> int	buf	Initialize evolve string and flag constants in arena.
-tools/gs-cli/gs_main.gs:1398	gm_ev_init_paths	(mem:int, root_ptr:int) -> int	buf	Build evolve workspace, seed, CAS, and contract file paths.
-tools/gs-cli/gs_main.gs:1419	gm_ev_opt_val	(st:int, mem:int, argc:int, idx:int, a:int, off:int) -> int	buf	Fetch next CLI argument value for an evolve option.
-tools/gs-cli/gs_main.gs:1422	gm_ev_parse_step	(acc:int, _i:int, st:int) -> int	buf	Parse one CLI option token for gs evolve invocation.
-tools/gs-cli/gs_main.gs:1446	gm_ev_step_build	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Compile evolve candidate source with deterministic flags.
-tools/gs-cli/gs_main.gs:1477	gm_ev_step_exam	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute evolve exam binary against fixtures and verify output.
-tools/gs-cli/gs_main.gs:1505	gm_ev_step_contract_act	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Verify evolve contract and activate candidate receipt.
-tools/gs-cli/gs_main.gs:1564	gm_do_evolve_body	(mem:int, target:int, root_ptr:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run full build-exam-contract-activate sequence for gs evolve.
-tools/gs-cli/gs_main.gs:1590	gm_do_evolve	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Entry point for gs evolve subcommand with argument parsing.
-tools/gs-cli/gs_main.gs:1622	gm_p5_is_h	(p:int) -> int	buf	Return 1 if argument is -h or --help in phase 5 route.
-tools/gs-cli/gs_main.gs:1624	gm_p5_is_raw	(p:int) -> int	buf	Return 1 if argument matches --raw flag.
-tools/gs-cli/gs_main.gs:1626	gm_p5_is_verify	(p:int) -> int	buf	Return 1 if argument matches --verify flag.
-tools/gs-cli/gs_main.gs:1628	gm_p5_is_tag	(p:int) -> int	buf	Return 1 if argument matches --tag flag.
-tools/gs-cli/gs_main.gs:1630	gm_p5_is_k_test	(p:int) -> int	buf	Return 1 if scaffold kind matches "test".
-tools/gs-cli/gs_main.gs:1632	gm_p5_is_k_script	(p:int) -> int	buf	Return 1 if scaffold kind matches "script".
-tools/gs-cli/gs_main.gs:1634	gm_p5_is_k_ktest	(p:int) -> int	buf	Return 1 if scaffold kind matches "kit-test".
-tools/gs-cli/gs_main.gs:1636	gm_p5_is_k_kscript	(p:int) -> int	buf	Return 1 if scaffold kind matches "kit-script".
-tools/gs-cli/gs_main.gs:1638	gm_p5_is_k_tool	(p:int) -> int	buf	Return 1 if scaffold kind matches "tool".
-tools/gs-cli/gs_main.gs:1641	gm_p5_is_uint_step	(ok:int, i:int, ctx:int) -> int	buf	Validate one ASCII decimal digit byte for uint check.
-tools/gs-cli/gs_main.gs:1647	gm_p5_is_uint	(ctx:int, p:int) -> int	buf	Return 1 if NUL-terminated string is a valid unsigned integer.
-tools/gs-cli/gs_main.gs:1655	gm_p5_ends_gs	(p:int, n:int) -> int	buf	Return 1 if path ends with ".gs" extension.
-tools/gs-cli/gs_main.gs:1659	gm_p5_last_slash_step	(pos:int, i:int, p:int) -> int	buf	Record byte index if current character is '/'.
-tools/gs-cli/gs_main.gs:1663	gm_p5_dirname	(ctx:int, src:int, src_len:int, dst:int) -> int	buf	Extract directory prefix of path into phase 5 buffer.
-tools/gs-cli/gs_main.gs:1671	gm_p5_exists	(path:int) -> int	buf, fs_rw, close, read	Return 1 if path exists as readable entry via openat.
-tools/gs-cli/gs_main.gs:1676	gm_p5_put_i64_step	(pos:int, i:int, ctx:int) -> int	write	Write one decimal digit of signed 64-bit integer into buffer.
-tools/gs-cli/gs_main.gs:1689	gm_p5_write_u64	(fd:int, ctx:int, buf:int, val:int) -> int	buf, write	Write unsigned 64-bit integer in decimal to descriptor.
-tools/gs-cli/gs_main.gs:1695	gm_p5_write_i64	(fd:int, ctx:int, buf:int, val:int) -> int	buf, write	Write signed 64-bit integer in decimal to descriptor.
-tools/gs-cli/gs_main.gs:1703	gm_p5_compile_cas	(mem:int, seed:int, src:int, out:int, f_ord:int, rsoffs:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Compile source into CAS ELF binary if missing or stale.
-tools/gs-cli/gs_main.gs:1718	gm_p5_run_le64	(mem:int, bin:int, n_args:int, in_buf:int, io_offs:int, out_buf:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run CAS binary and read little-endian 64-bit exit result.
-tools/gs-cli/gs_main.gs:1731	gm_p5_w_gov_src	(d:int) -> int	buf	Write governance proof source path into buffer.
-tools/gs-cli/gs_main.gs:1734	gm_p5_w_toa_elf	(d:int) -> int	buf	Write target TOA ELF path into buffer.
-tools/gs-cli/gs_main.gs:1737	gm_new_w_kit_test	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS kit-test template scaffold into buffer.
-tools/gs-cli/gs_main.gs:1758	gm_new_w_kit_script	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS kit-script template scaffold into buffer.
-tools/gs-cli/gs_main.gs:1773	gm_new_w_test	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS test template scaffold into buffer.
-tools/gs-cli/gs_main.gs:1794	gm_new_w_tool	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS tool template scaffold into buffer.
-tools/gs-cli/gs_main.gs:1809	gm_new_w_script	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS script template scaffold into buffer.
-tools/gs-cli/gs_main.gs:1828	gm_do_new	(mem:int, argc:int) -> int	buf, fs_rw, read, write, close, mkdirat, exit_group	Execute gs new subcommand to generate starter .gs scaffold.
-tools/gs-cli/gs_main.gs:1891	gm_ps_init_paths	(mem:int, root_ptr:int) -> int	buf	Initialize paths for proof-summary subcommand.
-tools/gs-cli/gs_main.gs:1909	gm_ps_ensure_cas	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Ensure proof-summary CAS binary is built and executable.
-tools/gs-cli/gs_main.gs:1926	gm_ps_verify	(mem:int, argc:int, base:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run proof-summary verification mode against root.
-tools/gs-cli/gs_main.gs:1982	gm_ps_tag	(mem:int, argc:int, base:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run proof-summary tagging mode against root.
-tools/gs-cli/gs_main.gs:2016	gm_ps_selftest	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute proof-summary built-in self-test.
-tools/gs-cli/gs_main.gs:2033	gm_has_root	(mem:int, argc:int) -> int	buf	Return 1 if CLI arguments include explicit repository root.
-tools/gs-cli/gs_main.gs:2037	gm_walk_root_step	(found:int, i:int, mem:int) -> int	buf, fs_rw, close, read	Single step of bounded parent walk-up probing depth i for bootstrap/gs-seed.x86_64.elf.
-tools/gs-cli/gs_main.gs:2054	gm_walk_root	(mem:int) -> int	buf, fs_rw, close	Bounded parent walk-up (up to 8 levels) resolving repo root containing bootstrap/gs-seed.x86_64.elf.
-tools/gs-cli/gs_main.gs:2059	gm_root_ptr	(mem:int, has_root:int) -> int	buf	Return pointer to resolved repository root string.
-tools/gs-cli/gs_main.gs:2063	gm_do_proof_summary	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Entry point for gs proof-summary subcommand.
-tools/gs-cli/gs_main.gs:2080	gm_om_init_paths	(mem:int, root_ptr:int) -> int	buf	Initialize paths for office-math-gate subcommand.
-tools/gs-cli/gs_main.gs:2100	gm_om_ensure_cas	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Ensure office-math-gate CAS binaries are compiled.
-tools/gs-cli/gs_main.gs:2121	gm_om_check12	(mem:int, bin:int, ib:int, expect:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Verify 12-part office math gate invariant count.
-tools/gs-cli/gs_main.gs:2126	gm_om_run_part1	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute part 1 of office-math-gate verification suite.
-tools/gs-cli/gs_main.gs:2143	gm_om_run_part2	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute part 2 of office-math-gate verification suite.
-tools/gs-cli/gs_main.gs:2159	gm_om_run_part3	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute part 3 of office-math-gate verification suite.
-tools/gs-cli/gs_main.gs:2174	gm_do_office_math_gate	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Entry point for gs office-math-gate subcommand.
-tools/gs-cli/gs_main.gs:2201	gm_p5b_is_cigraph	(p:int) -> int	buf	Return 1 if argument matches ci-graph subcommand.
-tools/gs-cli/gs_main.gs:2204	gm_p5b_is_check	(p:int) -> int	buf	Return 1 if argument matches --check flag.
-tools/gs-cli/gs_main.gs:2207	gm_p5b_is_affected	(p:int) -> int	buf	Return 1 if argument matches --affected flag.
-tools/gs-cli/gs_main.gs:2210	gm_p5b_is_aff_ids	(p:int) -> int	buf	Return 1 if argument matches --affected-ids flag.
-tools/gs-cli/gs_main.gs:2213	gm_p5b_is_run_aff	(p:int) -> int	buf	Return 1 if argument matches --run-affected flag.
-tools/gs-cli/gs_main.gs:2216	gm_p5b_is_dry_run	(p:int) -> int	buf	Return 1 if argument matches --dry-run flag.
-tools/gs-cli/gs_main.gs:2219	gm_p5b_is_all	(p:int) -> int	buf	Return 1 if argument matches --all flag.
-tools/gs-cli/gs_main.gs:2222	gm_p5b_is_nightly	(p:int) -> int	buf	Return 1 if argument matches --nightly flag.
-tools/gs-cli/gs_main.gs:2225	gm_p5b_is_all_ids	(p:int) -> int	buf	Return 1 if argument matches --all-ids flag.
-tools/gs-cli/gs_main.gs:2228	gm_p5b_is_nightly_ids	(p:int) -> int	buf	Return 1 if argument matches --nightly-ids flag.
-tools/gs-cli/gs_main.gs:2231	gm_p5b_is_stats	(p:int) -> int	buf	Return 1 if argument matches --stats flag.
-tools/gs-cli/gs_main.gs:2234	gm_p5b_is_inc	(p:int) -> int	buf	Return 1 if argument matches --incremental flag.
-tools/gs-cli/gs_main.gs:2237	gm_p5b_is_dash_o	(p:int) -> int	buf	Return 1 if argument matches -o output flag.
-tools/gs-cli/gs_main.gs:2240	gm_p5b_is_static	(p:int) -> int	buf	Return 1 if argument matches --static flag.
-tools/gs-cli/gs_main.gs:2243	gm_p5b_is_twophase	(p:int) -> int	buf	Return 1 if argument matches --two-phase flag.
-tools/gs-cli/gs_main.gs:2246	gm_p5b_is_list_dom	(p:int) -> int	buf	Return 1 if argument matches --list-domains flag.
-tools/gs-cli/gs_main.gs:2249	gm_p5b_w_hdr	(d:int) -> int	buf	Write CI graph TSV header string into buffer.
-tools/gs-cli/gs_main.gs:2251	gm_cg_eq_sub_step	(acc:int, i:int, ctx:int) -> int	buf	Compare one byte of CI graph substring slice.
-tools/gs-cli/gs_main.gs:2259	gm_cg_eq_sub	(ctx:int, a:int, b:int, len:int) -> int	buf	Return 1 if two CI graph byte slices are equal.
-tools/gs-cli/gs_main.gs:2264	gm_cg_mem_has_step	(found:int, i:int, ctx:int) -> int	buf	Check one position for substring match in CI graph buffer.
-tools/gs-cli/gs_main.gs:2275	gm_cg_mem_has	(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Return 1 if needle slice occurs in CI graph haystack buffer.
-tools/gs-cli/gs_main.gs:2285	gm_cg_strip_dot	(p:int) -> int	buf	Strip leading "./" prefix from CI graph path slice.
-tools/gs-cli/gs_main.gs:2289	gm_cg_read_step	(state:int, idx:int, ctx:int) -> int	buf, read	Read one bounded chunk of CI graph catalog file until EOF or 8 MiB cap overflow.
-tools/gs-cli/gs_main.gs:2314	gm_cg_read_big	(path:int, buf:int, maxn:int, ctx:int) -> int	buf, fs_rw, read, close	Read complete CI graph TSV file into mmap buffer with bounded EOF loop and truncation rejection.
-tools/gs-cli/gs_main.gs:2329	gm_cg_split_step	(cnt:int, i:int, ctx:int) -> int	buf	Scan one byte to split CI graph buffer into lines.
-tools/gs-cli/gs_main.gs:2346	gm_cg_split_lines	(ctx:int, buf:int, total:int, meta:int) -> int	buf	Index line start/length ranges across CI graph buffer.
-tools/gs-cli/gs_main.gs:2355	gm_cg_cols_step	(fc:int, i:int, ctx:int) -> int	buf	Scan one byte to split CI graph TSV line into columns.
-tools/gs-cli/gs_main.gs:2379	gm_cg_split_cols	(ctx:int, lp:int, ll:int, cols:int) -> int	buf	Index tab-separated column offsets for one CI graph row.
-tools/gs-cli/gs_main.gs:2388	gm_cg_dup_step	(found:int, j:int, ctx:int) -> int	buf	Check one row for duplicate CI check ID.
-tools/gs-cli/gs_main.gs:2405	gm_cg_copy_n_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one byte in bounded CI graph slice copy.
-tools/gs-cli/gs_main.gs:2413	gm_cg_check_step	(ok_cnt:int, idx:int, ctx:int) -> int	buf, write	Validate schema and uniqueness of one CI graph row.
-tools/gs-cli/gs_main.gs:2451	gm_cg_do_check	(mem:int, buf:int, meta:int, nlines:int) -> int	buf, write	Validate entire CI check graph TSV file.
-tools/gs-cli/gs_main.gs:2468	gm_cg_dump_step	(acc:int, idx:int, ctx:int) -> int	buf, write	Emit one formatted CI check ID or row to stdout.
-tools/gs-cli/gs_main.gs:2493	gm_cg_match_arg_step	(hit:int, ai:int, ctx:int) -> int	buf	Match one changed path argument against CI check inputs.
-tools/gs-cli/gs_main.gs:2507	gm_cg_inputs_step	(hit:int, i:int, ctx:int) -> int	buf	Scan comma-separated input list of a CI graph row.
-tools/gs-cli/gs_main.gs:2528	gm_cg_wu	(scratch:int, fd:int, val:int) -> int	buf, write	Write unsigned decimal integer in CI graph output.
-tools/gs-cli/gs_main.gs:2532	gm_cg_cstr_eq	(ctx:int, a:int, b:int) -> int	buf	Return 1 if CI graph slice equals NUL-terminated string.
-tools/gs-cli/gs_main.gs:2539	gm_cg_gall_step	(hit:int, ai:int, ctx:int) -> int	buf	Select all matching active CI graph checks for --all.
-tools/gs-cli/gs_main.gs:2549	gm_cg_aff_step	(pass_cnt:int, idx:int, ctx:int) -> int	buf, fs_rw, proc, read, write, close, fork, dup2, execve, wait4	Determine whether one CI graph row is affected by changed files.
-tools/gs-cli/gs_main.gs:2616	gm_cg_add_tool_step	(found:int, ti:int, ctx:int) -> int	buf	Match existing tool entry when aggregating CI graph stats.
-tools/gs-cli/gs_main.gs:2629	gm_cg_add_tool	(ctx:int, tbl:int, n_ptr:int, tp:int, tl:int) -> int	buf	Increment or insert tool counter in CI graph stats table.
-tools/gs-cli/gs_main.gs:2642	gm_cg_stats_inp_step	(acc:int, i:int, ctx:int) -> int	buf	Count input dependencies for one CI graph row.
-tools/gs-cli/gs_main.gs:2667	gm_cg_stats_step	(tcnt:int, idx:int, ctx:int) -> int	buf	Accumulate summary statistics for one CI graph row.
-tools/gs-cli/gs_main.gs:2696	gm_cg_print_tool_step	(acc:int, ti:int, ctx:int) -> int	buf, write	Print one tool breakdown line in CI graph stats output.
-tools/gs-cli/gs_main.gs:2706	gm_do_ci_graph	(mem:int, argc:int) -> int	mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group	Entry point for gs ci-graph query/check/stats subcommand.
-tools/gs-cli/gs_main.gs:2792	gm_abs_path	(mem:int, dst:int, cwd:int, p:int) -> int	buf	Resolve relative path against current working directory if needed.
-tools/gs-cli/gs_main.gs:2800	gm_is_fn_main_at	(buf:int, pos:int, n:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:2809	gm_is_effect_at	(buf:int, pos:int, n:int) -> int	-	Return 1 if bytes at `buf + pos` match `effect(`.
-tools/gs-cli/gs_main.gs:2817	gm_scan_pure_main_step	(acc:int, i:int, ctx:int) -> int	-	Scan source bytes to flag a top-level `fn main` without `effect(...)` (skipping blank and `//` or `///` lines).
-tools/gs-cli/gs_main.gs:2840	gm_warn_pure_main	(entry:int) -> int	mmap, fs_ro, read, write, close	Emit a 1-line stderr warning only when `entry` defines standalone `fn main` without `effect(...)`.
-tools/gs-cli/gs_main.gs:2860	gm_is_cli_flag	(p:int) -> int	buf	Return 1 if argument string equals `--cli`.
-tools/gs-cli/gs_main.gs:2865	gm_has_cli_step	(found:int, i:int, ctx:int) -> int	buf	Iteration step checking whether argv[base + i] equals `--cli`.
-tools/gs-cli/gs_main.gs:2873	gm_do_build	(mem:int, argc:int) -> int	mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	gs main helper `gm_do_build` (gm do build) (mem:int, argc:int) -> int (effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, ex
-tools/gs-cli/gs_main.gs:3017	gm_vp2_file_step	(ok_cnt:int, i:int, ctx:int) -> int	buf, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group	Run phase-2 isolated build check for one file entry.
-tools/gs-cli/gs_main.gs:3055	gm_do_verify	(mem:int, argc:int) -> int	mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group	Execute gs verify subcommand (static or two-phase mode).
-tools/gs-cli/gs_main.gs:3108	gm_p5c_match_at_step	(mm:int, i:int, ctx:int) -> int	buf	Match one byte at offset in phase 5c substring search.
-tools/gs-cli/gs_main.gs:3117	gm_p5c_contains_step	(found:int, pos:int, ctx:int) -> int	buf	Advance outer scan for phase 5c substring search.
-tools/gs-cli/gs_main.gs:3128	gm_p5c_contains	(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Return 1 if needle occurs within phase 5c haystack buffer.
-tools/gs-cli/gs_main.gs:3135	gm_p5c_nul_step	(cnt:int, i:int, buf:int) -> int	buf	Find NUL terminator offset in phase 5c buffer.
-tools/gs-cli/gs_main.gs:3139	gm_p5c_read_all_step	(pos:int, i:int, ctx:int) -> int	buf, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Read one chunk toward EOF into phase 5c buffer.
-tools/gs-cli/gs_main.gs:3153	gm_ev_copy_argv_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer into child execve vector.
-tools/gs-cli/gs_main.gs:3161	gm_p5c_exec_vec	(mem:int, bin:int, argv:int) -> int	buf, write, execve, exit_group	Execute child binary directly with given argv and envp.
-tools/gs-cli/gs_main.gs:3166	gm_p5c_run_wait	(bin:int, argv:int) -> int	mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Fork, execve child vector, and return wait4 exit status.
-tools/gs-cli/gs_main.gs:3180	gm_p5c_mcp_selftest	(mem:int, bin:int) -> int	buf, write, execve, exit_group	Execute built-in self-test for gs mcp subcommand.
-tools/gs-cli/gs_main.gs:3242	gm_p5c_do_mcp	(mem:int, argc:int) -> int	buf, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Entry point for gs mcp subcommand route.
-tools/gs-cli/gs_main.gs:3274	gm_p5c_write_arg_line_step	(ok:int, i:int, ctx:int) -> int	buf, fs_rw, read, write, close	Write one forwarded argument followed by newline to fd.
-tools/gs-cli/gs_main.gs:3284	gm_p5c_do_o32	(mem:int, argc:int) -> int	mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Entry point for gs o32 backend subcommand route.
-tools/gs-cli/gs_main.gs:3362	gm_p5c_cistats_step	(mode:int, i:int, ctx:int) -> int	buf, write	Accumulate CI stats counter for one input row.
-tools/gs-cli/gs_main.gs:3380	gm_p5c_do_cistats	(mem:int, argc:int) -> int	buf, fs_rw, write, execve, exit_group	Entry point for gs ci-stats summary subcommand.
-tools/gs-cli/gs_main.gs:3411	gm_p5c_do_compile	(mem:int, argc:int) -> int	buf, fs_rw, write, execve, exit_group	Entry point for gs compile direct seed invocation (repo-local then system-installed fallback).
-tools/gs-cli/gs_main.gs:3433	gm_print_help	() -> int	write, exit_group	Print top-level gs CLI usage summary to stdout.
-tools/gs-cli/gs_main.gs:3439	gu_fail_unknown	() -> int	mmap, write, exit_group	Emit fail-closed error for unknown unified command.
-tools/gs-cli/gs_main.gs:3446	gm_print_unknown	() -> int	mmap, write, exit_group	Emit unknown subcommand diagnostic to stderr.
-tools/gs-cli/gs_main.gs:3455	gm_write_symstore_occ_path	(dst:int) -> int	buf	Write path "<root>/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
-tools/gs-cli/gs_main.gs:3461	gm_sym_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Find NUL-terminated string length up to cap bytes.
-tools/gs-cli/gs_main.gs:3465	gm_sym_cstr_len	(p:int) -> int	buf	Return NUL-terminated string length at p (max 256).
-tools/gs-cli/gs_main.gs:3469	gm_sym_tab_step	(pos:int, i:int, ctx:int) -> int	buf	Copy n bytes from src to dst at offset pos (step helper).
-tools/gs-cli/gs_main.gs:3478	gm_sym_find_tab	(buf:int, start:int, lim:int, ctx:int) -> int	buf	Return offset of first TAB byte in buf[start..start+lim), or -1.
-tools/gs-cli/gs_main.gs:3483	gm_sym_cp_dig_step	(acc:int, i:int, ctx:int) -> int	buf	Copy ASCII digit bytes from lease epoch field into dst, NUL-terminated.
-tools/gs-cli/gs_main.gs:3497	gm_sym_extract_epoch	(lbuf:int, n:int, dst:int, ctx:int) -> int	buf	Extract epoch decimal string (field 4) from "<pid>\t<ts>\t<ttl>\t<epoch>\t<holder>".
-tools/gs-cli/gs_main.gs:3518	gm_sym_read_lease_epoch	(sb:int, store_ptr:int, sym_ptr:int, ep_buf:int) -> int	buf, fs_ro, read, close	Build "<store>/leases/<sha256_hex(sym)>.lease" and read active epoch token (0 if none).
-tools/gs-cli/gs_main.gs:3546	gm_sym_is_release	(p:int) -> int	buf	Check if C-string at p equals "release" (7 bytes + NUL).
-tools/gs-cli/gs_main.gs:3550	gm_sym_is_commit	(p:int) -> int	buf	Check if C-string at p equals "commit" (6 bytes + NUL).
-tools/gs-cli/gs_main.gs:3554	gm_sym_fill_av	(av:int, i:int, shift:int) -> int	buf	Copy argv[shift + i] pointer into av[1 + i].
-tools/gs-cli/gs_main.gs:3558	gm_do_sym	(mem:int, argc:int) -> int	mmap, fs_ro, read, write, close, execve, exit_group	Route `gs sym <subcmd> [args...]` to gs_symstore_occ.elf, wiring --epoch by default.
-tools/gs-cli/gs_main.gs:3596	gm_entry_main	(mem:int, argc:int) -> int	mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Top-level dispatcher mapping CLI arguments to gs subcommands.
-tools/gs-cli/gs_main.gs:3654	ga_copy_argv_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer for auxiliary tool invocation.
-tools/gs-cli/gs_main.gs:3661	ga_exec_vec	(mem:int, path:int, av:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execve auxiliary tool vector with isolated environment.
-tools/gs-cli/gs_main.gs:3667	ga_exec_pass1	(mem:int, base:int, n:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute pass-1 auxiliary CLI check command.
-tools/gs-cli/gs_main.gs:3676	ga_exec_pass2	(mem:int, arg1:int, base:int, n:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute pass-2 auxiliary CLI verification command.
-tools/gs-cli/gs_main.gs:3685	ga_match_at_step	(acc:int, j:int, ctx:int) -> int	buf	Compare one byte at offset in auxiliary string match.
-tools/gs-cli/gs_main.gs:3694	ga_contains_outer	(acc:int, i:int, ctx:int) -> int	buf	Outer scan loop step for auxiliary substring search.
-tools/gs-cli/gs_main.gs:3703	ga_contains	(ctx:int, p:int, w:int) -> int	buf	Return 1 if auxiliary haystack contains needle slice.
-tools/gs-cli/gs_main.gs:3717	ga_in_list	(ctx:int, p:int, list:int) -> int	buf	Return 1 if target token appears in auxiliary token list.
-tools/gs-cli/gs_main.gs:3728	ga_w_scripts_gs	(dst:int) -> int	buf	Write "scripts/gs" path string into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3731	ga_w_canon_bin	(dst:int) -> int	buf	Write canonical tool binary path into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3734	ga_w_rtr_bin	(dst:int) -> int	buf	Write target router binary path into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3737	ga_w_test_all_bin	(dst:int) -> int	buf	Write gs_test_all.elf binary path into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3740	ga_w_self_test_bin	(dst:int) -> int	buf	Write self-test binary path into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3743	ga_w_canon	(dst:int) -> int	buf	Write "canon" command literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3746	ga_w_check	(dst:int) -> int	buf	Write "check" command literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3749	ga_w_verify	(dst:int) -> int	buf	Write "verify" command literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3752	ga_w_r_build	(dst:int) -> int	buf	Write "build" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3755	ga_w_r_run	(dst:int) -> int	buf	Write "run" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3758	ga_w_r_test	(dst:int) -> int	buf	Write "test" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3761	ga_w_r_check	(dst:int) -> int	buf	Write "check" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3764	ga_w_r_land	(dst:int) -> int	buf	Write "land" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3767	ga_w_r_query	(dst:int) -> int	buf	Write "query" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3770	ga_w_r_doctor	(dst:int) -> int	buf	Write "doctor" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3773	ga_w_r_mcp	(dst:int) -> int	buf	Write "mcp" route literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:3776	ga_w_test_all_flags	(dst:int) -> int	buf	Write default flags for gs_test_all invocation.
-tools/gs-cli/gs_main.gs:3783	ga_is_check	(p:int) -> int	buf	Return 1 if auxiliary arg matches "check".
-tools/gs-cli/gs_main.gs:3786	ga_is_list_canon	(p:int) -> int	buf	Return 1 if auxiliary arg matches "list-canon".
-tools/gs-cli/gs_main.gs:3789	ga_is_rtr_st	(p:int) -> int	buf	Return 1 if auxiliary arg matches router self-test flag.
-tools/gs-cli/gs_main.gs:3792	ga_is_route	(p:int) -> int	buf	Return 1 if auxiliary arg matches "route".
-tools/gs-cli/gs_main.gs:3795	ga_is_canon	(p:int) -> int	buf	Return 1 if auxiliary arg matches "canon".
-tools/gs-cli/gs_main.gs:3798	ga_is_verify	(p:int) -> int	buf	Return 1 if auxiliary arg matches "verify".
-tools/gs-cli/gs_main.gs:3801	ga_is_lint	(p:int) -> int	buf	Return 1 if auxiliary arg matches "lint".
-tools/gs-cli/gs_main.gs:3804	ga_is_audit_tree	(p:int) -> int	buf	Return 1 if auxiliary arg matches "audit-tree".
-tools/gs-cli/gs_main.gs:3807	ga_is_audit_tmp	(p:int) -> int	buf	Return 1 if auxiliary arg matches "audit-tmp".
-tools/gs-cli/gs_main.gs:3810	ga_is_exec_det	(p:int) -> int	buf	Return 1 if auxiliary arg matches "exec-det".
-tools/gs-cli/gs_main.gs:3813	ga_is_target_route	(p:int) -> int	buf	Return 1 if auxiliary arg matches "target-route".
-tools/gs-cli/gs_main.gs:3816	ga_is_matrix	(p:int) -> int	buf	Return 1 if auxiliary arg matches "matrix".
-tools/gs-cli/gs_main.gs:3819	ga_is_route_word	(p:int) -> int	buf	Return 1 if auxiliary arg is a valid route keyword.
-tools/gs-cli/gs_main.gs:3823	ga_is_json	(p:int) -> int	buf	Return 1 if auxiliary arg matches "--json".
-tools/gs-cli/gs_main.gs:3826	ga_is_tap	(p:int) -> int	buf	Return 1 if auxiliary arg matches "--tap".
-tools/gs-cli/gs_main.gs:3829	ga_starts_jobs_eq	(p:int) -> int	buf	Return 1 if auxiliary arg starts with "--jobs=".
-tools/gs-cli/gs_main.gs:3832	ga_starts_excl_eq	(p:int) -> int	buf	Return 1 if auxiliary arg starts with "--exclude=".
-tools/gs-cli/gs_main.gs:3836	ga_is_dash	(p:int) -> int	buf	Return 1 if auxiliary arg starts with "-".
-tools/gs-cli/gs_main.gs:3839	ga_is_test_all_flag	(ctx:int, p:int) -> int	buf	Return 1 if auxiliary arg is a valid gs_test_all flag.
-tools/gs-cli/gs_main.gs:3846	ga_check_no_dash_step	(acc:int, i:int, ctx:int) -> int	buf	Verify no unexpected dash-prefixed options remain in argv.
-tools/gs-cli/gs_main.gs:3854	ga_emit_route	(mem:int, sub:int) -> int	buf, write	Print resolved auxiliary route target to stdout.
-tools/gs-cli/gs_main.gs:3878	ga_do_check	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary check subcommand.
-tools/gs-cli/gs_main.gs:3938	ga_do_lint	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary lint subcommand.
-tools/gs-cli/gs_main.gs:3976	ga_do_canon	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary canon subcommand.
-tools/gs-cli/gs_main.gs:3995	ga_do_target_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary target-route subcommand.
-tools/gs-cli/gs_main.gs:4012	ga_check_test_opts_step	(acc:int, i:int, ctx:int) -> int	buf	Validate one option token for auxiliary test subcommand.
-tools/gs-cli/gs_main.gs:4022	ga_do_test	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary test subcommand via gs_test_all.elf.
-tools/gs-cli/gs_main.gs:4063	ga_is_ws	(c:int) -> int	buf	Return 1 if byte is ASCII whitespace.
-tools/gs-cli/gs_main.gs:4066	ga_write_dec_step	(acc:int, _i:int, ctx:int) -> int	buf	Emit one reversed decimal digit into auxiliary buffer.
-tools/gs-cli/gs_main.gs:4075	ga_rev_copy_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one byte in reverse order in auxiliary buffer.
-tools/gs-cli/gs_main.gs:4082	ga_append_dec	(ctx:int, dst:int, pos:int, val:int) -> int	buf	Append unsigned decimal integer to auxiliary buffer.
-tools/gs-cli/gs_main.gs:4092	ga_read_file	(path:int, buf:int, cap:int) -> int	buf, fs_rw, read, close	Read file contents read-only into auxiliary buffer.
-tools/gs-cli/gs_main.gs:4101	ga_w_abi_kw	(dst:int, k:int) -> int	buf	Write ABI keyword literal into auxiliary buffer.
-tools/gs-cli/gs_main.gs:4109	ga_is_cli_buf	(ctx:int, buf:int) -> int	buf	Return 1 if buffer matches CLI ABI signature keyword.
-tools/gs-cli/gs_main.gs:4126	ga_abi_find_ch_step	(acc:int, i:int, ctx:int) -> int	buf	Check one byte for target delimiter during ABI scan.
-tools/gs-cli/gs_main.gs:4135	ga_abi_find_ch	(ctx:int, buf:int, s:int, e:int, ch:int) -> int	buf	Return index of character ch in ABI line slice or -1.
-tools/gs-cli/gs_main.gs:4142	ga_abi_skip_ws_step	(acc:int, _i:int, ctx:int) -> int	buf	Advance offset past ASCII whitespace during ABI scan.
-tools/gs-cli/gs_main.gs:4149	ga_abi_param_step	(acc:int, _i:int, ctx:int) -> int	buf	Parse one parameter annotation in ABI signature scan.
-tools/gs-cli/gs_main.gs:4172	ga_abi_line	(ctx:int, st:int, buf:int, s:int, e:int) -> int	buf	Parse function ABI metadata from one source line.
-tools/gs-cli/gs_main.gs:4203	ga_abi_scan_step	(pos:int, _i:int, info:int) -> int	buf	Scan one source line for infer-abi entry signature.
-tools/gs-cli/gs_main.gs:4216	ga_is_infer_abi	(p:int) -> int	buf	Return 1 if auxiliary arg matches "infer-abi".
-tools/gs-cli/gs_main.gs:4220	ga_do_infer_abi	(mem:int, argc:int, base:int) -> int	mmap, fs_rw, read, write, close, exit_group	Infer entry ABI signature and flags from a .gs source file.
-tools/gs-cli/gs_main.gs:4270	ga_is_dx_run	(p:int) -> int	buf	Return 1 if auxiliary arg matches "dx-run".
-tools/gs-cli/gs_main.gs:4274	ga_is_dx_test	(p:int) -> int	buf	Return 1 if auxiliary arg matches "dx-test".
-tools/gs-cli/gs_main.gs:4278	ga_cat_cstr	(ctx:int, dst:int, pos:int, src:int) -> int	buf	Append NUL-terminated C string to auxiliary output buffer.
-tools/gs-cli/gs_main.gs:4285	ga_fnv_step	(acc:int, i:int, buf:int) -> int	buf	Mix one byte into 64-bit FNV-1a hash accumulator.
-tools/gs-cli/gs_main.gs:4289	ga_put_hex64	(dst:int, pos:int, val:int) -> int	buf	Write 16-character lowercase hex encoding of u64 to buffer.
-tools/gs-cli/gs_main.gs:4297	ga_ensure_zero8	(zpath:int, buf:int) -> int	buf, fs_rw, read, write, close	Ensure 8 zero bytes are written at buffer offset.
-tools/gs-cli/gs_main.gs:4309	ga_abi_infer_vals	(ctx:int, st:int, info:int, buf:int, n:int) -> int	buf	Compute inferred ABI mode values for dx-run build.
-tools/gs-cli/gs_main.gs:4327	ga_w_dx_p	(dst:int, k:int) -> int	buf	Write dx-run path prefix fragment into buffer.
-tools/gs-cli/gs_main.gs:4337	ga_w_dx_f	(dst:int, k:int) -> int	buf	Write dx-run flag fragment into buffer.
-tools/gs-cli/gs_main.gs:4349	ga_dx_build	(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int) -> int	buf, fs_rw, read, write, close, execve, proc, exit_group	Compile target .gs file for dx-run/dx-test execution.
-tools/gs-cli/gs_main.gs:4437	ga_dx_run_one	(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int	buf, fs_rw, read, write, close, execve, proc, exit_group	Execute a single compiled dx-test binary and report status.
-tools/gs-cli/gs_main.gs:4486	ga_dx_prep_root	(mem:int, root_ptr:int, raw_src:int) -> int	buf, fs_rw, close	Absolutize raw_src, walk up to repo root if root_ptr is default (mem+600), chdir to it, reset mem+600 to ".", and return absolutized src_ptr
-tools/gs-cli/gs_main.gs:4499	ga_do_dx_run	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, execve, proc, exit_group	Entry point for dx-run compile-and-execute helper.
-tools/gs-cli/gs_main.gs:4534	ga_do_dx_test	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, execve, proc, exit_group	Entry point for dx-test runner helper.
-tools/gs-cli/gs_main.gs:4593	ga_is_spec_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4597	ga_do_spec	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, close, write, execve, exit_group	Execve gs_spec_gen.elf (repo CAS first, then <root>/local/libexec/gs/).
-tools/gs-cli/gs_main.gs:4629	ga_is_opt_guard	(p:int) -> int	-	Return 1 if auxiliary arg matches "opt-guard".
-tools/gs-cli/gs_main.gs:4634	ga_opt_guard_step	(bad:int, i:int, base:int) -> int	-	Returns: int result.
-tools/gs-cli/gs_main.gs:4638	ga_do_opt_guard	(mem:int, argc:int, base:int) -> int	mmap, write, exit_group	Execute fail-closed unknown-option guard check.
-tools/gs-cli/gs_main.gs:4655	ga_is_dispatch	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4658	ga_is_help_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4661	ga_is_gs_no_root	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4664	ga_is_doctor_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4667	ga_is_doctor_ok	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4670	ga_is_gs_root_a	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4673	ga_is_gs_root_b	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4676	ga_is_apps_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4679	ga_is_pins_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4682	ga_is_seed_a	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4685	ga_is_seed_b	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4688	ga_copy_av_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer for dispatch forwarding.
-tools/gs-cli/gs_main.gs:4696	ga_exec_gs	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int	mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Execve gs binary with forwarded dispatch argv.
-tools/gs-cli/gs_main.gs:4718	ga_exec_seed	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int	buf, fs_rw, write, execve, exit_group	Execve gs-seed binary with forwarded dispatch argv.
-tools/gs-cli/gs_main.gs:4748	ga_is_help_skip	(p:int) -> int	buf	Return 1 if help flag should skip route execution.
-tools/gs-cli/gs_main.gs:4751	ga_is_ci_stats	(p:int) -> int	buf	Return 1 if dispatch target is ci-stats.
-tools/gs-cli/gs_main.gs:4754	ga_is_canon_sub_check	(p:int) -> int	buf	Return 1 if dispatch target is canon check.
-tools/gs-cli/gs_main.gs:4757	ga_is_replay_cmd	(p:int) -> int	buf	Return 1 if dispatch target is replay.
-tools/gs-cli/gs_main.gs:4760	ga_is_selftest_flag	(p:int) -> int	buf	Return 1 if argument matches "--selftest".
-tools/gs-cli/gs_main.gs:4763	ga_is_run_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run.
-tools/gs-cli/gs_main.gs:4766	ga_is_dx_smoke_cmd	(p:int) -> int	buf	Return 1 if dispatch target is dx-smoke.
-tools/gs-cli/gs_main.gs:4769	ga_is_run_sb_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run-sandboxed.
-tools/gs-cli/gs_main.gs:4772	ga_is_handoff_cmd	(p:int) -> int	buf	Return 1 if dispatch target is handoff.
-tools/gs-cli/gs_main.gs:4775	ga_is_evolve_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve.
-tools/gs-cli/gs_main.gs:4778	ga_is_evolve_apply_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve-apply.
-tools/gs-cli/gs_main.gs:4781	ga_is_apply_flag	(p:int) -> int	buf	Return 1 if argument matches "--apply".
-tools/gs-cli/gs_main.gs:4784	ga_is_impact_cmd	(p:int) -> int	buf	Return 1 if dispatch target is impact.
-tools/gs-cli/gs_main.gs:4787	ga_is_graph_cmd	(p:int) -> int	buf	Return 1 if dispatch target is graph.
-tools/gs-cli/gs_main.gs:4790	ga_is_impact_ok_opt	(p:int) -> int	buf	Return 1 if argument is a valid impact option.
-tools/gs-cli/gs_main.gs:4793	ga_is_json_flag	(p:int) -> int	buf	Return 1 if argument matches "--json".
-tools/gs-cli/gs_main.gs:4796	ga_is_tap_flag	(p:int) -> int	buf	Return 1 if argument matches "--tap".
-tools/gs-cli/gs_main.gs:4799	ga_is_unified_a	(p:int) -> int	buf	Return 1 if dispatch target matches unified group A.
-tools/gs-cli/gs_main.gs:4802	ga_is_unified_b	(p:int) -> int	buf	Return 1 if dispatch target matches unified group B.
-tools/gs-cli/gs_main.gs:4805	ga_is_sha_verify_cmd	(p:int) -> int	buf	Return 1 if dispatch target is sha-verify.
-tools/gs-cli/gs_main.gs:4808	ga_is_release_check_cmd	(p:int) -> int	buf	Return 1 if dispatch target is release-check.
-tools/gs-cli/gs_main.gs:4811	ga_is_audit_tree_cmd	(p:int) -> int	buf	Return 1 if dispatch target is audit-tree.
-tools/gs-cli/gs_main.gs:4815	ga_fork_exec_wait	(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int	buf, fs_rw, close, proc, execve, exit_group	Fork, execve target vector, and wait for exit status.
-tools/gs-cli/gs_main.gs:4836	ga_run_capture	(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Fork/exec child command and capture stdout into buffer.
-tools/gs-cli/gs_main.gs:4862	ga_build_rp	(mem:int, root_ptr:int, dst:int, suf:int) -> int	buf	Build root-relative path string into dispatch buffer.
-tools/gs-cli/gs_main.gs:4867	ga_ensure_cas	(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d23:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure dispatch CAS binary exists and is up to date.
-tools/gs-cli/gs_main.gs:4895	ga_exec_pass	(mem:int, bin:int, argc:int, base:int, extra1:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve target binary and forward exit code.
-tools/gs-cli/gs_main.gs:4909	ga_do_canon_check	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run canon check verification route.
-tools/gs-cli/gs_main.gs:4945	ga_p535_cas	(mem:int) -> int	buf	Write CAS path fragment for phase 535 route.
-tools/gs-cli/gs_main.gs:4949	ga_p536_tools	(mem:int) -> int	buf	Write tools/ path fragment for phase 536 route.
-tools/gs-cli/gs_main.gs:4953	ga_p536_scripts	(mem:int) -> int	buf	Write scripts/ path fragment for phase 536 route.
-tools/gs-cli/gs_main.gs:4957	ga_ensure_cas0	(mem:int, root_ptr:int, _ws:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure primary CAS helper binary at slot 0 exists.
-tools/gs-cli/gs_main.gs:4962	ga_do_ci_stats	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Run ci-stats dispatch route.
-tools/gs-cli/gs_main.gs:4968	ga_put_dec	(dst:int, pos:int, v:int) -> int	buf	Format non-negative decimal integer into buffer.
-tools/gs-cli/gs_main.gs:4989	ga_do_replay	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run replay dispatch route.
-tools/gs-cli/gs_main.gs:5030	ga_do_run_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run generic execution dispatch route.
-tools/gs-cli/gs_main.gs:5050	ga_p535_hand	(mem:int) -> int	buf	Write handoff path fragment for phase 535 route.
-tools/gs-cli/gs_main.gs:5054	ga_cas0_exec_pass	(mem:int, root_ptr:int, _ws:int, argc:int, base:int, extra:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve CAS slot-0 binary and pass through exit code.
-tools/gs-cli/gs_main.gs:5059	ga_do_handoff	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run handoff dispatch route.
-tools/gs-cli/gs_main.gs:5072	ga_do_evolve_route	(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run evolve dispatch route.
-tools/gs-cli/gs_main.gs:5083	ga_do_impact_graph	(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run impact/graph dispatch route.
-tools/gs-cli/gs_main.gs:5095	ga_ensure_unified	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure unified CLI CAS binary exists.
-tools/gs-cli/gs_main.gs:5101	ga_do_unified_route	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run unified CLI dispatch route.
-tools/gs-cli/gs_main.gs:5106	ga_do_release_check	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run release-check dispatch route.
-tools/gs-cli/gs_main.gs:5120	ga_do_run_sandboxed	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run run-sandboxed dispatch route.
-tools/gs-cli/gs_main.gs:5127	ga_do_test_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run test dispatch route.
-tools/gs-cli/gs_main.gs:5135	ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Invoke one smoke-test subprocess and check exit code.
-tools/gs-cli/gs_main.gs:5149	ga_smk	(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run single dx-smoke check entry.
-tools/gs-cli/gs_main.gs:5154	ga_smk2	(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run two-argument dx-smoke check entry.
-tools/gs-cli/gs_main.gs:5162	ga_smk_tp	(mem:int, off:int, tail:int) -> int	buf	Write dx-smoke target path literal into buffer.
-tools/gs-cli/gs_main.gs:5166	ga_smk_a0	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg0 literal into buffer.
-tools/gs-cli/gs_main.gs:5170	ga_smk_a2	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg2 literal into buffer.
-tools/gs-cli/gs_main.gs:5174	ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run full dx-smoke suite across core CLI commands.
-tools/gs-cli/gs_main.gs:5199	ga_is_atlas_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:5205	ga_is_atlas_init	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:5212	ga_is_atlas_guide	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:5218	ga_is_atlas_check	(p:int) -> int	-	Args: p.
-tools/gs-cli/gs_main.gs:5226	ga_is_atlas_selftest	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:5230	ga_atlas_has_pos_step	(found:int, i:int, abase:int) -> int	buf	Accumulator step returning 1 if any forwarded argv is a positional non-flag path.
-tools/gs-cli/gs_main.gs:5234	ga_w_atlas_enf_bin	(dst:int) -> int	buf	Write "<root>/local/bin/gs-atlas-enforce\0" into `dst` and return 32.
-tools/gs-cli/gs_main.gs:5240	ga_exec_atlas_enf	(mem:int, flag_ptr:int, argc:int, abase:int, root_ptr:int, add_root:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execve `<root>/local/bin/gs-atlas-enforce` with canonical flag and optional root fallback.
-tools/gs-cli/gs_main.gs:5264	ga_do_atlas_route	(mem:int, argc:int, abase:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Route `gs atlas <init|guide|check|--selftest>` to `gs-atlas-enforce`.
-tools/gs-cli/gs_main.gs:5301	ga_doctor_atlas_fallback	(b:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Fall back from `gs doctor` to `gs-atlas-enforce --check-atlas` outside a GS repo root.
-tools/gs-cli/gs_main.gs:5324	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
-tools/gs-cli/gs_main.gs:5426	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	Advance byte slice scan for target u8 value.
-tools/gs-cli/gs_main.gs:5434	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Return index of byte value in slice or -1 if absent.
-tools/gs-cli/gs_main.gs:5465	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Copy byte slice into unified destination buffer.
-tools/gs-cli/gs_main.gs:5468	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Append NUL-terminated C string into unified buffer.
-tools/gs-cli/gs_main.gs:5475	gu_lower	(ch:int) -> int	buf	Convert ASCII uppercase letter byte to lowercase.
-tools/gs-cli/gs_main.gs:5479	gu_emit_u64_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Extract one decimal digit of u64 into unified buffer.
-tools/gs-cli/gs_main.gs:5489	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Copy reversed decimal digit byte in unified buffer.
-tools/gs-cli/gs_main.gs:5495	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Emit decimal string representation of u64 value.
-tools/gs-cli/gs_main.gs:5504	gu_is_hex	(ch:int) -> int	buf	Return 1 if byte is an ASCII hexadecimal digit.
-tools/gs-cli/gs_main.gs:5508	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Validate one byte of a 64-character hex digest.
-tools/gs-cli/gs_main.gs:5512	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Compare one byte of two hex digest strings.
-tools/gs-cli/gs_main.gs:5519	gu_put_slash	(dst:int, off:int) -> int	buf	Write single '/' path separator byte to buffer.
-tools/gs-cli/gs_main.gs:5523	gu_put_str_seed	(dst:int, off:int) -> int	buf	Write gs-seed relative path literal into buffer.
-tools/gs-cli/gs_main.gs:5528	gu_put_str_stages	(dst:int, off:int) -> int	buf	Write bootstrap/stages/ path literal into buffer.
-tools/gs-cli/gs_main.gs:5533	gu_put_str_sums	(dst:int, off:int) -> int	buf	Write SHA256SUMS filename literal into buffer.
-tools/gs-cli/gs_main.gs:5538	gu_put_str_arena	(dst:int, off:int) -> int	buf	Write std/arena.gs path literal into buffer.
-tools/gs-cli/gs_main.gs:5543	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Write scripts/gs path literal into buffer.
-tools/gs-cli/gs_main.gs:5548	gu_put_dot	(dst:int, off:int) -> int	buf	Write '.' path literal into buffer.
-tools/gs-cli/gs_main.gs:5553	gu_sha256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Hash one chunk of file bytes into SHA-256 context.
-tools/gs-cli/gs_main.gs:5571	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Compute SHA-256 hex digest of file using O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:5586	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Return 1 if path can be opened read-only with O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:5591	gu_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Read small file read-only into unified scratch buffer.
-tools/gs-cli/gs_main.gs:5601	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Verify one SHA256SUMS manifest line against live file.
-tools/gs-cli/gs_main.gs:5648	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Verify all entries in SHA256SUMS manifest file.
-tools/gs-cli/gs_main.gs:5662	gu_doc_w_u64	(b:int, dst:int, p:int, v:int) -> int	buf	Write formatted u64 metric value for doctor output.
-tools/gs-cli/gs_main.gs:5673	gu_cmd_doctor_root_c	(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int) -> int	fs_ro, fs_rw, buf, execve, exit_group	Execute doctor check for root and optionally write cache.
-tools/gs-cli/gs_main.gs:5741	gu_cmd_doctor_root	(b:int, root_ptr:int) -> int	fs_ro, fs_rw, buf	Run doctor health checks against specified repository root.
-tools/gs-cli/gs_main.gs:5745	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Entry point for in-process doctor command.
-tools/gs-cli/gs_main.gs:5751	gu_at_flush_line	(vctx:int) -> int	buf	Flush one buffered audit-tree output line to stdout.
-tools/gs-cli/gs_main.gs:5771	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Process one byte during audit-tree directory scan.
-tools/gs-cli/gs_main.gs:5788	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Process one read chunk during audit-tree scan.
-tools/gs-cli/gs_main.gs:5804	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Run repository tree hygiene audit without spawning shell.
-tools/gs-cli/gs_main.gs:5849	gu_eq_selftest2	(p:int) -> int	buf	Return 1 if string matches "--selftest" flag.
-tools/gs-cli/gs_main.gs:5854	gu_eq_matrix	(p:int) -> int	buf	Return 1 if string matches "matrix" command.
-tools/gs-cli/gs_main.gs:5859	gu_eq_route_kw	(p:int) -> int	buf	Return 1 if string matches target-route keyword.
-tools/gs-cli/gs_main.gs:5864	gu_eq_t_x86	(p:int) -> int	buf	Return 1 if target matches x86_64 Linux ELF64.
-tools/gs-cli/gs_main.gs:5869	gu_eq_t_arm	(p:int) -> int	buf	Return 1 if target matches aarch64 Linux ELF64.
-tools/gs-cli/gs_main.gs:5874	gu_eq_t_wasm	(p:int) -> int	buf	Return 1 if target matches wasm32-mvp.
-tools/gs-cli/gs_main.gs:5879	gu_tcr_tid	(p:int) -> int	buf	Map target triple string to numeric target ID.
-tools/gs-cli/gs_main.gs:5885	gu_tcr_caps	(tid:int) -> int	buf	Return capability bitmask for target platform ID.
-tools/gs-cli/gs_main.gs:5889	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Accumulate one decimal digit in unified u64 parser.
-tools/gs-cli/gs_main.gs:5897	gu_parse_u64	(p:int) -> int	buf	Parse decimal unsigned 64-bit integer from slice.
-tools/gs-cli/gs_main.gs:5902	gu_tcr_check	(tid:int, req:int) -> int	buf	Verify required capabilities are supported by target ID.
-tools/gs-cli/gs_main.gs:5906	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Run target platform capability routing check.
-tools/gs-cli/gs_main.gs:6016	gm_is_brief	(p:int) -> int	buf	Return 1 if argument matches "brief" subcommand.
-tools/gs-cli/gs_main.gs:6021	gm_brief_is_help	(p:int) -> int	buf	Return 1 if brief option is -h or --help.
-tools/gs-cli/gs_main.gs:6026	gm_err_unk_opt_brief	(a:int, al:int) -> int	io, write	Emit fail-closed unknown-option error for gs brief.
-tools/gs-cli/gs_main.gs:6032	gm_brief_has_canon_step	(found:int, i:int, ctx:int) -> int	buf	Scan one position for canonical brief marker.
-tools/gs-cli/gs_main.gs:6039	gm_brief_has_canon	(p:int, n:int, ctx:int) -> int	buf	Return 1 if brief payload contains canonical marker.
-tools/gs-cli/gs_main.gs:6045	gm_brief_try_sock	(ctx:int, sa:int, slen:int, req:int, rlen_maxr:int, resp:int) -> int	buf, net_tcp, read, write, close	Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
-tools/gs-cli/gs_main.gs:6065	gm_brief_query_atlas	(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Query resident atlas metadata for gs brief.
-tools/gs-cli/gs_main.gs:6084	gm_brief_is_err	(resp:int, n:int) -> int	buf	Return 1 if brief response indicates an error status.
-tools/gs-cli/gs_main.gs:6088	gm_brief_is_swarm	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-ready" CLI flag.
-tools/gs-cli/gs_main.gs:6094	gm_sr_eq_step	(ok:int, i:int, ctx:int) -> int	buf	Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
-tools/gs-cli/gs_main.gs:6099	gm_sr_eq	(a:int, al:int, b:int, bl:int, ctx:int) -> int	buf	Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
-tools/gs-cli/gs_main.gs:6106	gm_sr_is_empty	(p:int, l:int) -> int	buf	Return 1 if slice [p..p+l) is empty, "-", or "none".
-tools/gs-cli/gs_main.gs:6112	gm_sr_find_ch_step	(pos:int, _i:int, ctx:int) -> int	buf	Advance offset inside [pos..end) to next byte matching ch or end.
-tools/gs-cli/gs_main.gs:6120	gm_sr_find_ch	(buf:int, start:int, endp:int, ch:int, ctx:int) -> int	buf	Find byte ch in buf starting at start up to endp; returns endp if absent.
-tools/gs-cli/gs_main.gs:6125	gm_sr_col_step	(pos:int, idx:int, ctx:int) -> int	buf	Advance to start of TSV column target inside line [ls..le); returns le if missing.
-tools/gs-cli/gs_main.gs:6135	gm_sr_get_col	(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int	buf	Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
-tools/gs-cli/gs_main.gs:6148	gm_sr_is_done_step	(pos:int, _i:int, ctx:int) -> int	buf	Check whether line contains a DONE row matching target id slice.
-tools/gs-cli/gs_main.gs:6174	gm_sr_is_done	(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int	buf	Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
-tools/gs-cli/gs_main.gs:6180	gm_sr_deps_step	(pos:int, _i:int, ctx:int) -> int	buf	Verify each comma-separated token in depends_on is DONE in roadmap TSV.
-tools/gs-cli/gs_main.gs:6194	gm_sr_deps_ok	(buf:int, n:int, ds:int, dl:int, ctx:int) -> int	buf	Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
-tools/gs-cli/gs_main.gs:6202	gm_brief_is_swarm_free	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-free" CLI flag.
-tools/gs-cli/gs_main.gs:6207	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
-tools/gs-cli/gs_main.gs:6239	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
-tools/gs-cli/gs_main.gs:6279	gm_brief_is_status	(p:int) -> int	buf	Match exact NUL-terminated "--status" CLI flag.
-tools/gs-cli/gs_main.gs:6283	gm_st_kind	(p:int, l:int) -> int	buf	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
-tools/gs-cli/gs_main.gs:6291	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	buf	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
-tools/gs-cli/gs_main.gs:6316	gm_brief_is_json	(p:int) -> int	buf	Return 1 when ptr matches exact NUL-terminated "--json".
-tools/gs-cli/gs_main.gs:6320	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	buf, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
-tools/gs-cli/gs_main.gs:6333	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
-tools/gs-cli/gs_main.gs:6356	gm_st_emit_sock	(pbuf:int, stbuf:int, is_ipc:int) -> int	buf, fs_rw, write, read	Probe one AF_UNIX socket path via lstat and emit "up" or "down".
-tools/gs-cli/gs_main.gs:6363	gm_do_brief_status	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_c
-tools/gs-cli/gs_main.gs:6435	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
-tools/gs-cli/gs_main.gs:6497	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Returns: int result.
-tools/gs-cli/gs_main.gs:6536	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
-tools/gs-cli/gs_main.gs:6605	main	(_argc0:int) -> int	mmap	Process entrypoint allocating arena and invoking gm_entry_main.
+tools/gs-cli/gs_main.gs:55	gm_ew_frag	(s: int, n: int) -> int	io, write	Write an unstructured diagnostic fragment to stderr without triggering literal-prefix gates.
+tools/gs-cli/gs_main.gs:58	gm_o_0	() -> int	io, write	Write literal "0" to stdout.
+tools/gs-cli/gs_main.gs:60	gm_o_1	() -> int	io, write	Write literal "1" to stdout.
+tools/gs-cli/gs_main.gs:62	gm_e_evfail_vr	() -> int	io, write	Write evolve verify-receipts failure prefix to stderr.
+tools/gs-cli/gs_main.gs:64	gm_e_usage_build	() -> int	io, write	Write usage error for gs build to stderr.
+tools/gs-cli/gs_main.gs:66	gm_e_usage_tr	() -> int	io, write	Write usage error for gs test/run to stderr.
+tools/gs-cli/gs_main.gs:68	gm_o_not_ok1	() -> int	io, write	Write non-OK status line to stdout.
+tools/gs-cli/gs_main.gs:70	gm_e_unk_canon	() -> int	io, write	Write unknown canonical command error to stderr.
+tools/gs-cli/gs_main.gs:72	gm_unlink	(p:int) -> int	fs, write	Remove file path via unlink syscall.
+tools/gs-cli/gs_main.gs:74	gm_open_ro_at	(p:int, fl:int) -> int	fs, read	Open file read-only with O_NOFOLLOW relative to dirfd.
+tools/gs-cli/gs_main.gs:76	gm_e_nl	() -> int	io, write	Write a single newline byte to stderr.
+tools/gs-cli/gs_main.gs:78	gm_o_nl	() -> int	io, write	Write a single newline byte to stdout.
+tools/gs-cli/gs_main.gs:80	gm_e_qnl	() -> int	io, write	Write closing quote and newline to stderr.
+tools/gs-cli/gs_main.gs:82	gm_e_3part_tail	() -> int	io, write	Write trailing line for 3-part WHAT/WHY/FIX diagnostic to stderr.
+tools/gs-cli/gs_main.gs:85	gm_is_diag_json_flag	(p:int) -> int	buf	Return 1 when NUL-terminated C-string at p equals "--diag=json" or "--diag-json".
+tools/gs-cli/gs_main.gs:90	gm_has_diag_json_step	(found:int, i:int, argc:int) -> int	buf	Step helper scanning argv for --diag=json or --diag-json.
+tools/gs-cli/gs_main.gs:93	gm_has_diag_json	(argc:int) -> int	buf	Return 1 when any argv entry matches --diag=json or --diag-json (schema v1).
+tools/gs-cli/gs_main.gs:97	gm_json_esc_step	(pos:int, i:int, src:int, dst:int) -> int	buf	Append one byte from src[i] into dst buffer with JSON string escaping (packed state: pos).
+tools/gs-cli/gs_main.gs:121	gm_write_json_esc	(src:int, n:int) -> int	mmap, io, write	Write bytes [src, src+n) to stderr (fd 2) JSON-string escaped in one write.
+tools/gs-cli/gs_main.gs:129	gm_emit_diag_json_opt	(cmd:int, cl:int, a:int, al:int) -> int	mmap, io, write	Emit structured JSON diagnostic (schema v1) for unknown CLI option on stderr.
+tools/gs-cli/gs_main.gs:144	gm_emit_diag_json_cmd	(kind:int, arg:int, al:int) -> int	mmap, io, write	kind: 0 = "unknown command", 1 = "unknown subcommand", 2 = "unknown unified command".
+tools/gs-cli/gs_main.gs:153	gm_err_unk_opt	(cmd:int, cl:int, a:int, al:int) -> int	mmap, io, write	Emit fail-closed unknown-option 3-part error (or JSON schema v1 with --diag=json / --diag-json) to stderr.
+tools/gs-cli/gs_main.gs:161	gm_err_canon_missing	() -> int	io, write	Emit fail-closed missing-canonical-tool error to stderr.
+tools/gs-cli/gs_main.gs:163	gm_rm_6144_6208	(mem:int) -> int	fs	Unlink temporary artifact paths stored at scratch offsets 6144 and 6208.
+tools/gs-cli/gs_main.gs:165	gm_open_ro	(path_ptr:int) -> int	fs, read	Open path read-only with O_NOFOLLOW|O_CLOEXEC.
+tools/gs-cli/gs_main.gs:167	gm_join_1024	(mem:int, root_ptr:int, tag:int) -> int	buf	Join root and relative suffix into scratch buffer at offset 1024.
+tools/gs-cli/gs_main.gs:169	gm_w_8026	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 8026.
+tools/gs-cli/gs_main.gs:171	gm_w_7521	(d:int, w2:int, w3:int) -> int	buf	Write constant path/token literal stored at scratch offset 7521.
+tools/gs-cli/gs_main.gs:173	gm_w_7815	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 7815.
+tools/gs-cli/gs_main.gs:175	gm_w_7957	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 7957.
+tools/gs-cli/gs_main.gs:177	gm_w_8241	(d:int) -> int	buf	Write constant path/token literal stored at scratch offset 8241.
+tools/gs-cli/gs_main.gs:179	gm_w2o	(d:int, o0:int, v0:int, o1:int, v1:int) -> int	buf	Write two packed u64 words to stdout via scratch buffer.
+tools/gs-cli/gs_main.gs:183	gm_w_4705	(d:int, w2:int, w3:int, w4:int) -> int	buf	Write constant string literal stored at scratch offset 4705.
+tools/gs-cli/gs_main.gs:188	gm_eq2	(p:int, a:int, b:int) -> int	buf	Compare NUL-terminated string against a 2-word packed literal.
+tools/gs-cli/gs_main.gs:192	gm_eq3	(p:int, a:int, b:int, c:int) -> int	buf	Compare NUL-terminated string against a 3-word packed literal.
+tools/gs-cli/gs_main.gs:196	gm_eq4	(p:int, a:int, b:int, c:int, d:int) -> int	buf	Compare NUL-terminated string against a 4-word packed literal.
+tools/gs-cli/gs_main.gs:200	gm_eq5	(p:int, a:int, b:int, c:int, d:int, e:int) -> int	buf	Compare NUL-terminated string against a 5-word packed literal.
+tools/gs-cli/gs_main.gs:204	gm_eq6	(p:int, a:int, b:int, c:int, d:int, ef:int) -> int	buf	Compare NUL-terminated string against a 6-word packed literal.
+tools/gs-cli/gs_main.gs:208	gm_is_evolve	(p:int) -> int	buf	Return 1 if argument matches subcommand "evolve".
+tools/gs-cli/gs_main.gs:211	gm_is_run_sandboxed	(p:int) -> int	buf	Return 1 if argument matches subcommand "run-sandboxed".
+tools/gs-cli/gs_main.gs:215	gm_is_new	(p:int) -> int	buf	Return 1 if argument matches subcommand "new".
+tools/gs-cli/gs_main.gs:217	gm_is_proof_summary	(p:int) -> int	buf	Return 1 if argument matches subcommand "proof-summary".
+tools/gs-cli/gs_main.gs:219	gm_is_office_math_gate	(p:int) -> int	buf	Return 1 if argument matches subcommand "office-math-gate".
+tools/gs-cli/gs_main.gs:221	gm_p5c_is_mcp	(p:int) -> int	buf	Return 1 if argument matches MCP route flag.
+tools/gs-cli/gs_main.gs:223	gm_p5c_is_o32	(p:int) -> int	buf	Return 1 if argument matches o32 backend route flag.
+tools/gs-cli/gs_main.gs:225	gm_p5c_is_cistats	(p:int) -> int	buf	Return 1 if argument matches ci-stats route flag.
+tools/gs-cli/gs_main.gs:227	gm_p5c_is_compile	(p:int) -> int	buf	Return 1 if argument matches compile route command.
+tools/gs-cli/gs_main.gs:229	gm_p5c_is_help_flag	(p:int) -> int	buf	Return 1 if argument is -h or --help.
+tools/gs-cli/gs_main.gs:231	gm_p5c_is_help_word	(p:int) -> int	buf	Return 1 if argument is "help".
+tools/gs-cli/gs_main.gs:233	gm_p5c_is_selftest	(p:int) -> int	buf	Return 1 if argument matches --selftest flag.
+tools/gs-cli/gs_main.gs:235	gm_p5c_is_uses_py	(p:int) -> int	buf	Return 1 if argument matches uses-py query flag.
+tools/gs-cli/gs_main.gs:237	gm_p5c_is_zero_py	(p:int) -> int	buf	Return 1 if argument matches zero-py check flag.
+tools/gs-cli/gs_main.gs:239	gm_p5c_is_cmpv	(p:int) -> int	buf	Return 1 if argument matches compare-version flag.
+tools/gs-cli/gs_main.gs:241	gm_p5c_is_link	(p:int) -> int	buf	Return 1 if argument matches link subcommand.
+tools/gs-cli/gs_main.gs:243	gm_p5c_is_linksec	(p:int) -> int	buf	Return 1 if argument matches link-sec subcommand.
+tools/gs-cli/gs_main.gs:245	gm_eq2_h	(p:int) -> int	buf	Compare first bytes of string against packed u64 pair.
+tools/gs-cli/gs_main.gs:249	gm_arg	(mem:int, i:int) -> int	buf	Return pointer to CLI argument i or 0 if out of range.
+tools/gs-cli/gs_main.gs:254	gm_route	(mem:int, argc:int) -> int	buf	Dispatch top-level gs CLI subcommand name to internal route ID.
+tools/gs-cli/gs_main.gs:287	gm_copy_lit_step	(pos:int, i:int, ctx:int) -> int	buf	Copy one byte of literal string into destination buffer.
+tools/gs-cli/gs_main.gs:298	gm_copy_cstr_n	(ctx:int, dst:int, src:int, maxn:int) -> int	buf	Copy up to n bytes of NUL-terminated string into destination buffer.
+tools/gs-cli/gs_main.gs:306	gm_copy_cstr	(ctx:int, dst:int, src:int) -> int	buf	Copy NUL-terminated string into destination buffer and return length.
+tools/gs-cli/gs_main.gs:310	gm_copy_bytes_step	(pos:int, i:int, ctx:int) -> int	buf	Copy one byte from source pointer to destination pointer.
+tools/gs-cli/gs_main.gs:317	gm_copy_bytes	(ctx:int, dst:int, pos:int, src:int, n:int) -> int	buf	Copy n bytes from source pointer to destination pointer.
+tools/gs-cli/gs_main.gs:323	gm_write_sock	(dst:int) -> int	buf	Write default AF_UNIX socket path "/run/gsd/gsd.sock" to buffer.
+tools/gs-cli/gs_main.gs:326	gm_write_key	(dst:int) -> int	buf	Write default status probe key to buffer.
+tools/gs-cli/gs_main.gs:331	gm_write_symstore_path	(dst:int) -> int	buf	Write path to gs_symstore_dag.elf binary into buffer.
+tools/gs-cli/gs_main.gs:335	gm_write_cas_land_path	(dst:int) -> int	buf	Write CAS path for gs_land.elf binary into buffer.
+tools/gs-cli/gs_main.gs:340	gm_write_cas_test_path	(dst:int) -> int	buf	Write CAS path for gs_test_all.elf binary into buffer.
+tools/gs-cli/gs_main.gs:346	gm_build_suffix_seed	(ctx:int, dst:int, root:int, rlen:int) -> int	buf	Append seed binary relative path suffix to buffer.
+tools/gs-cli/gs_main.gs:359	gm_build_suffix_cdir	(ctx:int, dst:int, root:int, rlen:int) -> int	buf	Append cache directory relative path suffix to buffer.
+tools/gs-cli/gs_main.gs:367	gm_build_suffix_cfile	(ctx:int, dst:int, root:int, rlen:int) -> int	buf	Append cache file relative path suffix to buffer.
+tools/gs-cli/gs_main.gs:376	gm_write_dot	(dst:int) -> int	buf	Write NUL-terminated "." path string into buffer.
+tools/gs-cli/gs_main.gs:381	gm_write_cas_lower_path	(dst:int) -> int	buf	Write CAS path for lowering helper binary into buffer.
+tools/gs-cli/gs_main.gs:392	gm_mix64	(x:int) -> int	buf	Apply 64-bit SplitMix finalizer mixing step to word.
+tools/gs-cli/gs_main.gs:400	gm_auth_tag	(key:int, chal:int, val:int) -> int	buf	Compute lightweight GHB3 authentication tag for status probe frame.
+tools/gs-cli/gs_main.gs:404	gm_append_dec	(ctx:int, _tmp:int, dst:int, pos:int, v:int) -> int	buf	Append decimal representation of non-negative integer to buffer.
+tools/gs-cli/gs_main.gs:408	gm_hex_nibble	(n:int) -> int	buf	Convert 4-bit nibble value (0..15) to lowercase ASCII hex character.
+tools/gs-cli/gs_main.gs:413	gm_append_hex16_step	(pos:int, i:int, ctx:int) -> int	buf	Write one lowercase hex nibble of a 64-bit value into buffer.
+tools/gs-cli/gs_main.gs:421	gm_append_hex16	(ctx:int, dst:int, pos:int, v:int) -> int	buf	Append 16-character lowercase hex encoding of u64 value to buffer.
+tools/gs-cli/gs_main.gs:426	gm_emit_status_hdr	(dst:int) -> int	buf	Format GHB3 status probe request header into buffer.
+tools/gs-cli/gs_main.gs:433	gm_read_exact_step	(got:int, i:int, ctx:int) -> int	buf, read	Read one chunk toward exact byte count from descriptor.
+tools/gs-cli/gs_main.gs:444	gm_do_status	(mem:int, ac:int) -> int	buf, net_tcp, fs_rw, read, write, close, exit_group	Execute direct AF_UNIX GHB3 status probe against /run/gsd/gsd.sock.
+tools/gs-cli/gs_main.gs:501	gm_fill_argv_step	(acc:int, i:int, fctx:int) -> int	buf	Forward one CLI argument pointer into child execve argv vector.
+tools/gs-cli/gs_main.gs:510	gm_exec_target	(mem:int, bp:int, argc:int, mode:int) -> int	buf, execve, exit_group	Replace process image with target ELF passing forwarded argv and envp.
+tools/gs-cli/gs_main.gs:535	gm_doctor_cached	(mem:int, root_ptr:int) -> int	fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Serve cached doctor output if gs-seed inode/size/mtime metadata matches.
+tools/gs-cli/gs_main.gs:585	gm_do_doctor	(mem:int, argc:int) -> int	fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Run cached or cold in-process doctor check for repository root.
+tools/gs-cli/gs_main.gs:607	gm_do_land	(mem:int, argc:int) -> int	buf, write, execve, exit_group	Route gs land subcommand to CAS binary or native fallback.
+tools/gs-cli/gs_main.gs:637	gm_p5c_w_usrlib	(d:int, w3:int, w4:int, z40:int, ret:int) -> int	buf	Write "<root>/local/libexec/gs/" prefix into buffer.
+tools/gs-cli/gs_main.gs:641	gm_p5b_w_inc	(d:int, w4:int, w5:int, ret:int) -> int	buf	Write include path fragment into buffer.
+tools/gs-cli/gs_main.gs:645	gm_w_seed_at	(d:int, off:int) -> int	buf	Write bootstrap/gs-seed.x86_64.elf path at buffer offset.
+tools/gs-cli/gs_main.gs:649	gm_w_tmp_gs	(d:int, w1:int, w2:int, ret:int) -> int	buf	Write <tmp>/gs scratch prefix into buffer.
+tools/gs-cli/gs_main.gs:655	gm_w_dot_cas	(d:int, w2:int, w3:int, w4:int, w5:int, ret:int) -> int	buf	Write ".gs-cache/cas/" path prefix into buffer.
+tools/gs-cli/gs_main.gs:662	gm_p5c_w_cas	(d:int, w2:int, w3:int, w4:int, ret:int) -> int	buf	Write CAS directory prefix for p5c route into buffer.
+tools/gs-cli/gs_main.gs:668	gm_p5c_w_name	(d:int, w1:int, ret:int) -> int	buf	Write target binary name for p5c route into buffer.
+tools/gs-cli/gs_main.gs:673	gm_p5_w_pdir	(d:int, w5:int, w6:int, w7:int, w8:int, ret:int) -> int	buf	Write project directory prefix for p5 route into buffer.
+tools/gs-cli/gs_main.gs:680	gm_p5_w_offsrc	(d:int, w5:int, w6:int, w7:int, w8:int, ret:int) -> int	buf	Write offline source path fragment for p5 route into buffer.
+tools/gs-cli/gs_main.gs:686	gm_p5_w_caso	(d:int, w2:int, w3:int, w4:int, w5:int, ret:int) -> int	buf	Write CAS output path fragment for p5 route into buffer.
+tools/gs-cli/gs_main.gs:692	gm_is_f_sha256	(p:int) -> int	buf	Return 1 if argument matches --sha256 flag.
+tools/gs-cli/gs_main.gs:695	gm_is_f_mask	(p:int) -> int	buf	Return 1 if argument matches --effect-mask flag.
+tools/gs-cli/gs_main.gs:698	gm_is_f_strict	(p:int) -> int	buf	Return 1 if argument matches --strict flag.
+tools/gs-cli/gs_main.gs:701	gm_is_f_nested	(p:int) -> int	buf	Return 1 if argument matches --nested flag.
+tools/gs-cli/gs_main.gs:704	gm_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Advance NUL-terminated string length scan by one byte.
+tools/gs-cli/gs_main.gs:710	gm_cstr_len	(p:int) -> int	buf	Return length in bytes of NUL-terminated string.
+tools/gs-cli/gs_main.gs:713	gm_e_cstr_qnl	(p:int) -> int	buf, io, write	Write NUL-terminated string followed by closing quote and newline to stderr.
+tools/gs-cli/gs_main.gs:715	gm_e_cstr	(p:int) -> int	buf, io, write	Write NUL-terminated string to stderr.
+tools/gs-cli/gs_main.gs:717	gm_o_cstr	(p:int) -> int	buf, io, write	Write NUL-terminated string to stdout.
+tools/gs-cli/gs_main.gs:719	gm_o_cstr_nl	(p:int) -> int	buf, io	Write NUL-terminated string followed by newline to stdout.
+tools/gs-cli/gs_main.gs:722	gm_has_dotdot_step	(acc:int, i:int, p:int) -> int	buf	Check one position for ".." parent directory traversal segment.
+tools/gs-cli/gs_main.gs:729	gm_has_dotdot	(p:int) -> int	buf	Return 1 if path contains a ".." traversal segment.
+tools/gs-cli/gs_main.gs:733	gm_last_slash_step	(acc:int, i:int, p:int) -> int	buf	Record index if byte at position is ASCII '/'.
+tools/gs-cli/gs_main.gs:740	gm_dirname	(ctx:int, dst:int, src:int) -> int	buf	Extract parent directory prefix of path into destination buffer.
+tools/gs-cli/gs_main.gs:750	gm_sb_dec_step	(acc:int, i:int, ctx:int) -> int	buf	Extract one decimal digit into reversed sandbox numeric buffer.
+tools/gs-cli/gs_main.gs:760	gm_rev_copy_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one byte in reverse order from temporary digit buffer.
+tools/gs-cli/gs_main.gs:767	gm_sb_append_dec	(ctx:int, dst:int, pos:int, val:int) -> int	buf	Append decimal encoding of integer into sandbox buffer.
+tools/gs-cli/gs_main.gs:777	gm_parse_uid_line	(p:int, len:int, i:int) -> int	buf	Parse UID field from a /proc/self/status "Uid:" line.
+tools/gs-cli/gs_main.gs:781	gm_find_uid_step	(acc:int, i:int, ctx:int) -> int	buf	Scan /proc/self/status line-by-line for the "Uid:" entry.
+tools/gs-cli/gs_main.gs:792	gm_parse_dec_step	(acc:int, i:int, ctx:int) -> int	buf	Accumulate one ASCII decimal digit into parsed integer value.
+tools/gs-cli/gs_main.gs:804	gm_get_uid	(mem:int) -> int	buf, fs_rw, read, close	Read effective process UID from /proc/self/status.
+tools/gs-cli/gs_main.gs:825	gm_sb_parse_step	(acc:int, _i:int, ctx:int) -> int	buf	Parse one CLI option token for run-sandboxed invocation.
+tools/gs-cli/gs_main.gs:862	gm_fill_argv_from	(mem:int, av:int, base_slot:int, start_i:int, argc:int) -> int	buf	Copy remaining CLI argv pointers starting at given index.
+tools/gs-cli/gs_main.gs:871	gm_run_redir	(bin:int, av:int, ev:int, in_path:int, out_path:int, wstat:int) -> int	buf, fs_rw, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute child command with redirected stdio descriptors.
+tools/gs-cli/gs_main.gs:892	gm_err_nl	(val:int) -> int	buf, write	Write error string followed by newline to stderr.
+tools/gs-cli/gs_main.gs:898	gm_do_run_sandboxed	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute target command under seccomp/sandbox isolation constraints.
+tools/gs-cli/gs_main.gs:1017	gm_ev_w_seed_sfx	(d:int) -> int	buf	Write gs-seed relative path suffix for evolve route.
+tools/gs-cli/gs_main.gs:1023	gm_ev_w_cas_sfx	(d:int) -> int	buf	Write CAS directory relative path suffix for evolve route.
+tools/gs-cli/gs_main.gs:1028	gm_ev_w_cons_sfx	(d:int) -> int	buf	Write consensus/receipt path suffix for evolve route.
+tools/gs-cli/gs_main.gs:1034	gm_ev_w_ct_sfx	(d:int) -> int	buf	Write contract path suffix for evolve route.
+tools/gs-cli/gs_main.gs:1042	gm_ev_w_main_sfx	(d:int) -> int	buf	Write main.gs path suffix for evolve route.
+tools/gs-cli/gs_main.gs:1047	gm_ev_w_cls_def	(d:int) -> int	buf	Write default --class value for evolve route.
+tools/gs-cli/gs_main.gs:1052	gm_ev_w_pgen_def	(d:int) -> int	buf	Write default --pgen value for evolve route.
+tools/gs-cli/gs_main.gs:1057	gm_ev_w_scl_def	(d:int) -> int	buf	Write default --scalars value for evolve route.
+tools/gs-cli/gs_main.gs:1062	gm_ev_w_geo_def	(d:int) -> int	buf	Write default --geo value for evolve route.
+tools/gs-cli/gs_main.gs:1067	gm_ev_w_req_def	(d:int) -> int	buf	Write default required flag value for evolve route.
+tools/gs-cli/gs_main.gs:1072	gm_ev_w_tmp_pfx	(d:int) -> int	buf	Write temporary workspace path prefix for evolve route.
+tools/gs-cli/gs_main.gs:1077	gm_ev_w_f_det	(d:int) -> int	buf	Write --det flag string for evolve route.
+tools/gs-cli/gs_main.gs:1082	gm_ev_w_f_noiso	(d:int) -> int	buf	Write --no-isolate flag string for evolve route.
+tools/gs-cli/gs_main.gs:1087	gm_ev_w_f_reg	(d:int) -> int	buf	Write --regions flag string for evolve route.
+tools/gs-cli/gs_main.gs:1092	gm_ev_w_f_scl	(d:int) -> int	buf	Write --scalars flag string for evolve route.
+tools/gs-cli/gs_main.gs:1097	gm_ev_w_f_geo	(d:int) -> int	buf	Write --geo flag string for evolve route.
+tools/gs-cli/gs_main.gs:1102	gm_ev_w_f_regres	(d:int) -> int	buf	Write --region-result flag string for evolve route.
+tools/gs-cli/gs_main.gs:1107	gm_ev_w_f_ord	(d:int) -> int	buf	Write --ordinal flag string for evolve route.
+tools/gs-cli/gs_main.gs:1112	gm_ev_w_f_m1	(d:int) -> int	buf	Write "-1" argument literal for evolve route.
+tools/gs-cli/gs_main.gs:1117	gm_ev_w_f_sclres	(d:int) -> int	buf	Write --scalar-result flag string for evolve route.
+tools/gs-cli/gs_main.gs:1122	gm_ev_w_f_cli	(d:int) -> int	buf	Write --cli flag string for evolve route.
+tools/gs-cli/gs_main.gs:1127	gm_ev_w_f_st	(d:int) -> int	buf	Write --state flag string for evolve route.
+tools/gs-cli/gs_main.gs:1132	gm_ev_w_f_sha	(d:int) -> int	buf	Write --sha256 flag string for evolve route.
+tools/gs-cli/gs_main.gs:1137	gm_ev_w_f_act	(d:int) -> int	buf	Write --activate flag string for evolve route.
+tools/gs-cli/gs_main.gs:1142	gm_ev_w_f_casdir	(d:int) -> int	buf	Write --cas-dir flag string for evolve route.
+tools/gs-cli/gs_main.gs:1147	gm_ev_w_f_vr	(d:int) -> int	buf	Write --verify-receipts flag string for evolve route.
+tools/gs-cli/gs_main.gs:1152	gm_ev_w_f_rb	(d:int) -> int	buf	Write --rollback flag string for evolve route.
+tools/gs-cli/gs_main.gs:1157	gm_ev_w_n_app	(d:int) -> int	buf	Write "app" stage label for evolve route.
+tools/gs-cli/gs_main.gs:1162	gm_ev_w_n_bld	(d:int) -> int	buf	Write "build" stage label for evolve route.
+tools/gs-cli/gs_main.gs:1167	gm_ev_w_n_rin	(d:int) -> int	buf	Write region input filename label for evolve route.
+tools/gs-cli/gs_main.gs:1172	gm_ev_w_n_rout	(d:int) -> int	buf	Write region output filename label for evolve route.
+tools/gs-cli/gs_main.gs:1177	gm_ev_w_n_ein	(d:int) -> int	buf	Write exam input filename label for evolve route.
+tools/gs-cli/gs_main.gs:1182	gm_ev_w_n_eout	(d:int) -> int	buf	Write exam output filename label for evolve route.
+tools/gs-cli/gs_main.gs:1187	gm_ev_w_n_ctelf	(d:int) -> int	buf	Write contract ELF filename label for evolve route.
+tools/gs-cli/gs_main.gs:1193	gm_ev_w_n_ctbld	(d:int) -> int	buf	Write contract build filename label for evolve route.
+tools/gs-cli/gs_main.gs:1198	gm_ev_w_n_cin	(d:int) -> int	buf	Write contract input filename label for evolve route.
+tools/gs-cli/gs_main.gs:1203	gm_ev_w_n_cout	(d:int) -> int	buf	Write contract output filename label for evolve route.
+tools/gs-cli/gs_main.gs:1208	gm_ev_w_n_asha	(d:int) -> int	buf	Write app SHA-256 filename label for evolve route.
+tools/gs-cli/gs_main.gs:1213	gm_ev_w_n_esha	(d:int) -> int	buf	Write exam SHA-256 filename label for evolve route.
+tools/gs-cli/gs_main.gs:1218	gm_ev_is_root	(p:int) -> int	buf	Return 1 if argument matches --root flag for evolve.
+tools/gs-cli/gs_main.gs:1220	gm_ev_is_rollback	(p:int) -> int	buf	Return 1 if argument matches --rollback flag for evolve.
+tools/gs-cli/gs_main.gs:1222	gm_ev_is_class	(p:int) -> int	buf	Return 1 if argument matches --class flag for evolve.
+tools/gs-cli/gs_main.gs:1224	gm_ev_is_consumer	(p:int) -> int	buf	Return 1 if argument matches --consumer flag for evolve.
+tools/gs-cli/gs_main.gs:1226	gm_ev_is_casdir	(p:int) -> int	buf	Return 1 if argument matches --cas-dir flag for evolve.
+tools/gs-cli/gs_main.gs:1228	gm_ev_is_reqid	(p:int) -> int	buf	Return 1 if argument matches --req-id flag for evolve.
+tools/gs-cli/gs_main.gs:1230	gm_ev_is_prevgen	(p:int) -> int	buf	Return 1 if argument matches --prev-gen flag for evolve.
+tools/gs-cli/gs_main.gs:1232	gm_ev_is_scalars	(p:int) -> int	buf	Return 1 if argument matches --scalars flag for evolve.
+tools/gs-cli/gs_main.gs:1234	gm_ev_is_noscl	(p:int) -> int	buf	Return 1 if argument matches --no-scalar-result flag for evolve.
+tools/gs-cli/gs_main.gs:1236	gm_ev_is_examst	(p:int) -> int	buf	Return 1 if argument matches --exam-selftest flag for evolve.
+tools/gs-cli/gs_main.gs:1238	gm_ev_is_regres	(p:int) -> int	buf	Return 1 if argument matches --region-result flag for evolve.
+tools/gs-cli/gs_main.gs:1240	gm_ev_is_geo	(p:int) -> int	buf	Return 1 if argument matches --geo flag for evolve.
+tools/gs-cli/gs_main.gs:1243	gm_ev_join	(ctx:int, dst:int, p1:int, p2:int) -> int	buf	Join two path segments with '/' into evolve destination buffer.
+tools/gs-cli/gs_main.gs:1252	gm_ev_join_c	(ctx:int, dst:int, p1:int, p2:int) -> int	buf	Join base path and C-string segment with '/' into evolve buffer.
+tools/gs-cli/gs_main.gs:1262	gm_ev_pdec_step	(acc:int, i:int, ctx:int) -> int	buf	Accumulate one decimal digit in evolve integer parser.
+tools/gs-cli/gs_main.gs:1269	gm_ev_pdec	(ctx:int, p:int) -> int	buf	Parse non-negative decimal integer string for evolve option.
+tools/gs-cli/gs_main.gs:1273	gm_ev_get_u32_s	(b:int, o:int) -> int	buf	Read signed 32-bit integer value from evolve state slot.
+tools/gs-cli/gs_main.gs:1278	gm_ev_zero_step	(acc:int, i:int, buf:int) -> int	buf	Zero one byte in evolve scratch memory range.
+tools/gs-cli/gs_main.gs:1280	gm_ev_zero	(buf:int, n:int) -> int	buf	Zero n bytes in evolve scratch memory region.
+tools/gs-cli/gs_main.gs:1283	gm_ev_find_det_step	(acc:int, i:int, ctx:int) -> int	buf	Scan evolve build log step for deterministic output marker.
+tools/gs-cli/gs_main.gs:1291	gm_ev_find_zl_step	(acc:int, i:int, ctx:int) -> int	buf	Scan evolve build log step for zero-libc verification marker.
+tools/gs-cli/gs_main.gs:1299	gm_ev_bld_ok	(ctx:int, buf:int, n:int) -> int	buf	Return 1 if evolve build log confirms deterministic zero-libc output.
+tools/gs-cli/gs_main.gs:1305	gm_ev_read_file	(path:int, buf:int, cap:int) -> int	buf, fs_rw, read, close	Read file contents into evolve scratch buffer with O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:1310	gm_ev_write_file	(path:int, buf:int, len:int, mode:int) -> int	buf, fs_rw, write, close, read	Write buffer bytes to file path for evolve workflow.
+tools/gs-cli/gs_main.gs:1315	gm_ev_mkdir_step	(acc:int, i:int, ctx:int) -> int	buf, fs_rw, mkdirat	Ensure one intermediate directory component exists during evolve.
+tools/gs-cli/gs_main.gs:1325	gm_ev_mkdir_p	(ctx:int, path:int) -> int	buf, fs_rw, mkdirat	Recursively create directory hierarchy for evolve workspace.
+tools/gs-cli/gs_main.gs:1332	gm_ev_copy_step	(acc:int, _i:int, ctx:int) -> int	buf, fs_rw, read, write, close	Copy one byte chunk from source fd to destination fd for evolve.
+tools/gs-cli/gs_main.gs:1339	gm_ev_copy_file	(ctx:int, src:int, dst:int, buf:int) -> int	buf, fs_rw, read, write, close	Copy file contents from source path to destination path for evolve.
+tools/gs-cli/gs_main.gs:1350	gm_ev_wreg_step	(rem:int, _i:int, ctx:int) -> int	buf, fs_rw, write, close	Write one chunk of region input bytes for evolve exam.
+tools/gs-cli/gs_main.gs:1357	gm_ev_write_region_in	(ctx:int, path:int, nw:int, zbuf:int) -> int	buf, fs_rw, write, close, read	Write region input fixture file for evolve verification.
+tools/gs-cli/gs_main.gs:1367	gm_ev_rm_one	(ctx:int, p_tmp:int, p_sub:int, len:int) -> int	buf, fs_rw	Unlink a single temporary file in evolve workspace.
+tools/gs-cli/gs_main.gs:1372	gm_ev_rm_tmp	(ctx:int, p_tmp:int, p_sub:int) -> int	buf, fs_rw	Clean up temporary files created by evolve run.
+tools/gs-cli/gs_main.gs:1389	gm_ev_init_consts	(mem:int) -> int	buf	Initialize evolve string and flag constants in arena.
+tools/gs-cli/gs_main.gs:1401	gm_ev_init_paths	(mem:int, root_ptr:int) -> int	buf	Build evolve workspace, seed, CAS, and contract file paths.
+tools/gs-cli/gs_main.gs:1422	gm_ev_opt_val	(st:int, mem:int, argc:int, idx:int, a:int, off:int) -> int	buf	Fetch next CLI argument value for an evolve option.
+tools/gs-cli/gs_main.gs:1425	gm_ev_parse_step	(acc:int, _i:int, st:int) -> int	buf	Parse one CLI option token for gs evolve invocation.
+tools/gs-cli/gs_main.gs:1449	gm_ev_step_build	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Compile evolve candidate source with deterministic flags.
+tools/gs-cli/gs_main.gs:1480	gm_ev_step_exam	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute evolve exam binary against fixtures and verify output.
+tools/gs-cli/gs_main.gs:1508	gm_ev_step_contract_act	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Verify evolve contract and activate candidate receipt.
+tools/gs-cli/gs_main.gs:1567	gm_do_evolve_body	(mem:int, target:int, root_ptr:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run full build-exam-contract-activate sequence for gs evolve.
+tools/gs-cli/gs_main.gs:1593	gm_do_evolve	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Entry point for gs evolve subcommand with argument parsing.
+tools/gs-cli/gs_main.gs:1625	gm_p5_is_h	(p:int) -> int	buf	Return 1 if argument is -h or --help in phase 5 route.
+tools/gs-cli/gs_main.gs:1627	gm_p5_is_raw	(p:int) -> int	buf	Return 1 if argument matches --raw flag.
+tools/gs-cli/gs_main.gs:1629	gm_p5_is_verify	(p:int) -> int	buf	Return 1 if argument matches --verify flag.
+tools/gs-cli/gs_main.gs:1631	gm_p5_is_tag	(p:int) -> int	buf	Return 1 if argument matches --tag flag.
+tools/gs-cli/gs_main.gs:1633	gm_p5_is_k_test	(p:int) -> int	buf	Return 1 if scaffold kind matches "test".
+tools/gs-cli/gs_main.gs:1635	gm_p5_is_k_script	(p:int) -> int	buf	Return 1 if scaffold kind matches "script".
+tools/gs-cli/gs_main.gs:1637	gm_p5_is_k_ktest	(p:int) -> int	buf	Return 1 if scaffold kind matches "kit-test".
+tools/gs-cli/gs_main.gs:1639	gm_p5_is_k_kscript	(p:int) -> int	buf	Return 1 if scaffold kind matches "kit-script".
+tools/gs-cli/gs_main.gs:1641	gm_p5_is_k_tool	(p:int) -> int	buf	Return 1 if scaffold kind matches "tool".
+tools/gs-cli/gs_main.gs:1644	gm_p5_is_uint_step	(ok:int, i:int, ctx:int) -> int	buf	Validate one ASCII decimal digit byte for uint check.
+tools/gs-cli/gs_main.gs:1650	gm_p5_is_uint	(ctx:int, p:int) -> int	buf	Return 1 if NUL-terminated string is a valid unsigned integer.
+tools/gs-cli/gs_main.gs:1658	gm_p5_ends_gs	(p:int, n:int) -> int	buf	Return 1 if path ends with ".gs" extension.
+tools/gs-cli/gs_main.gs:1662	gm_p5_last_slash_step	(pos:int, i:int, p:int) -> int	buf	Record byte index if current character is '/'.
+tools/gs-cli/gs_main.gs:1666	gm_p5_dirname	(ctx:int, src:int, src_len:int, dst:int) -> int	buf	Extract directory prefix of path into phase 5 buffer.
+tools/gs-cli/gs_main.gs:1674	gm_p5_exists	(path:int) -> int	buf, fs_rw, close, read	Return 1 if path exists as readable entry via openat.
+tools/gs-cli/gs_main.gs:1679	gm_p5_put_i64_step	(pos:int, i:int, ctx:int) -> int	write	Write one decimal digit of signed 64-bit integer into buffer.
+tools/gs-cli/gs_main.gs:1692	gm_p5_write_u64	(fd:int, ctx:int, buf:int, val:int) -> int	buf, write	Write unsigned 64-bit integer in decimal to descriptor.
+tools/gs-cli/gs_main.gs:1698	gm_p5_write_i64	(fd:int, ctx:int, buf:int, val:int) -> int	buf, write	Write signed 64-bit integer in decimal to descriptor.
+tools/gs-cli/gs_main.gs:1706	gm_p5_compile_cas	(mem:int, seed:int, src:int, out:int, f_ord:int, rsoffs:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Compile source into CAS ELF binary if missing or stale.
+tools/gs-cli/gs_main.gs:1721	gm_p5_run_le64	(mem:int, bin:int, n_args:int, in_buf:int, io_offs:int, out_buf:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run CAS binary and read little-endian 64-bit exit result.
+tools/gs-cli/gs_main.gs:1734	gm_p5_w_gov_src	(d:int) -> int	buf	Write governance proof source path into buffer.
+tools/gs-cli/gs_main.gs:1737	gm_p5_w_toa_elf	(d:int) -> int	buf	Write target TOA ELF path into buffer.
+tools/gs-cli/gs_main.gs:1740	gm_new_w_kit_test	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS kit-test template scaffold into buffer.
+tools/gs-cli/gs_main.gs:1761	gm_new_w_kit_script	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS kit-script template scaffold into buffer.
+tools/gs-cli/gs_main.gs:1776	gm_new_w_test	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS test template scaffold into buffer.
+tools/gs-cli/gs_main.gs:1797	gm_new_w_tool	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS tool template scaffold into buffer.
+tools/gs-cli/gs_main.gs:1812	gm_new_w_script	(fd:int, dx:int, dx_len:int) -> int	write	Write pure-GS script template scaffold into buffer.
+tools/gs-cli/gs_main.gs:1831	gm_do_new	(mem:int, argc:int) -> int	buf, fs_rw, read, write, close, mkdirat, exit_group	Execute gs new subcommand to generate starter .gs scaffold.
+tools/gs-cli/gs_main.gs:1894	gm_ps_init_paths	(mem:int, root_ptr:int) -> int	buf	Initialize paths for proof-summary subcommand.
+tools/gs-cli/gs_main.gs:1912	gm_ps_ensure_cas	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Ensure proof-summary CAS binary is built and executable.
+tools/gs-cli/gs_main.gs:1929	gm_ps_verify	(mem:int, argc:int, base:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run proof-summary verification mode against root.
+tools/gs-cli/gs_main.gs:1985	gm_ps_tag	(mem:int, argc:int, base:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Run proof-summary tagging mode against root.
+tools/gs-cli/gs_main.gs:2019	gm_ps_selftest	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute proof-summary built-in self-test.
+tools/gs-cli/gs_main.gs:2036	gm_has_root	(mem:int, argc:int) -> int	buf	Return 1 if CLI arguments include explicit repository root.
+tools/gs-cli/gs_main.gs:2040	gm_walk_root_step	(found:int, i:int, mem:int) -> int	buf, fs_rw, close, read	Single step of bounded parent walk-up probing depth i for bootstrap/gs-seed.x86_64.elf.
+tools/gs-cli/gs_main.gs:2057	gm_walk_root	(mem:int) -> int	buf, fs_rw, close	Bounded parent walk-up (up to 8 levels) resolving repo root containing bootstrap/gs-seed.x86_64.elf.
+tools/gs-cli/gs_main.gs:2062	gm_root_ptr	(mem:int, has_root:int) -> int	buf	Return pointer to resolved repository root string.
+tools/gs-cli/gs_main.gs:2066	gm_do_proof_summary	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Entry point for gs proof-summary subcommand.
+tools/gs-cli/gs_main.gs:2083	gm_om_init_paths	(mem:int, root_ptr:int) -> int	buf	Initialize paths for office-math-gate subcommand.
+tools/gs-cli/gs_main.gs:2103	gm_om_ensure_cas	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Ensure office-math-gate CAS binaries are compiled.
+tools/gs-cli/gs_main.gs:2124	gm_om_check12	(mem:int, bin:int, ib:int, expect:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Verify 12-part office math gate invariant count.
+tools/gs-cli/gs_main.gs:2129	gm_om_run_part1	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute part 1 of office-math-gate verification suite.
+tools/gs-cli/gs_main.gs:2146	gm_om_run_part2	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute part 2 of office-math-gate verification suite.
+tools/gs-cli/gs_main.gs:2162	gm_om_run_part3	(mem:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Execute part 3 of office-math-gate verification suite.
+tools/gs-cli/gs_main.gs:2177	gm_do_office_math_gate	(mem:int, argc:int) -> int	buf, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	Entry point for gs office-math-gate subcommand.
+tools/gs-cli/gs_main.gs:2204	gm_p5b_is_cigraph	(p:int) -> int	buf	Return 1 if argument matches ci-graph subcommand.
+tools/gs-cli/gs_main.gs:2207	gm_p5b_is_check	(p:int) -> int	buf	Return 1 if argument matches --check flag.
+tools/gs-cli/gs_main.gs:2210	gm_p5b_is_affected	(p:int) -> int	buf	Return 1 if argument matches --affected flag.
+tools/gs-cli/gs_main.gs:2213	gm_p5b_is_aff_ids	(p:int) -> int	buf	Return 1 if argument matches --affected-ids flag.
+tools/gs-cli/gs_main.gs:2216	gm_p5b_is_run_aff	(p:int) -> int	buf	Return 1 if argument matches --run-affected flag.
+tools/gs-cli/gs_main.gs:2219	gm_p5b_is_dry_run	(p:int) -> int	buf	Return 1 if argument matches --dry-run flag.
+tools/gs-cli/gs_main.gs:2222	gm_p5b_is_all	(p:int) -> int	buf	Return 1 if argument matches --all flag.
+tools/gs-cli/gs_main.gs:2225	gm_p5b_is_nightly	(p:int) -> int	buf	Return 1 if argument matches --nightly flag.
+tools/gs-cli/gs_main.gs:2228	gm_p5b_is_all_ids	(p:int) -> int	buf	Return 1 if argument matches --all-ids flag.
+tools/gs-cli/gs_main.gs:2231	gm_p5b_is_nightly_ids	(p:int) -> int	buf	Return 1 if argument matches --nightly-ids flag.
+tools/gs-cli/gs_main.gs:2234	gm_p5b_is_stats	(p:int) -> int	buf	Return 1 if argument matches --stats flag.
+tools/gs-cli/gs_main.gs:2237	gm_p5b_is_inc	(p:int) -> int	buf	Return 1 if argument matches --incremental flag.
+tools/gs-cli/gs_main.gs:2240	gm_p5b_is_dash_o	(p:int) -> int	buf	Return 1 if argument matches -o output flag.
+tools/gs-cli/gs_main.gs:2243	gm_p5b_is_static	(p:int) -> int	buf	Return 1 if argument matches --static flag.
+tools/gs-cli/gs_main.gs:2246	gm_p5b_is_twophase	(p:int) -> int	buf	Return 1 if argument matches --two-phase flag.
+tools/gs-cli/gs_main.gs:2249	gm_p5b_is_list_dom	(p:int) -> int	buf	Return 1 if argument matches --list-domains flag.
+tools/gs-cli/gs_main.gs:2252	gm_p5b_w_hdr	(d:int) -> int	buf	Write CI graph TSV header string into buffer.
+tools/gs-cli/gs_main.gs:2254	gm_cg_eq_sub_step	(acc:int, i:int, ctx:int) -> int	buf	Compare one byte of CI graph substring slice.
+tools/gs-cli/gs_main.gs:2262	gm_cg_eq_sub	(ctx:int, a:int, b:int, len:int) -> int	buf	Return 1 if two CI graph byte slices are equal.
+tools/gs-cli/gs_main.gs:2267	gm_cg_mem_has_step	(found:int, i:int, ctx:int) -> int	buf	Check one position for substring match in CI graph buffer.
+tools/gs-cli/gs_main.gs:2278	gm_cg_mem_has	(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Return 1 if needle slice occurs in CI graph haystack buffer.
+tools/gs-cli/gs_main.gs:2288	gm_cg_strip_dot	(p:int) -> int	buf	Strip leading "./" prefix from CI graph path slice.
+tools/gs-cli/gs_main.gs:2292	gm_cg_read_step	(state:int, idx:int, ctx:int) -> int	buf, read	Read one bounded chunk of CI graph catalog file until EOF or 8 MiB cap overflow.
+tools/gs-cli/gs_main.gs:2317	gm_cg_read_big	(path:int, buf:int, maxn:int, ctx:int) -> int	buf, fs_rw, read, close	Read complete CI graph TSV file into mmap buffer with bounded EOF loop and truncation rejection.
+tools/gs-cli/gs_main.gs:2332	gm_cg_split_step	(cnt:int, i:int, ctx:int) -> int	buf	Scan one byte to split CI graph buffer into lines.
+tools/gs-cli/gs_main.gs:2349	gm_cg_split_lines	(ctx:int, buf:int, total:int, meta:int) -> int	buf	Index line start/length ranges across CI graph buffer.
+tools/gs-cli/gs_main.gs:2358	gm_cg_cols_step	(fc:int, i:int, ctx:int) -> int	buf	Scan one byte to split CI graph TSV line into columns.
+tools/gs-cli/gs_main.gs:2382	gm_cg_split_cols	(ctx:int, lp:int, ll:int, cols:int) -> int	buf	Index tab-separated column offsets for one CI graph row.
+tools/gs-cli/gs_main.gs:2391	gm_cg_dup_step	(found:int, j:int, ctx:int) -> int	buf	Check one row for duplicate CI check ID.
+tools/gs-cli/gs_main.gs:2408	gm_cg_copy_n_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one byte in bounded CI graph slice copy.
+tools/gs-cli/gs_main.gs:2416	gm_cg_check_step	(ok_cnt:int, idx:int, ctx:int) -> int	buf, write	Validate schema and uniqueness of one CI graph row.
+tools/gs-cli/gs_main.gs:2454	gm_cg_do_check	(mem:int, buf:int, meta:int, nlines:int) -> int	buf, write	Validate entire CI check graph TSV file.
+tools/gs-cli/gs_main.gs:2471	gm_cg_dump_step	(acc:int, idx:int, ctx:int) -> int	buf, write	Emit one formatted CI check ID or row to stdout.
+tools/gs-cli/gs_main.gs:2496	gm_cg_match_arg_step	(hit:int, ai:int, ctx:int) -> int	buf	Match one changed path argument against CI check inputs.
+tools/gs-cli/gs_main.gs:2510	gm_cg_inputs_step	(hit:int, i:int, ctx:int) -> int	buf	Scan comma-separated input list of a CI graph row.
+tools/gs-cli/gs_main.gs:2531	gm_cg_wu	(scratch:int, fd:int, val:int) -> int	buf, write	Write unsigned decimal integer in CI graph output.
+tools/gs-cli/gs_main.gs:2535	gm_cg_cstr_eq	(ctx:int, a:int, b:int) -> int	buf	Return 1 if CI graph slice equals NUL-terminated string.
+tools/gs-cli/gs_main.gs:2542	gm_cg_gall_step	(hit:int, ai:int, ctx:int) -> int	buf	Select all matching active CI graph checks for --all.
+tools/gs-cli/gs_main.gs:2552	gm_cg_aff_step	(pass_cnt:int, idx:int, ctx:int) -> int	buf, fs_rw, proc, read, write, close, fork, dup2, execve, wait4	Determine whether one CI graph row is affected by changed files.
+tools/gs-cli/gs_main.gs:2619	gm_cg_add_tool_step	(found:int, ti:int, ctx:int) -> int	buf	Match existing tool entry when aggregating CI graph stats.
+tools/gs-cli/gs_main.gs:2632	gm_cg_add_tool	(ctx:int, tbl:int, n_ptr:int, tp:int, tl:int) -> int	buf	Increment or insert tool counter in CI graph stats table.
+tools/gs-cli/gs_main.gs:2645	gm_cg_stats_inp_step	(acc:int, i:int, ctx:int) -> int	buf	Count input dependencies for one CI graph row.
+tools/gs-cli/gs_main.gs:2670	gm_cg_stats_step	(tcnt:int, idx:int, ctx:int) -> int	buf	Accumulate summary statistics for one CI graph row.
+tools/gs-cli/gs_main.gs:2699	gm_cg_print_tool_step	(acc:int, ti:int, ctx:int) -> int	buf, write	Print one tool breakdown line in CI graph stats output.
+tools/gs-cli/gs_main.gs:2709	gm_do_ci_graph	(mem:int, argc:int) -> int	mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group	Entry point for gs ci-graph query/check/stats subcommand.
+tools/gs-cli/gs_main.gs:2795	gm_abs_path	(mem:int, dst:int, cwd:int, p:int) -> int	buf	Resolve relative path against current working directory if needed.
+tools/gs-cli/gs_main.gs:2803	gm_is_fn_main_at	(buf:int, pos:int, n:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:2812	gm_is_effect_at	(buf:int, pos:int, n:int) -> int	-	Return 1 if bytes at `buf + pos` match `effect(`.
+tools/gs-cli/gs_main.gs:2820	gm_scan_pure_main_step	(acc:int, i:int, ctx:int) -> int	-	Scan source bytes to flag a top-level `fn main` without `effect(...)` (skipping blank and `//` or `///` lines).
+tools/gs-cli/gs_main.gs:2843	gm_warn_pure_main	(entry:int) -> int	mmap, fs_ro, read, write, close	Emit a 1-line stderr warning only when `entry` defines standalone `fn main` without `effect(...)`.
+tools/gs-cli/gs_main.gs:2863	gm_is_cli_flag	(p:int) -> int	buf	Return 1 if argument string equals `--cli`.
+tools/gs-cli/gs_main.gs:2868	gm_has_cli_step	(found:int, i:int, ctx:int) -> int	buf	Iteration step checking whether argv[base + i] equals `--cli`.
+tools/gs-cli/gs_main.gs:2876	gm_do_build	(mem:int, argc:int) -> int	mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group	gs main helper `gm_do_build` (gm do build) (mem:int, argc:int) -> int (effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, ex
+tools/gs-cli/gs_main.gs:3020	gm_vp2_file_step	(ok_cnt:int, i:int, ctx:int) -> int	buf, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group	Run phase-2 isolated build check for one file entry.
+tools/gs-cli/gs_main.gs:3058	gm_do_verify	(mem:int, argc:int) -> int	mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group	Execute gs verify subcommand (static or two-phase mode).
+tools/gs-cli/gs_main.gs:3111	gm_p5c_match_at_step	(mm:int, i:int, ctx:int) -> int	buf	Match one byte at offset in phase 5c substring search.
+tools/gs-cli/gs_main.gs:3120	gm_p5c_contains_step	(found:int, pos:int, ctx:int) -> int	buf	Advance outer scan for phase 5c substring search.
+tools/gs-cli/gs_main.gs:3131	gm_p5c_contains	(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Return 1 if needle occurs within phase 5c haystack buffer.
+tools/gs-cli/gs_main.gs:3138	gm_p5c_nul_step	(cnt:int, i:int, buf:int) -> int	buf	Find NUL terminator offset in phase 5c buffer.
+tools/gs-cli/gs_main.gs:3142	gm_p5c_read_all_step	(pos:int, i:int, ctx:int) -> int	buf, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Read one chunk toward EOF into phase 5c buffer.
+tools/gs-cli/gs_main.gs:3156	gm_ev_copy_argv_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer into child execve vector.
+tools/gs-cli/gs_main.gs:3164	gm_p5c_exec_vec	(mem:int, bin:int, argv:int) -> int	buf, write, execve, exit_group	Execute child binary directly with given argv and envp.
+tools/gs-cli/gs_main.gs:3169	gm_p5c_run_wait	(bin:int, argv:int) -> int	mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Fork, execve child vector, and return wait4 exit status.
+tools/gs-cli/gs_main.gs:3183	gm_p5c_mcp_selftest	(mem:int, bin:int) -> int	buf, write, execve, exit_group	Execute built-in self-test for gs mcp subcommand.
+tools/gs-cli/gs_main.gs:3245	gm_p5c_do_mcp	(mem:int, argc:int) -> int	buf, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Entry point for gs mcp subcommand route.
+tools/gs-cli/gs_main.gs:3277	gm_p5c_write_arg_line_step	(ok:int, i:int, ctx:int) -> int	buf, fs_rw, read, write, close	Write one forwarded argument followed by newline to fd.
+tools/gs-cli/gs_main.gs:3287	gm_p5c_do_o32	(mem:int, argc:int) -> int	mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group	Entry point for gs o32 backend subcommand route.
+tools/gs-cli/gs_main.gs:3365	gm_p5c_cistats_step	(mode:int, i:int, ctx:int) -> int	buf, write	Accumulate CI stats counter for one input row.
+tools/gs-cli/gs_main.gs:3383	gm_p5c_do_cistats	(mem:int, argc:int) -> int	buf, fs_rw, write, execve, exit_group	Entry point for gs ci-stats summary subcommand.
+tools/gs-cli/gs_main.gs:3414	gm_p5c_do_compile	(mem:int, argc:int) -> int	buf, fs_rw, write, execve, exit_group	Entry point for gs compile direct seed invocation (repo-local then system-installed fallback).
+tools/gs-cli/gs_main.gs:3436	gm_print_help	() -> int	write, exit_group	Print top-level gs CLI usage summary to stdout.
+tools/gs-cli/gs_main.gs:3442	gu_fail_unknown	() -> int	mmap, write, exit_group	Emit fail-closed error for unknown unified command.
+tools/gs-cli/gs_main.gs:3449	gm_print_unknown	() -> int	mmap, write, exit_group	Emit unknown subcommand diagnostic to stderr.
+tools/gs-cli/gs_main.gs:3458	gm_write_symstore_occ_path	(dst:int) -> int	buf	Write path "<root>/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
+tools/gs-cli/gs_main.gs:3464	gm_sym_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Find NUL-terminated string length up to cap bytes.
+tools/gs-cli/gs_main.gs:3468	gm_sym_cstr_len	(p:int) -> int	buf	Return NUL-terminated string length at p (max 256).
+tools/gs-cli/gs_main.gs:3472	gm_sym_tab_step	(pos:int, i:int, ctx:int) -> int	buf	Copy n bytes from src to dst at offset pos (step helper).
+tools/gs-cli/gs_main.gs:3481	gm_sym_find_tab	(buf:int, start:int, lim:int, ctx:int) -> int	buf	Return offset of first TAB byte in buf[start..start+lim), or -1.
+tools/gs-cli/gs_main.gs:3486	gm_sym_cp_dig_step	(acc:int, i:int, ctx:int) -> int	buf	Copy ASCII digit bytes from lease epoch field into dst, NUL-terminated.
+tools/gs-cli/gs_main.gs:3500	gm_sym_extract_epoch	(lbuf:int, n:int, dst:int, ctx:int) -> int	buf	Extract epoch decimal string (field 4) from "<pid>\t<ts>\t<ttl>\t<epoch>\t<holder>".
+tools/gs-cli/gs_main.gs:3521	gm_sym_read_lease_epoch	(sb:int, store_ptr:int, sym_ptr:int, ep_buf:int) -> int	buf, fs_ro, read, close	Build "<store>/leases/<sha256_hex(sym)>.lease" and read active epoch token (0 if none).
+tools/gs-cli/gs_main.gs:3549	gm_sym_is_release	(p:int) -> int	buf	Check if C-string at p equals "release" (7 bytes + NUL).
+tools/gs-cli/gs_main.gs:3553	gm_sym_is_commit	(p:int) -> int	buf	Check if C-string at p equals "commit" (6 bytes + NUL).
+tools/gs-cli/gs_main.gs:3557	gm_sym_fill_av	(av:int, i:int, shift:int) -> int	buf	Copy argv[shift + i] pointer into av[1 + i].
+tools/gs-cli/gs_main.gs:3561	gm_do_sym	(mem:int, argc:int) -> int	mmap, fs_ro, read, write, close, execve, exit_group	Route `gs sym <subcmd> [args...]` to gs_symstore_occ.elf, wiring --epoch by default.
+tools/gs-cli/gs_main.gs:3599	gm_entry_main	(mem:int, argc:int) -> int	mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Top-level dispatcher mapping CLI arguments to gs subcommands.
+tools/gs-cli/gs_main.gs:3657	ga_copy_argv_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer for auxiliary tool invocation.
+tools/gs-cli/gs_main.gs:3664	ga_exec_vec	(mem:int, path:int, av:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execve auxiliary tool vector with isolated environment.
+tools/gs-cli/gs_main.gs:3670	ga_exec_pass1	(mem:int, base:int, n:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute pass-1 auxiliary CLI check command.
+tools/gs-cli/gs_main.gs:3679	ga_exec_pass2	(mem:int, arg1:int, base:int, n:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute pass-2 auxiliary CLI verification command.
+tools/gs-cli/gs_main.gs:3688	ga_match_at_step	(acc:int, j:int, ctx:int) -> int	buf	Compare one byte at offset in auxiliary string match.
+tools/gs-cli/gs_main.gs:3697	ga_contains_outer	(acc:int, i:int, ctx:int) -> int	buf	Outer scan loop step for auxiliary substring search.
+tools/gs-cli/gs_main.gs:3706	ga_contains	(ctx:int, p:int, w:int) -> int	buf	Return 1 if auxiliary haystack contains needle slice.
+tools/gs-cli/gs_main.gs:3720	ga_in_list	(ctx:int, p:int, list:int) -> int	buf	Return 1 if target token appears in auxiliary token list.
+tools/gs-cli/gs_main.gs:3731	ga_w_scripts_gs	(dst:int) -> int	buf	Write "scripts/gs" path string into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3734	ga_w_canon_bin	(dst:int) -> int	buf	Write canonical tool binary path into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3737	ga_w_rtr_bin	(dst:int) -> int	buf	Write target router binary path into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3740	ga_w_test_all_bin	(dst:int) -> int	buf	Write gs_test_all.elf binary path into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3743	ga_w_self_test_bin	(dst:int) -> int	buf	Write self-test binary path into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3746	ga_w_canon	(dst:int) -> int	buf	Write "canon" command literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3749	ga_w_check	(dst:int) -> int	buf	Write "check" command literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3752	ga_w_verify	(dst:int) -> int	buf	Write "verify" command literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3755	ga_w_r_build	(dst:int) -> int	buf	Write "build" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3758	ga_w_r_run	(dst:int) -> int	buf	Write "run" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3761	ga_w_r_test	(dst:int) -> int	buf	Write "test" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3764	ga_w_r_check	(dst:int) -> int	buf	Write "check" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3767	ga_w_r_land	(dst:int) -> int	buf	Write "land" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3770	ga_w_r_query	(dst:int) -> int	buf	Write "query" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3773	ga_w_r_doctor	(dst:int) -> int	buf	Write "doctor" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3776	ga_w_r_mcp	(dst:int) -> int	buf	Write "mcp" route literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:3779	ga_w_test_all_flags	(dst:int) -> int	buf	Write default flags for gs_test_all invocation.
+tools/gs-cli/gs_main.gs:3786	ga_is_check	(p:int) -> int	buf	Return 1 if auxiliary arg matches "check".
+tools/gs-cli/gs_main.gs:3789	ga_is_list_canon	(p:int) -> int	buf	Return 1 if auxiliary arg matches "list-canon".
+tools/gs-cli/gs_main.gs:3792	ga_is_rtr_st	(p:int) -> int	buf	Return 1 if auxiliary arg matches router self-test flag.
+tools/gs-cli/gs_main.gs:3795	ga_is_route	(p:int) -> int	buf	Return 1 if auxiliary arg matches "route".
+tools/gs-cli/gs_main.gs:3798	ga_is_canon	(p:int) -> int	buf	Return 1 if auxiliary arg matches "canon".
+tools/gs-cli/gs_main.gs:3801	ga_is_verify	(p:int) -> int	buf	Return 1 if auxiliary arg matches "verify".
+tools/gs-cli/gs_main.gs:3804	ga_is_lint	(p:int) -> int	buf	Return 1 if auxiliary arg matches "lint".
+tools/gs-cli/gs_main.gs:3807	ga_is_audit_tree	(p:int) -> int	buf	Return 1 if auxiliary arg matches "audit-tree".
+tools/gs-cli/gs_main.gs:3810	ga_is_audit_tmp	(p:int) -> int	buf	Return 1 if auxiliary arg matches "audit-tmp".
+tools/gs-cli/gs_main.gs:3813	ga_is_exec_det	(p:int) -> int	buf	Return 1 if auxiliary arg matches "exec-det".
+tools/gs-cli/gs_main.gs:3816	ga_is_target_route	(p:int) -> int	buf	Return 1 if auxiliary arg matches "target-route".
+tools/gs-cli/gs_main.gs:3819	ga_is_matrix	(p:int) -> int	buf	Return 1 if auxiliary arg matches "matrix".
+tools/gs-cli/gs_main.gs:3822	ga_is_route_word	(p:int) -> int	buf	Return 1 if auxiliary arg is a valid route keyword.
+tools/gs-cli/gs_main.gs:3826	ga_is_json	(p:int) -> int	buf	Return 1 if auxiliary arg matches "--json".
+tools/gs-cli/gs_main.gs:3829	ga_is_tap	(p:int) -> int	buf	Return 1 if auxiliary arg matches "--tap".
+tools/gs-cli/gs_main.gs:3832	ga_starts_jobs_eq	(p:int) -> int	buf	Return 1 if auxiliary arg starts with "--jobs=".
+tools/gs-cli/gs_main.gs:3835	ga_starts_excl_eq	(p:int) -> int	buf	Return 1 if auxiliary arg starts with "--exclude=".
+tools/gs-cli/gs_main.gs:3839	ga_is_dash	(p:int) -> int	buf	Return 1 if auxiliary arg starts with "-".
+tools/gs-cli/gs_main.gs:3842	ga_is_test_all_flag	(ctx:int, p:int) -> int	buf	Return 1 if auxiliary arg is a valid gs_test_all flag.
+tools/gs-cli/gs_main.gs:3849	ga_check_no_dash_step	(acc:int, i:int, ctx:int) -> int	buf	Verify no unexpected dash-prefixed options remain in argv.
+tools/gs-cli/gs_main.gs:3857	ga_emit_route	(mem:int, sub:int) -> int	buf, write	Print resolved auxiliary route target to stdout.
+tools/gs-cli/gs_main.gs:3881	ga_do_check	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary check subcommand.
+tools/gs-cli/gs_main.gs:3941	ga_do_lint	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary lint subcommand.
+tools/gs-cli/gs_main.gs:3979	ga_do_canon	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary canon subcommand.
+tools/gs-cli/gs_main.gs:3998	ga_do_target_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary target-route subcommand.
+tools/gs-cli/gs_main.gs:4015	ga_check_test_opts_step	(acc:int, i:int, ctx:int) -> int	buf	Validate one option token for auxiliary test subcommand.
+tools/gs-cli/gs_main.gs:4025	ga_do_test	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execute auxiliary test subcommand via gs_test_all.elf.
+tools/gs-cli/gs_main.gs:4066	ga_is_ws	(c:int) -> int	buf	Return 1 if byte is ASCII whitespace.
+tools/gs-cli/gs_main.gs:4069	ga_write_dec_step	(acc:int, _i:int, ctx:int) -> int	buf	Emit one reversed decimal digit into auxiliary buffer.
+tools/gs-cli/gs_main.gs:4078	ga_rev_copy_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one byte in reverse order in auxiliary buffer.
+tools/gs-cli/gs_main.gs:4085	ga_append_dec	(ctx:int, dst:int, pos:int, val:int) -> int	buf	Append unsigned decimal integer to auxiliary buffer.
+tools/gs-cli/gs_main.gs:4095	ga_read_file	(path:int, buf:int, cap:int) -> int	buf, fs_rw, read, close	Read file contents read-only into auxiliary buffer.
+tools/gs-cli/gs_main.gs:4104	ga_w_abi_kw	(dst:int, k:int) -> int	buf	Write ABI keyword literal into auxiliary buffer.
+tools/gs-cli/gs_main.gs:4112	ga_is_cli_buf	(ctx:int, buf:int) -> int	buf	Return 1 if buffer matches CLI ABI signature keyword.
+tools/gs-cli/gs_main.gs:4129	ga_abi_find_ch_step	(acc:int, i:int, ctx:int) -> int	buf	Check one byte for target delimiter during ABI scan.
+tools/gs-cli/gs_main.gs:4138	ga_abi_find_ch	(ctx:int, buf:int, s:int, e:int, ch:int) -> int	buf	Return index of character ch in ABI line slice or -1.
+tools/gs-cli/gs_main.gs:4145	ga_abi_skip_ws_step	(acc:int, _i:int, ctx:int) -> int	buf	Advance offset past ASCII whitespace during ABI scan.
+tools/gs-cli/gs_main.gs:4152	ga_abi_param_step	(acc:int, _i:int, ctx:int) -> int	buf	Parse one parameter annotation in ABI signature scan.
+tools/gs-cli/gs_main.gs:4175	ga_abi_line	(ctx:int, st:int, buf:int, s:int, e:int) -> int	buf	Parse function ABI metadata from one source line.
+tools/gs-cli/gs_main.gs:4206	ga_abi_scan_step	(pos:int, _i:int, info:int) -> int	buf	Scan one source line for infer-abi entry signature.
+tools/gs-cli/gs_main.gs:4219	ga_is_infer_abi	(p:int) -> int	buf	Return 1 if auxiliary arg matches "infer-abi".
+tools/gs-cli/gs_main.gs:4223	ga_do_infer_abi	(mem:int, argc:int, base:int) -> int	mmap, fs_rw, read, write, close, exit_group	Infer entry ABI signature and flags from a .gs source file.
+tools/gs-cli/gs_main.gs:4273	ga_is_dx_run	(p:int) -> int	buf	Return 1 if auxiliary arg matches "dx-run".
+tools/gs-cli/gs_main.gs:4277	ga_is_dx_test	(p:int) -> int	buf	Return 1 if auxiliary arg matches "dx-test".
+tools/gs-cli/gs_main.gs:4281	ga_cat_cstr	(ctx:int, dst:int, pos:int, src:int) -> int	buf	Append NUL-terminated C string to auxiliary output buffer.
+tools/gs-cli/gs_main.gs:4288	ga_fnv_step	(acc:int, i:int, buf:int) -> int	buf	Mix one byte into 64-bit FNV-1a hash accumulator.
+tools/gs-cli/gs_main.gs:4292	ga_put_hex64	(dst:int, pos:int, val:int) -> int	buf	Write 16-character lowercase hex encoding of u64 to buffer.
+tools/gs-cli/gs_main.gs:4300	ga_ensure_zero8	(zpath:int, buf:int) -> int	buf, fs_rw, read, write, close	Ensure 8 zero bytes are written at buffer offset.
+tools/gs-cli/gs_main.gs:4312	ga_abi_infer_vals	(ctx:int, st:int, info:int, buf:int, n:int) -> int	buf	Compute inferred ABI mode values for dx-run build.
+tools/gs-cli/gs_main.gs:4330	ga_w_dx_p	(dst:int, k:int) -> int	buf	Write dx-run path prefix fragment into buffer.
+tools/gs-cli/gs_main.gs:4340	ga_w_dx_f	(dst:int, k:int) -> int	buf	Write dx-run flag fragment into buffer.
+tools/gs-cli/gs_main.gs:4352	ga_dx_build	(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int) -> int	buf, fs_rw, read, write, close, execve, proc, exit_group	Compile target .gs file for dx-run/dx-test execution.
+tools/gs-cli/gs_main.gs:4440	ga_dx_run_one	(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int	buf, fs_rw, read, write, close, execve, proc, exit_group	Execute a single compiled dx-test binary and report status.
+tools/gs-cli/gs_main.gs:4489	ga_dx_prep_root	(mem:int, root_ptr:int, raw_src:int) -> int	buf, fs_rw, close	Absolutize raw_src, walk up to repo root if root_ptr is default (mem+600), chdir to it, reset mem+600 to ".", and return absolutized src_ptr
+tools/gs-cli/gs_main.gs:4502	ga_do_dx_run	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, execve, proc, exit_group	Entry point for dx-run compile-and-execute helper.
+tools/gs-cli/gs_main.gs:4537	ga_do_dx_test	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, execve, proc, exit_group	Entry point for dx-test runner helper.
+tools/gs-cli/gs_main.gs:4596	ga_is_spec_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4600	ga_do_spec	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, close, write, execve, exit_group	Execve gs_spec_gen.elf (repo CAS first, then <root>/local/libexec/gs/).
+tools/gs-cli/gs_main.gs:4632	ga_is_opt_guard	(p:int) -> int	-	Return 1 if auxiliary arg matches "opt-guard".
+tools/gs-cli/gs_main.gs:4637	ga_opt_guard_step	(bad:int, i:int, base:int) -> int	-	Returns: int result.
+tools/gs-cli/gs_main.gs:4641	ga_do_opt_guard	(mem:int, argc:int, base:int) -> int	mmap, write, exit_group	Execute fail-closed unknown-option guard check.
+tools/gs-cli/gs_main.gs:4658	ga_is_dispatch	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4661	ga_is_help_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4664	ga_is_gs_no_root	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4667	ga_is_doctor_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4670	ga_is_doctor_ok	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4673	ga_is_gs_root_a	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4676	ga_is_gs_root_b	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4679	ga_is_apps_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4682	ga_is_pins_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4685	ga_is_seed_a	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4688	ga_is_seed_b	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:4691	ga_copy_av_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer for dispatch forwarding.
+tools/gs-cli/gs_main.gs:4699	ga_exec_gs	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int	mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Execve gs binary with forwarded dispatch argv.
+tools/gs-cli/gs_main.gs:4721	ga_exec_seed	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int	buf, fs_rw, write, execve, exit_group	Execve gs-seed binary with forwarded dispatch argv.
+tools/gs-cli/gs_main.gs:4751	ga_is_help_skip	(p:int) -> int	buf	Return 1 if help flag should skip route execution.
+tools/gs-cli/gs_main.gs:4754	ga_is_ci_stats	(p:int) -> int	buf	Return 1 if dispatch target is ci-stats.
+tools/gs-cli/gs_main.gs:4757	ga_is_canon_sub_check	(p:int) -> int	buf	Return 1 if dispatch target is canon check.
+tools/gs-cli/gs_main.gs:4760	ga_is_replay_cmd	(p:int) -> int	buf	Return 1 if dispatch target is replay.
+tools/gs-cli/gs_main.gs:4763	ga_is_selftest_flag	(p:int) -> int	buf	Return 1 if argument matches "--selftest".
+tools/gs-cli/gs_main.gs:4766	ga_is_run_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run.
+tools/gs-cli/gs_main.gs:4769	ga_is_dx_smoke_cmd	(p:int) -> int	buf	Return 1 if dispatch target is dx-smoke.
+tools/gs-cli/gs_main.gs:4772	ga_is_run_sb_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run-sandboxed.
+tools/gs-cli/gs_main.gs:4775	ga_is_handoff_cmd	(p:int) -> int	buf	Return 1 if dispatch target is handoff.
+tools/gs-cli/gs_main.gs:4778	ga_is_evolve_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve.
+tools/gs-cli/gs_main.gs:4781	ga_is_evolve_apply_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve-apply.
+tools/gs-cli/gs_main.gs:4784	ga_is_apply_flag	(p:int) -> int	buf	Return 1 if argument matches "--apply".
+tools/gs-cli/gs_main.gs:4787	ga_is_impact_cmd	(p:int) -> int	buf	Return 1 if dispatch target is impact.
+tools/gs-cli/gs_main.gs:4790	ga_is_graph_cmd	(p:int) -> int	buf	Return 1 if dispatch target is graph.
+tools/gs-cli/gs_main.gs:4793	ga_is_impact_ok_opt	(p:int) -> int	buf	Return 1 if argument is a valid impact option.
+tools/gs-cli/gs_main.gs:4796	ga_is_json_flag	(p:int) -> int	buf	Return 1 if argument matches "--json".
+tools/gs-cli/gs_main.gs:4799	ga_is_tap_flag	(p:int) -> int	buf	Return 1 if argument matches "--tap".
+tools/gs-cli/gs_main.gs:4802	ga_is_unified_a	(p:int) -> int	buf	Return 1 if dispatch target matches unified group A.
+tools/gs-cli/gs_main.gs:4805	ga_is_unified_b	(p:int) -> int	buf	Return 1 if dispatch target matches unified group B.
+tools/gs-cli/gs_main.gs:4808	ga_is_sha_verify_cmd	(p:int) -> int	buf	Return 1 if dispatch target is sha-verify.
+tools/gs-cli/gs_main.gs:4811	ga_is_release_check_cmd	(p:int) -> int	buf	Return 1 if dispatch target is release-check.
+tools/gs-cli/gs_main.gs:4814	ga_is_audit_tree_cmd	(p:int) -> int	buf	Return 1 if dispatch target is audit-tree.
+tools/gs-cli/gs_main.gs:4818	ga_fork_exec_wait	(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int	buf, fs_rw, close, proc, execve, exit_group	Fork, execve target vector, and wait for exit status.
+tools/gs-cli/gs_main.gs:4839	ga_run_capture	(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Fork/exec child command and capture stdout into buffer.
+tools/gs-cli/gs_main.gs:4865	ga_build_rp	(mem:int, root_ptr:int, dst:int, suf:int) -> int	buf	Build root-relative path string into dispatch buffer.
+tools/gs-cli/gs_main.gs:4870	ga_ensure_cas	(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d23:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure dispatch CAS binary exists and is up to date.
+tools/gs-cli/gs_main.gs:4898	ga_exec_pass	(mem:int, bin:int, argc:int, base:int, extra1:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve target binary and forward exit code.
+tools/gs-cli/gs_main.gs:4912	ga_do_canon_check	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run canon check verification route.
+tools/gs-cli/gs_main.gs:4948	ga_p535_cas	(mem:int) -> int	buf	Write CAS path fragment for phase 535 route.
+tools/gs-cli/gs_main.gs:4952	ga_p536_tools	(mem:int) -> int	buf	Write tools/ path fragment for phase 536 route.
+tools/gs-cli/gs_main.gs:4956	ga_p536_scripts	(mem:int) -> int	buf	Write scripts/ path fragment for phase 536 route.
+tools/gs-cli/gs_main.gs:4960	ga_ensure_cas0	(mem:int, root_ptr:int, _ws:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure primary CAS helper binary at slot 0 exists.
+tools/gs-cli/gs_main.gs:4965	ga_do_ci_stats	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Run ci-stats dispatch route.
+tools/gs-cli/gs_main.gs:4971	ga_put_dec	(dst:int, pos:int, v:int) -> int	buf	Format non-negative decimal integer into buffer.
+tools/gs-cli/gs_main.gs:4992	ga_do_replay	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run replay dispatch route.
+tools/gs-cli/gs_main.gs:5033	ga_do_run_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run generic execution dispatch route.
+tools/gs-cli/gs_main.gs:5053	ga_p535_hand	(mem:int) -> int	buf	Write handoff path fragment for phase 535 route.
+tools/gs-cli/gs_main.gs:5057	ga_cas0_exec_pass	(mem:int, root_ptr:int, _ws:int, argc:int, base:int, extra:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve CAS slot-0 binary and pass through exit code.
+tools/gs-cli/gs_main.gs:5062	ga_do_handoff	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run handoff dispatch route.
+tools/gs-cli/gs_main.gs:5075	ga_do_evolve_route	(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run evolve dispatch route.
+tools/gs-cli/gs_main.gs:5086	ga_do_impact_graph	(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run impact/graph dispatch route.
+tools/gs-cli/gs_main.gs:5098	ga_ensure_unified	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure unified CLI CAS binary exists.
+tools/gs-cli/gs_main.gs:5104	ga_do_unified_route	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run unified CLI dispatch route.
+tools/gs-cli/gs_main.gs:5109	ga_do_release_check	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run release-check dispatch route.
+tools/gs-cli/gs_main.gs:5123	ga_do_run_sandboxed	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run run-sandboxed dispatch route.
+tools/gs-cli/gs_main.gs:5130	ga_do_test_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run test dispatch route.
+tools/gs-cli/gs_main.gs:5138	ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Invoke one smoke-test subprocess and check exit code.
+tools/gs-cli/gs_main.gs:5152	ga_smk	(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run single dx-smoke check entry.
+tools/gs-cli/gs_main.gs:5157	ga_smk2	(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run two-argument dx-smoke check entry.
+tools/gs-cli/gs_main.gs:5165	ga_smk_tp	(mem:int, off:int, tail:int) -> int	buf	Write dx-smoke target path literal into buffer.
+tools/gs-cli/gs_main.gs:5169	ga_smk_a0	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg0 literal into buffer.
+tools/gs-cli/gs_main.gs:5173	ga_smk_a2	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg2 literal into buffer.
+tools/gs-cli/gs_main.gs:5177	ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run full dx-smoke suite across core CLI commands.
+tools/gs-cli/gs_main.gs:5202	ga_is_atlas_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:5208	ga_is_atlas_init	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:5215	ga_is_atlas_guide	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:5221	ga_is_atlas_check	(p:int) -> int	-	Args: p.
+tools/gs-cli/gs_main.gs:5229	ga_is_atlas_selftest	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
+tools/gs-cli/gs_main.gs:5233	ga_atlas_has_pos_step	(found:int, i:int, abase:int) -> int	buf	Accumulator step returning 1 if any forwarded argv is a positional non-flag path.
+tools/gs-cli/gs_main.gs:5237	ga_w_atlas_enf_bin	(dst:int) -> int	buf	Write "<root>/local/bin/gs-atlas-enforce\0" into `dst` and return 32.
+tools/gs-cli/gs_main.gs:5243	ga_exec_atlas_enf	(mem:int, flag_ptr:int, argc:int, abase:int, root_ptr:int, add_root:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execve `<root>/local/bin/gs-atlas-enforce` with canonical flag and optional root fallback.
+tools/gs-cli/gs_main.gs:5267	ga_do_atlas_route	(mem:int, argc:int, abase:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Route `gs atlas <init|guide|check|--selftest>` to `gs-atlas-enforce`.
+tools/gs-cli/gs_main.gs:5304	ga_doctor_atlas_fallback	(b:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Fall back from `gs doctor` to `gs-atlas-enforce --check-atlas` outside a GS repo root.
+tools/gs-cli/gs_main.gs:5327	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
+tools/gs-cli/gs_main.gs:5429	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	Advance byte slice scan for target u8 value.
+tools/gs-cli/gs_main.gs:5437	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Return index of byte value in slice or -1 if absent.
+tools/gs-cli/gs_main.gs:5468	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Copy byte slice into unified destination buffer.
+tools/gs-cli/gs_main.gs:5471	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Append NUL-terminated C string into unified buffer.
+tools/gs-cli/gs_main.gs:5478	gu_lower	(ch:int) -> int	buf	Convert ASCII uppercase letter byte to lowercase.
+tools/gs-cli/gs_main.gs:5482	gu_emit_u64_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Extract one decimal digit of u64 into unified buffer.
+tools/gs-cli/gs_main.gs:5492	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Copy reversed decimal digit byte in unified buffer.
+tools/gs-cli/gs_main.gs:5498	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Emit decimal string representation of u64 value.
+tools/gs-cli/gs_main.gs:5507	gu_is_hex	(ch:int) -> int	buf	Return 1 if byte is an ASCII hexadecimal digit.
+tools/gs-cli/gs_main.gs:5511	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Validate one byte of a 64-character hex digest.
+tools/gs-cli/gs_main.gs:5515	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Compare one byte of two hex digest strings.
+tools/gs-cli/gs_main.gs:5522	gu_put_slash	(dst:int, off:int) -> int	buf	Write single '/' path separator byte to buffer.
+tools/gs-cli/gs_main.gs:5526	gu_put_str_seed	(dst:int, off:int) -> int	buf	Write gs-seed relative path literal into buffer.
+tools/gs-cli/gs_main.gs:5531	gu_put_str_stages	(dst:int, off:int) -> int	buf	Write bootstrap/stages/ path literal into buffer.
+tools/gs-cli/gs_main.gs:5536	gu_put_str_sums	(dst:int, off:int) -> int	buf	Write SHA256SUMS filename literal into buffer.
+tools/gs-cli/gs_main.gs:5541	gu_put_str_arena	(dst:int, off:int) -> int	buf	Write std/arena.gs path literal into buffer.
+tools/gs-cli/gs_main.gs:5546	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Write scripts/gs path literal into buffer.
+tools/gs-cli/gs_main.gs:5551	gu_put_dot	(dst:int, off:int) -> int	buf	Write '.' path literal into buffer.
+tools/gs-cli/gs_main.gs:5556	gu_sha256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Hash one chunk of file bytes into SHA-256 context.
+tools/gs-cli/gs_main.gs:5574	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Compute SHA-256 hex digest of file using O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:5589	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Return 1 if path can be opened read-only with O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:5594	gu_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Read small file read-only into unified scratch buffer.
+tools/gs-cli/gs_main.gs:5604	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Verify one SHA256SUMS manifest line against live file.
+tools/gs-cli/gs_main.gs:5651	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Verify all entries in SHA256SUMS manifest file.
+tools/gs-cli/gs_main.gs:5665	gu_doc_w_u64	(b:int, dst:int, p:int, v:int) -> int	buf	Write formatted u64 metric value for doctor output.
+tools/gs-cli/gs_main.gs:5676	gu_cmd_doctor_root_c	(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int) -> int	fs_ro, fs_rw, buf, execve, exit_group	Execute doctor check for root and optionally write cache.
+tools/gs-cli/gs_main.gs:5744	gu_cmd_doctor_root	(b:int, root_ptr:int) -> int	fs_ro, fs_rw, buf	Run doctor health checks against specified repository root.
+tools/gs-cli/gs_main.gs:5748	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Entry point for in-process doctor command.
+tools/gs-cli/gs_main.gs:5754	gu_at_flush_line	(vctx:int) -> int	buf	Flush one buffered audit-tree output line to stdout.
+tools/gs-cli/gs_main.gs:5774	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Process one byte during audit-tree directory scan.
+tools/gs-cli/gs_main.gs:5791	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Process one read chunk during audit-tree scan.
+tools/gs-cli/gs_main.gs:5807	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Run repository tree hygiene audit without spawning shell.
+tools/gs-cli/gs_main.gs:5852	gu_eq_selftest2	(p:int) -> int	buf	Return 1 if string matches "--selftest" flag.
+tools/gs-cli/gs_main.gs:5857	gu_eq_matrix	(p:int) -> int	buf	Return 1 if string matches "matrix" command.
+tools/gs-cli/gs_main.gs:5862	gu_eq_route_kw	(p:int) -> int	buf	Return 1 if string matches target-route keyword.
+tools/gs-cli/gs_main.gs:5867	gu_eq_t_x86	(p:int) -> int	buf	Return 1 if target matches x86_64 Linux ELF64.
+tools/gs-cli/gs_main.gs:5872	gu_eq_t_arm	(p:int) -> int	buf	Return 1 if target matches aarch64 Linux ELF64.
+tools/gs-cli/gs_main.gs:5877	gu_eq_t_wasm	(p:int) -> int	buf	Return 1 if target matches wasm32-mvp.
+tools/gs-cli/gs_main.gs:5882	gu_tcr_tid	(p:int) -> int	buf	Map target triple string to numeric target ID.
+tools/gs-cli/gs_main.gs:5888	gu_tcr_caps	(tid:int) -> int	buf	Return capability bitmask for target platform ID.
+tools/gs-cli/gs_main.gs:5892	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Accumulate one decimal digit in unified u64 parser.
+tools/gs-cli/gs_main.gs:5900	gu_parse_u64	(p:int) -> int	buf	Parse decimal unsigned 64-bit integer from slice.
+tools/gs-cli/gs_main.gs:5905	gu_tcr_check	(tid:int, req:int) -> int	buf	Verify required capabilities are supported by target ID.
+tools/gs-cli/gs_main.gs:5909	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Run target platform capability routing check.
+tools/gs-cli/gs_main.gs:6019	gm_is_brief	(p:int) -> int	buf	Return 1 if argument matches "brief" subcommand.
+tools/gs-cli/gs_main.gs:6024	gm_brief_is_help	(p:int) -> int	buf	Return 1 if brief option is -h or --help.
+tools/gs-cli/gs_main.gs:6029	gm_err_unk_opt_brief	(a:int, al:int) -> int	io, write	Emit fail-closed unknown-option error for gs brief.
+tools/gs-cli/gs_main.gs:6035	gm_brief_has_canon_step	(found:int, i:int, ctx:int) -> int	buf	Scan one position for canonical brief marker.
+tools/gs-cli/gs_main.gs:6042	gm_brief_has_canon	(p:int, n:int, ctx:int) -> int	buf	Return 1 if brief payload contains canonical marker.
+tools/gs-cli/gs_main.gs:6048	gm_brief_try_sock	(ctx:int, sa:int, slen:int, req:int, rlen_maxr:int, resp:int) -> int	buf, net_tcp, read, write, close	Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
+tools/gs-cli/gs_main.gs:6068	gm_brief_query_atlas	(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Query resident atlas metadata for gs brief.
+tools/gs-cli/gs_main.gs:6087	gm_brief_is_err	(resp:int, n:int) -> int	buf	Return 1 if brief response indicates an error status.
+tools/gs-cli/gs_main.gs:6091	gm_brief_is_swarm	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-ready" CLI flag.
+tools/gs-cli/gs_main.gs:6097	gm_sr_eq_step	(ok:int, i:int, ctx:int) -> int	buf	Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
+tools/gs-cli/gs_main.gs:6102	gm_sr_eq	(a:int, al:int, b:int, bl:int, ctx:int) -> int	buf	Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
+tools/gs-cli/gs_main.gs:6109	gm_sr_is_empty	(p:int, l:int) -> int	buf	Return 1 if slice [p..p+l) is empty, "-", or "none".
+tools/gs-cli/gs_main.gs:6115	gm_sr_find_ch_step	(pos:int, _i:int, ctx:int) -> int	buf	Advance offset inside [pos..end) to next byte matching ch or end.
+tools/gs-cli/gs_main.gs:6123	gm_sr_find_ch	(buf:int, start:int, endp:int, ch:int, ctx:int) -> int	buf	Find byte ch in buf starting at start up to endp; returns endp if absent.
+tools/gs-cli/gs_main.gs:6128	gm_sr_col_step	(pos:int, idx:int, ctx:int) -> int	buf	Advance to start of TSV column target inside line [ls..le); returns le if missing.
+tools/gs-cli/gs_main.gs:6138	gm_sr_get_col	(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int	buf	Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
+tools/gs-cli/gs_main.gs:6151	gm_sr_is_done_step	(pos:int, _i:int, ctx:int) -> int	buf	Check whether line contains a DONE row matching target id slice.
+tools/gs-cli/gs_main.gs:6177	gm_sr_is_done	(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int	buf	Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
+tools/gs-cli/gs_main.gs:6183	gm_sr_deps_step	(pos:int, _i:int, ctx:int) -> int	buf	Verify each comma-separated token in depends_on is DONE in roadmap TSV.
+tools/gs-cli/gs_main.gs:6197	gm_sr_deps_ok	(buf:int, n:int, ds:int, dl:int, ctx:int) -> int	buf	Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
+tools/gs-cli/gs_main.gs:6205	gm_brief_is_swarm_free	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-free" CLI flag.
+tools/gs-cli/gs_main.gs:6210	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
+tools/gs-cli/gs_main.gs:6242	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
+tools/gs-cli/gs_main.gs:6282	gm_brief_is_status	(p:int) -> int	buf	Match exact NUL-terminated "--status" CLI flag.
+tools/gs-cli/gs_main.gs:6286	gm_st_kind	(p:int, l:int) -> int	buf	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
+tools/gs-cli/gs_main.gs:6294	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	buf	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
+tools/gs-cli/gs_main.gs:6319	gm_brief_is_json	(p:int) -> int	buf	Return 1 when ptr matches exact NUL-terminated "--json".
+tools/gs-cli/gs_main.gs:6323	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	buf, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
+tools/gs-cli/gs_main.gs:6336	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
+tools/gs-cli/gs_main.gs:6359	gm_st_emit_sock	(pbuf:int, stbuf:int, is_ipc:int) -> int	buf, fs_rw, write, read	Probe one AF_UNIX socket path via lstat and emit "up" or "down".
+tools/gs-cli/gs_main.gs:6366	gm_do_brief_status	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_c
+tools/gs-cli/gs_main.gs:6438	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
+tools/gs-cli/gs_main.gs:6500	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Returns: int result.
+tools/gs-cli/gs_main.gs:6539	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
+tools/gs-cli/gs_main.gs:6608	main	(_argc0:int) -> int	mmap	Process entrypoint allocating arena and invoking gm_entry_main.
 tools/gs-cli/gs_multicall_router.gs:8	mc_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte (0..255) from buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:10	mc_sb	(b:int, o:int, v:int) -> int	buf	Writes the low 8 bits of v into buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:13	mc_u64	(b:int, o:int) -> int	buf	Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
