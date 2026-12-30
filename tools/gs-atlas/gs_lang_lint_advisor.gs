@@ -145,12 +145,19 @@ effect(mmap) fn m_sysw(b: int, p: int) -> int =
   (p + 10 <= buf_u64(b, 1480) && rd_u8(b, p + 0) == 115 && rd_u8(b, p + 1) == 121 && rd_u8(b, p + 2) == 115 && rd_u8(b, p + 3) == 95 && rd_u8(b, p + 4) == 119 && rd_u8(b, p + 5) == 114 && rd_u8(b, p + 6) == 105 && rd_u8(b, p + 7) == 116 && rd_u8(b, p + 8) == 101 && rd_u8(b, p + 9) == 40) ? 1 : 0;
 
 
-/// Advance line end cursor at slot 1612 until newline or EOF.
+/// Check 4 bytes from p for newline using single-pass early stop.
+effect(mmap) fn find_nl_4(b: int, p: int, fend: int) -> int =
+  (p >= fend || rd_u8(b, p) == 10) ? p :
+  (p + 1 >= fend || rd_u8(b, p + 1) == 10) ? (p + 1) :
+  (p + 2 >= fend || rd_u8(b, p + 2) == 10) ? (p + 2) :
+  (p + 3 >= fend || rd_u8(b, p + 3) == 10) ? (p + 3) : (p + 4);
+
+/// Advance line end cursor at slot 1612 by up to 4 bytes per step until newline or EOF.
 effect(mmap) fn find_nl_step(b: int, _i: int) -> int =
   let p = buf_u64(b, 1612) in
   let fend = buf_u64(b, 1480) in
   (p >= fend || rd_u8(b, p) == 10) ? b :
-  (let _n = buf_set_u64(b, 1612, p + 1) in b);
+  (let _n = buf_set_u64(b, 1612, find_nl_4(b, p, fend)) in b);
 
 /// Advance first-non-space cursor at slot 1620 over spaces and tabs.
 effect(mmap) fn skip_ws_step(b: int, _i: int) -> int =
@@ -180,7 +187,7 @@ effect(mmap) fn count_paren_args(b: int, p: int) -> int =
   let _x = buf_set_u64(b, 1644, 0) in
   let _c = buf_set_u64(b, 1652, 0) in
   let _z = buf_set_u64(b, 1660, 0) in
-  let b1 = iterate(count_args_step, 512, b) in
+  let b1 = iterate(count_args_step, 128, b) in
   buf_u64(b1, 1660) == 0 ? 0 : (buf_u64(b1, 1652) + 1);
 
 /// Find '(' starting from slot 1628 within current line.
@@ -190,23 +197,24 @@ effect(mmap) fn find_lp_step(b: int, _i: int) -> int =
   (p >= le || rd_u8(b, p) == 40) ? b :
   (let _n = buf_set_u64(b, 1628, p + 1) in b);
 
-/// Advance cursor 1668 across current line to check inline patterns.
+/// Advance cursor 1668 across current line with first-char fast filter.
 effect(mmap) fn scan_inline_step(b: int, _i: int) -> int =
   let p = buf_u64(b, 1668) in
   let le = buf_u64(b, 1612) in
   p >= le ? b :
-  (let _sw = m_sysw(b, p) == 1 ? buf_set_u64(b, 1540, 1) : 0 in
-   let b1 = m_iter(b, p) == 1 ?
-     (let nargs = count_paren_args(b, p + 7) in
+  (let ch = rd_u8(b, p) in
+   let b1 = (ch == 115 && m_sysw(b, p) == 1) ? (let _sw = buf_set_u64(b, 1540, 1) in b) : b in
+   let b2 = (ch == 105 && m_iter(b1, p) == 1) ?
+     (let nargs = count_paren_args(b1, p + 7) in
       nargs > 6 ?
-        (let _k = buf_set_u64(b, 1564, buf_u64(b, 1564) + 1) in
-         let _t = buf_set_u64(b, 1596, buf_u64(b, 1596) + 1) in
-         emit_iter_gt6(b, buf_u64(b, 1508))) : b) : b in
-   let b2 = (m_ret1(b1, p) == 1 || m_ret2(b1, p) == 1) ?
-     (let _se = buf_set_u64(b1, 1676, 1) in
-      let _sl = buf_set_u64(b1, 1684, buf_u64(b1, 1508)) in b1) : b1 in
-   let _n = buf_set_u64(b2, 1668, p + 1) in
-   b2);
+        (let _k = buf_set_u64(b1, 1564, buf_u64(b1, 1564) + 1) in
+         let _t = buf_set_u64(b1, 1596, buf_u64(b1, 1596) + 1) in
+         emit_iter_gt6(b1, buf_u64(b1, 1508))) : b1) : b1 in
+   let b3 = (ch == 114 && (m_ret1(b2, p) == 1 || m_ret2(b2, p) == 1)) ?
+     (let _se = buf_set_u64(b2, 1676, 1) in
+      let _sl = buf_set_u64(b2, 1684, buf_u64(b2, 1508)) in b2) : b2 in
+   let _n = buf_set_u64(b3, 1668, p + 1) in
+   b3);
 
 /// Increment finding counter at slot off and total findings at 1596.
 effect(mmap) fn bump_finding(b: int, off: int) -> int =
@@ -218,7 +226,7 @@ effect(mmap) fn bump_finding(b: int, off: int) -> int =
 effect(mmap) fn find_fn_after_eff(b: int, p: int) -> int =
   let _s = buf_set_u64(b, 1628, p) in
   let _d = buf_set_u64(b, 1636, 0) in
-  let b1 = iterate(skip_to_rparen_step, 128, b) in
+  let b1 = iterate(skip_to_rparen_step, 64, b) in
   let q = buf_u64(b1, 1628) in
   let _ws = buf_set_u64(b1, 1620, q) in
   let b2 = iterate(skip_ws_step, 64, b1) in
@@ -248,7 +256,7 @@ effect(mmap) fn process_line(b: int, fns: int, le: int, line: int) -> int =
     emit_main_no_eff(bump_finding(b, 1548), line) : b in
   let b2 = is_any_fn == 1 ?
     (let _lp0 = buf_set_u64(b1, 1628, fn_pos) in
-     let bx = iterate(find_lp_step, 128, b1) in
+     let bx = iterate(find_lp_step, 64, b1) in
      let nargs = count_paren_args(bx, buf_u64(bx, 1628)) in
      nargs > 6 ? emit_fn_gt6(bump_finding(bx, 1556), line) : bx) : b1 in
   let b3 = is_any_fn == 1 ?
@@ -271,10 +279,10 @@ effect(mmap) fn scan_line_step(b: int, _i: int) -> int =
   pos >= fend ? b :
   (let _ls = buf_set_u64(b, 1604, pos) in
    let _le0 = buf_set_u64(b, 1612, pos) in
-   let b1 = iterate(find_nl_step, 4096, b) in
+   let b1 = iterate(find_nl_step, 128, b) in
    let le = buf_u64(b1, 1612) in
    let _ws0 = buf_set_u64(b1, 1620, pos) in
-   let b2 = iterate(skip_ws_step, 256, b1) in
+   let b2 = iterate(skip_ws_step, 64, b1) in
    let fns = buf_u64(b2, 1620) in
    let line = buf_u64(b2, 1508) in
    let b3 = fns < le ? process_line(b2, fns, le, line) : b2 in
