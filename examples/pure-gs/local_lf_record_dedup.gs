@@ -17,16 +17,19 @@ effect(mmap,read,write) fn ld_run()->int =
   let count=ld_prepare(p,0-n-1) in count<0 ? 0-count :
   sys_write(1,p+8192,count)==count ? 0 : 7;
 
+/// Return canonical stderr file descriptor (2) for diagnostic writes.
+fn ld_stderr_fd()->int = 2;
+
 /// Emit one explicit normal status diagnostic when possible.
 effect(write) fn ld_report(rc:int)->int =
   rc==0 ? 0 :
-  let w=rc==3 ? sys_write(2,"input limit\n",12) :
-    rc==4 ? sys_write(2,"record length limit\n",20) :
-    rc==5 ? sys_write(2,"record count limit\n",19) :
-    rc==6 ? sys_write(2,"read error\n",11) :
-    rc==7 ? sys_write(2,"write error\n",12) :
-    rc==9 ? sys_write(2,"unexpected argument; use stdin\n",31) :
-    sys_write(2,"internal error\n",15) in rc+(w&0);
+  let w=rc==3 ? sys_write(ld_stderr_fd(),"input limit\n",12) :
+    rc==4 ? sys_write(ld_stderr_fd(),"record length limit\n",20) :
+    rc==5 ? sys_write(ld_stderr_fd(),"record count limit\n",19) :
+    rc==6 ? sys_write(ld_stderr_fd(),"read error\n",11) :
+    rc==7 ? sys_write(ld_stderr_fd(),"write error\n",12) :
+    rc==9 ? sys_write(ld_stderr_fd(),"unexpected argument; use stdin\n",31) :
+    sys_write(ld_stderr_fd(),"internal error\n",15) in rc+(w&0);
 
 /// Dispatch the local no-argument transformation, with explicit process exit.
 effect(mmap,read,write,exit) fn main()->int = sys_exit(ld_report(ld_run()));

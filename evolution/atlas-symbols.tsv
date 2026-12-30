@@ -1243,8 +1243,9 @@ examples/pure-gs/local_byte_window_batch.gs:9	bwb_argv_pair	(p:int,i:int)->int	b
 examples/pure-gs/local_byte_window_batch.gs:17	bwb_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
 examples/pure-gs/local_byte_window_batch.gs:25	bwb_publish	(p:int,n:int,count:int)->int	buf,write	For a larger plan, validate and prepare its complete disjoint output before publishing.
 examples/pure-gs/local_byte_window_batch.gs:34	bwb_run	()->int	mmap,read,write	Validate the complete plan, capture the complete bounded raw input, then publish once.
-examples/pure-gs/local_byte_window_batch.gs:44	bwb_report	(rc:int)->int	write	Preserve the single-window normal diagnostics; add one precise bounded-output rejection.
-examples/pure-gs/local_byte_window_batch.gs:55	main	()->int	mmap,read,write,exit	Dispatch the exact bounded ordered selection with explicit process exit.
+examples/pure-gs/local_byte_window_batch.gs:44	bwb_stderr_fd	()->int	-	Return canonical stderr file descriptor (2) for diagnostic writes.
+examples/pure-gs/local_byte_window_batch.gs:47	bwb_report	(rc:int)->int	write	Preserve the single-window normal diagnostics; add one precise bounded-output rejection.
+examples/pure-gs/local_byte_window_batch.gs:58	main	()->int	mmap,read,write,exit	Dispatch the exact bounded ordered selection with explicit process exit.
 examples/pure-gs/local_byte_window_batch_core.gs:8	bwb_pair_count	(argc:int)->int	-	Return the number of ordered offset/length pairs from an exact CLI argument count, or -1.
 examples/pure-gs/local_byte_window_batch_core.gs:13	bwb_measure	(total:int,i:int,p:int,n:int)->int	buf	Range errors retain the first rejection; at most 16*4096 bytes can be summed.
 examples/pure-gs/local_byte_window_batch_core.gs:19	bwb_copy_byte	(out:int,i:int,p:int,off:int)->int	buf	Append one opaque raw byte within an already validated window and disjoint output prefix.
@@ -1255,8 +1256,9 @@ examples/pure-gs/local_byte_window_core.gs:16	bw_arg	(p:int)->int	buf	Return the
 examples/pure-gs/local_byte_window_core.gs:23	bw_range	(n:int,off:int,length:int)->int	-	The inherited byte-slice predicate uses subtraction, not potentially overflowing endpoint addition.
 examples/pure-gs/local_lf_record_dedup.gs:5	ld_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after n bytes.
 examples/pure-gs/local_lf_record_dedup.gs:12	ld_run	()->int	mmap,read,write	Capture raw stdin completely before the pure record transformation; publish once on success.
-examples/pure-gs/local_lf_record_dedup.gs:21	ld_report	(rc:int)->int	write	Emit one explicit normal status diagnostic when possible.
-examples/pure-gs/local_lf_record_dedup.gs:32	main	()->int	mmap,read,write,exit	Dispatch the local no-argument transformation, with explicit process exit.
+examples/pure-gs/local_lf_record_dedup.gs:21	ld_stderr_fd	()->int	-	Return canonical stderr file descriptor (2) for diagnostic writes.
+examples/pure-gs/local_lf_record_dedup.gs:24	ld_report	(rc:int)->int	write	Emit one explicit normal status diagnostic when possible.
+examples/pure-gs/local_lf_record_dedup.gs:35	main	()->int	mmap,read,write,exit	Dispatch the local no-argument transformation, with explicit process exit.
 examples/pure-gs/local_lf_record_dedup_core.gs:6	ld_init	(p:int)->int	buf	Clear the logical record count, retained descriptor count, output bytes and current input start.
 examples/pure-gs/local_lf_record_dedup_core.gs:13	ld_eq_byte	(ok:int,i:int,a:int,b:int)->int	buf	Observe one opaque byte pair without reading outside the supplied equal-length records.
 examples/pure-gs/local_lf_record_dedup_core.gs:18	ld_find	(found:int,i:int,p:int,start:int,len:int)->int	buf	Return first index, -1 absent, or -2 for inconsistent prior descriptor geometry.
@@ -1298,8 +1300,9 @@ examples/pure-gs/local_reading_log_io.gs:74	rl_display_extras	(out:int,off:int,s
 examples/pure-gs/local_reading_log_io.gs:82	rl_write	(p:int,n:int)->int	write	Return 0 only for a complete normal output write, otherwise 7.
 examples/pure-gs/local_reading_log_io.gs:85	rl_run_analyze	(p:int,n:int,version:int)->int	buf,write	Analyze complete local reading input then write the requested canonical data schema.
 examples/pure-gs/local_reading_log_io.gs:90	rl_run_data	(p:int,n:int,mode:int)->int	buf,write	Inspect or explicitly migrate only a validated exact supplied data record.
-examples/pure-gs/local_reading_log_io.gs:97	rl_report	(rc:int)->int	write	Emit one exact normal error diagnostic if possible; return authoritative status.
-examples/pure-gs/local_reading_log_io.gs:110	rl_run	(mode:int)->int	mmap,read,write	Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
+examples/pure-gs/local_reading_log_io.gs:97	rl_stderr_fd	()->int	-	Return canonical stderr file descriptor (2) for diagnostic writes.
+examples/pure-gs/local_reading_log_io.gs:100	rl_report	(rc:int)->int	write	Emit one exact normal error diagnostic if possible; return authoritative status.
+examples/pure-gs/local_reading_log_io.gs:113	rl_run	(mode:int)->int	mmap,read,write	Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
 examples/pure-gs/local_reading_log_mean.gs:4	main	()->int	mmap,read,write,exit	Render an exact validated local Reading Log mean report and return normal process status.
 examples/pure-gs/local_reading_log_mean_core.gs:6	rl_mean_floor_v1	(entries:int,total:int)->int	-	Only base metrics are needed; optional v2 maximum/distinct fields are not reconstructed.
 examples/pure-gs/local_reading_log_mean_core.gs:11	rl_mean_display	(p:int)->int	buf	Empty entries have explicit UNKNOWN; a nonempty zero-minute summary has numeric zero.
@@ -1339,8 +1342,9 @@ examples/pure-gs/local_text_metrics_io.gs:42	tm_display_extras	(out:int,off:int,
 examples/pure-gs/local_text_metrics_io.gs:50	tm_write	(p:int,n:int)->int	write	Return normal I/O status; do not claim success on short/error return.
 examples/pure-gs/local_text_metrics_io.gs:54	tm_run_analyze	(p:int,n:int,version:int)->int	buf,write	Analyze raw bytes, then emit the specified exact summary schema.
 examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data	(p:int,n:int,mode:int)->int	buf,write	Inspect or explicitly migrate only a validated supplied summary.
-examples/pure-gs/local_text_metrics_io.gs:68	tm_report	(rc:int)->int	write	Report errors on stderr when possible; return authoritative normal code.
-examples/pure-gs/local_text_metrics_io.gs:81	tm_run	(mode:int)->int	mmap,read,write	Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
+examples/pure-gs/local_text_metrics_io.gs:68	tm_stderr_fd	()->int	-	Return canonical stderr file descriptor (2) for diagnostic writes.
+examples/pure-gs/local_text_metrics_io.gs:71	tm_report	(rc:int)->int	write	Report errors on stderr when possible; return authoritative normal code.
+examples/pure-gs/local_text_metrics_io.gs:84	tm_run	(mode:int)->int	mmap,read,write	Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
 examples/pure-gs/local_text_metrics_migrate_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/pure-gs/local_text_metrics_v1.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/pure-gs/local_text_metrics_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.

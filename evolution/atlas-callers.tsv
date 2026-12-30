@@ -3935,8 +3935,9 @@ bw_range	examples/pure-gs/local_byte_window_batch.gs:25	bwb_publish
 bwb_prepare	examples/pure-gs/local_byte_window_batch.gs:25	bwb_publish
 bwb_pair_count	examples/pure-gs/local_byte_window_batch.gs:34	bwb_run
 bwb_publish	examples/pure-gs/local_byte_window_batch.gs:34	bwb_run
-bwb_report	examples/pure-gs/local_byte_window_batch.gs:55	main
-bwb_run	examples/pure-gs/local_byte_window_batch.gs:55	main
+bwb_stderr_fd	examples/pure-gs/local_byte_window_batch.gs:47	bwb_report
+bwb_report	examples/pure-gs/local_byte_window_batch.gs:58	main
+bwb_run	examples/pure-gs/local_byte_window_batch.gs:58	main
 buf_u64	examples/pure-gs/local_byte_window_batch_core.gs:13	bwb_measure
 bw_range	examples/pure-gs/local_byte_window_batch_core.gs:13	bwb_measure
 buf_byte	examples/pure-gs/local_byte_window_batch_core.gs:19	bwb_copy_byte
@@ -3944,8 +3945,9 @@ buf_u64	examples/pure-gs/local_byte_window_batch_core.gs:23	bwb_copy_window
 buf_byte	examples/pure-gs/local_byte_window_core.gs:6	bw_arg_step
 bslice_in_bounds	examples/pure-gs/local_byte_window_core.gs:23	bw_range
 ld_prepare	examples/pure-gs/local_lf_record_dedup.gs:12	ld_run
-ld_report	examples/pure-gs/local_lf_record_dedup.gs:32	main
-ld_run	examples/pure-gs/local_lf_record_dedup.gs:32	main
+ld_stderr_fd	examples/pure-gs/local_lf_record_dedup.gs:24	ld_report
+ld_report	examples/pure-gs/local_lf_record_dedup.gs:35	main
+ld_run	examples/pure-gs/local_lf_record_dedup.gs:35	main
 buf_byte	examples/pure-gs/local_lf_record_dedup_core.gs:13	ld_eq_byte
 buf_u64	examples/pure-gs/local_lf_record_dedup_core.gs:18	ld_find
 buf_byte	examples/pure-gs/local_lf_record_dedup_core.gs:25	ld_copy
@@ -4038,8 +4040,9 @@ rl_encode	examples/pure-gs/local_reading_log_io.gs:90	rl_run_data
 rl_write	examples/pure-gs/local_reading_log_io.gs:90	rl_run_data
 rl_display	examples/pure-gs/local_reading_log_io.gs:90	rl_run_data
 rl_write	examples/pure-gs/local_reading_log_io.gs:90	rl_run_data
-rl_run_analyze	examples/pure-gs/local_reading_log_io.gs:110	rl_run
-rl_run_data	examples/pure-gs/local_reading_log_io.gs:110	rl_run
+rl_stderr_fd	examples/pure-gs/local_reading_log_io.gs:100	rl_report
+rl_run_analyze	examples/pure-gs/local_reading_log_io.gs:113	rl_run
+rl_run_data	examples/pure-gs/local_reading_log_io.gs:113	rl_run
 rl_report	examples/pure-gs/local_reading_log_mean.gs:4	main
 rl_mean_run	examples/pure-gs/local_reading_log_mean.gs:4	main
 buf_u64	examples/pure-gs/local_reading_log_mean_core.gs:11	rl_mean_display
@@ -4158,8 +4161,9 @@ tm_encode	examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data
 tm_write	examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data
 tm_display	examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data
 tm_write	examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data
-tm_run_analyze	examples/pure-gs/local_text_metrics_io.gs:81	tm_run
-tm_run_data	examples/pure-gs/local_text_metrics_io.gs:81	tm_run
+tm_stderr_fd	examples/pure-gs/local_text_metrics_io.gs:71	tm_report
+tm_run_analyze	examples/pure-gs/local_text_metrics_io.gs:84	tm_run
+tm_run_data	examples/pure-gs/local_text_metrics_io.gs:84	tm_run
 tm_report	examples/pure-gs/local_text_metrics_migrate_v2.gs:4	main
 tm_run	examples/pure-gs/local_text_metrics_migrate_v2.gs:4	main
 tm_report	examples/pure-gs/local_text_metrics_v1.gs:4	main

@@ -40,16 +40,19 @@ effect(mmap,read,write) fn bwb_run()->int =
   n==-5000 ? 6 : n==-5001 ? 3 : n>=0 ? 8 :
   bwb_publish(ready,0-n-1,count);
 
+/// Return canonical stderr file descriptor (2) for diagnostic writes.
+fn bwb_stderr_fd()->int = 2;
+
 /// Preserve the single-window normal diagnostics; add one precise bounded-output rejection.
 effect(write) fn bwb_report(rc:int)->int =
   rc==0 ? 0 :
-  let w=rc==3 ? sys_write(2,"input limit\n",12) :
-    rc==4 ? sys_write(2,"window outside input\n",21) :
-    rc==5 ? sys_write(2,"output limit\n",13) :
-    rc==6 ? sys_write(2,"read error\n",11) :
-    rc==7 ? sys_write(2,"write error\n",12) :
-    rc==9 ? sys_write(2,"invalid window arguments\n",25) :
-    sys_write(2,"internal error\n",15) in rc+(w&0);
+  let w=rc==3 ? sys_write(bwb_stderr_fd(),"input limit\n",12) :
+    rc==4 ? sys_write(bwb_stderr_fd(),"window outside input\n",21) :
+    rc==5 ? sys_write(bwb_stderr_fd(),"output limit\n",13) :
+    rc==6 ? sys_write(bwb_stderr_fd(),"read error\n",11) :
+    rc==7 ? sys_write(bwb_stderr_fd(),"write error\n",12) :
+    rc==9 ? sys_write(bwb_stderr_fd(),"invalid window arguments\n",25) :
+    sys_write(bwb_stderr_fd(),"internal error\n",15) in rc+(w&0);
 
 /// Dispatch the exact bounded ordered selection with explicit process exit.
 effect(mmap,read,write,exit) fn main()->int = sys_exit(bwb_report(bwb_run()));

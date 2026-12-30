@@ -93,18 +93,21 @@ effect(mmap,write) fn rl_run_data(p:int,n:int,mode:int)->int =
     let len=rl_encode(p,2,flags) in rl_write(p+2880+(len&0),len) :
   let len=rl_display(p,mode==4) in rl_write(p+3072+(len&0),len);
 
+/// Return canonical stderr file descriptor (2) for diagnostic writes.
+fn rl_stderr_fd()->int = 2;
+
 /// Emit one exact normal error diagnostic if possible; return authoritative status.
 effect(write) fn rl_report(rc:int)->int =
-  rc==0 ? 0 : let n=rc==2 ? sys_write(2,"invalid reading row\n",20) :
-    rc==3 ? sys_write(2,"input limit\n",12) :
-    rc==4 ? sys_write(2,"record or value limit\n",22) :
-    rc==5 ? sys_write(2,"invalid data\n",13) :
-    rc==6 ? sys_write(2,"read error\n",11) :
-    rc==7 ? sys_write(2,"write error\n",12) :
-    rc==9 ? sys_write(2,"unknown schema\n",15) :
-    rc==10 ? sys_write(2,"wrong project\n",14) :
-    rc==11 ? sys_write(2,"unexpected argument; use stdin\n",31) :
-    sys_write(2,"internal error\n",15) in rc+(n&0);
+  rc==0 ? 0 : let n=rc==2 ? sys_write(rl_stderr_fd(),"invalid reading row\n",20) :
+    rc==3 ? sys_write(rl_stderr_fd(),"input limit\n",12) :
+    rc==4 ? sys_write(rl_stderr_fd(),"record or value limit\n",22) :
+    rc==5 ? sys_write(rl_stderr_fd(),"invalid data\n",13) :
+    rc==6 ? sys_write(rl_stderr_fd(),"read error\n",11) :
+    rc==7 ? sys_write(rl_stderr_fd(),"write error\n",12) :
+    rc==9 ? sys_write(rl_stderr_fd(),"unknown schema\n",15) :
+    rc==10 ? sys_write(rl_stderr_fd(),"wrong project\n",14) :
+    rc==11 ? sys_write(rl_stderr_fd(),"unexpected argument; use stdin\n",31) :
+    sys_write(rl_stderr_fd(),"internal error\n",15) in rc+(n&0);
 
 /// Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
 effect(mmap,read,write) fn rl_run(mode:int)->int =
