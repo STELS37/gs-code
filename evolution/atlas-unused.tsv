@@ -4,10 +4,3 @@ src/selfhost/context-membership.gs	1798584259	0	0	zero_ref
 src/selfhost/linear-refutation.gs	1798584259	0	0	zero_ref
 src/selfhost/unified-type-graph-6stage.gs	1798584259	0	0	zero_ref
 src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
-tests/myvpn_preference_migration_offline.gs	1798622995	0	1	entry_main
-tests/std/compression_inflate_valid_region_gate.gs	1798623141	0	1	entry_main
-tests/std/decimal_exact_rescale_gate.gs	1798623915	0	1	entry_main
-tests/std/decimal_formatter_oracle_runner_gate.gs	1798623836	0	1	entry_main
-tests/std/proof_receipt_11k_gate.gs	1798623243	0	1	entry_main
-tests/std/stdlib_barrier_epoch_core_gate.gs	1798623141	0	1	entry_main
-tools/gs-atlas/gs_ast_edit_p4.gs	1798623650	0	1	entry_main
