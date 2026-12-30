@@ -25351,15 +25351,15 @@ tools/gs-canon/gs_ci_catalog.gs:55	off_chk_len	() -> int	-	Check id length table
 tools/gs-canon/gs_ci_catalog.gs:57	off_chk_mand	() -> int	-	Check mandatory flag table (1024 entries).
 tools/gs-canon/gs_ci_catalog.gs:59	off_chk_indeg	() -> int	-	Check indegree table (1024 entries).
 tools/gs-canon/gs_ci_catalog.gs:61	off_chk_done	() -> int	-	Check completion table (1024 entries).
-tools/gs-canon/gs_ci_catalog.gs:63	off_edge_from	() -> int	-	gs_ci_catalog: off edge from -> int = 2717632;    // 2048 * 8.
-tools/gs-canon/gs_ci_catalog.gs:65	off_edge_off	() -> int	-	gs_ci_catalog: off edge off -> int = 2734016;     // 2048 * 8.
-tools/gs-canon/gs_ci_catalog.gs:67	off_edge_len	() -> int	-	gs_ci_catalog: off edge len -> int = 2750400;     // 2048 * 8.
-tools/gs-canon/gs_ci_catalog.gs:69	off_edge_to	() -> int	-	gs_ci_catalog: off edge to -> int = 2766784;      // 2048 * 8.
-tools/gs-canon/gs_ci_catalog.gs:71	off_path_off	() -> int	-	gs_ci_catalog: off path off -> int = 2783168;     // 2048 * 8.
-tools/gs-canon/gs_ci_catalog.gs:73	off_path_len	() -> int	-	gs_ci_catalog: off path len -> int = 2799552;     // 2048 * 8.
-tools/gs-canon/gs_ci_catalog.gs:75	off_stk_type	() -> int	-	gs_ci_catalog: off stk type -> int = 2815936;     // 64 * 8 (1=obj, 2=arr).
-tools/gs-canon/gs_ci_catalog.gs:77	off_stk_ekey	() -> int	-	gs_ci_catalog: off stk ekey -> int = 2816448;     // 64 * 8 (1=expect key, 0=expect value).
-tools/gs-canon/gs_ci_catalog.gs:79	off_path_scr	() -> int	-	gs_ci_catalog: off path scr -> int = 2816960;     // 1024 B null-terminated path scratch.
+tools/gs-canon/gs_ci_catalog.gs:63	off_edge_from	() -> int	-	gs_ci_catalog: off edge from -> int = 9009088;    // 2048 * 8.
+tools/gs-canon/gs_ci_catalog.gs:65	off_edge_off	() -> int	-	gs_ci_catalog: off edge off -> int = 9025472;     // 2048 * 8.
+tools/gs-canon/gs_ci_catalog.gs:67	off_edge_len	() -> int	-	gs_ci_catalog: off edge len -> int = 9041856;     // 2048 * 8.
+tools/gs-canon/gs_ci_catalog.gs:69	off_edge_to	() -> int	-	gs_ci_catalog: off edge to -> int = 9058240;      // 2048 * 8.
+tools/gs-canon/gs_ci_catalog.gs:71	off_path_off	() -> int	-	gs_ci_catalog: off path off -> int = 9074624;     // 2048 * 8.
+tools/gs-canon/gs_ci_catalog.gs:73	off_path_len	() -> int	-	gs_ci_catalog: off path len -> int = 9091008;     // 2048 * 8.
+tools/gs-canon/gs_ci_catalog.gs:75	off_stk_type	() -> int	-	gs_ci_catalog: off stk type -> int = 9107392;     // 64 * 8 (1=obj, 2=arr).
+tools/gs-canon/gs_ci_catalog.gs:77	off_stk_ekey	() -> int	-	gs_ci_catalog: off stk ekey -> int = 9107904;     // 64 * 8 (1=expect key, 0=expect value).
+tools/gs-canon/gs_ci_catalog.gs:79	off_path_scr	() -> int	-	gs_ci_catalog: off path scr -> int = 9108416;     // 1024 B null-terminated path scratch.
 tools/gs-canon/gs_ci_catalog.gs:84	ob_put2	(st:int, a:int, b:int) -> int	-	gs_ci_catalog: ob put2 (st, a, b) -> int = ob_put(ob_put(st, a), b);.
 tools/gs-canon/gs_ci_catalog.gs:89	read_fd_step	(acc:int, i:int, st:int) -> int	read, mem	Read one bounded chunk, requiring explicit EOF even at the exact byte cap.
 tools/gs-canon/gs_ci_catalog.gs:102	read_file	(st:int, path:int) -> int	openat, read, close, mem	Return complete byte count; -1 open failure, -2 read/incomplete, -3 over cap.

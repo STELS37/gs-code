@@ -42,7 +42,7 @@ for tag in ('new-a','new-b'):run(tag,'check-tsv',p,want=10,out=fail(10));run(tag
 p=make('id4096.tsv',[row(0,id0=b'I'*4096)])
 for tag in ('new-a','new-b'):run(tag,'check-tsv',p,want=14,out=fail(14));run(tag,'--tsv-affected',p,['fixture/common.gs'],want=14,out=b'')
 # Exact byte cap case: one complete synthetic row with opaque command padding.
-small=header+b'\n'+row(0)+b'\n';cap=2097152
+small=header+b'\n'+row(0)+b'\n';cap=8388608
 p=f/'at-byte-cap.tsv';p.write_bytes(header+b'\n'+row(0,pad=cap-len(small))+b'\n');assert p.stat().st_size==cap
 over=f/'over-byte-cap.tsv';over.write_bytes(p.read_bytes()+b'x')
 for tag in ('new-a','new-b'):

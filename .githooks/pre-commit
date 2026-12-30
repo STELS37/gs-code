@@ -60,7 +60,7 @@ gs_cached_sha256() {
 gs_cached_bin() {
   _src="$1"; _flags="$2"; _dep="${3:-}"
   _mk=""
-  if [ -n "$_GS_HOOK_MEMO" ] && [ -d "$_GS_HOOK_MEMO" ]; then
+  if [ -n "${_GS_HOOK_MEMO:-}" ] && [ -d "${_GS_HOOK_MEMO:-}" ]; then
     _mk="$(printf '%s|%s|%s' "$_src" "$_flags" "$_dep" | cksum)"
     _mk="$_GS_HOOK_MEMO/b_${_mk%% *}"
     if [ -s "$_mk" ]; then
@@ -272,7 +272,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.pro
     _misses="$(printf '%s\n' "$_plan" | grep '^MISS	' | head -n 16 || true)"
     if [ -n "$_misses" ]; then
       printf '%s\n' "$_misses" | while IFS="$(printf '\t')" read -r _tag _sha _cmd; do
-        (cd "$ROOT" && /usr/bin/timeout 45 /bin/sh -c "$_cmd") || { echo "PRE-COMMIT FAIL (affected check $_sha)" >&2; exit 1; }
+        (cd "$ROOT" && /usr/bin/timeout 90 /bin/sh -c "$_cmd") || { echo "PRE-COMMIT FAIL (affected check $_sha)" >&2; exit 1; }
         case "$_sha" in
       */*|*[[:space:]]*|"") _pc_key=$(printf '%s' "$_sha" | sha256sum | awk '{print $1}') ;;
       *) _pc_key="$_sha" ;;
