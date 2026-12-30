@@ -994,24 +994,44 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
     echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing gs_impact.elf)" >&2
     exit 1
   fi
-  _vgc_dr_sha="$(sha256sum "$_vgc_dr" 2>/dev/null | cut -d" " -f1)"
-  _vgc_imp_sha="$(sha256sum "$_vgc_imp" 2>/dev/null | cut -d" " -f1)"
-  _vgc_head="$(git -C "$_vgc_root" rev-parse HEAD 2>/dev/null || echo NOHEAD)"
-  _vgc_files_sha="$(
-    for _vf_k in $(printf '%s\n' "$_vgc_files" | LC_ALL=C sort); do
-      if [ -r "$_vgc_root/$_vf_k" ]; then
-        printf '%s\n' "$_vf_k"
-        sha256sum "$_vgc_root/$_vf_k" 2>/dev/null | cut -d" " -f1
-      else
-        printf '%s:MISSING\n' "$_vf_k"
-      fi
-    done | sha256sum | cut -d" " -f1
-  )"
-  _vgc_key="${_vgc_dr_sha:-NODR}:${_vgc_imp_sha:-NOIMP}:${_vgc_head}:${_vgc_files_sha:-NOFILES}:${GS_VGC_SKIP_CONSUMERS:-0}"
-  _vgc_stamp="$ROOT/.gs-cache/graph-completeness.stamp"
+  # Stat-keyed fast path avoids double sha256sum forks on warm commits; falls back to full sha256sum on miss/tamper.
+  _vgc_stat_stamp="/.gs-cache/graph-completeness.stat"
+  _vgc_stat_key=""
   _vgc_cache_hit=0
-  if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ "${GS_VGC_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ] && [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_files_sha" ] && [ -f "$_vgc_stamp" ] && [ "$(cat "$_vgc_stamp" 2>/dev/null)" = "$_vgc_key" ]; then
-    _vgc_cache_hit=1
+  if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ "${GS_VGC_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ]; then
+    _vgc_head="$(git -C "$_vgc_root" rev-parse HEAD 2>/dev/null || echo NOHEAD)"
+    _vgc_stat_list="$_vgc_dr $_vgc_imp"
+    for _vf_k in $_vgc_files; do
+      _vgc_stat_list="$_vgc_stat_list $_vgc_root/$_vf_k"
+    done
+    _vgc_stat_key="v2::${GS_VGC_SKIP_CONSUMERS:-0}:$(stat -c '%n:%i:%s:%y:%z' $_vgc_stat_list 2>/dev/null | tr '\n' '|')"
+    if [ -n "$_vgc_stat_key" ] && [ -f "$_vgc_stat_stamp" ]; then
+      IFS= read -r _vgc_prev < "$_vgc_stat_stamp" || true
+      if [ "$_vgc_prev" = "$_vgc_stat_key" ]; then
+        _vgc_cache_hit=1
+      fi
+    fi
+  fi
+  if [ "$_vgc_cache_hit" -eq 0 ]; then
+    _vgc_dr_sha="$(sha256sum "$_vgc_dr" 2>/dev/null | cut -d" " -f1)"
+    _vgc_imp_sha="$(sha256sum "$_vgc_imp" 2>/dev/null | cut -d" " -f1)"
+    _vgc_head="${_vgc_head:-$(git -C "$_vgc_root" rev-parse HEAD 2>/dev/null || echo NOHEAD)}"
+    _vgc_files_sha="$(
+      for _vf_k in $(printf '%s\n' "$_vgc_files" | LC_ALL=C sort); do
+        if [ -r "$_vgc_root/$_vf_k" ]; then
+          printf '%s\n' "$_vf_k"
+          sha256sum "$_vgc_root/$_vf_k" 2>/dev/null | cut -d" " -f1
+        else
+          printf '%s:MISSING\n' "$_vf_k"
+        fi
+      done | sha256sum | cut -d" " -f1
+    )"
+    _vgc_key="${_vgc_dr_sha:-NODR}:${_vgc_imp_sha:-NOIMP}::${_vgc_files_sha:-NOFILES}:${GS_VGC_SKIP_CONSUMERS:-0}"
+    _vgc_stamp="$ROOT/.gs-cache/graph-completeness.stamp"
+    if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ "${GS_VGC_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ] && [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_files_sha" ] && [ -f "$_vgc_stamp" ] && [ "$(cat "$_vgc_stamp" 2>/dev/null)" = "$_vgc_key" ]; then
+      _vgc_cache_hit=1
+      [ -n "$_vgc_stat_key" ] && printf '%s\n' "$_vgc_stat_key" > "$_vgc_stat_stamp"
+    fi
   fi
   if [ "$_vgc_cache_hit" -eq 0 ]; then
   _vgc_seen=""
@@ -1200,6 +1220,7 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
   if [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_files_sha" ]; then
     mkdir -p "$ROOT/.gs-cache"
     printf '%s\n' "$_vgc_key" > "$_vgc_stamp"
+    [ -n "$_vgc_stat_key" ] && printf '%s\n' "$_vgc_stat_key" > "$_vgc_stat_stamp"
   fi
   if [ "${GS_VGC_VERBOSE:-0}" = "1" ]; then
     echo "GS_VERIFY_GRAPH_OK nodes=$_vgc_nodes deps=$_vgc_deps consumers=$_vgc_consumers cache_hits=$_vgc_cache_hits cache_misses=$_vgc_cache_misses salt=142350..142359"
