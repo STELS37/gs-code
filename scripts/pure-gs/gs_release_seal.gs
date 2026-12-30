@@ -259,11 +259,11 @@ fn verify_rel_dir(b:int, rel:int) -> int =
 // ---- Write string helpers for fixed paths ----
 effect(mmap)
 /// Writes up to 8 literal ASCII bytes at dst+off for fixed string staging.
-fn set_str_at(dst:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  let _0 = buf_set_byte(dst, off, c0) in let _1 = buf_set_byte(dst, off + 1, c1) in
-  let _2 = buf_set_byte(dst, off + 2, c2) in let _3 = buf_set_byte(dst, off + 3, c3) in
-  let _4 = buf_set_byte(dst, off + 4, c4) in let _5 = buf_set_byte(dst, off + 5, c5) in
-  let _6 = buf_set_byte(dst, off + 6, c6) in let _7 = buf_set_byte(dst, off + 7, c7) in
+fn set_str_at(dst:int, off:int, v:int) -> int =
+  let _0 = buf_set_byte(dst, off, v & 255) in let _1 = buf_set_byte(dst, off + 1, (v >> 8) & 255) in
+  let _2 = buf_set_byte(dst, off + 2, (v >> 16) & 255) in let _3 = buf_set_byte(dst, off + 3, (v >> 24) & 255) in
+  let _4 = buf_set_byte(dst, off + 4, (v >> 32) & 255) in let _5 = buf_set_byte(dst, off + 5, (v >> 40) & 255) in
+  let _6 = buf_set_byte(dst, off + 6, (v >> 48) & 255) in let _7 = buf_set_byte(dst, off + 7, (v >> 56) & 255) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 // ---- Discover & lexicographically sort selfhost-pure-gs/subsystems/*/SHA256SUMS ----
@@ -341,7 +341,7 @@ fn sub_dent_step(acc:int, i:int, b:int) -> int =
   let _cn = bslice_copy_n(b + 11536, 0, np, 0, nlen) in
   let _zn = buf_set_byte(b + 11536, nlen, 0) in
   let _j1 = w22_gs_release_seal_5bb55a_join_into(b + 9744, b + 9232, b + 11536 + ((_cn + _zn) & 0)) in
-  let _s0 = set_str_at(b + 10768, 0, 83, 72, 65, 50, 53, 54, 83, 85) in
+  let _s0 = set_str_at(b + 10768, 0, 6148317518395164755) in
   let _s1 = buf_set_byte(b + 10768, 8, 77) in
   let _s2 = buf_set_byte(b + 10768, 9, 83) in
   let _s3 = buf_set_byte(b + 10768, 10, 0) in
@@ -359,10 +359,10 @@ fn verify_sub_one_step(acc:int, i:int, b:int) -> int =
   let n = rd_u64_le(b, 8592) in
   i >= n ? acc :
   let _wt = wr_u64_le(b, 8552, rd_u64_le(b, 8552) + 1) in
-  let _sb0 = set_str_at(b + 11792, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
-  let _sb1 = set_str_at(b + 11792, 8, 45, 112, 117, 114, 101, 45, 103, 115) in
-  let _sb2 = set_str_at(b + 11792, 16, 47, 115, 117, 98, 115, 121, 115, 116) in
-  let _sb3 = set_str_at(b + 11792, 24, 101, 109, 115, 0, 0, 0, 0, 0) in
+  let _sb0 = set_str_at(b + 11792, 0, 8391173024907027827) in
+  let _sb1 = set_str_at(b + 11792, 8, 8315665150698156077) in
+  let _sb2 = set_str_at(b + 11792, 16, 8391184067201430319) in
+  let _sb3 = set_str_at(b + 11792, 24, 7564645) in
   let _j = w22_gs_release_seal_5bb55a_join_into(b + 11536, b + 11792 + ((_wt+_sb0+_sb1+_sb2+_sb3) & 0), b + 524288 + i * 64) in
   let ok = _j >= 0 ? verify_rel_dir(b + (_j & 0), b + 11536) : 0 in
   let _wo = ok == 1 ? wr_u64_le(b, 8544, rd_u64_le(b, 8544) + 1) : 0 in
@@ -384,23 +384,23 @@ fn scan_sub_chunk_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 /// Writes the generated-artifact relative directory prefix into buffer p.
 fn put_gen_pfx(p:int) -> int =
-  let _0 = set_str_at(p, 0, 115, 101, 108, 102, 104, 111, 115, 116) in   // selfhost
-  let _1 = set_str_at(p, 8, 45, 112, 117, 114, 101, 45, 103, 115) in     // -pure-gs
-  let _2 = set_str_at(p, 16, 47, 103, 101, 110, 47, 110, 97, 116) in     // /gen/nat
-  let _3 = set_str_at(p, 24, 105, 118, 101, 45, 0, 0, 0, 0) in           // ive-
+  let _0 = set_str_at(p, 0, 8391173024907027827) in   // selfhost
+  let _1 = set_str_at(p, 8, 8315665150698156077) in     // -pure-gs
+  let _2 = set_str_at(p, 16, 8386105131135231791) in     // /gen/nat
+  let _3 = set_str_at(p, 24, 761624169) in           // ive-
   (_0+_1+_2+_3) & 0;
 
 effect(mmap)
 /// Writes the integration relative directory prefix into buffer p.
 fn put_int_pfx(p:int) -> int =
-  let _0 = set_str_at(p, 0, 105, 110, 116, 101, 103, 114, 97, 116) in    // integrat
-  let _1 = set_str_at(p, 8, 105, 111, 110, 47, 110, 97, 116, 105) in     // ion/nati
-  let _2 = set_str_at(p, 16, 118, 101, 45, 0, 0, 0, 0, 0) in             // ve-
+  let _0 = set_str_at(p, 0, 8386109769549901417) in    // integrat
+  let _1 = set_str_at(p, 8, 7598805597150932841) in     // ion/nati
+  let _2 = set_str_at(p, 16, 2975094) in             // ve-
   (_0+_1+_2) & 0;
 
 effect(openat, read, close, write, mmap)
 /// Verifies existence and digest contract for one named release artifact.
-fn check_contract(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+fn check_contract(b:int) -> int =
   let _wt = wr_u64_le(b, 8536, rd_u64_le(b, 8536) + 1) in
   let ok = verify_rel_dir(b + (_wt & 0), b + 11792) in
   let _wo = ok == 1 ? wr_u64_le(b, 8528, rd_u64_le(b, 8528) + 1) : 0 in
@@ -410,36 +410,36 @@ effect(openat, read, write, close, mmap)
 /// Runs bootstrap S1..S5 integrity and benchmark seal checks.
 fn run_s1s5_and_bench(b0:int, p:int) -> int =
   let _gp = put_gen_pfx(p) in
-  let _s1a = set_str_at(p, 28, 115, 111, 117, 114, 99, 101, 45, 105) in
-  let _s1b = set_str_at(p, 36, 110, 118, 101, 110, 116, 111, 114, 121) in
-  let _s1c = set_str_at(p, 44, 45, 98, 117, 105, 108, 100, 101, 114) in
-  let _s1d = set_str_at(p, 52, 45, 108, 105, 110, 117, 120, 46, 101) in
-  let _s1e = set_str_at(p, 60, 108, 102, 0, 0, 0, 0, 0, 0) in
+  let _s1a = set_str_at(p, 28, 7578825225730879347) in
+  let _s1b = set_str_at(p, 36, 8751179571793327726) in
+  let _s1c = set_str_at(p, 44, 8243105109760107053) in
+  let _s1d = set_str_at(p, 52, 7290897292518321197) in
+  let _s1e = set_str_at(p, 60, 26220) in
   let _c1 = check_s1s5_one(b0 + ((_gp+_s1a+_s1b+_s1c+_s1d+_s1e) & 0), p) in
-  let _s2a = set_str_at(p, 44, 45, 114, 101, 115, 111, 108, 118, 101) in
-  let _s2b = set_str_at(p, 52, 114, 45, 108, 105, 110, 117, 120, 46) in
-  let _s2c = set_str_at(p, 60, 101, 108, 102, 0, 0, 0, 0, 0) in
+  let _s2a = set_str_at(p, 44, 7311150271015776813) in
+  let _s2b = set_str_at(p, 52, 3348555440025513330) in
+  let _s2c = set_str_at(p, 60, 6712421) in
   let _c2 = check_s1s5_one(b0 + ((_c1+_s2a+_s2b+_s2c) & 0), p) in
-  let _s3a = set_str_at(p, 28, 114, 101, 99, 111, 114, 100, 45, 112) in
-  let _s3b = set_str_at(p, 36, 114, 111, 106, 101, 99, 116, 111, 114) in
-  let _s3c = set_str_at(p, 44, 45, 108, 105, 110, 117, 120, 46, 101) in
-  let _s3d = set_str_at(p, 52, 108, 102, 0, 0, 0, 0, 0, 0) in
+  let _s3a = set_str_at(p, 28, 8083227348857742706) in
+  let _s3b = set_str_at(p, 36, 8245937412990726002) in
+  let _s3c = set_str_at(p, 44, 7290897292518321197) in
+  let _s3d = set_str_at(p, 52, 26220) in
   let _c3 = check_s1s5_one(b0 + ((_c2+_s3a+_s3b+_s3c+_s3d) & 0), p) in
-  let _s4a = set_str_at(p, 35, 101, 109, 105, 116, 116, 101, 114, 45) in
-  let _s4b = set_str_at(p, 43, 108, 105, 110, 117, 120, 46, 101, 108) in
-  let _s4c = set_str_at(p, 51, 102, 0, 0, 0, 0, 0, 0, 0) in
+  let _s4a = set_str_at(p, 35, 3274791429895449957) in
+  let _s4b = set_str_at(p, 43, 7810700223645116780) in
+  let _s4c = set_str_at(p, 51, 102) in
   let _c4 = check_s1s5_one(b0 + ((_c3+_s4a+_s4b+_s4c) & 0), p) in
-  let _s5a = set_str_at(p, 35, 101, 108, 102, 45, 108, 105, 110, 107) in
-  let _s5b = set_str_at(p, 43, 101, 114, 45, 108, 105, 110, 117, 120) in
-  let _s5c = set_str_at(p, 51, 46, 101, 108, 102, 0, 0, 0, 0) in
+  let _s5a = set_str_at(p, 35, 7741240722835532901) in
+  let _s5b = set_str_at(p, 43, 8679965255892038245) in
+  let _s5c = set_str_at(p, 51, 1718379822) in
   let _c5 = check_s1s5_one(b0 + ((_c4+_s5a+_s5b+_s5c) & 0), p) in
   let b1 = b0 + (_c5 & 0) in
   let _ws1 = sys_write(1, "GS_RELEASE_SEAL_S1_S5=checked:", 30) in
   let _ws2 = sys_write_i64(1, rd_u64_le(b1, 8504)) in
   let _ws3 = sys_write(1, "/5\n", 3) in
   let _ip = put_int_pfx(p + ((_ws1+_ws2+_ws3) & 0)) in
-  let _bn0 = set_str_at(p, 19, 98, 101, 110, 99, 104, 45, 122, 101) in
-  let _bn1 = set_str_at(p, 27, 114, 111, 45, 108, 105, 98, 99, 0) in
+  let _bn0 = set_str_at(p, 19, 7312206871357449570) in
+  let _bn1 = set_str_at(p, 27, 27974227620360050) in
   let _bk = verify_rel_dir(b1 + ((_ip+_bn0+_bn1) & 0), p) in
   let _wb1 = _bk == 1 ? wr_u64_le(b1, 8520, rd_u64_le(b1, 8488)) : 0 in
   let _wb2 = _bk == 1 ? wr_u64_le(b1 + (_wb1 & 0), 8512, rd_u64_le(b1 + (_wb1 & 0), 8496)) : 0 in
@@ -454,43 +454,43 @@ fn run_s1s5_and_bench(b0:int, p:int) -> int =
 effect(openat, read, write, close, mmap)
 /// Runs release contract verification checks under root path p.
 fn run_contracts(b2:int, p:int) -> int =
-  let _k0a = set_str_at(p, 19, 106, 115, 111, 110, 45, 122, 101, 114) in
-  let _k0b = set_str_at(p, 27, 111, 45, 108, 105, 98, 99, 0, 0) in
-  let _r0 = check_contract(b2 + ((_k0a+_k0b) & 0), 0,0,0,0,0,0,0,0) in
-  let _k1a = set_str_at(p, 33, 47, 115, 116, 114, 101, 97, 109, 0) in
-  let _r1 = check_contract(b2 + ((_r0+_k1a) & 0), 0,0,0,0,0,0,0,0) in
-  let _k2a = set_str_at(p, 19, 104, 116, 116, 112, 45, 119, 105, 114) in
-  let _k2b = set_str_at(p, 27, 101, 45, 122, 101, 114, 111, 45, 108) in
-  let _k2c = set_str_at(p, 35, 105, 98, 99, 0, 0, 0, 0, 0) in
-  let _r2 = check_contract(b2 + ((_r1+_k2a+_k2b+_k2c) & 0), 0,0,0,0,0,0,0,0) in
-  let _k3a = set_str_at(p, 19, 101, 120, 116, 114, 97, 45, 122, 101) in
-  let _k3b = set_str_at(p, 27, 114, 111, 45, 108, 105, 98, 99, 47) in
-  let _k3c = set_str_at(p, 35, 103, 97, 116, 101, 0, 0, 0, 0) in
-  let _r3 = check_contract(b2 + ((_r2+_k3a+_k3b+_k3c) & 0), 0,0,0,0,0,0,0,0) in
-  let _k4a = set_str_at(p, 19, 115, 117, 98, 115, 121, 115, 116, 101) in
-  let _k4b = set_str_at(p, 27, 109, 115, 45, 122, 101, 114, 111, 45) in
-  let _k4c = set_str_at(p, 35, 108, 105, 98, 99, 47, 103, 97, 116) in
-  let _k4d = set_str_at(p, 43, 101, 0, 0, 0, 0, 0, 0, 0) in
-  let _r4 = check_contract(b2 + ((_r3+_k4a+_k4b+_k4c+_k4d) & 0), 0,0,0,0,0,0,0,0) in
-  let _k5a = set_str_at(p, 19, 100, 110, 115, 45, 122, 101, 114, 111) in
-  let _k5b = set_str_at(p, 27, 45, 108, 105, 98, 99, 0, 0, 0) in
-  let _r5 = check_contract(b2 + ((_r4+_k5a+_k5b) & 0), 0,0,0,0,0,0,0,0) in
-  let _k6a = set_str_at(p, 19, 115, 116, 111, 114, 97, 103, 101, 45) in
-  let _k6b = set_str_at(p, 27, 122, 101, 114, 111, 45, 108, 105, 98) in
-  let _k6c = set_str_at(p, 35, 99, 0, 0, 0, 0, 0, 0, 0) in
-  let _r6 = check_contract(b2 + ((_r5+_k6a+_k6b+_k6c) & 0), 0,0,0,0,0,0,0,0) in
-  let _k7a = set_str_at(p, 19, 104, 116, 116, 112, 45, 105, 112, 118) in
-  let _k7b = set_str_at(p, 27, 54, 45, 122, 101, 114, 111, 45, 108) in
-  let _k7c = set_str_at(p, 35, 105, 98, 99, 0, 0, 0, 0, 0) in
-  let _r7 = check_contract(b2 + ((_r6+_k7a+_k7b+_k7c) & 0), 0,0,0,0,0,0,0,0) in
-  let _k8a = set_str_at(p, 19, 118, 101, 114, 105, 102, 121, 45, 115) in
-  let _k8b = set_str_at(p, 27, 117, 105, 116, 101, 45, 122, 101, 114) in
-  let _k8c = set_str_at(p, 35, 111, 45, 108, 105, 98, 99, 0, 0) in
-  let _r8 = check_contract(b2 + ((_r7+_k8a+_k8b+_k8c) & 0), 0,0,0,0,0,0,0,0) in
-  let _k9a = set_str_at(p, 19, 99, 114, 121, 112, 116, 111, 45, 122) in
-  let _k9b = set_str_at(p, 27, 101, 114, 111, 45, 108, 105, 98, 99) in
-  let _k9c = set_str_at(p, 35, 0, 0, 0, 0, 0, 0, 0, 0) in
-  let _r9 = check_contract(b2 + ((_r8+_k9a+_k9b+_k9c) & 0), 0,0,0,0,0,0,0,0) in
+  let _k0a = set_str_at(p, 19, 8243129028516475754) in
+  let _k0b = set_str_at(p, 27, 109274326642031) in
+  let _r0 = check_contract(b2 + ((_k0a+_k0b) & 0)) in
+  let _k1a = set_str_at(p, 33, 30787860801286959) in
+  let _r1 = check_contract(b2 + ((_r0+_k1a) & 0)) in
+  let _k2a = set_str_at(p, 19, 8244251629922317416) in
+  let _k2b = set_str_at(p, 27, 7795009067167657317) in
+  let _k2c = set_str_at(p, 35, 6513257) in
+  let _r2 = check_contract(b2 + ((_r1+_k2a+_k2b+_k2c) & 0)) in
+  let _k3a = set_str_at(p, 19, 7312206841544734821) in
+  let _k3b = set_str_at(p, 27, 3414681147402973042) in
+  let _k3c = set_str_at(p, 35, 1702125927) in
+  let _r3 = check_contract(b2 + ((_r2+_k3a+_k3b+_k3c) & 0)) in
+  let _k4a = set_str_at(p, 19, 7310595060593227123) in
+  let _k4b = set_str_at(p, 27, 3273961234288702317) in
+  let _k4c = set_str_at(p, 35, 8386097434369091948) in
+  let _k4d = set_str_at(p, 43, 101) in
+  let _r4 = check_contract(b2 + ((_r3+_k4a+_k4b+_k4c+_k4d) & 0)) in
+  let _k5a = set_str_at(p, 19, 8030592660977970788) in
+  let _k5b = set_str_at(p, 27, 426852838445) in
+  let _r5 = check_contract(b2 + ((_r4+_k5a+_k5b) & 0)) in
+  let _k6a = set_str_at(p, 19, 3271134372583928947) in
+  let _k6b = set_str_at(p, 27, 7091318030670652794) in
+  let _k6c = set_str_at(p, 35, 99) in
+  let _r6 = check_contract(b2 + ((_r5+_k6a+_k6b+_k6c) & 0)) in
+  let _k7a = set_str_at(p, 19, 8534436937748214888) in
+  let _k7b = set_str_at(p, 27, 7795009067167657270) in
+  let _k7c = set_str_at(p, 35, 6513257) in
+  let _r7 = check_contract(b2 + ((_r6+_k7a+_k7b+_k7c) & 0)) in
+  let _k8a = set_str_at(p, 19, 8299423169076422006) in
+  let _k8b = set_str_at(p, 27, 8243129028365805941) in
+  let _k8c = set_str_at(p, 35, 109274326642031) in
+  let _r8 = check_contract(b2 + ((_r7+_k8a+_k8b+_k8c) & 0)) in
+  let _k9a = set_str_at(p, 19, 8803815392473084515) in
+  let _k9b = set_str_at(p, 27, 7161402270812172901) in
+  let _k9c = set_str_at(p, 35, 0) in
+  let _r9 = check_contract(b2 + ((_r8+_k9a+_k9b+_k9c) & 0)) in
   let b3 = b2 + (_r9 & 0) in
   rd_u64_le(b3, 8608) == 1 ? 0 :
     (let _wc1 = sys_write(1, "GS_RELEASE_SEAL_CONTRACTS=checked:", 34) in
@@ -503,10 +503,10 @@ fn run_contracts(b2:int, p:int) -> int =
 effect(openat, getdents64, read, write, close, mmap)
 /// Enumerates and verifies SHA256SUMS across all release subsystems under p.
 fn run_subsystems(b3:int, p:int) -> int =
-  let _sb0 = set_str_at(p, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
-  let _sb1 = set_str_at(p, 8, 45, 112, 117, 114, 101, 45, 103, 115) in
-  let _sb2 = set_str_at(p, 16, 47, 115, 117, 98, 115, 121, 115, 116) in
-  let _sb3 = set_str_at(p, 24, 101, 109, 115, 0, 0, 0, 0, 0) in
+  let _sb0 = set_str_at(p, 0, 8391173024907027827) in
+  let _sb1 = set_str_at(p, 8, 8315665150698156077) in
+  let _sb2 = set_str_at(p, 16, 8391184067201430319) in
+  let _sb3 = set_str_at(p, 24, 7564645) in
   let _jsb = w22_gs_release_seal_5bb55a_join_into(b3 + 9232, b3 + 8720, p + ((_sb0+_sb1+_sb2+_sb3) & 0)) in
   let dfd = _jsb >= 0 ? sys_openat(0 - 100, b3 + 9232, 720896, 0) : (0 - 1) in
   let _sc = dfd < 0 ? wr_u64_le(b3, 8472, rd_u64_le(b3, 8472) + 1) :
@@ -626,32 +626,32 @@ fn run_gen_seal(b:int, root:int, out_path:int) -> int =
   let b0 = b + ((_cp + _zr + _w0) & 0) in
   let p = b0 + 11792 in
   let _gp = put_gen_pfx(p) in
-  let _s1a = set_str_at(p, 28, 115, 111, 117, 114, 99, 101, 45, 105) in
-  let _s1b = set_str_at(p, 36, 110, 118, 101, 110, 116, 111, 114, 121) in
-  let _s1c = set_str_at(p, 44, 45, 98, 117, 105, 108, 100, 101, 114) in
-  let _s1d = set_str_at(p, 52, 45, 108, 105, 110, 117, 120, 46, 101) in
-  let _s1e = set_str_at(p, 60, 108, 102, 0, 0, 0, 0, 0, 0) in
+  let _s1a = set_str_at(p, 28, 7578825225730879347) in
+  let _s1b = set_str_at(p, 36, 8751179571793327726) in
+  let _s1c = set_str_at(p, 44, 8243105109760107053) in
+  let _s1d = set_str_at(p, 52, 7290897292518321197) in
+  let _s1e = set_str_at(p, 60, 26220) in
   let _c1 = check_gen_one(b0 + ((_gp+_s1a+_s1b+_s1c+_s1d+_s1e) & 0), p) in
-  let _s2a = set_str_at(p, 44, 45, 114, 101, 115, 111, 108, 118, 101) in
-  let _s2b = set_str_at(p, 52, 114, 45, 108, 105, 110, 117, 120, 46) in
-  let _s2c = set_str_at(p, 60, 101, 108, 102, 0, 0, 0, 0, 0) in
+  let _s2a = set_str_at(p, 44, 7311150271015776813) in
+  let _s2b = set_str_at(p, 52, 3348555440025513330) in
+  let _s2c = set_str_at(p, 60, 6712421) in
   let _c2 = check_gen_one(b0 + ((_c1+_s2a+_s2b+_s2c) & 0), p) in
-  let _s3a = set_str_at(p, 28, 114, 101, 99, 111, 114, 100, 45, 112) in
-  let _s3b = set_str_at(p, 36, 114, 111, 106, 101, 99, 116, 111, 114) in
-  let _s3c = set_str_at(p, 44, 45, 108, 105, 110, 117, 120, 46, 101) in
-  let _s3d = set_str_at(p, 52, 108, 102, 0, 0, 0, 0, 0, 0) in
+  let _s3a = set_str_at(p, 28, 8083227348857742706) in
+  let _s3b = set_str_at(p, 36, 8245937412990726002) in
+  let _s3c = set_str_at(p, 44, 7290897292518321197) in
+  let _s3d = set_str_at(p, 52, 26220) in
   let _c3 = check_gen_one(b0 + ((_c2+_s3a+_s3b+_s3c+_s3d) & 0), p) in
-  let _s4a = set_str_at(p, 35, 101, 109, 105, 116, 116, 101, 114, 45) in
-  let _s4b = set_str_at(p, 43, 108, 105, 110, 117, 120, 46, 101, 108) in
-  let _s4c = set_str_at(p, 51, 102, 0, 0, 0, 0, 0, 0, 0) in
+  let _s4a = set_str_at(p, 35, 3274791429895449957) in
+  let _s4b = set_str_at(p, 43, 7810700223645116780) in
+  let _s4c = set_str_at(p, 51, 102) in
   let _c4 = check_gen_one(b0 + ((_c3+_s4a+_s4b+_s4c) & 0), p) in
-  let _s5a = set_str_at(p, 35, 101, 108, 102, 45, 108, 105, 110, 107) in
-  let _s5b = set_str_at(p, 43, 101, 114, 45, 108, 105, 110, 117, 120) in
-  let _s5c = set_str_at(p, 51, 46, 101, 108, 102, 0, 0, 0, 0) in
+  let _s5a = set_str_at(p, 35, 7741240722835532901) in
+  let _s5b = set_str_at(p, 43, 8679965255892038245) in
+  let _s5c = set_str_at(p, 51, 1718379822) in
   let _c5 = check_gen_one(b0 + ((_c4+_s5a+_s5b+_s5c) & 0), p) in
-  let _s6a = set_str_at(p, 35, 105, 110, 115, 116, 114, 117, 99, 116) in
-  let _s6b = set_str_at(p, 43, 105, 111, 110, 45, 97, 116, 108, 97) in
-  let _s6c = set_str_at(p, 51, 115, 46, 115, 51, 50, 0, 0, 0) in
+  let _s6a = set_str_at(p, 35, 8386676065534439017) in
+  let _s6b = set_str_at(p, 43, 7020113879886622569) in
+  let _s6c = set_str_at(p, 51, 215611551347) in
   let _c6 = check_gen_one(b0 + ((_c5+_s6a+_s6b+_s6c) & 0), p) in
   let b1 = b0 + (_c6 & 0) in
   let fail = rd_u64_le(b1, 8472) in
@@ -808,20 +808,20 @@ fn eq_pqc_l5_flag(a:int) -> int =
 
 /// Writes the PQC Level-5 KEM artifact relative path into buffer p.
 fn put_pqc_l5_kem(p:int) -> int =
-  let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
-  let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
-  let _s2 = set_str_at(p, 16, 115, 95, 109, 108, 107, 101, 109, 49) in
-  let _s3 = set_str_at(p, 24, 48, 50, 52, 95, 103, 97, 116, 101) in
-  let _s4 = set_str_at(p, 32, 46, 103, 115, 0, 0, 0, 0, 0) in
+  let _s0 = set_str_at(p, 0, 8315667409749897076) in
+  let _s1 = set_str_at(p, 8, 7435282934684279597) in
+  let _s2 = set_str_at(p, 16, 3561614392374943603) in
+  let _s3 = set_str_at(p, 24, 7310575191735939632) in
+  let _s4 = set_str_at(p, 32, 7563054) in
   (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
 
 /// Writes the PQC Level-5 DSA artifact relative path into buffer p.
 fn put_pqc_l5_dsa(p:int) -> int =
-  let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
-  let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
-  let _s2 = set_str_at(p, 16, 115, 95, 109, 108, 100, 115, 97, 56) in
-  let _s3 = set_str_at(p, 24, 55, 95, 103, 97, 116, 101, 46, 103) in
-  let _s4 = set_str_at(p, 32, 115, 0, 0, 0, 0, 0, 0, 0) in
+  let _s0 = set_str_at(p, 0, 8315667409749897076) in
+  let _s1 = set_str_at(p, 8, 7435282934684279597) in
+  let _s2 = set_str_at(p, 16, 4062655214017929075) in
+  let _s3 = set_str_at(p, 24, 7434991585360043831) in
+  let _s4 = set_str_at(p, 32, 115) in
   (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
 
 effect(openat, read, write, close, mmap, exit_group)
@@ -855,11 +855,11 @@ fn eq_pqc_trifecta_flag(a:int) -> int =
 
 /// Writes the PQC SLH-DSA artifact relative path into buffer p.
 fn put_pqc_slhdsa(p:int) -> int =
-  let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
-  let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
-  let _s2 = set_str_at(p, 16, 115, 95, 115, 108, 104, 100, 115, 97) in
-  let _s3 = set_str_at(p, 24, 95, 103, 97, 116, 101, 46, 103, 115) in
-  let _s4 = set_str_at(p, 32, 0, 0, 0, 0, 0, 0, 0, 0) in
+  let _s0 = set_str_at(p, 0, 8315667409749897076) in
+  let _s1 = set_str_at(p, 8, 7435282934684279597) in
+  let _s2 = set_str_at(p, 16, 7022066643659612019) in
+  let _s3 = set_str_at(p, 24, 8315666250242025311) in
+  let _s4 = set_str_at(p, 32, 0) in
   (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
 
 effect(openat, read, write, close, mmap, exit_group)

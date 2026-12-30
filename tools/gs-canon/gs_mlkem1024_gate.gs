@@ -1,4 +1,4 @@
-import "gs_pqc_keccak_lib.gs"
+import "tools/gs-canon/gs_pqc_keccak_lib.gs"
 // tools/gs-canon/gs_mlkem1024_gate.gs — Standalone pure-GS zero-libc FIPS 203
 // ML-KEM-1024 (Level 5: k=4, eta1=2, eta2=2, du=11, dv=5, q=3329, n=256) gate.
 // Canonical PQC-Only foundation (0 classic asymmetric crypto).
@@ -1045,35 +1045,35 @@ effect(mmap) fn km_init_inputs_step(acc:int, i:int, b:int) -> int =
   let _2 = km_sb(b, 904 + i, (i * 23 + 153) & 255) in
   acc + ((_0 + _1 + _2) & 0);
 
-/// ML-KEM-1024 gate helper `km_e8` (km e8) (b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int (effect(mmap)); calls km_sb.
-effect(mmap) fn km_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
-  let _0 = km_sb(b, o, v0) in let _1 = km_sb(b, o + 1, v1) in
-  let _2 = km_sb(b, o + 2, v2) in let _3 = km_sb(b, o + 3, v3) in
-  let _4 = km_sb(b, o + 4, v4) in let _5 = km_sb(b, o + 5, v5) in
-  let _6 = km_sb(b, o + 6, v6) in let _7 = km_sb(b, o + 7, v7) in
+/// ML-KEM-1024 gate helper `km_e8` (km e8) (b:int, o:int, w0:int, w1:int, w2:int, w3:int) -> int (effect(mmap)); calls km_sb.
+effect(mmap) fn km_e8(b:int, o:int, w0:int, w1:int, w2:int, w3:int) -> int =
+  let _0 = km_sb(b, o, w0 & 255) in let _1 = km_sb(b, o + 1, (w0 >> 8) & 255) in
+  let _2 = km_sb(b, o + 2, w1 & 255) in let _3 = km_sb(b, o + 3, (w1 >> 8) & 255) in
+  let _4 = km_sb(b, o + 4, w2 & 255) in let _5 = km_sb(b, o + 5, (w2 >> 8) & 255) in
+  let _6 = km_sb(b, o + 6, w3 & 255) in let _7 = km_sb(b, o + 7, (w3 >> 8) & 255) in
   o + 8 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 /// SS     = 5eaf210e443eef4fadd9d6f6203cc39e193edad39ebaca19dea434fd394290ea
 /// SS_REJ = d7171c0a0a67efb419a8bfffa48c435c5b607f1fce4768649d6310f09e65b105
 effect(mmap) fn km_init_expected(b:int) -> int =
-  let o = km_e8(b, 1288, 94, 175, 33, 14, 68, 62, 239, 79) in
-  let o = km_e8(b, o,    173, 217, 214, 246, 32, 60, 195, 158) in
-  let o = km_e8(b, o,    25, 62, 218, 211, 158, 186, 202, 25) in
-  let _u1 = km_e8(b, o,    222, 164, 52, 253, 57, 66, 144, 234) in
-  let r = km_e8(b, 1320, 215, 23, 28, 10, 10, 103, 239, 180) in
-  let r = km_e8(b, r,    25, 168, 191, 255, 164, 140, 67, 92) in
-  let r = km_e8(b, r,    91, 96, 127, 31, 206, 71, 104, 100) in
-  let _u2 = km_e8(b, r,    157, 99, 16, 240, 158, 101, 177, 5) in
+  let o = km_e8(b, 1288, 44894, 3617, 15940, 20463) in
+  let o = km_e8(b, o, 55725, 63190, 15392, 40643) in
+  let o = km_e8(b, o, 15897, 54234, 47774, 6602) in
+  let _u1 = km_e8(b, o, 42206, 64820, 16953, 60048) in
+  let r = km_e8(b, 1320, 6103, 2588, 26378, 46319) in
+  let r = km_e8(b, r, 43033, 65471, 36004, 23619) in
+  let r = km_e8(b, r, 24667, 8063, 18382, 25704) in
+  let _u2 = km_e8(b, r, 25501, 61456, 26014, 1457) in
   0;
 
 /// ML-KEM-1024 gate helper `km_emit_pass` (km emit pass) (b:int) -> int (effect(mmap, write)); calls km_e8, sys_write.
 effect(mmap, write) fn km_emit_pass(b:int) -> int =
-  let o = km_e8(b, 30720, 77, 76, 75, 69, 77, 49, 48, 50) in // MLKEM102
-  let o = km_e8(b, o,     52, 95, 70, 73, 80, 83, 50, 48) in // 4_FIPS20
-  let o = km_e8(b, o,     51, 61, 80, 65, 83, 83, 32, 68) in // 3=PASS D
-  let o = km_e8(b, o,     69, 84, 95, 86, 69, 67, 61, 49) in // ET_VEC=1
-  let o = km_e8(b, o,     32, 82, 69, 74, 61, 49, 32, 78) in //  REJ=1 N
-  let o = km_e8(b, o,     69, 71, 61, 50, 47, 50, 10, 0) in  // EG=2/2\n
+  let o = km_e8(b, 30720, 19533, 17739, 12621, 12848) in // MLKEM102
+  let o = km_e8(b, o, 24372, 18758, 21328, 12338) in // 4_FIPS20
+  let o = km_e8(b, o, 15667, 16720, 21331, 17440) in // 3=PASS D
+  let o = km_e8(b, o, 21573, 22111, 17221, 12605) in // ET_VEC=1
+  let o = km_e8(b, o, 21024, 19013, 12605, 20000) in //  REJ=1 N
+  let o = km_e8(b, o, 18245, 12861, 12847, 10) in  // EG=2/2\n
   sys_write(1, b + 30720, 47);
 
 /// ML-KEM-1024 gate helper `km_run_all` (km run all) (b:int) -> int (effect(mmap, write)); calls pk_init_rc, km_init_zetas, km_init_expected, mlkem1024_keygen.

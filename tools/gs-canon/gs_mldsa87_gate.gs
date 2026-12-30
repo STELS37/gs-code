@@ -1,4 +1,4 @@
-import "gs_pqc_keccak_lib.gs"
+import "tools/gs-canon/gs_pqc_keccak_lib.gs"
 // tools/gs-canon/gs_mldsa87_gate.gs — Standalone pure-GS zero-libc FIPS 204
 // ML-DSA-87 (Level 5: k=8, l=7, eta=2, tau=60, beta=120, gamma1=2^19,
 // gamma2=(q-1)/32, omega=75, q=8380417, n=256) gate.
@@ -1269,12 +1269,12 @@ effect(mmap) fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_
   );
 
 // ---- Test vectors & entry point ----
-/// ML-DSA-87 gate helper `md87_md_e8` (md87 md e8) (b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int (effect(mmap)); calls md_sb.
-effect(mmap) fn md87_md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
-  let _0 = md_sb(b, o, v0) in let _1 = md_sb(b, o + 1, v1) in
-  let _2 = md_sb(b, o + 2, v2) in let _3 = md_sb(b, o + 3, v3) in
-  let _4 = md_sb(b, o + 4, v4) in let _5 = md_sb(b, o + 5, v5) in
-  let _6 = md_sb(b, o + 6, v6) in let _7 = md_sb(b, o + 7, v7) in
+/// ML-DSA-87 gate helper `md87_md_e8` (md87 md e8) (b:int, o:int, w0:int, w1:int) -> int (effect(mmap)); calls md_sb.
+effect(mmap) fn md87_md_e8(b:int, o:int, w0:int, w1:int) -> int =
+  let _0 = md_sb(b, o, w0 & 255) in let _1 = md_sb(b, o + 1, (w0 >> 8) & 255) in
+  let _2 = md_sb(b, o + 2, (w0 >> 16) & 255) in let _3 = md_sb(b, o + 3, (w0 >> 24) & 255) in
+  let _4 = md_sb(b, o + 4, w1 & 255) in let _5 = md_sb(b, o + 5, (w1 >> 8) & 255) in
+  let _6 = md_sb(b, o + 6, (w1 >> 16) & 255) in let _7 = md_sb(b, o + 7, (w1 >> 24) & 255) in
   o + 8 + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 /// Iteration step helper `md_init_xi_step` (md init xi step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_sb.
@@ -1284,30 +1284,30 @@ effect(mmap) fn md_init_xi_step(acc:int, i:int, b:int) -> int =
 /// ML-DSA-87 gate helper `md_init_msgs` (md init msgs) (b:int) -> int (effect(mmap)); calls md87_md_e8, md87_md_copy, md_sb.
 effect(mmap) fn md_init_msgs(b:int) -> int =
   // "GS-CODE-PQC-ONLY-MLDSA87-LEVEL5" (31 bytes)
-  let o = md87_md_e8(b, 1056, 71, 83, 45, 67, 79, 68, 69, 45) in
-  let o = md87_md_e8(b, o,    80, 81, 67, 45, 79, 78, 76, 89) in
-  let o = md87_md_e8(b, o,    45, 77, 76, 68, 83, 65, 56, 55) in
-  let o = md87_md_e8(b, o,    45, 76, 69, 86, 69, 76, 53, 0) in
+  let o = md87_md_e8(b, 1056, 1127043911, 759514191) in
+  let o = md87_md_e8(b, o, 759386448, 1498173007) in
+  let o = md87_md_e8(b, o, 1145851181, 926433619) in
+  let o = md87_md_e8(b, o, 1447382061, 3492933) in
   let _c = md87_md_copy(b, 1056, 1088, 31) in
   let _b = md_sb(b, 1088 + 30, 52) in // "LEVEL4"
   // Expected CTILDE = f9cb6f1abf6e5b027b253a151c0233e0f80592f2ee22aba0be705d7e79748f237102a2c879688711a5877cfcd2b74adeba4324438ff152f2b558610a46147c4f
-  let e = md87_md_e8(b, 1536, 249, 203, 111, 26, 191, 110, 91, 2) in
-  let e = md87_md_e8(b, e,    123, 37, 58, 21, 28, 2, 51, 224) in
-  let e = md87_md_e8(b, e,    248, 5, 146, 242, 238, 34, 171, 160) in
-  let e = md87_md_e8(b, e,    190, 112, 93, 126, 121, 116, 143, 35) in
-  let e = md87_md_e8(b, e,    113, 2, 162, 200, 121, 104, 135, 17) in
-  let e = md87_md_e8(b, e,    165, 135, 124, 252, 210, 183, 74, 222) in
-  let e = md87_md_e8(b, e,    186, 67, 36, 67, 143, 241, 82, 242) in
-  let _e = md87_md_e8(b, e,   181, 88, 97, 10, 70, 20, 124, 79) in
+  let e = md87_md_e8(b, 1536, 443534329, 39546559) in
+  let e = md87_md_e8(b, e, 356132219, 3761439260) in
+  let e = md87_md_e8(b, e, 4069656056, 2695570158) in
+  let e = md87_md_e8(b, e, 2120052926, 596604025) in
+  let e = md87_md_e8(b, e, 3366060657, 294086777) in
+  let e = md87_md_e8(b, e, 4236019621, 3729438674) in
+  let e = md87_md_e8(b, e, 1126450106, 4065522063) in
+  let _e = md87_md_e8(b, e, 174151861, 1333531718) in
   (o+_c+_b+_e) & 0;
 
 /// ML-DSA-87 gate helper `md_emit_pass` (md emit pass) (b:int) -> int (effect(mmap, write)); calls md87_md_e8, sys_write.
 effect(mmap, write) fn md_emit_pass(b:int) -> int =
-  let o = md87_md_e8(b, 30720, 77, 76, 68, 83, 65, 56, 55, 95) in // MLDSA87_
-  let o = md87_md_e8(b, o,     70, 73, 80, 83, 50, 48, 52, 61) in // FIPS204=
-  let o = md87_md_e8(b, o,     80, 65, 83, 83, 32, 68, 69, 84) in // PASS DET
-  let o = md87_md_e8(b, o,     95, 86, 69, 67, 61, 49, 32, 78) in // _VEC=1 N
-  let o = md87_md_e8(b, o,     69, 71, 61, 52, 47, 52, 10, 0) in  // EG=4/4\n
+  let o = md87_md_e8(b, 30720, 1396984909, 1597454401) in // MLDSA87_
+  let o = md87_md_e8(b, o, 1397770566, 1026830386) in // FIPS204=
+  let o = md87_md_e8(b, o, 1397965136, 1413825568) in // PASS DET
+  let o = md87_md_e8(b, o, 1128617567, 1310732605) in // _VEC=1 N
+  let o = md87_md_e8(b, o, 876431173, 668719) in  // EG=4/4\n
   sys_write(1, b + 30720, 39);
 
 /// ML-DSA-87 gate helper `md_run_all` (md run all) (b:int) -> int (effect(mmap, write)); calls pk_init_rc, md87_md_init_zetas, md_init_msgs, mldsa87_keygen.
