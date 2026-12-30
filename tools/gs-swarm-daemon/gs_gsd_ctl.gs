@@ -13,6 +13,10 @@
 //   gsd-ctl raw               (reads one command line from stdin)
 // Exit codes: 0 = OK, 1 = ERR/bad_args, 2 = socket/connect/io error
 
+/// Return the stderr file descriptor (2) for structured failure diagnostics.
+effect(pure)
+fn gc_stderr_fd() -> int = 2;
+
 /// Store masked low byte into buffer at offset.
 effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Load masked unsigned byte from buffer at offset.
@@ -225,7 +229,7 @@ effect(mmap) fn gc_is_write_selftest(p:int) -> int =
 /// Runs read-only exact-write negative checks for IPC client request writes.
 effect(write) fn gc_write_selftest() -> int =
   let ok = (gc_write_exact_ok(10, 10) == 1 && gc_write_exact_ok(9, 10) == 0 && gc_write_exact_ok(0 - 1, 10) == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GC_WRITE_SELFTEST:PASS\n", 23) : sys_write(2, "GC_WRITE_SELFTEST:FAIL\n", 23) in
+  let _w = ok == 1 ? sys_write(1, "GC_WRITE_SELFTEST:PASS\n", 23) : sys_write(gc_stderr_fd(), "GC_WRITE_SELFTEST:FAIL\n", 23) in
   ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
 
 /// Read little-endian 64-bit integer from buffer at offset.

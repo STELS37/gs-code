@@ -39068,160 +39068,162 @@ tools/gs-runner/gs_mcp_wrap_gate.gs:82	run_mcp	(b:int, req:int, rlen:int, out:in
 tools/gs-runner/gs_mcp_wrap_gate.gs:114	wg_write_all_step	(acc:int, i:int, wctx:int) -> int	buf, write	Performs one partial write step inside wg_write_all.
 tools/gs-runner/gs_mcp_wrap_gate.gs:127	wg_write_all	(wctx:int, fd:int, buf:int, total:int) -> int	buf, write	Writes an entire buffer slice to a file descriptor.
 tools/gs-runner/gs_mcp_wrap_gate.gs:137	main	(argc_dummy:int) -> int	fs_ro, fs_rw, proc, mmap	Entry point for gs_mcp_wrap_gate CLI.
-tools/gs-runner/gs_pqc_policy_gate.gs:12	w28_pqcpg_wb	(p:int, i:int, v:int) -> int	-	Writes the low 8 bits of v at offset i in buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:14	w28_pqcpg_sget	(st:int, slot:int) -> int	-	Loads the 64-bit state slot at index slot from state buffer st.
-tools/gs-runner/gs_pqc_policy_gate.gs:16	w28_pqcpg_sset	(st:int, slot:int, v:int) -> int	-	Stores value v into the 64-bit state slot at index slot in buffer st.
-tools/gs-runner/gs_pqc_policy_gate.gs:32	is_word	(c:int) -> int	-	Returns 1 if byte c is an ASCII alphanumeric character or underscore.
-tools/gs-runner/gs_pqc_policy_gate.gs:36	copy_b_s	(dst:int, i:int, src:int) -> int	-	Copies a single byte from src at index i to dst at index i for iterate.
-tools/gs-runner/gs_pqc_policy_gate.gs:39	w28_pqcpg_copy_b	(dst:int, src:int, n:int) -> int	-	Copies n bytes from buffer src into buffer dst.
-tools/gs-runner/gs_pqc_policy_gate.gs:43	w28_pqcpg_m3	(p:int, i:int, a:int, b:int, c:int) -> int	-	Matches 3 bytes at p[i..i+2] case-insensitively against a, b, c.
-tools/gs-runner/gs_pqc_policy_gate.gs:45	w28_pqcpg_m4	(p:int, i:int, a:int, b:int, c:int, d:int) -> int	-	Matches 4 bytes at p[i..i+3] case-insensitively against a..d.
-tools/gs-runner/gs_pqc_policy_gate.gs:47	m5	(p:int, i:int, pat:int) -> int	-	Matches 5 bytes at p[i..i+4] case-insensitively against packed little-endian pat.
-tools/gs-runner/gs_pqc_policy_gate.gs:49	m6	(p:int, i:int, pat:int) -> int	-	Matches 6 bytes at p[i..i+5] case-insensitively against packed little-endian pat.
-tools/gs-runner/gs_pqc_policy_gate.gs:53	is_pqc_dsa_prefix	(p:int, i:int, n:int) -> int	-	Checks whether p[i..n] starts with a post-quantum DSA prefix (ml/slh/fn).
-tools/gs-runner/gs_pqc_policy_gate.gs:68	match_classic_len	(p:int, i:int, n:int) -> int	-	Returns the matched length of a disallowed classic crypto identifier at p[i..n], or 0.
-tools/gs-runner/gs_pqc_policy_gate.gs:91	w28_pqcpg_line_scan_step	(pos:int, i:int, ctx:int) -> int	-	Advances the per-line PQC policy scanner by one byte position (fast first-byte reject).
-tools/gs-runner/gs_pqc_policy_gate.gs:108	line_is_comment_step	(pos:int, i:int, ctx:int) -> int	-	Skips leading whitespace to check whether a line begins with a comment marker.
-tools/gs-runner/gs_pqc_policy_gate.gs:115	w28_pqcpg_scan_line	(st:int, buf:int, ls:int, le:int, skip_comments:int) -> int	-	Scans line range [ls, le) in buf for classic crypto policy violations.
-tools/gs-runner/gs_pqc_policy_gate.gs:129	scan_buf_next	(pos:int, i:int, st:int) -> int	-	Advances through lines of the loaded file buffer and runs policy scanning.
-tools/gs-runner/gs_pqc_policy_gate.gs:143	scan_file_path	(st:int, path:int, skip_comments:int) -> int	openat, read, close, buf	Perform scan file path (effect: openat, read, close, mmap).
-tools/gs-runner/gs_pqc_policy_gate.gs:160	w28_pqcpg_is_dot	(p:int, n:int) -> int	-	Returns 1 if the n-byte name at p equals '.'.
-tools/gs-runner/gs_pqc_policy_gate.gs:162	w28_pqcpg_is_dotdot	(p:int, n:int) -> int	-	Returns 1 if the n-byte name at p equals '..'.
-tools/gs-runner/gs_pqc_policy_gate.gs:164	ends_gs	(p:int, n:int) -> int	-	Returns 1 if the n-byte filename at p ends with the '.gs' suffix.
-tools/gs-runner/gs_pqc_policy_gate.gs:167	gpqc_build_rel	(st:int, nptr:int, nlen:int) -> int	-	Appends entry name nptr[0..nlen) to the current relative directory prefix.
-tools/gs-runner/gs_pqc_policy_gate.gs:177	build_abs	(st:int, rel_ptr:int, rel_len:int) -> int	-	Constructs an absolute path by joining the root prefix with rel_ptr[0..rel_len).
-tools/gs-runner/gs_pqc_policy_gate.gs:187	gpqc_stack_push_rel	(st:int, rel_ptr:int, rel_len:int) -> int	-	Pushes a relative path entry onto the directory traversal stack in st.
-tools/gs-runner/gs_pqc_policy_gate.gs:195	w28_pqcpg_dirent_step	(acc:int, i:int, st:int) -> int	openat, read, close, buf	Iterative step helper for w28 pqcpg dirent.
-tools/gs-runner/gs_pqc_policy_gate.gs:218	gpqc_getdents_step	(acc:int, i:int, st:int) -> int	openat, read, getdents64, close, buf	Iterative step helper for gpqc getdents.
-tools/gs-runner/gs_pqc_policy_gate.gs:229	w28_pqcpg_walk_step	(acc:int, i:int, st:int) -> int	openat, read, getdents64, close, buf	Iterative step helper for w28 pqcpg walk.
-tools/gs-runner/gs_pqc_policy_gate.gs:249	w28_pqcpg_path_exists	(path:int) -> int	openat, close, buf	Perform w28 pqcpg path exists (effect: openat, close, mmap).
-tools/gs-runner/gs_pqc_policy_gate.gs:254	gpqc_set_root_arg	(st:int) -> int	-	Loads and stores the root scan path from CLI argv[1] into state.
-tools/gs-runner/gs_pqc_policy_gate.gs:262	wr_tools	(p:int) -> int	-	Writes the literal ASCII string 'tools' into buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:265	wr_neg_test	(p:int) -> int	-	Writes the built-in negative test payload containing a legacy crypto token.
-tools/gs-runner/gs_pqc_policy_gate.gs:268	wr_std_crypto	(p:int) -> int	-	Writes the standard crypto path literal into buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:271	wr_std_manifest	(p:int) -> int	-	Writes the standard manifest path literal into buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:274	wr_em1	(p:int) -> int	-	Writes the first embedded PQC policy test sample path into buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:277	wr_em2	(p:int) -> int	-	Writes the second embedded PQC policy test sample path into buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:280	wr_em3	(p:int) -> int	-	Writes the third embedded PQC policy test sample path into buffer p.
-tools/gs-runner/gs_pqc_policy_gate.gs:283	set_root_tools	(st:int) -> int	-	Initializes the default root scan path to 'tools' in state buffer st.
-tools/gs-runner/gs_pqc_policy_gate.gs:288	main	(argc_dummy:int) -> int	openat, read, getdents64, close, write, mmap, exit_group	Entry point dispatching CLI flags and executing the module workflow.
-tools/gs-runner/gs_runner.gs:22	w34_rob_sset	(st:int, slot:int, v:int) -> int	-	W34 rob sset (st, slot, v) -> int.
-tools/gs-runner/gs_runner.gs:48	w34_rob_is_all_prof	(p:int, n:int) -> int	-	W34 rob check whether all prof (p, n) -> int.
-tools/gs-runner/gs_runner.gs:64	put_lit_prebuild_tsv	(d:int) -> int	-	gs_runner: put lit prebuild tsv (d) -> int.
-tools/gs-runner/gs_runner.gs:72	put_lit_default_prof	(d:int) -> int	-	Put lit default prof (d) -> int.
-tools/gs-runner/gs_runner.gs:77	put_lit_pf_out2	(d:int) -> int	-	Put lit pf out2 (d) -> int.
-tools/gs-runner/gs_runner.gs:91	put_lit_pf_s1_ok	(d:int) -> int	-	Put lit pf s1 ok (d) -> int.
-tools/gs-runner/gs_runner.gs:98	put_lit_pf_s2	(d:int) -> int	-	Put lit pf s2 (d) -> int.
-tools/gs-runner/gs_runner.gs:116	run_prebuild_if_present	(st:int) -> int	fs_ro, fs_rw, proc, buf	gs_runner: run prebuild if present (st) -> int.
-tools/gs-runner/gs_runner.gs:134	is_default_exec_tsv	(p:int) -> int	-	[gs-runner] Returns 1 iff path is exact \0-terminated ci/direct-exec.tsv.
-tools/gs-runner/gs_runner.gs:144	run_tsv_cli	(st:int, path:int, prof_ptr:int) -> int	fs_ro, fs_rw, proc, buf	gs_runner: run tsv cli (st, path, prof_ptr) -> int.
-tools/gs-runner/gs_runner.gs:176	cstr_len_bounded	(p:int, max_len:int) -> int	-	[gs-runner] Bounded C-string length up to max_len via std/slice.gs.
-tools/gs-runner/gs_runner.gs:179	expect_substr_step	(found:int, pos:int, ctx:int) -> int	-	[gs-runner] Outer position step for expect_substr substring search via std/slice.gs.
-tools/gs-runner/gs_runner.gs:184	expect_substr	(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int	-	[gs-runner] Fail-closed exact substring search (0 if nlen<=0 or nlen>hlen).
-tools/gs-runner/gs_runner.gs:194	is_expect_exec_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --expect-exec CLI flag.
-tools/gs-runner/gs_runner.gs:200	fill_expect_argv_step	(acc:int, idx:int, st:int) -> int	-	[gs-runner] Populates child argv pointers for --expect-exec starting at cli_argv_ptr(3).
-tools/gs-runner/gs_runner.gs:206	read_all_64k_step	(got:int, idx:int, ctx:int) -> int	read	[gs-runner] Reads child pipe output into 64 KiB buffer until EOF.
-tools/gs-runner/gs_runner.gs:216	run_expect_exec_cli	(st:int, argc:int) -> int	pipe2, fork, dup2, close, read, execve, wait4, exit_group, buf	[gs-runner] Executes child with empty envp (zero /bin/sh) and verifies marker in stdout/stderr.
-tools/gs-runner/gs_runner.gs:260	is_scan_gs_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --scan-gs CLI flag.
-tools/gs-runner/gs_runner.gs:265	is_dash_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated single dash "-" token.
-tools/gs-runner/gs_runner.gs:269	sg_is_gs_ext	(p:int, nlen:int) -> int	-	[gs-runner] Returns 1 if name of length nlen ends with ".gs".
-tools/gs-runner/gs_runner.gs:274	sg_is_dot_or_dotdot	(p:int, nlen:int) -> int	-	[gs-runner] Returns 1 if entry name is "." or "..".
-tools/gs-runner/gs_runner.gs:279	sg_copy_bytes	(ar:int, dst:int, src:int, n:int) -> int	-	[gs-runner] Copies n bytes from src to dst via std/slice.gs:bslice_copy_n.
-tools/gs-runner/gs_runner.gs:284	sg_scratch_disjoint	(off:int) -> int	fork, execve, wait4, exit_group, buf	[gs-runner] Returns 1 if run_direct_argv scratch [off, off+584) is disjoint from base_argv [256, 784).
-tools/gs-runner/gs_runner.gs:287	sg_flush_batch	(ar:int) -> int	-	[gs-runner] Flushes accumulated batch of .gs paths via direct execve (zero /bin/sh).
-tools/gs-runner/gs_runner.gs:308	sg_emit_gs_file	(ar:int, pdir:int, dlen:int, name:int, nlen:int) -> int	fork, execve, wait4, exit_group, buf	[gs-runner] Appends one discovered .gs file path to batch buffer and flushes at 64 items.
-tools/gs-runner/gs_runner.gs:331	sg_push_dir	(ar:int, pdir:int, dlen:int, name:int, nlen:int, depth:int) -> int	-	[gs-runner] Enqueues one subdirectory path onto BFS queue enforcing max depth 16 and 512 dirs.
-tools/gs-runner/gs_runner.gs:349	sg_dent_step	(pos:int, idx:int, ar:int) -> int	fork, execve, wait4, exit_group, buf	[gs-runner] Parses one linux_dirent64 entry, skipping symlinks and recursing/batching .gs files.
-tools/gs-runner/gs_runner.gs:369	sg_read_dir_step	(done:int, idx:int, ar:int) -> int	getdents64, fork, execve, wait4, exit_group, buf	[gs-runner] Reads directory entries via getdents64 loop until EOF or fail-closed error.
-tools/gs-runner/gs_runner.gs:382	sg_walk_dir_step	(acc:int, idx:int, ar:int) -> int	openat, getdents64, close, fork, execve, wait4, exit_group, buf	[gs-runner] Pops and scans one directory from BFS queue using O_NOFOLLOW|O_DIRECTORY|O_CLOEXEC.
-tools/gs-runner/gs_runner.gs:402	sg_enqueue_root_step	(acc:int, idx:int, ar:int) -> int	-	[gs-runner] Enqueues one validated CLI root directory into the --scan-gs BFS queue.
-tools/gs-runner/gs_runner.gs:418	run_scan_gs_cli	(argc:int) -> int	openat, getdents64, close, fork, execve, wait4, exit_group, mmap	[gs-runner] Runs fail-closed native recursive getdents64 scan + batched execve (zero /bin/sh).
-tools/gs-runner/gs_runner.gs:448	pb_lit_selftest	(d:int) -> int	-	[gs-runner] Writes NUL-terminated --selftest argument.
-tools/gs-runner/gs_runner.gs:452	pb_lit_bogus	(d:int) -> int	-	[gs-runner] Writes NUL-terminated bogus argument.
-tools/gs-runner/gs_runner.gs:456	pb_lit_vpack	(d:int) -> int	-	[gs-runner] Writes NUL-terminated verify-pack argument.
-tools/gs-runner/gs_runner.gs:460	pb_lit_init	(d:int) -> int	-	[gs-runner] Writes NUL-terminated init argument.
-tools/gs-runner/gs_runner.gs:464	pb_lit_cpack	(d:int) -> int	-	[gs-runner] Writes NUL-terminated commit-pack argument.
-tools/gs-runner/gs_runner.gs:468	pb_lit_txlog	(d:int) -> int	-	[gs-runner] Writes NUL-terminated --txlog argument.
-tools/gs-runner/gs_runner.gs:472	pb_lit_sym_bad	(d:int) -> int	-	[gs-runner] Writes NUL-terminated sym_bad argument.
-tools/gs-runner/gs_runner.gs:476	pb_lit_sym_c1	(d:int) -> int	-	[gs-runner] Writes NUL-terminated sym_c1 argument.
-tools/gs-runner/gs_runner.gs:480	pb_lit_sym_c2	(d:int) -> int	-	[gs-runner] Writes NUL-terminated sym_c2 argument.
-tools/gs-runner/gs_runner.gs:484	pb_lit_none	(d:int) -> int	-	[gs-runner] Writes NUL-terminated NONE argument.
-tools/gs-runner/gs_runner.gs:488	pb_lit_suf_miss	(d:int) -> int	-	[gs-runner] Writes /missing relative suffix.
-tools/gs-runner/gs_runner.gs:492	pb_lit_suf_s	(d:int) -> int	-	[gs-runner] Writes /s relative suffix.
-tools/gs-runner/gs_runner.gs:496	pb_lit_suf_s1	(d:int) -> int	-	[gs-runner] Writes /s1.gs relative suffix.
-tools/gs-runner/gs_runner.gs:500	pb_lit_suf_s2	(d:int) -> int	-	[gs-runner] Writes /s2.gs relative suffix.
-tools/gs-runner/gs_runner.gs:504	pb_lit_suf_tx	(d:int) -> int	-	[gs-runner] Writes /s/txlog/txlog.jsonl relative suffix.
-tools/gs-runner/gs_runner.gs:508	pb_lit_src1	(d:int) -> int	-	[gs-runner] Writes minimal s1.gs fixture.
-tools/gs-runner/gs_runner.gs:512	pb_lit_src2	(d:int) -> int	-	[gs-runner] Writes minimal s2.gs fixture.
-tools/gs-runner/gs_runner.gs:516	pb_lit_m_res	(d:int) -> int	-	[gs-runner] Writes expected resident selftest marker.
-tools/gs-runner/gs_runner.gs:520	pb_lit_m_fail	(d:int) -> int	-	[gs-runner] Writes expected fail:1 JSON marker.
-tools/gs-runner/gs_runner.gs:524	pb_lit_m_ok2	(d:int) -> int	-	[gs-runner] Writes expected ok:2,fail:0 JSON marker.
-tools/gs-runner/gs_runner.gs:528	pb_lit_m_ver	(d:int) -> int	-	[gs-runner] Writes expected verify-pack JSON marker.
-tools/gs-runner/gs_runner.gs:532	pb_lit_m_l1	(d:int) -> int	-	[gs-runner] Writes expected first gs_land JSON marker.
-tools/gs-runner/gs_runner.gs:536	pb_lit_m_l2	(d:int) -> int	-	[gs-runner] Writes expected second gs_land JSON marker.
-tools/gs-runner/gs_runner.gs:540	is_pack_bridge_e2e_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --pack-bridge-e2e CLI flag.
-tools/gs-runner/gs_runner.gs:546	pb_join_path	(ar:int, dst:int, base:int, blen:int, suf:int, slen:int) -> int	-	[gs-runner] Joins base directory and relative suffix into dst (max 255 bytes), returning length or -1.
-tools/gs-runner/gs_runner.gs:555	pb_write_file	(path:int, data:int, dlen:int) -> int	openat, write, close	[gs-runner] Writes a small file payload with O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC.
-tools/gs-runner/gs_runner.gs:564	pb_rm_dent_step	(pos:int, idx:int, ar:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Removes one directory entry during BFS temp cleanup, deferring subdirs to stack.
-tools/gs-runner/gs_runner.gs:595	pb_rm_read_step	(done:int, idx:int, ar:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Reads one directory chunk during recursive temp-tree cleanup.
-tools/gs-runner/gs_runner.gs:606	pb_rm_walk_step	(acc:int, idx:int, ar:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Visits one directory in BFS queue to unlink regular files and queue child dirs.
-tools/gs-runner/gs_runner.gs:624	pb_rm_rmdir_step	(acc:int, idx:int, ar:int) -> int	unlinkat	[gs-runner] Removes queued directories in reverse BFS order (deepest first).
-tools/gs-runner/gs_runner.gs:634	pb_rm_tree	(ar:int, root:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Recursively removes a temporary directory tree with bounded BFS queue (zero /bin/sh).
-tools/gs-runner/gs_runner.gs:647	pb_exec_check	(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) -> int	pipe2, fork, dup2, close, read, execve, wait4, exit_group, buf	[gs-runner] Executes bin with argv and empty envp, checks exit code and optional substring marker.
-tools/gs-runner/gs_runner.gs:683	pb_set_arg	(av:int, idx:int, ptr:int) -> int	-	[gs-runner] Helper to set one argv pointer slot inside pb_argv buffer.
-tools/gs-runner/gs_runner.gs:688	run_pack_bridge_e2e_cli	(st:int, argc:int) -> int	openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group	[gs-runner] Runs full zero-shell symstore-gsd-pack-bridge E2E suite in temp dir with guaranteed cleanup.
-tools/gs-runner/gs_runner.gs:780	gr_run_selftest	(st:int) -> int	-	Run selftest (st) -> int.
-tools/gs-runner/gs_runner.gs:853	is_rre_selftest_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --region-result-effect-selftest CLI flag.
-tools/gs-runner/gs_runner.gs:862	rre_lit_p_src	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:866	rre_lit_m_src	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:870	rre_lit_env	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:874	rre_lit_dc	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:878	rre_lit_reg	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:882	rre_lit_one	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:886	rre_lit_sc	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:890	rre_lit_zero	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:894	rre_lit_geo	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:898	rre_lit_gval	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:902	rre_lit_rr	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:906	rre_lit_sp	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:910	rre_lit_sm	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:914	rre_lit_ep	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:918	rre_lit_em	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:922	rre_lit_in	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:926	rre_lit_out	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
-tools/gs-runner/gs_runner.gs:931	rre_zero_u64_step	(dst:int, i:int, _u:int) -> int	-	[gs-runner] Writes len zero bytes into dst in 8-byte chunks.
-tools/gs-runner/gs_runner.gs:935	rre_eq_step	(ok:int, i:int, cfg:int) -> int	-	[gs-runner] Compares two byte buffers of length len; returns 1 if identical.
-tools/gs-runner/gs_runner.gs:940	rre_read_all	(path:int, buf:int, cap:int) -> int	openat, read, close	[gs-runner] Reads entire file up to cap bytes into buf; returns byte count or -1.
-tools/gs-runner/gs_runner.gs:950	rre_run_io	(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) -> int	pipe2, fork, dup2, close, execve, wait4, exit_group, read	[gs-runner] Runs child with argv and envp, optional stdin/stdout file redirects; returns exit code.
-tools/gs-runner/gs_runner.gs:979	run_rre_selftest_cli	(st:int, argc:int) -> int	openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group	[gs-runner] Runs zero-shell region-result-effect-regression test with guaranteed cleanup.
-tools/gs-runner/gs_runner.gs:1049	is_aib_guard_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --atlas-index-bounds-guard CLI flag.
-tools/gs-runner/gs_runner.gs:1053	is_aib_selftest_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --atlas-index-bounds-selftest CLI flag.
-tools/gs-runner/gs_runner.gs:1057	aib_lit_sym_path	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1061	aib_lit_cal_path1	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1065	aib_lit_cal_path2	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1069	aib_lit_sym_hdr	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1073	aib_lit_cal_hdr	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1077	aib_lit_t_ok5	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1081	aib_lit_t_ok3	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1085	aib_lit_t_emp	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1089	aib_lit_t_bh	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1093	aib_lit_t_nf	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1097	aib_lit_t_bl	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1101	aib_lit_d_ok5	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1105	aib_lit_d_ok3	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1109	aib_lit_d_bh	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1113	aib_lit_d_nf	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1117	aib_lit_d_bl	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1125	aib_swar_hit	(w:int) -> int	-	Aib swar hit (w) -> int.
-tools/gs-runner/gs_runner.gs:1132	aib_pack_b	(st:int, b:int, exp_tabs:int) -> int	-	[gs-runner] Packs body-byte state (ll:24, tabs:24, err:8) into a single u64 to avoid ctx reloads.
-tools/gs-runner/gs_runner.gs:1144	aib_byte_hdr_tail	(ctx:int) -> int	-	Aib byte header tail (ctx) -> int.
-tools/gs-runner/gs_runner.gs:1178	aib_word8	(ctx:int) -> int	-	[gs-runner] Processes exactly 8 body bytes in registers when a SWAR word has a hit, or skips 8 clean bytes.
-tools/gs-runner/gs_runner.gs:1213	aib_swar_step	(ctx:int, _i:int, _u:int) -> int	-	[gs-runner] Unrolled 8B-guaranteed register-packed SWAR step (zero recursion, DAG-safe).
-tools/gs-runner/gs_runner.gs:1218	aib_chunk_step	(ctx:int, _k:int, fd:int) -> int	read	[gs-runner] Streams one 64 KiB chunk of a TSV file through 8B-guaranteed register-packed SWAR aib_swar_step.
-tools/gs-runner/gs_runner.gs:1228	aib_check_tsv	(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes:int) -> int	openat, read, close	[gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
-tools/gs-runner/gs_runner.gs:1248	run_aib_guard_cli	(ar_unused:int) -> int	openat, read, write, close, mmap	[gs-runner] Runs gs-atlas-index-bounds-guard on atlas-symbols.tsv and optional atlas-callers.tsv.
-tools/gs-runner/gs_runner.gs:1285	run_aib_selftest_cli	(argc:int) -> int	openat, read, write, close, mkdirat, getdents64, unlinkat, mmap	[gs-runner] Runs positive and negative self-tests for --atlas-index-bounds-guard.
-tools/gs-runner/gs_runner.gs:1331	main	(argc_dummy:int) -> int	mmap, exit_group	Main (argc_dummy) -> int.
+tools/gs-runner/gs_pqc_policy_gate.gs:12	pqc_stderr_fd	() -> int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+tools/gs-runner/gs_pqc_policy_gate.gs:16	w28_pqcpg_wb	(p:int, i:int, v:int) -> int	-	Writes the low 8 bits of v at offset i in buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:18	w28_pqcpg_sget	(st:int, slot:int) -> int	-	Loads the 64-bit state slot at index slot from state buffer st.
+tools/gs-runner/gs_pqc_policy_gate.gs:20	w28_pqcpg_sset	(st:int, slot:int, v:int) -> int	-	Stores value v into the 64-bit state slot at index slot in buffer st.
+tools/gs-runner/gs_pqc_policy_gate.gs:36	is_word	(c:int) -> int	-	Returns 1 if byte c is an ASCII alphanumeric character or underscore.
+tools/gs-runner/gs_pqc_policy_gate.gs:40	copy_b_s	(dst:int, i:int, src:int) -> int	-	Copies a single byte from src at index i to dst at index i for iterate.
+tools/gs-runner/gs_pqc_policy_gate.gs:43	w28_pqcpg_copy_b	(dst:int, src:int, n:int) -> int	-	Copies n bytes from buffer src into buffer dst.
+tools/gs-runner/gs_pqc_policy_gate.gs:47	w28_pqcpg_m3	(p:int, i:int, a:int, b:int, c:int) -> int	-	Matches 3 bytes at p[i..i+2] case-insensitively against a, b, c.
+tools/gs-runner/gs_pqc_policy_gate.gs:49	w28_pqcpg_m4	(p:int, i:int, a:int, b:int, c:int, d:int) -> int	-	Matches 4 bytes at p[i..i+3] case-insensitively against a..d.
+tools/gs-runner/gs_pqc_policy_gate.gs:51	m5	(p:int, i:int, pat:int) -> int	-	Matches 5 bytes at p[i..i+4] case-insensitively against packed little-endian pat.
+tools/gs-runner/gs_pqc_policy_gate.gs:53	m6	(p:int, i:int, pat:int) -> int	-	Matches 6 bytes at p[i..i+5] case-insensitively against packed little-endian pat.
+tools/gs-runner/gs_pqc_policy_gate.gs:57	is_pqc_dsa_prefix	(p:int, i:int, n:int) -> int	-	Checks whether p[i..n] starts with a post-quantum DSA prefix (ml/slh/fn).
+tools/gs-runner/gs_pqc_policy_gate.gs:72	match_classic_len	(p:int, i:int, n:int) -> int	-	Returns the matched length of a disallowed classic crypto identifier at p[i..n], or 0.
+tools/gs-runner/gs_pqc_policy_gate.gs:95	w28_pqcpg_line_scan_step	(pos:int, i:int, ctx:int) -> int	-	Advances the per-line PQC policy scanner by one byte position (fast first-byte reject).
+tools/gs-runner/gs_pqc_policy_gate.gs:112	line_is_comment_step	(pos:int, i:int, ctx:int) -> int	-	Skips leading whitespace to check whether a line begins with a comment marker.
+tools/gs-runner/gs_pqc_policy_gate.gs:119	w28_pqcpg_scan_line	(st:int, buf:int, ls:int, le:int, skip_comments:int) -> int	-	Scans line range [ls, le) in buf for classic crypto policy violations.
+tools/gs-runner/gs_pqc_policy_gate.gs:133	scan_buf_next	(pos:int, i:int, st:int) -> int	-	Advances through lines of the loaded file buffer and runs policy scanning.
+tools/gs-runner/gs_pqc_policy_gate.gs:147	scan_file_path	(st:int, path:int, skip_comments:int) -> int	openat, read, close, buf	Perform scan file path (effect: openat, read, close, mmap).
+tools/gs-runner/gs_pqc_policy_gate.gs:164	w28_pqcpg_is_dot	(p:int, n:int) -> int	-	Returns 1 if the n-byte name at p equals '.'.
+tools/gs-runner/gs_pqc_policy_gate.gs:166	w28_pqcpg_is_dotdot	(p:int, n:int) -> int	-	Returns 1 if the n-byte name at p equals '..'.
+tools/gs-runner/gs_pqc_policy_gate.gs:168	ends_gs	(p:int, n:int) -> int	-	Returns 1 if the n-byte filename at p ends with the '.gs' suffix.
+tools/gs-runner/gs_pqc_policy_gate.gs:171	gpqc_build_rel	(st:int, nptr:int, nlen:int) -> int	-	Appends entry name nptr[0..nlen) to the current relative directory prefix.
+tools/gs-runner/gs_pqc_policy_gate.gs:181	build_abs	(st:int, rel_ptr:int, rel_len:int) -> int	-	Constructs an absolute path by joining the root prefix with rel_ptr[0..rel_len).
+tools/gs-runner/gs_pqc_policy_gate.gs:191	gpqc_stack_push_rel	(st:int, rel_ptr:int, rel_len:int) -> int	-	Pushes a relative path entry onto the directory traversal stack in st.
+tools/gs-runner/gs_pqc_policy_gate.gs:199	w28_pqcpg_dirent_step	(acc:int, i:int, st:int) -> int	openat, read, close, buf	Iterative step helper for w28 pqcpg dirent.
+tools/gs-runner/gs_pqc_policy_gate.gs:222	gpqc_getdents_step	(acc:int, i:int, st:int) -> int	openat, read, getdents64, close, buf	Iterative step helper for gpqc getdents.
+tools/gs-runner/gs_pqc_policy_gate.gs:233	w28_pqcpg_walk_step	(acc:int, i:int, st:int) -> int	openat, read, getdents64, close, buf	Iterative step helper for w28 pqcpg walk.
+tools/gs-runner/gs_pqc_policy_gate.gs:253	w28_pqcpg_path_exists	(path:int) -> int	openat, close, buf	Perform w28 pqcpg path exists (effect: openat, close, mmap).
+tools/gs-runner/gs_pqc_policy_gate.gs:258	gpqc_set_root_arg	(st:int) -> int	-	Loads and stores the root scan path from CLI argv[1] into state.
+tools/gs-runner/gs_pqc_policy_gate.gs:266	wr_tools	(p:int) -> int	-	Writes the literal ASCII string 'tools' into buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:269	wr_neg_test	(p:int) -> int	-	Writes the built-in negative test payload containing a legacy crypto token.
+tools/gs-runner/gs_pqc_policy_gate.gs:272	wr_std_crypto	(p:int) -> int	-	Writes the standard crypto path literal into buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:275	wr_std_manifest	(p:int) -> int	-	Writes the standard manifest path literal into buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:278	wr_em1	(p:int) -> int	-	Writes the first embedded PQC policy test sample path into buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:281	wr_em2	(p:int) -> int	-	Writes the second embedded PQC policy test sample path into buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:284	wr_em3	(p:int) -> int	-	Writes the third embedded PQC policy test sample path into buffer p.
+tools/gs-runner/gs_pqc_policy_gate.gs:287	set_root_tools	(st:int) -> int	-	Initializes the default root scan path to 'tools' in state buffer st.
+tools/gs-runner/gs_pqc_policy_gate.gs:292	main	(argc_dummy:int) -> int	openat, read, getdents64, close, write, mmap, exit_group	Entry point dispatching CLI flags and executing the module workflow.
+tools/gs-runner/gs_runner.gs:23	gsr_stderr_fd	() -> int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+tools/gs-runner/gs_runner.gs:26	w34_rob_sset	(st:int, slot:int, v:int) -> int	-	W34 rob sset (st, slot, v) -> int.
+tools/gs-runner/gs_runner.gs:52	w34_rob_is_all_prof	(p:int, n:int) -> int	-	W34 rob check whether all prof (p, n) -> int.
+tools/gs-runner/gs_runner.gs:68	put_lit_prebuild_tsv	(d:int) -> int	-	gs_runner: put lit prebuild tsv (d) -> int.
+tools/gs-runner/gs_runner.gs:76	put_lit_default_prof	(d:int) -> int	-	Put lit default prof (d) -> int.
+tools/gs-runner/gs_runner.gs:81	put_lit_pf_out2	(d:int) -> int	-	Put lit pf out2 (d) -> int.
+tools/gs-runner/gs_runner.gs:95	put_lit_pf_s1_ok	(d:int) -> int	-	Put lit pf s1 ok (d) -> int.
+tools/gs-runner/gs_runner.gs:102	put_lit_pf_s2	(d:int) -> int	-	Put lit pf s2 (d) -> int.
+tools/gs-runner/gs_runner.gs:120	run_prebuild_if_present	(st:int) -> int	fs_ro, fs_rw, proc, buf	gs_runner: run prebuild if present (st) -> int.
+tools/gs-runner/gs_runner.gs:138	is_default_exec_tsv	(p:int) -> int	-	[gs-runner] Returns 1 iff path is exact \0-terminated ci/direct-exec.tsv.
+tools/gs-runner/gs_runner.gs:148	run_tsv_cli	(st:int, path:int, prof_ptr:int) -> int	fs_ro, fs_rw, proc, buf	gs_runner: run tsv cli (st, path, prof_ptr) -> int.
+tools/gs-runner/gs_runner.gs:180	cstr_len_bounded	(p:int, max_len:int) -> int	-	[gs-runner] Bounded C-string length up to max_len via std/slice.gs.
+tools/gs-runner/gs_runner.gs:183	expect_substr_step	(found:int, pos:int, ctx:int) -> int	-	[gs-runner] Outer position step for expect_substr substring search via std/slice.gs.
+tools/gs-runner/gs_runner.gs:188	expect_substr	(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int	-	[gs-runner] Fail-closed exact substring search (0 if nlen<=0 or nlen>hlen).
+tools/gs-runner/gs_runner.gs:198	is_expect_exec_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --expect-exec CLI flag.
+tools/gs-runner/gs_runner.gs:204	fill_expect_argv_step	(acc:int, idx:int, st:int) -> int	-	[gs-runner] Populates child argv pointers for --expect-exec starting at cli_argv_ptr(3).
+tools/gs-runner/gs_runner.gs:210	read_all_64k_step	(got:int, idx:int, ctx:int) -> int	read	[gs-runner] Reads child pipe output into 64 KiB buffer until EOF.
+tools/gs-runner/gs_runner.gs:220	run_expect_exec_cli	(st:int, argc:int) -> int	pipe2, fork, dup2, close, read, execve, wait4, exit_group, buf	[gs-runner] Executes child with empty envp (zero /bin/sh) and verifies marker in stdout/stderr.
+tools/gs-runner/gs_runner.gs:264	is_scan_gs_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --scan-gs CLI flag.
+tools/gs-runner/gs_runner.gs:269	is_dash_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated single dash "-" token.
+tools/gs-runner/gs_runner.gs:273	sg_is_gs_ext	(p:int, nlen:int) -> int	-	[gs-runner] Returns 1 if name of length nlen ends with ".gs".
+tools/gs-runner/gs_runner.gs:278	sg_is_dot_or_dotdot	(p:int, nlen:int) -> int	-	[gs-runner] Returns 1 if entry name is "." or "..".
+tools/gs-runner/gs_runner.gs:283	sg_copy_bytes	(ar:int, dst:int, src:int, n:int) -> int	-	[gs-runner] Copies n bytes from src to dst via std/slice.gs:bslice_copy_n.
+tools/gs-runner/gs_runner.gs:288	sg_scratch_disjoint	(off:int) -> int	fork, execve, wait4, exit_group, buf	[gs-runner] Returns 1 if run_direct_argv scratch [off, off+584) is disjoint from base_argv [256, 784).
+tools/gs-runner/gs_runner.gs:291	sg_flush_batch	(ar:int) -> int	-	[gs-runner] Flushes accumulated batch of .gs paths via direct execve (zero /bin/sh).
+tools/gs-runner/gs_runner.gs:312	sg_emit_gs_file	(ar:int, pdir:int, dlen:int, name:int, nlen:int) -> int	fork, execve, wait4, exit_group, buf	[gs-runner] Appends one discovered .gs file path to batch buffer and flushes at 64 items.
+tools/gs-runner/gs_runner.gs:335	sg_push_dir	(ar:int, pdir:int, dlen:int, name:int, nlen:int, depth:int) -> int	-	[gs-runner] Enqueues one subdirectory path onto BFS queue enforcing max depth 16 and 512 dirs.
+tools/gs-runner/gs_runner.gs:353	sg_dent_step	(pos:int, idx:int, ar:int) -> int	fork, execve, wait4, exit_group, buf	[gs-runner] Parses one linux_dirent64 entry, skipping symlinks and recursing/batching .gs files.
+tools/gs-runner/gs_runner.gs:373	sg_read_dir_step	(done:int, idx:int, ar:int) -> int	getdents64, fork, execve, wait4, exit_group, buf	[gs-runner] Reads directory entries via getdents64 loop until EOF or fail-closed error.
+tools/gs-runner/gs_runner.gs:386	sg_walk_dir_step	(acc:int, idx:int, ar:int) -> int	openat, getdents64, close, fork, execve, wait4, exit_group, buf	[gs-runner] Pops and scans one directory from BFS queue using O_NOFOLLOW|O_DIRECTORY|O_CLOEXEC.
+tools/gs-runner/gs_runner.gs:406	sg_enqueue_root_step	(acc:int, idx:int, ar:int) -> int	-	[gs-runner] Enqueues one validated CLI root directory into the --scan-gs BFS queue.
+tools/gs-runner/gs_runner.gs:422	run_scan_gs_cli	(argc:int) -> int	openat, getdents64, close, fork, execve, wait4, exit_group, mmap	[gs-runner] Runs fail-closed native recursive getdents64 scan + batched execve (zero /bin/sh).
+tools/gs-runner/gs_runner.gs:452	pb_lit_selftest	(d:int) -> int	-	[gs-runner] Writes NUL-terminated --selftest argument.
+tools/gs-runner/gs_runner.gs:456	pb_lit_bogus	(d:int) -> int	-	[gs-runner] Writes NUL-terminated bogus argument.
+tools/gs-runner/gs_runner.gs:460	pb_lit_vpack	(d:int) -> int	-	[gs-runner] Writes NUL-terminated verify-pack argument.
+tools/gs-runner/gs_runner.gs:464	pb_lit_init	(d:int) -> int	-	[gs-runner] Writes NUL-terminated init argument.
+tools/gs-runner/gs_runner.gs:468	pb_lit_cpack	(d:int) -> int	-	[gs-runner] Writes NUL-terminated commit-pack argument.
+tools/gs-runner/gs_runner.gs:472	pb_lit_txlog	(d:int) -> int	-	[gs-runner] Writes NUL-terminated --txlog argument.
+tools/gs-runner/gs_runner.gs:476	pb_lit_sym_bad	(d:int) -> int	-	[gs-runner] Writes NUL-terminated sym_bad argument.
+tools/gs-runner/gs_runner.gs:480	pb_lit_sym_c1	(d:int) -> int	-	[gs-runner] Writes NUL-terminated sym_c1 argument.
+tools/gs-runner/gs_runner.gs:484	pb_lit_sym_c2	(d:int) -> int	-	[gs-runner] Writes NUL-terminated sym_c2 argument.
+tools/gs-runner/gs_runner.gs:488	pb_lit_none	(d:int) -> int	-	[gs-runner] Writes NUL-terminated NONE argument.
+tools/gs-runner/gs_runner.gs:492	pb_lit_suf_miss	(d:int) -> int	-	[gs-runner] Writes /missing relative suffix.
+tools/gs-runner/gs_runner.gs:496	pb_lit_suf_s	(d:int) -> int	-	[gs-runner] Writes /s relative suffix.
+tools/gs-runner/gs_runner.gs:500	pb_lit_suf_s1	(d:int) -> int	-	[gs-runner] Writes /s1.gs relative suffix.
+tools/gs-runner/gs_runner.gs:504	pb_lit_suf_s2	(d:int) -> int	-	[gs-runner] Writes /s2.gs relative suffix.
+tools/gs-runner/gs_runner.gs:508	pb_lit_suf_tx	(d:int) -> int	-	[gs-runner] Writes /s/txlog/txlog.jsonl relative suffix.
+tools/gs-runner/gs_runner.gs:512	pb_lit_src1	(d:int) -> int	-	[gs-runner] Writes minimal s1.gs fixture.
+tools/gs-runner/gs_runner.gs:516	pb_lit_src2	(d:int) -> int	-	[gs-runner] Writes minimal s2.gs fixture.
+tools/gs-runner/gs_runner.gs:520	pb_lit_m_res	(d:int) -> int	-	[gs-runner] Writes expected resident selftest marker.
+tools/gs-runner/gs_runner.gs:524	pb_lit_m_fail	(d:int) -> int	-	[gs-runner] Writes expected fail:1 JSON marker.
+tools/gs-runner/gs_runner.gs:528	pb_lit_m_ok2	(d:int) -> int	-	[gs-runner] Writes expected ok:2,fail:0 JSON marker.
+tools/gs-runner/gs_runner.gs:532	pb_lit_m_ver	(d:int) -> int	-	[gs-runner] Writes expected verify-pack JSON marker.
+tools/gs-runner/gs_runner.gs:536	pb_lit_m_l1	(d:int) -> int	-	[gs-runner] Writes expected first gs_land JSON marker.
+tools/gs-runner/gs_runner.gs:540	pb_lit_m_l2	(d:int) -> int	-	[gs-runner] Writes expected second gs_land JSON marker.
+tools/gs-runner/gs_runner.gs:544	is_pack_bridge_e2e_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --pack-bridge-e2e CLI flag.
+tools/gs-runner/gs_runner.gs:550	pb_join_path	(ar:int, dst:int, base:int, blen:int, suf:int, slen:int) -> int	-	[gs-runner] Joins base directory and relative suffix into dst (max 255 bytes), returning length or -1.
+tools/gs-runner/gs_runner.gs:559	pb_write_file	(path:int, data:int, dlen:int) -> int	openat, write, close	[gs-runner] Writes a small file payload with O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC.
+tools/gs-runner/gs_runner.gs:568	pb_rm_dent_step	(pos:int, idx:int, ar:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Removes one directory entry during BFS temp cleanup, deferring subdirs to stack.
+tools/gs-runner/gs_runner.gs:599	pb_rm_read_step	(done:int, idx:int, ar:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Reads one directory chunk during recursive temp-tree cleanup.
+tools/gs-runner/gs_runner.gs:610	pb_rm_walk_step	(acc:int, idx:int, ar:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Visits one directory in BFS queue to unlink regular files and queue child dirs.
+tools/gs-runner/gs_runner.gs:628	pb_rm_rmdir_step	(acc:int, idx:int, ar:int) -> int	unlinkat	[gs-runner] Removes queued directories in reverse BFS order (deepest first).
+tools/gs-runner/gs_runner.gs:638	pb_rm_tree	(ar:int, root:int) -> int	openat, getdents64, unlinkat, close	[gs-runner] Recursively removes a temporary directory tree with bounded BFS queue (zero /bin/sh).
+tools/gs-runner/gs_runner.gs:651	pb_exec_check	(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) -> int	pipe2, fork, dup2, close, read, execve, wait4, exit_group, buf	[gs-runner] Executes bin with argv and empty envp, checks exit code and optional substring marker.
+tools/gs-runner/gs_runner.gs:687	pb_set_arg	(av:int, idx:int, ptr:int) -> int	-	[gs-runner] Helper to set one argv pointer slot inside pb_argv buffer.
+tools/gs-runner/gs_runner.gs:692	run_pack_bridge_e2e_cli	(st:int, argc:int) -> int	openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group	[gs-runner] Runs full zero-shell symstore-gsd-pack-bridge E2E suite in temp dir with guaranteed cleanup.
+tools/gs-runner/gs_runner.gs:784	gr_run_selftest	(st:int) -> int	-	Run selftest (st) -> int.
+tools/gs-runner/gs_runner.gs:857	is_rre_selftest_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --region-result-effect-selftest CLI flag.
+tools/gs-runner/gs_runner.gs:866	rre_lit_p_src	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:870	rre_lit_m_src	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:874	rre_lit_env	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:878	rre_lit_dc	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:882	rre_lit_reg	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:886	rre_lit_one	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:890	rre_lit_sc	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:894	rre_lit_zero	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:898	rre_lit_geo	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:902	rre_lit_gval	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:906	rre_lit_rr	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:910	rre_lit_sp	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:914	rre_lit_sm	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:918	rre_lit_ep	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:922	rre_lit_em	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:926	rre_lit_in	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:930	rre_lit_out	(d:int) -> int	-	[gs-runner] Writes literal for --region-result-effect-selftest.
+tools/gs-runner/gs_runner.gs:935	rre_zero_u64_step	(dst:int, i:int, _u:int) -> int	-	[gs-runner] Writes len zero bytes into dst in 8-byte chunks.
+tools/gs-runner/gs_runner.gs:939	rre_eq_step	(ok:int, i:int, cfg:int) -> int	-	[gs-runner] Compares two byte buffers of length len; returns 1 if identical.
+tools/gs-runner/gs_runner.gs:944	rre_read_all	(path:int, buf:int, cap:int) -> int	openat, read, close	[gs-runner] Reads entire file up to cap bytes into buf; returns byte count or -1.
+tools/gs-runner/gs_runner.gs:954	rre_run_io	(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) -> int	pipe2, fork, dup2, close, execve, wait4, exit_group, read	[gs-runner] Runs child with argv and envp, optional stdin/stdout file redirects; returns exit code.
+tools/gs-runner/gs_runner.gs:983	run_rre_selftest_cli	(st:int, argc:int) -> int	openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group	[gs-runner] Runs zero-shell region-result-effect-regression test with guaranteed cleanup.
+tools/gs-runner/gs_runner.gs:1053	is_aib_guard_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --atlas-index-bounds-guard CLI flag.
+tools/gs-runner/gs_runner.gs:1057	is_aib_selftest_arg	(p:int) -> int	-	[gs-runner] Matches exact NUL-terminated --atlas-index-bounds-selftest CLI flag.
+tools/gs-runner/gs_runner.gs:1061	aib_lit_sym_path	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1065	aib_lit_cal_path1	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1069	aib_lit_cal_path2	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1073	aib_lit_sym_hdr	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1077	aib_lit_cal_hdr	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1081	aib_lit_t_ok5	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1085	aib_lit_t_ok3	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1089	aib_lit_t_emp	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1093	aib_lit_t_bh	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1097	aib_lit_t_nf	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1101	aib_lit_t_bl	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1105	aib_lit_d_ok5	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1109	aib_lit_d_ok3	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1113	aib_lit_d_bh	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1117	aib_lit_d_nf	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1121	aib_lit_d_bl	(d:int) -> int	-	[gs-runner] Writes literal for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1129	aib_swar_hit	(w:int) -> int	-	Aib swar hit (w) -> int.
+tools/gs-runner/gs_runner.gs:1136	aib_pack_b	(st:int, b:int, exp_tabs:int) -> int	-	[gs-runner] Packs body-byte state (ll:24, tabs:24, err:8) into a single u64 to avoid ctx reloads.
+tools/gs-runner/gs_runner.gs:1148	aib_byte_hdr_tail	(ctx:int) -> int	-	Aib byte header tail (ctx) -> int.
+tools/gs-runner/gs_runner.gs:1182	aib_word8	(ctx:int) -> int	-	[gs-runner] Processes exactly 8 body bytes in registers when a SWAR word has a hit, or skips 8 clean bytes.
+tools/gs-runner/gs_runner.gs:1217	aib_swar_step	(ctx:int, _i:int, _u:int) -> int	-	[gs-runner] Unrolled 8B-guaranteed register-packed SWAR step (zero recursion, DAG-safe).
+tools/gs-runner/gs_runner.gs:1222	aib_chunk_step	(ctx:int, _k:int, fd:int) -> int	read	[gs-runner] Streams one 64 KiB chunk of a TSV file through 8B-guaranteed register-packed SWAR aib_swar_step.
+tools/gs-runner/gs_runner.gs:1232	aib_check_tsv	(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes:int) -> int	openat, read, close	[gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
+tools/gs-runner/gs_runner.gs:1252	run_aib_guard_cli	(ar_unused:int) -> int	openat, read, write, close, mmap	[gs-runner] Runs gs-atlas-index-bounds-guard on atlas-symbols.tsv and optional atlas-callers.tsv.
+tools/gs-runner/gs_runner.gs:1289	run_aib_selftest_cli	(argc:int) -> int	openat, read, write, close, mkdirat, getdents64, unlinkat, mmap	[gs-runner] Runs positive and negative self-tests for --atlas-index-bounds-guard.
+tools/gs-runner/gs_runner.gs:1335	main	(argc_dummy:int) -> int	mmap, exit_group	Main (argc_dummy) -> int.
 tools/gs-runner/gs_runner_net.gs:17	w34_rob_sset	(st:int, slot:int, v:int) -> int	-	Store 64-bit value v at state slot index slot as little-endian u64.
 tools/gs-runner/gs_runner_net.gs:43	w34_rob_is_all_prof	(p:int, n:int) -> int	-	Return 0 because the net/IPC runner never matches the all-profiles selector.
 tools/gs-runner/gs_runner_net.gs:46	is_net_or_ipc_prof	(p:int, n:int) -> int	-	Check whether profile name p[0..n) selects a network or IPC profile.
@@ -40220,28 +40222,29 @@ tools/gs-swarm-commit/gs_zc_train_submit.gs:68	zcs_digest_step	(acc: int, i: int
 tools/gs-swarm-commit/gs_zc_train_submit.gs:75	zcs_seed15_fwd_step	(acc: int, i: int, b: int) -> int	buf	Seed 15 disjoint writer intents (forward order) into slots 0..14.
 tools/gs-swarm-commit/gs_zc_train_submit.gs:81	zcs_seed15_rev_step	(acc: int, i: int, b: int) -> int	buf	Seed 15 disjoint writer intents (reversed order) into slots 0..14.
 tools/gs-swarm-commit/gs_zc_train_submit.gs:88	main	() -> int	mmap, exit_group	Run single-epoch 15-writer commit-train selftest with overlap and OCC rejection.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:17	gc_sb	(b:int, o:int, v:int) -> int	buf	Store masked low byte into buffer at offset.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:19	gc_ub	(b:int, o:int) -> int	buf	Load masked unsigned byte from buffer at offset.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:21	gc_em	(b:int, o:int, v:int) -> int	buf	Emit one byte into buffer at offset and return next offset.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:24	gc_write_sock_path	(dst:int) -> int	buf	Write primary gsd Unix domain socket path into destination buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:36	gc_write_main_sock_path	(dst:int) -> int	buf	Write fallback main gsd Unix socket path into destination buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:43	gc_connect_sock	(sa:int) -> int	buf, net_tcp, close	Create and connect a Unix stream socket to sockaddr buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:58	gc_put64	(b:int, o:int, v:int) -> int	buf	Store little-endian 64-bit value into buffer at offset.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:61	gc_copy_cstr	(mem:int, dst:int, pos:int, src:int) -> int	buf	Copy NUL-terminated command argument string into request buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:67	gc_emit_atlas_pfx	(req:int) -> int	buf	Write ATLAS command prefix bytes into request buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:77	gc_emit_cmd_word	(req:int, kind:int) -> int	buf	Write selected gsd control command verb into request buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:100	gc_build_cmd	(mem:int, req:int) -> int	buf, read	Assemble full control request line from CLI arguments or stdin.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:203	gc_stream_step	(tot:int, i:int, ctx:int) -> int	buf, read, write	Iteration step streaming daemon response bytes to stdout.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:218	gc_write_exact_ok	(wr:int, want:int) -> int	-	Returns 1 when a write syscall transferred the exact expected byte count.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:221	gc_is_write_selftest	(p:int) -> int	buf	Checks exact NUL-terminated "--write-selftest" flag on argv[1] when argc==2.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:226	gc_write_selftest	() -> int	write	Runs read-only exact-write negative checks for IPC client request writes.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:232	gc_get64	(b:int, o:int) -> int	buf	Read little-endian 64-bit integer from buffer at offset.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:236	gc_send_one	(mem:int, req:int, rlen:int) -> int	buf, net_tcp, read, write, close	Connect to gsd socket, send one request line, and stream reply.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:255	gc_find_nl_step	(found:int, i:int, ctx:int) -> int	buf	Iteration step locating the next newline byte in batch buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:264	gc_copy_slice_step	(acc:int, i:int, ctx:int) -> int	buf	Iteration step copying a line slice into request buffer.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:271	gc_batch_step	(acc:int, i:int, mem:int) -> int	buf, net_tcp, read, write, close	Iteration step dispatching one newline-delimited batch command.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:296	gc_run_batch	(mem:int) -> int	buf, net_tcp, read, write, close, exit_group	Read batch commands from stdin and execute each against gsd.
-tools/gs-swarm-daemon/gs_gsd_ctl.gs:313	main	() -> int	mmap, net_tcp, read, write, close, exit_group	Entry point dispatching single control command or batch mode.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:18	gc_stderr_fd	() -> int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:21	gc_sb	(b:int, o:int, v:int) -> int	buf	Store masked low byte into buffer at offset.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:23	gc_ub	(b:int, o:int) -> int	buf	Load masked unsigned byte from buffer at offset.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:25	gc_em	(b:int, o:int, v:int) -> int	buf	Emit one byte into buffer at offset and return next offset.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:28	gc_write_sock_path	(dst:int) -> int	buf	Write primary gsd Unix domain socket path into destination buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:40	gc_write_main_sock_path	(dst:int) -> int	buf	Write fallback main gsd Unix socket path into destination buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:47	gc_connect_sock	(sa:int) -> int	buf, net_tcp, close	Create and connect a Unix stream socket to sockaddr buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:62	gc_put64	(b:int, o:int, v:int) -> int	buf	Store little-endian 64-bit value into buffer at offset.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:65	gc_copy_cstr	(mem:int, dst:int, pos:int, src:int) -> int	buf	Copy NUL-terminated command argument string into request buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:71	gc_emit_atlas_pfx	(req:int) -> int	buf	Write ATLAS command prefix bytes into request buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:81	gc_emit_cmd_word	(req:int, kind:int) -> int	buf	Write selected gsd control command verb into request buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:104	gc_build_cmd	(mem:int, req:int) -> int	buf, read	Assemble full control request line from CLI arguments or stdin.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:207	gc_stream_step	(tot:int, i:int, ctx:int) -> int	buf, read, write	Iteration step streaming daemon response bytes to stdout.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:222	gc_write_exact_ok	(wr:int, want:int) -> int	-	Returns 1 when a write syscall transferred the exact expected byte count.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:225	gc_is_write_selftest	(p:int) -> int	buf	Checks exact NUL-terminated "--write-selftest" flag on argv[1] when argc==2.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:230	gc_write_selftest	() -> int	write	Runs read-only exact-write negative checks for IPC client request writes.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:236	gc_get64	(b:int, o:int) -> int	buf	Read little-endian 64-bit integer from buffer at offset.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:240	gc_send_one	(mem:int, req:int, rlen:int) -> int	buf, net_tcp, read, write, close	Connect to gsd socket, send one request line, and stream reply.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:259	gc_find_nl_step	(found:int, i:int, ctx:int) -> int	buf	Iteration step locating the next newline byte in batch buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:268	gc_copy_slice_step	(acc:int, i:int, ctx:int) -> int	buf	Iteration step copying a line slice into request buffer.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:275	gc_batch_step	(acc:int, i:int, mem:int) -> int	buf, net_tcp, read, write, close	Iteration step dispatching one newline-delimited batch command.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:300	gc_run_batch	(mem:int) -> int	buf, net_tcp, read, write, close, exit_group	Read batch commands from stdin and execute each against gsd.
+tools/gs-swarm-daemon/gs_gsd_ctl.gs:317	main	() -> int	mmap, net_tcp, read, write, close, exit_group	Entry point dispatching single control command or batch mode.
 tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs:16	w27_gmc_fx_mmap	(sz:int) -> int	mmap	Allocates an anonymous read-write memory mapping for the CI gate.
 tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs:18	w27_gmc_fx_read	(fd:int, p:int, n:int) -> int	read	Reads bytes from an open file descriptor into a buffer.
 tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs:22	w27_gmc_fx_pipe2	(fds:int, fl:int) -> int	proc	Creates a pipe with close-on-exec flags via pipe2.
@@ -41011,111 +41014,112 @@ tools/gs-swarm-daemon/gsd_main.gs:535	gp_fence_selftest	(buf:int, bmap:int, rctx
 tools/gs-swarm-daemon/gsd_main.gs:546	gp_is_wal_selftest	(p:int) -> int	buf	Checks exact NUL-terminated "--wal-selftest" flag on argv[1] when argc==2.
 tools/gs-swarm-daemon/gsd_main.gs:552	gp_wal_selftest	(pbuf:int, buf:int, bmap:int, rctx:int, aux_ctx:int) -> int	buf, fs_ro, fs_rw, read, write, close, ftruncate	Tests truncated-WAL replay truncation (total_b > last_nl) on TX:<seq>:<payload> lines.
 tools/gs-swarm-daemon/gsd_main.gs:572	main	() -> int	mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename, time, exit_group	Entry point for gsd_main parsing CLI flags, replaying WAL, opening socket, and running epoll loop.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:39	pb_sb	(b:int, off:int, v:int) -> int	buf	Writes an unsigned byte v at offset off in arena buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:42	pb_ub	(b:int, off:int) -> int	buf	Reads an unsigned byte at offset off from arena buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:46	pb_u32	(b:int, off:int) -> int	buf	Reads a little-endian 32-bit unsigned integer at offset off from arena buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:53	pb_put_u64	(b:int, off:int, v:int) -> int	buf	Writes a 64-bit integer v at offset off in arena buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:56	pb_copy_argv_step	(pos:int, i:int, ctx:int) -> int	buf	Fold step that copies one byte from a CLI argument into the arena buffer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:71	pb_copy_argv	(b:int, idx:int, dst:int, max_len:int) -> int	buf	Copies CLI argument idx into dst up to max_len bytes and NUL-terminates it.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:82	pb_app_c	(b:int, buf:int, pos:int, ch:int) -> int	buf	Appends byte ch at buf+pos in arena buffer b and returns pos+1.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:87	pb_app_bytes_step	(pos:int, i:int, ctx:int) -> int	buf	Fold step that appends one byte from a source string into the destination buffer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:98	pb_app_cstr	(b:int, dst:int, pos:int, src:int) -> int	buf	Appends NUL-terminated string src to dst+pos and returns the new position.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:107	pb_streq	(b:int, a:int, c:int) -> int	buf	Returns nonzero when the NUL-terminated strings at offsets a and c are equal.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:110	pb_out_c	(b:int, ch:int) -> int	buf	Appends one output byte ch to the buffered stdout area in arena b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:116	pb_sb_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes n little-endian bytes from word w at offset off in arena buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:127	pb_out_pack8	(b:int, w:int, n:int) -> int	buf	Appends n little-endian bytes from word w to the buffered stdout area.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:138	pb_out_str	(b:int, src:int) -> int	buf	Appends NUL-terminated string src to the buffered stdout area.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:144	pb_out_dig_step	(acc:int, _i:int, ctx:int) -> int	buf	Fold step that extracts one decimal digit while formatting a 64-bit unsigned integer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:155	pb_out_rev_step	(b:int, i:int, n:int) -> int	buf	Fold step that emits extracted decimal digits to buffered stdout in forward order.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:161	pb_out_u64	(b:int, v:int) -> int	buf	Formats unsigned 64-bit integer v in decimal to the buffered stdout area.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:171	pb_out_flush	(b:int) -> int	buf, write	Writes the buffered stdout contents to fd 1 and resets the output cursor.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:177	pb_wstr_verify_pack	(b:int, off:int) -> int	buf	Writes the 'verify-pack' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:193	pb_wstr_verify_ckp	(b:int, off:int) -> int	buf	Writes the 'verify-ckp' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:208	pb_wstr_commit_pack	(b:int, off:int) -> int	buf	Writes the 'commit-pack' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:224	pb_wstr_replay_pack	(b:int, off:int) -> int	buf	Writes the 'replay-pack' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:240	pb_wstr_gsd_op	(b:int, off:int) -> int	buf	Writes the 'gsd-op' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:251	pb_wstr_batch_commit_pack	(b:int, off:int) -> int	buf	Writes the 'batch-commit-pack' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:273	pb_wstr_materialize_pack	(b:int, off:int) -> int	buf	Writes the 'materialize-pack' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:294	pb_wstr_xnode	(b:int, off:int) -> int	buf	Writes the 'xnode' command/path literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:306	pb_wstr_dag_pack	(b:int, off:int) -> int	buf	Writes the DAG pack binary path literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:326	pb_wstr_dag_tx	(b:int, off:int) -> int	buf	Writes the DAG transaction helper path literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:350	pb_read_all_step	(acc:int, _i:int, ctx:int) -> int	buf, read	Fold step that reads one chunk from an open file descriptor into the arena buffer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:363	pb_read_file	(b:int, path_off:int, dst_off:int, max_bytes:int) -> int	buf, openat, read, close	Opens path_off read-only and reads up to max_bytes into dst_off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:378	pb_pack_scan_step	(b:int, _i:int) -> int	buf	Fold step that scans pack records and updates validation counters.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:394	pb_count_nl_step	(cnt:int, i:int, b:int) -> int	buf	Fold step that counts newline characters in the loaded buffer slice.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:399	pb_cmd_verify_pack	(b:int) -> int	buf, openat, read, write, close	Verifies a pack file structure and emits a JSON summary.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:446	pb_mix64	(x:int) -> int	-	Applies a 64-bit SplitMix-style mixing transformation to value x.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:454	pb_auth_tag	(key:int, chal:int, st:int) -> int	-	Computes a keyed 64-bit authentication tag from key, challenge, and state.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:458	pb_cmd_verify_ckp	(b:int) -> int	buf, openat, read, write, close	Verifies a checkpoint file and its authentication tag, emitting JSON status.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:499	pb_pack_argv_step	(str_pos:int, i:int, b:int) -> int	buf	Fold step that packs child process argv pointers into the execve array.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:507	pb_fork_exec_wait	(b:int, bin_ptr:int) -> int	buf, proc, exit_group	Forks and executes bin_ptr with prepared argv, waiting for its exit status.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:519	pb_cmd_commit_pack	(b:int) -> int	buf, proc, exit_group	Delegates pack commit execution after fence/lease guard check.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:538	pb_cmd_replay_pack	(b:int) -> int	buf, proc, exit_group	Delegates pack replay execution after fence/lease guard check.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:554	pb_cmd_gsd_op	(b:int) -> int	buf, proc, exit_group	Dispatches a gsd-op bridge command to the configured DAG helper binary.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:582	pb_pk_put32	(b:int, o:int, v:int) -> int	buf	Writes a little-endian 32-bit lane word into the Keccak state buffer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:590	pb_pk_put64	(b:int, o:int, lo:int, hi:int) -> int	buf	Writes a split lo/hi 64-bit lane into the Keccak state buffer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:594	pb_pk_shr32	(x:int, n:int) -> int	-	Logically shifts a 32-bit word right by n bits.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:598	pb_pk_rotl_lo	(lo:int, hi:int, n:int) -> int	-	Computes the low 32-bit word of a 64-bit left rotation by n bits.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:607	pb_pk_rotl_hi	(lo:int, hi:int, n:int) -> int	-	Computes the high 32-bit word of a 64-bit left rotation by n bits.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:612	pb_pk_pi_lane	(x:int, y:int) -> int	-	Returns the destination lane index for the Keccak pi permutation at (x, y).
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:619	pb_rotl64	(x:int, n:int) -> int	-	Rotates a 64-bit integer x left by n bits.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:623	pb_pk_init_rc	(kb:int) -> int	buf	Initializes the 24 Keccak-f[1600] round constants in buffer kb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:651	pb_pk_zero_step	(acc:int, i:int, ptr:int) -> int	buf	Fold step that zeroes one word at pointer offset i.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:656	pb_pk_round_step	(acc:int, r:int, kb:int) -> int	buf	Executes one Keccak-f[1600] round r on state buffer kb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:730	pb_pk_round_4x	(acc:int, r4:int, b:int) -> int	buf	Executes four unrolled Keccak-f[1600] rounds starting at index r4.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:738	pb_keccak_f1600	(kb:int) -> int	buf	Applies the full 24-round Keccak-f[1600] permutation to state buffer kb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:741	pb_pqc_abs_byte	(b:int, v:int) -> int	buf	Absorbs one byte v into the PQC sponge state buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:752	pb_pqc_abs_buf_step	(acc:int, i:int, b:int) -> int	buf	Fold step that absorbs one buffer byte into the PQC sponge state.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:758	pb_pqc_abs_key_step	(acc:int, i:int, b:int) -> int	buf	Fold step that absorbs one key byte into the PQC sponge state.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:764	pb_pqc_abs_u64_le	(b:int, val:int) -> int	buf	Absorbs a 64-bit integer val in little-endian byte order into the sponge state.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:776	pb_pqc_abs_blk136	(kb:int, src:int) -> int	buf	XOR-absorbs a 136-byte SHAKE256 rate block into Keccak state kb and permutes.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:798	pb_pqc_blk_step	(off:int, _i:int, b:int) -> int	buf	Fold step that absorbs one full 136-byte block of pack input.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:805	pb_pqc_tail_step	(off:int, _i:int, b:int) -> int	buf	Fold step that absorbs remaining tail bytes into the sponge state.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:812	pb_pqc_align_step	(off:int, _i:int, b:int) -> int	buf	Fold step that absorbs bytes until the input cursor is aligned to a block boundary.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:820	pb_pqc_stream_step	(done:int, _i:int, b:int) -> int	buf, read	Fold step that streams pack file chunks from fd through the PQC sponge.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:834	pb_pqc_compute_pack_mac	(b:int, fd:int) -> int	buf, read	Computes the keyed PQC SHAKE256 MAC over the pack stream from fd.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:858	pb_pqc_copy_tag_step	(acc:int, i:int, b:int) -> int	buf	Fold step that copies one byte of the computed PQC tag into the output buffer.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:863	pb_pqc_cmp_tag_step	(diff:int, i:int, b:int) -> int	buf	Fold step that accumulates constant-time XOR differences between expected and computed tags.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:867	pb_pqc_emit_json	(b:int, is_verify:int, plen:int, ok:int) -> int	buf, write	Emits the JSON result for PQC pack signing or verification.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:892	pb_wstr_sign_pack	(b:int, off:int) -> int	buf	Writes the 'sign-pack' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:898	pb_wstr_verify_pack_pqc	(b:int, off:int) -> int	buf	Writes the 'verify-pack-pqc' subcommand string literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:904	pb_wstr_dag_pqc	(b:int, off:int) -> int	buf	Writes the PQC pack signature sidecar path suffix literal at offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:911	pb_cmd_sign_pack	(b:int) -> int	buf, openat, read, write, close	Computes and writes a keyed PQC MAC signature sidecar for a pack file.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:939	pb_cmd_verify_pack_pqc	(b:int) -> int	buf, openat, read, write, close	Verifies a pack file against its keyed PQC MAC signature sidecar.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:988	md_init_rc	(b:int) -> int	buf	Initializes the Keccak round constant table used by the ML-DSA path.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:991	md_theta_step	(acc:int, x:int, b:int) -> int	buf	Fold step that computes the Keccak theta parity column x.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:999	md_rhopi_lane	(b:int, x:int, y:int, dlo:int, dhi:int) -> int	buf	Applies the Keccak rho rotation and pi lane permutation for (x, y).
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1008	md_rhopi_col_step	(acc:int, x:int, b:int) -> int	buf	Fold step that applies rho and pi across a Keccak state column x.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1021	md_chi_lane	(b:int, r:int, x:int) -> int	buf	Computes the Keccak chi nonlinear step for lane (r, x).
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1032	md_chi_step	(acc:int, y:int, b:int) -> int	buf	Fold step that applies the Keccak chi step across row y.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1042	md_round_step	(acc:int, r:int, b:int) -> int	buf	Executes one Keccak round r for the ML-DSA sponge buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1051	keccak_f1600	(b:int) -> int	buf	Applies the full 24-round Keccak-f[1600] permutation for ML-DSA hashing.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1160	mldsa_sign	(b:int) -> int	buf	Generates an ML-DSA signature over the prepared message digest in buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1195	mldsa_verify	(b:int) -> int	buf	Verifies an ML-DSA signature against the public key and digest in buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1233	pb_md_wstr_sign	(b:int, o:int) -> int	buf	Writes the 'sign-pack-mldsa' subcommand string literal at offset o.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1239	pb_md_wstr_verify	(b:int, o:int) -> int	buf	Writes the 'verify-pack-mldsa' subcommand string literal at offset o.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1246	pb_md_wstr_pqc_file	(b:int, o:int) -> int	buf	Writes the ML-DSA signature file suffix literal at offset o.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1253	pb_md_copy_dig_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies one digest byte from arena b into ML-DSA buffer mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1258	pb_md_copy_d	(b:int, mb:int) -> int	buf	Copies the message digest from arena b into ML-DSA scratch buffer mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1262	pb_md_zero_rnd_step	(acc:int, i:int, mb:int) -> int	buf	Fold step that zeroes one byte of the ML-DSA randomness buffer in mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1267	pb_md_copy_key_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies one key byte from arena b into ML-DSA buffer mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1272	pb_md_copy_rnd_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies one randomness byte from arena b into ML-DSA buffer mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1277	pb_md_pk_cmp_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that compares public key bytes between arena b and ML-DSA buffer mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1281	pb_md_pk_to_out_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies generated public key bytes from mb to output buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1286	pb_md_sig_to_out_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies generated signature bytes from mb to output buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1291	pb_md_pk_from_in_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that loads input public key bytes from arena b into mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1296	pb_md_sig_from_in_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that loads input signature bytes from arena b into mb.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1301	pb_md_copy_dig32_step	(acc:int, i:int, b:int) -> int	buf	Fold step that copies one byte of the 32-byte digest into buffer b.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1307	pb_md_compute_digest	(b:int, fd:int) -> int	buf, read	Streams pack file descriptor fd to compute its 32-byte Keccak digest.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1327	pb_md_emit_json	(b:int, is_ver:int, plen:int, ok:int) -> int	buf, write	Emits the JSON result for ML-DSA pack signing or verification.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1359	pb_cmd_sign_pack_mldsa	(b:int) -> int	mmap, openat, read, write, close	Signs a pack file using ML-DSA and writes its signature artifact.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1397	pb_cmd_verify_pack_mldsa	(b:int) -> int	mmap, openat, read, write, close	Verifies a pack file against its ML-DSA signature and public key.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1436	pb_wstr_fence_selftest	(b:int, off:int) -> int	buf	Materializes NUL-terminated "--fence-selftest" at arena offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1456	pb_cmd_fence_selftest	(b:int) -> int	buf, write, proc, exit_group	Runs read-only stale-epoch (7), expired-lease (3), and valid (0) fence/lease checks.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1471	pb_wstr_write_selftest	(b:int, off:int) -> int	buf	Materializes NUL-terminated "--write-selftest" at arena offset off.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1491	pb_write_exact_ok	(wr:int, want:int) -> int	-	Returns 1 when a write syscall transferred the exact expected byte count.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1494	pb_cmd_write_selftest	(b:int) -> int	buf, write	Runs read-only exact-write (48 B / 5277 B) negative checks.
-tools/gs-swarm-daemon/gsd_pack_bridge.gs:1501	main	() -> int	mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group	Allocates arena memory and dispatches gsd_pack_bridge CLI subcommands.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:40	pb_stderr_fd	() -> int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:43	pb_sb	(b:int, off:int, v:int) -> int	buf	Writes an unsigned byte v at offset off in arena buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:46	pb_ub	(b:int, off:int) -> int	buf	Reads an unsigned byte at offset off from arena buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:50	pb_u32	(b:int, off:int) -> int	buf	Reads a little-endian 32-bit unsigned integer at offset off from arena buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:57	pb_put_u64	(b:int, off:int, v:int) -> int	buf	Writes a 64-bit integer v at offset off in arena buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:60	pb_copy_argv_step	(pos:int, i:int, ctx:int) -> int	buf	Fold step that copies one byte from a CLI argument into the arena buffer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:75	pb_copy_argv	(b:int, idx:int, dst:int, max_len:int) -> int	buf	Copies CLI argument idx into dst up to max_len bytes and NUL-terminates it.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:86	pb_app_c	(b:int, buf:int, pos:int, ch:int) -> int	buf	Appends byte ch at buf+pos in arena buffer b and returns pos+1.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:91	pb_app_bytes_step	(pos:int, i:int, ctx:int) -> int	buf	Fold step that appends one byte from a source string into the destination buffer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:102	pb_app_cstr	(b:int, dst:int, pos:int, src:int) -> int	buf	Appends NUL-terminated string src to dst+pos and returns the new position.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:111	pb_streq	(b:int, a:int, c:int) -> int	buf	Returns nonzero when the NUL-terminated strings at offsets a and c are equal.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:114	pb_out_c	(b:int, ch:int) -> int	buf	Appends one output byte ch to the buffered stdout area in arena b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:120	pb_sb_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes n little-endian bytes from word w at offset off in arena buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:131	pb_out_pack8	(b:int, w:int, n:int) -> int	buf	Appends n little-endian bytes from word w to the buffered stdout area.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:142	pb_out_str	(b:int, src:int) -> int	buf	Appends NUL-terminated string src to the buffered stdout area.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:148	pb_out_dig_step	(acc:int, _i:int, ctx:int) -> int	buf	Fold step that extracts one decimal digit while formatting a 64-bit unsigned integer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:159	pb_out_rev_step	(b:int, i:int, n:int) -> int	buf	Fold step that emits extracted decimal digits to buffered stdout in forward order.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:165	pb_out_u64	(b:int, v:int) -> int	buf	Formats unsigned 64-bit integer v in decimal to the buffered stdout area.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:175	pb_out_flush	(b:int) -> int	buf, write	Writes the buffered stdout contents to fd 1 and resets the output cursor.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:181	pb_wstr_verify_pack	(b:int, off:int) -> int	buf	Writes the 'verify-pack' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:197	pb_wstr_verify_ckp	(b:int, off:int) -> int	buf	Writes the 'verify-ckp' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:212	pb_wstr_commit_pack	(b:int, off:int) -> int	buf	Writes the 'commit-pack' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:228	pb_wstr_replay_pack	(b:int, off:int) -> int	buf	Writes the 'replay-pack' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:244	pb_wstr_gsd_op	(b:int, off:int) -> int	buf	Writes the 'gsd-op' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:255	pb_wstr_batch_commit_pack	(b:int, off:int) -> int	buf	Writes the 'batch-commit-pack' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:277	pb_wstr_materialize_pack	(b:int, off:int) -> int	buf	Writes the 'materialize-pack' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:298	pb_wstr_xnode	(b:int, off:int) -> int	buf	Writes the 'xnode' command/path literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:310	pb_wstr_dag_pack	(b:int, off:int) -> int	buf	Writes the DAG pack binary path literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:330	pb_wstr_dag_tx	(b:int, off:int) -> int	buf	Writes the DAG transaction helper path literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:354	pb_read_all_step	(acc:int, _i:int, ctx:int) -> int	buf, read	Fold step that reads one chunk from an open file descriptor into the arena buffer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:367	pb_read_file	(b:int, path_off:int, dst_off:int, max_bytes:int) -> int	buf, openat, read, close	Opens path_off read-only and reads up to max_bytes into dst_off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:382	pb_pack_scan_step	(b:int, _i:int) -> int	buf	Fold step that scans pack records and updates validation counters.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:398	pb_count_nl_step	(cnt:int, i:int, b:int) -> int	buf	Fold step that counts newline characters in the loaded buffer slice.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:403	pb_cmd_verify_pack	(b:int) -> int	buf, openat, read, write, close	Verifies a pack file structure and emits a JSON summary.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:450	pb_mix64	(x:int) -> int	-	Applies a 64-bit SplitMix-style mixing transformation to value x.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:458	pb_auth_tag	(key:int, chal:int, st:int) -> int	-	Computes a keyed 64-bit authentication tag from key, challenge, and state.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:462	pb_cmd_verify_ckp	(b:int) -> int	buf, openat, read, write, close	Verifies a checkpoint file and its authentication tag, emitting JSON status.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:503	pb_pack_argv_step	(str_pos:int, i:int, b:int) -> int	buf	Fold step that packs child process argv pointers into the execve array.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:511	pb_fork_exec_wait	(b:int, bin_ptr:int) -> int	buf, proc, exit_group	Forks and executes bin_ptr with prepared argv, waiting for its exit status.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:523	pb_cmd_commit_pack	(b:int) -> int	buf, proc, exit_group	Delegates pack commit execution after fence/lease guard check.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:542	pb_cmd_replay_pack	(b:int) -> int	buf, proc, exit_group	Delegates pack replay execution after fence/lease guard check.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:558	pb_cmd_gsd_op	(b:int) -> int	buf, proc, exit_group	Dispatches a gsd-op bridge command to the configured DAG helper binary.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:586	pb_pk_put32	(b:int, o:int, v:int) -> int	buf	Writes a little-endian 32-bit lane word into the Keccak state buffer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:594	pb_pk_put64	(b:int, o:int, lo:int, hi:int) -> int	buf	Writes a split lo/hi 64-bit lane into the Keccak state buffer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:598	pb_pk_shr32	(x:int, n:int) -> int	-	Logically shifts a 32-bit word right by n bits.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:602	pb_pk_rotl_lo	(lo:int, hi:int, n:int) -> int	-	Computes the low 32-bit word of a 64-bit left rotation by n bits.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:611	pb_pk_rotl_hi	(lo:int, hi:int, n:int) -> int	-	Computes the high 32-bit word of a 64-bit left rotation by n bits.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:616	pb_pk_pi_lane	(x:int, y:int) -> int	-	Returns the destination lane index for the Keccak pi permutation at (x, y).
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:623	pb_rotl64	(x:int, n:int) -> int	-	Rotates a 64-bit integer x left by n bits.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:627	pb_pk_init_rc	(kb:int) -> int	buf	Initializes the 24 Keccak-f[1600] round constants in buffer kb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:655	pb_pk_zero_step	(acc:int, i:int, ptr:int) -> int	buf	Fold step that zeroes one word at pointer offset i.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:660	pb_pk_round_step	(acc:int, r:int, kb:int) -> int	buf	Executes one Keccak-f[1600] round r on state buffer kb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:734	pb_pk_round_4x	(acc:int, r4:int, b:int) -> int	buf	Executes four unrolled Keccak-f[1600] rounds starting at index r4.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:742	pb_keccak_f1600	(kb:int) -> int	buf	Applies the full 24-round Keccak-f[1600] permutation to state buffer kb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:745	pb_pqc_abs_byte	(b:int, v:int) -> int	buf	Absorbs one byte v into the PQC sponge state buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:756	pb_pqc_abs_buf_step	(acc:int, i:int, b:int) -> int	buf	Fold step that absorbs one buffer byte into the PQC sponge state.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:762	pb_pqc_abs_key_step	(acc:int, i:int, b:int) -> int	buf	Fold step that absorbs one key byte into the PQC sponge state.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:768	pb_pqc_abs_u64_le	(b:int, val:int) -> int	buf	Absorbs a 64-bit integer val in little-endian byte order into the sponge state.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:780	pb_pqc_abs_blk136	(kb:int, src:int) -> int	buf	XOR-absorbs a 136-byte SHAKE256 rate block into Keccak state kb and permutes.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:802	pb_pqc_blk_step	(off:int, _i:int, b:int) -> int	buf	Fold step that absorbs one full 136-byte block of pack input.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:809	pb_pqc_tail_step	(off:int, _i:int, b:int) -> int	buf	Fold step that absorbs remaining tail bytes into the sponge state.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:816	pb_pqc_align_step	(off:int, _i:int, b:int) -> int	buf	Fold step that absorbs bytes until the input cursor is aligned to a block boundary.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:824	pb_pqc_stream_step	(done:int, _i:int, b:int) -> int	buf, read	Fold step that streams pack file chunks from fd through the PQC sponge.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:838	pb_pqc_compute_pack_mac	(b:int, fd:int) -> int	buf, read	Computes the keyed PQC SHAKE256 MAC over the pack stream from fd.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:862	pb_pqc_copy_tag_step	(acc:int, i:int, b:int) -> int	buf	Fold step that copies one byte of the computed PQC tag into the output buffer.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:867	pb_pqc_cmp_tag_step	(diff:int, i:int, b:int) -> int	buf	Fold step that accumulates constant-time XOR differences between expected and computed tags.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:871	pb_pqc_emit_json	(b:int, is_verify:int, plen:int, ok:int) -> int	buf, write	Emits the JSON result for PQC pack signing or verification.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:896	pb_wstr_sign_pack	(b:int, off:int) -> int	buf	Writes the 'sign-pack' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:902	pb_wstr_verify_pack_pqc	(b:int, off:int) -> int	buf	Writes the 'verify-pack-pqc' subcommand string literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:908	pb_wstr_dag_pqc	(b:int, off:int) -> int	buf	Writes the PQC pack signature sidecar path suffix literal at offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:915	pb_cmd_sign_pack	(b:int) -> int	buf, openat, read, write, close	Computes and writes a keyed PQC MAC signature sidecar for a pack file.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:943	pb_cmd_verify_pack_pqc	(b:int) -> int	buf, openat, read, write, close	Verifies a pack file against its keyed PQC MAC signature sidecar.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:992	md_init_rc	(b:int) -> int	buf	Initializes the Keccak round constant table used by the ML-DSA path.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:995	md_theta_step	(acc:int, x:int, b:int) -> int	buf	Fold step that computes the Keccak theta parity column x.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1003	md_rhopi_lane	(b:int, x:int, y:int, dlo:int, dhi:int) -> int	buf	Applies the Keccak rho rotation and pi lane permutation for (x, y).
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1012	md_rhopi_col_step	(acc:int, x:int, b:int) -> int	buf	Fold step that applies rho and pi across a Keccak state column x.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1025	md_chi_lane	(b:int, r:int, x:int) -> int	buf	Computes the Keccak chi nonlinear step for lane (r, x).
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1036	md_chi_step	(acc:int, y:int, b:int) -> int	buf	Fold step that applies the Keccak chi step across row y.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1046	md_round_step	(acc:int, r:int, b:int) -> int	buf	Executes one Keccak round r for the ML-DSA sponge buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1055	keccak_f1600	(b:int) -> int	buf	Applies the full 24-round Keccak-f[1600] permutation for ML-DSA hashing.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1164	mldsa_sign	(b:int) -> int	buf	Generates an ML-DSA signature over the prepared message digest in buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1199	mldsa_verify	(b:int) -> int	buf	Verifies an ML-DSA signature against the public key and digest in buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1237	pb_md_wstr_sign	(b:int, o:int) -> int	buf	Writes the 'sign-pack-mldsa' subcommand string literal at offset o.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1243	pb_md_wstr_verify	(b:int, o:int) -> int	buf	Writes the 'verify-pack-mldsa' subcommand string literal at offset o.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1250	pb_md_wstr_pqc_file	(b:int, o:int) -> int	buf	Writes the ML-DSA signature file suffix literal at offset o.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1257	pb_md_copy_dig_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies one digest byte from arena b into ML-DSA buffer mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1262	pb_md_copy_d	(b:int, mb:int) -> int	buf	Copies the message digest from arena b into ML-DSA scratch buffer mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1266	pb_md_zero_rnd_step	(acc:int, i:int, mb:int) -> int	buf	Fold step that zeroes one byte of the ML-DSA randomness buffer in mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1271	pb_md_copy_key_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies one key byte from arena b into ML-DSA buffer mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1276	pb_md_copy_rnd_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies one randomness byte from arena b into ML-DSA buffer mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1281	pb_md_pk_cmp_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that compares public key bytes between arena b and ML-DSA buffer mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1285	pb_md_pk_to_out_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies generated public key bytes from mb to output buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1290	pb_md_sig_to_out_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that copies generated signature bytes from mb to output buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1295	pb_md_pk_from_in_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that loads input public key bytes from arena b into mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1300	pb_md_sig_from_in_step	(acc:int, i:int, b:int, mb:int) -> int	buf	Fold step that loads input signature bytes from arena b into mb.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1305	pb_md_copy_dig32_step	(acc:int, i:int, b:int) -> int	buf	Fold step that copies one byte of the 32-byte digest into buffer b.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1311	pb_md_compute_digest	(b:int, fd:int) -> int	buf, read	Streams pack file descriptor fd to compute its 32-byte Keccak digest.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1331	pb_md_emit_json	(b:int, is_ver:int, plen:int, ok:int) -> int	buf, write	Emits the JSON result for ML-DSA pack signing or verification.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1363	pb_cmd_sign_pack_mldsa	(b:int) -> int	mmap, openat, read, write, close	Signs a pack file using ML-DSA and writes its signature artifact.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1401	pb_cmd_verify_pack_mldsa	(b:int) -> int	mmap, openat, read, write, close	Verifies a pack file against its ML-DSA signature and public key.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1440	pb_wstr_fence_selftest	(b:int, off:int) -> int	buf	Materializes NUL-terminated "--fence-selftest" at arena offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1460	pb_cmd_fence_selftest	(b:int) -> int	buf, write, proc, exit_group	Runs read-only stale-epoch (7), expired-lease (3), and valid (0) fence/lease checks.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1475	pb_wstr_write_selftest	(b:int, off:int) -> int	buf	Materializes NUL-terminated "--write-selftest" at arena offset off.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1495	pb_write_exact_ok	(wr:int, want:int) -> int	-	Returns 1 when a write syscall transferred the exact expected byte count.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1498	pb_cmd_write_selftest	(b:int) -> int	buf, write	Runs read-only exact-write (48 B / 5277 B) negative checks.
+tools/gs-swarm-daemon/gsd_pack_bridge.gs:1505	main	() -> int	mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group	Allocates arena memory and dispatches gsd_pack_bridge CLI subcommands.
 tools/gs-swarm-daemon/gsd_resident.gs:66	gsd_put_u64	(b:int, off:int, v:int) -> int	buf	Stores write u64 value into the daemon memory buffer.
 tools/gs-swarm-daemon/gsd_resident.gs:70	gsd_get_u64	(b:int, off:int) -> int	buf	Reads read u64 value from the buffer or descriptor.
 tools/gs-swarm-daemon/gsd_resident.gs:74	gsd_mix62	(h:int, v:int) -> int	buf	Resident daemon helper implementing mix62.

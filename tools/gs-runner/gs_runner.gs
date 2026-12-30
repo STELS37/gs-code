@@ -18,6 +18,10 @@ import "gs_runner_ob_common.gs";
 
 import "std/slice.gs"
 
+/// Return the stderr file descriptor (2) for structured failure diagnostics.
+effect(pure)
+fn gsr_stderr_fd() -> int = 2;
+
 /// W34 rob sset (st, slot, v) -> int.
 fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
@@ -1041,7 +1045,7 @@ fn run_rre_selftest_cli(st:int, argc:int) -> int =
   ok == 1 ? (
     0 + (sys_write(1, "REGION_RESULT_EFFECT_REGRESSION=PASS\n", 37) & 0) + _deps
   ) : (
-    1 + (sys_write(2, "REGION_RESULT_EFFECT_REGRESSION=FAIL\n", 37) & 0) + _deps
+    1 + (sys_write(gsr_stderr_fd(), "REGION_RESULT_EFFECT_REGRESSION=FAIL\n", 37) & 0) + _deps
   );
 
 
@@ -1253,7 +1257,7 @@ fn run_aib_guard_cli(ar_unused:int) -> int =
     let sh = aib_lit_sym_hdr(lb + 64) in
     let rs = aib_check_tsv(ar, sp, sh, 40, 4, 8126000) in
     rs != 0 ? (
-      1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_GUARD=FAIL symbols\n", 38) & 0)
+      1 + (sys_write(gsr_stderr_fd(), "ATLAS_INDEX_BOUNDS_GUARD=FAIL symbols\n", 38) & 0)
     ) : (
       let c1 = aib_lit_cal_path1(lb + 128) in
       let c2 = aib_lit_cal_path2(lb + 192) in
@@ -1263,7 +1267,7 @@ fn run_aib_guard_cli(ar_unused:int) -> int =
         0 + (sys_write(1, "ATLAS_INDEX_BOUNDS_GUARD=PASS\n", 30) & 0)
       ) : (
         r1 != 1 ? (
-          1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_GUARD=FAIL callers\n", 38) & 0)
+          1 + (sys_write(gsr_stderr_fd(), "ATLAS_INDEX_BOUNDS_GUARD=FAIL callers\n", 38) & 0)
         ) : (
           let r2 = aib_check_tsv(ar, c2, ch, 29, 2, 16777000) in
           r2 == 0 ? (
@@ -1272,7 +1276,7 @@ fn run_aib_guard_cli(ar_unused:int) -> int =
             r2 == 1 ? (
               0 + (sys_write(1, "CALLERS_TSV=absent_skip\nATLAS_INDEX_BOUNDS_GUARD=PASS\n", 54) & 0)
             ) : (
-              1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_GUARD=FAIL callers_varlib\n", 45) & 0)
+              1 + (sys_write(gsr_stderr_fd(), "ATLAS_INDEX_BOUNDS_GUARD=FAIL callers_varlib\n", 45) & 0)
             )
           )
         )
@@ -1324,7 +1328,7 @@ fn run_aib_selftest_cli(argc:int) -> int =
   (t1 + t2 + t3 + t4 + t5 + t6 + t7) == 7 ? (
     0 + (sys_write(1, "ATLAS_INDEX_BOUNDS_SELFTEST=PASS 7/7\n", 37) & 0) + (_rm1 & 0)
   ) : (
-    1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_SELFTEST=FAIL\n", 33) & 0) + (_rm1 & 0)
+    1 + (sys_write(gsr_stderr_fd(), "ATLAS_INDEX_BOUNDS_SELFTEST=FAIL\n", 33) & 0) + (_rm1 & 0)
   );
 
 /// Main (argc_dummy) -> int.

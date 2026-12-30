@@ -35,6 +35,10 @@ import "gsd_cli_common.gs"
 //   131072..4325375   txlog read buffer (4 MiB)
 //   4325376..21102591 pack.log read buffer (16 MiB)
 
+/// Return the stderr file descriptor (2) for structured failure diagnostics.
+effect(pure)
+fn pb_stderr_fd() -> int = 2;
+
 /// Writes an unsigned byte v at offset off in arena buffer b.
 effect(mmap) fn pb_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
@@ -1464,7 +1468,7 @@ effect(mmap, write, proc, exit_group) fn pb_cmd_fence_selftest(b:int) -> int =
   let g_ok = gsd_c_fence_lease_ok(1, 1, 2000, 1000) in
   let c_ok = pb_cmd_commit_pack(b + _s2) in
   let ok = (c_se == 7 && r_se == 7 && c_ex == 3 && r_ex == 3 && g_ok == 0 && c_ok == 2) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "PB_FENCE_SELFTEST:PASS\n", 23) : sys_write(2, "PB_FENCE_SELFTEST:FAIL\n", 23) in
+  let _w = ok == 1 ? sys_write(1, "PB_FENCE_SELFTEST:PASS\n", 23) : sys_write(pb_stderr_fd(), "PB_FENCE_SELFTEST:FAIL\n", 23) in
   ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
 
 /// Materializes NUL-terminated "--write-selftest" at arena offset off.
@@ -1494,7 +1498,7 @@ effect() fn pb_write_exact_ok(wr:int, want:int) -> int = wr == want ? 1 : 0;
 effect(mmap, write) fn pb_cmd_write_selftest(b:int) -> int =
   let ok = (pb_write_exact_ok(48, 48) == 1 && pb_write_exact_ok(47, 48) == 0 && pb_write_exact_ok(0 - 1, 48) == 0 &&
             pb_write_exact_ok(5277, 5277) == 1 && pb_write_exact_ok(5276, 5277) == 0 && pb_write_exact_ok(0 - 1, 5277) == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "PB_WRITE_SELFTEST:PASS\n", 23) : sys_write(2, "PB_WRITE_SELFTEST:FAIL\n", 23) in
+  let _w = ok == 1 ? sys_write(1, "PB_WRITE_SELFTEST:PASS\n", 23) : sys_write(pb_stderr_fd(), "PB_WRITE_SELFTEST:FAIL\n", 23) in
   ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
 
 /// Allocates arena memory and dispatches gsd_pack_bridge CLI subcommands.

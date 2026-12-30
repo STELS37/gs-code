@@ -7,6 +7,10 @@
 
 import "std/slice.gs"
 
+/// Return the stderr file descriptor (2) for structured failure diagnostics.
+effect(pure)
+fn pqc_stderr_fd() -> int = 2;
+
 /// Reads an unsigned byte at offset i from buffer p masked to 0..255.
 /// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_pqcpg_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
@@ -307,9 +311,9 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
   let e3 = w28_pqcpg_path_exists(st + 4096 + (_e3w & 0)) in
   let e_ok = (cli_argc() >= 2 || (e1 == 1 && e2 == 1 && e3 == 1)) ? 1 : 0 in
   let tot = th + sh1 + sh2 in
-  let _w = neg_fail == 1 ? sys_write(2, "NEG_SELFTEST=FAIL\n", 18) :
+  let _w = neg_fail == 1 ? sys_write(pqc_stderr_fd(), "NEG_SELFTEST=FAIL\n", 18) :
     ((tot == 0 && e_ok == 1) ?
       sys_write(1, "MULTIARCH_PQC_ONLY_POLICY=PASS CLASSIC_ASYM_COUNT=0 tools=0 std=0\n", 66) :
-      sys_write(2, "MULTIARCH_PQC_ONLY_POLICY=FAIL\n", 31)) in
+      sys_write(pqc_stderr_fd(), "MULTIARCH_PQC_ONLY_POLICY=FAIL\n", 31)) in
   let rc = neg_fail == 1 ? 2 : ((tot == 0 && e_ok == 1) ? 0 : 1) in
   sys_exit(rc + (_w & 0));
