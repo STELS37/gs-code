@@ -1,0 +1,187 @@
+name: Periodic Automated Release (Pure-GS Zero-Libc)
+
+on:
+  schedule:
+    # Weekly release check: Mondays at 03:00 UTC (idempotently skips if no new commits)
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump strategy (auto=minor on feat:, else patch)
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+          - calver
+      dry_run:
+        description: Run full build and verification gates without tagging or publishing
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: Mark the published GitHub Release as a prerelease
+        required: false
+        default: false
+        type: boolean
+      force_release:
+        description: Force release even if HEAD has no new commits since the last semver tag
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: periodic-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan-and-verify:
+    name: Plan, Gate & Deterministic Build (DET=2/2, Pure-GS Zero-Libc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      should_release: ${{ steps.plan.outputs.should_release }}
+      tag: ${{ steps.plan.outputs.tag }}
+      prev_tag: ${{ steps.plan.outputs.prev_tag }}
+      target_sha: ${{ steps.plan.outputs.target_sha }}
+
+    steps:
+      - name: Checkout full history and tags
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+
+      - name: Build & verify pure-GS periodic release helper (DET=2/2, W^X zero-libc)
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/gs-release-bin"
+          mkdir -p "$STAGE"
+          chmod 700 "$STAGE"
+          env -i PATH="" "$PWD/bootstrap/gs-seed.x86_64.elf" --det-compile             scripts/pure-gs/gs_periodic_release.gs "$STAGE/gs_periodic_release.1.elf"             --cli --regions 0 --scalars 0
+          env -i PATH="" "$PWD/bootstrap/gs-seed.x86_64.elf" --det-compile             scripts/pure-gs/gs_periodic_release.gs "$STAGE/gs_periodic_release.2.elf"             --cli --regions 0 --scalars 0
+          cmp "$STAGE/gs_periodic_release.1.elf" "$STAGE/gs_periodic_release.2.elf"
+          chmod 700 "$STAGE/gs_periodic_release.1.elf"
+          "$STAGE/gs_periodic_release.1.elf"
+
+      - name: Plan next release version (idempotent skip check)
+        id: plan
+        shell: bash
+        env:
+          INPUT_BUMP: ${{ inputs.bump || 'auto' }}
+          INPUT_FORCE: ${{ inputs.force_release || false }}
+        run: |
+          set -euo pipefail
+          TARGET_SHA="$(git rev-parse HEAD)"
+          PREV_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1 || true)"
+          if [ -n "$PREV_TAG" ]; then
+            COMMIT_COUNT="$(git rev-list --count "${PREV_TAG}..HEAD")"
+            BASE_VER="${PREV_TAG#v}"
+          else
+            COMMIT_COUNT="$(git rev-list --count HEAD)"
+            BASE_VER="0.0.0"
+          fi
+          SHOULD="false"
+          if [ "$INPUT_FORCE" = "true" ] || [ "$COMMIT_COUNT" -gt 0 ]; then
+            SHOULD="true"
+          fi
+          IFS='.' read -r MAJ MIN PAT <<< "$BASE_VER"
+          if [ "$INPUT_BUMP" = "calver" ]; then
+            TAG="v$(date -u +%Y.%m.%d)"
+          elif [ "$INPUT_BUMP" = "major" ]; then
+            TAG="v$((MAJ + 1)).0.0"
+          elif [ "$INPUT_BUMP" = "minor" ]; then
+            TAG="v${MAJ}.$((MIN + 1)).0"
+          else
+            TAG="v${MAJ}.${MIN}.$((PAT + 1))"
+          fi
+          {
+            echo "should_release=${SHOULD}"
+            echo "tag=${TAG}"
+            echo "prev_tag=${PREV_TAG}"
+            echo "target_sha=${TARGET_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build deterministic release bundle and SHA256SUMS
+        if: steps.plan.outputs.should_release == 'true' || inputs.dry_run == true
+        shell: bash
+        env:
+          REL_TAG: ${{ steps.plan.outputs.tag }}
+          PREV_TAG: ${{ steps.plan.outputs.prev_tag }}
+          TARGET_SHA: ${{ steps.plan.outputs.target_sha }}
+        run: |
+          set -euo pipefail
+          STAGE_DIR="$RUNNER_TEMP/gs-release-stage"
+          mkdir -p "$STAGE_DIR"
+          chmod 700 "$STAGE_DIR"
+          TARBALL="$STAGE_DIR/gs-code-${REL_TAG}.tar.gz"
+          git archive --format=tar --prefix="gs-code-${REL_TAG}/" "$TARGET_SHA" | gzip -n > "$TARBALL"
+          {
+            echo "# GS Code ${REL_TAG}"
+            echo ""
+            echo "Commit: ${TARGET_SHA}"
+            if [ -n "$PREV_TAG" ]; then
+              echo "Changes since ${PREV_TAG}:"
+              git log --no-merges --pretty=format:'- %s (%h)' "${PREV_TAG}..${TARGET_SHA}" | head -n 200
+            fi
+          } > "$STAGE_DIR/RELEASE_NOTES.md"
+          (cd "$STAGE_DIR" && sha256sum "gs-code-${REL_TAG}.tar.gz" RELEASE_NOTES.md > RELEASE_SHA256SUMS.txt)
+          (cd "$STAGE_DIR" && sha256sum -c RELEASE_SHA256SUMS.txt)
+
+      - name: Upload verified release bundle artifact
+        if: steps.plan.outputs.should_release == 'true' || inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: gs-release-bundle-${{ steps.plan.outputs.target_sha }}
+          path: |
+            ${{ runner.temp }}/gs-release-stage/gs-code-*.tar.gz
+            ${{ runner.temp }}/gs-release-stage/RELEASE_NOTES.md
+            ${{ runner.temp }}/gs-release-stage/RELEASE_SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Tag & Publish GitHub Release
+    needs: plan-and-verify
+    if: >-
+      needs.plan-and-verify.outputs.should_release == 'true' &&
+      inputs.dry_run != true &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified release bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gs-release-bundle-${{ needs.plan-and-verify.outputs.target_sha }}
+          path: ${{ runner.temp }}/gs-release-publish
+
+      - name: Verify checksums before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/gs-release-publish" && sha256sum -c RELEASE_SHA256SUMS.txt)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan-and-verify.outputs.tag }}
+          TARGET_SHA: ${{ needs.plan-and-verify.outputs.target_sha }}
+          PRERELEASE: ${{ inputs.prerelease || false }}
+        run: |
+          set -euo pipefail
+          PRE_FLAG=""
+          if [ "$PRERELEASE" = "true" ]; then
+            PRE_FLAG="--prerelease"
+          fi
+          gh release create "$TAG"             "$RUNNER_TEMP/gs-release-publish/gs-code-${TAG}.tar.gz"             "$RUNNER_TEMP/gs-release-publish/RELEASE_SHA256SUMS.txt"             --target "$TARGET_SHA"             --title "GS Code ${TAG}"             --notes-file "$RUNNER_TEMP/gs-release-publish/RELEASE_NOTES.md"             $PRE_FLAG
