@@ -87,47 +87,55 @@ fn lr_copy_step(s:ints,i:int,input:ints)->ints =
 fn lr_store(s:ints,index:int,value:int)->ints =
   !lr_bounded(value) ? ints_set(s,0,3) : ints_set(s,index,value);
 /// Computes updated state for linear-refutation lr divide cell.
-fn lr_divide_cell(s:ints,j:int,source:int,target:int,stride:int,divisor:int)->ints =
+fn lr_divide_cell(s:ints,j:int,st:int,stride:int)->ints =
   lr_status(s)!=1 ? s :
+  let source=u32_and(st,65535) in let target=u32_shr(st,16) in
+  let divisor=ints_get(s,3,0) in
   lr_store(s,6+target*stride+j,lr_floor(ints_get(s,6+source*stride+j,0),divisor));
 /// Computes updated state for linear-refutation lr divide ready.
 fn lr_divide_ready(s:ints,source:int,target:int,stride:int)->ints =
   lr_status(s)!=1 ? s :
   let divisor=ints_get(s,3,0) in
-  divisor<=1 ? ints_set(s,0,2) : iterate(lr_divide_cell,stride,s,source,target,stride,divisor);
+  divisor<=1 ? ints_set(s,0,2) : iterate(lr_divide_cell,stride,s,source+target*65536,stride);
 /// Computes updated state for linear-refutation lr divide.
 fn lr_divide(s:ints,source:int,target:int,width:int,budget:int)->ints =
   lr_divide_ready(lr_gcd_row(lr_charge(s,65*width+32*(width+1)+2,budget),source,width),source,target,width+1);
 /// Computes updated state for linear-refutation lr eliminate cell.
-fn lr_eliminate_cell(s:ints,j:int,p:int,n:int,target:int,stride:int,x:int,y:int)->ints =
+fn lr_eliminate_cell(s:ints,j:int,pn:int,target:int,sp:int)->ints =
   lr_status(s)!=1 ? s :
+  let p=u32_and(pn,65535) in let n=u32_shr(pn,16) in
+  let stride=u32_and(sp,2047) in let pivot=u32_shr(sp,11) in
+  let x=-ints_get(s,6+n*stride+pivot,0) in let y=ints_get(s,6+p*stride+pivot,0) in
   let a=ints_get(s,6+p*stride+j,0) in let b=ints_get(s,6+n*stride+j,0) in
   x<1 || x>2147483647 || y<1 || y>2147483647 ||
   a< -2147483647 || a>2147483647 || b< -2147483647 || b>2147483647 ? ints_set(s,0,3) :
   lr_store(s,6+target*stride+j,x*a+y*b);
 /// Computes updated state for linear-refutation lr eliminate.
-fn lr_eliminate(s:ints,p:int,n:int,pivot:int,target:int,width:int,budget:int)->ints =
+fn lr_eliminate(s:ints,p:int,n:int,pivot:int,target:int,wb:int)->ints =
+  let width=wb%2048 in let budget=wb/2048 in
   let stride=width+1 in
   let x=-ints_get(s,6+n*stride+pivot,0) in let y=ints_get(s,6+p*stride+pivot,0) in
   x<=0 || y<=0 ? ints_set(s,0,2) :
-  iterate(lr_eliminate_cell,stride,lr_charge(s,stride+2,budget),p,n,target,stride,x,y);
+  iterate(lr_eliminate_cell,stride,lr_charge(s,stride+2,budget),p+n*65536,target,stride+pivot*2048);
 /// Updates state for linear-refutation lr completed.
 fn lr_completed(s:ints,i:int)->ints = lr_status(s)!=1 ? s : ints_set(s,1,i+1);
 // Shared inference dispatch accepts an explicit immutable step coordinate.
 // Formula checking supplies rows in the same arena without repacking them.
 /// Computes updated state for linear-refutation lr derive at.
-fn lr_derive_at(s:ints,i:int,input:ints,at:int,width:int,initial:int,budget:int)->ints =
+fn lr_derive_at(s:ints,i:int,input:ints,at:int)->ints =
   lr_status(s)!=1 ? s :
+  let width=ints_get(input,1,-1) in let initial=ints_get(input,2,-1) in let budget=ints_get(input,5,-1) in
   let kind=ints_get(input,at,-1) in let p=ints_get(input,at+1,-1) in
   let n=ints_get(input,at+2,-1) in let pivot=ints_get(input,at+3,-1) in
   let target=initial+i in
   p<0 || p>=target ? ints_set(s,0,2) :
   kind==0 ? (n!=0 || pivot!=0 ? ints_set(s,0,2) : lr_completed(lr_divide(s,p,target,width,budget),i)) :
   kind!=1 || n<0 || n>=target || pivot<0 || pivot>=width ? ints_set(s,0,2) :
-  lr_completed(lr_eliminate(s,p,n,pivot,target,width,budget),i);
+  lr_completed(lr_eliminate(s,p,n,pivot,target,width+budget*2048),i);
 /// Computes updated state for linear-refutation lr derive.
-fn lr_derive(s:ints,i:int,input:ints,width:int,initial:int,budget:int)->ints =
-  lr_derive_at(s,i,input,6+initial*(width+1)+4*i,width,initial,budget);
+fn lr_derive(s:ints,i:int,input:ints)->ints =
+  let width=ints_get(input,1,-1) in let initial=ints_get(input,2,-1) in
+  lr_derive_at(s,i,input,6+initial*(width+1)+4*i);
 /// Updates state for linear-refutation lr zero step.
 fn lr_zero_step(s:ints,j:int,row:int,stride:int)->ints =
   lr_status(s)!=1 ? s :
@@ -138,24 +146,28 @@ fn lr_contradiction(s:ints,row:int,width:int,budget:int)->ints =
   ints_get(s,6+row*(width+1)+width,0)>=0 ? ints_set(s,0,2) :
   iterate(lr_zero_step,width,lr_charge(s,width+1,budget),row,width+1);
 /// Computes updated state for linear-refutation lr execute.
-fn lr_execute(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:int)->ints =
+fn lr_execute(s:ints,input:ints)->ints =
+  let width=ints_get(input,1,-1) in let initial=ints_get(input,2,-1) in
+  let steps=ints_get(input,3,-1) in let row=ints_get(input,4,-1) in let budget=ints_get(input,5,-1) in
   lr_contradiction(iterate(lr_derive,steps,
     iterate(lr_copy_step,initial*(width+1),lr_charge(lr_init(s),initial*(width+1),budget),input),
-    input,width,initial,budget),row,width,budget);
+    input),row,width,budget);
 /// Updates state for linear-refutation lr dimensions.
-fn lr_dimensions(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:int)->ints =
+fn lr_dimensions(s:ints,input:ints)->ints =
+  let width=ints_get(input,1,-1) in let initial=ints_get(input,2,-1) in
+  let steps=ints_get(input,3,-1) in let row=ints_get(input,4,-1) in let budget=ints_get(input,5,-1) in
   width<0 || width>1024 || initial<0 || initial>65536 || steps<0 || steps>65536 ||
   initial+steps>65536 || row<0 || row>=initial+steps || budget<0 || budget>2000000 ? ints_set(lr_init(s),0,2) :
   (initial+steps)*(width+1)>262144 ? ints_set(lr_init(s),0,4) :
   ints_len(input)!=6+initial*(width+1)+4*steps ? ints_set(lr_init(s),0,2) :
   ints_len(s)<6+(initial+steps)*(width+1) ? ints_set(lr_init(s),0,4) :
-  lr_execute(s,input,width,initial,steps,row,budget);
+  lr_execute(s,input);
 /// Updates state for linear-refutation linear refutation.
 fn linear_refutation(s:ints,input:ints)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<6 ? ints_set(s,0,4) :
   ints_len(input)<6 || ints_get(input,0,0)!=1 ? ints_set(lr_init(s),0,2) :
-  lr_dimensions(s,input,ints_get(input,1,-1),ints_get(input,2,-1),ints_get(input,3,-1),ints_get(input,4,-1),ints_get(input,5,-1));
+  lr_dimensions(s,input);
 // Compact Linux response: exactly one verdict byte, including rejection.
 // Transport success (scratch word 3) is distinct from proof success (word 0).
 /// Updates state for linear-refutation lr reply finalize.

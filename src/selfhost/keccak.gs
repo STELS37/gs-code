@@ -38,8 +38,10 @@ fn keccak_parity(s:ints,i:int,base:int)->ints
 /// Return starting lane index for Keccak state row.
 fn keccak_row_start(i:int)->int=i<5?0:i<10?5:i<15?10:i<20?15:20;
 /// Apply rho rotation and pi permutation to one Keccak lane.
-fn keccak_rhopi_lane(s:ints,i:int,lo:int,hi:int,shift:int,dest:int,base:int)->ints
+fn keccak_rhopi_lane(s:ints,i:int,lo:int,hi:int,sd:int,base:int)->ints
   =
+    let shift=u32_and(sd,255) in
+    let dest=u32_shr(sd,8) in
     let a=u32_xor(arena_get(s,base+2*i),lo) in
     let b=u32_xor(arena_get(s,base+2*i+1),hi) in
     ints_set(ints_set(s,base+dest,keccak_rot(a,b,shift)),base+dest+1,keccak_rot(b,a,shift));
@@ -66,7 +68,7 @@ fn keccak_rhopi_column(s:ints,x:int,base:int)->ints
     let d=arena_get(s,next+1) in
     let lo=u32_xor(arena_get(s,prev),u32_rotl_pair(c,d,1)) in
     let hi=u32_xor(arena_get(s,prev+1),u32_rotl_pair(d,c,1)) in
-    keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(s,x+0,lo,hi,keccak_rho(x,0),keccak_pi_dest(x,0),base),x+5,lo,hi,keccak_rho(x,1),keccak_pi_dest(x,1),base),x+10,lo,hi,keccak_rho(x,2),keccak_pi_dest(x,2),base),x+15,lo,hi,keccak_rho(x,3),keccak_pi_dest(x,3),base),x+20,lo,hi,keccak_rho(x,4),keccak_pi_dest(x,4),base);
+    keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(keccak_rhopi_lane(s,x+0,lo,hi,u32_or(keccak_rho(x,0),u32_shl(keccak_pi_dest(x,0),8)),base),x+5,lo,hi,u32_or(keccak_rho(x,1),u32_shl(keccak_pi_dest(x,1),8)),base),x+10,lo,hi,u32_or(keccak_rho(x,2),u32_shl(keccak_pi_dest(x,2),8)),base),x+15,lo,hi,u32_or(keccak_rho(x,3),u32_shl(keccak_pi_dest(x,3),8)),base),x+20,lo,hi,u32_or(keccak_rho(x,4),u32_shl(keccak_pi_dest(x,4),8)),base);
 /// Apply rho-pi permutation across all columns of Keccak state.
 fn keccak_rhopi_all(s:ints,base:int)->ints
   = keccak_rhopi_column(keccak_rhopi_column(keccak_rhopi_column(keccak_rhopi_column(keccak_rhopi_column(s,0,base),1,base),2,base),3,base),4,base);

@@ -141,8 +141,15 @@ fn el_sc_dir(s:ints,en:int) -> ints =
 fn el_sc_proc(s:ints,en:int) -> ints =
  en==1?el_bpf_proc_ext(el_bpf_and_eq(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,33),1),21,0,1,13),1),21,0,1,7),1),21,0,1,80),1),21,0,1,58),1),21,0,1,59),1),21,0,1,61),1),21,0,1,57),1),21,0,5,293),24,4294440959,0)):s;
 /// Computes updated state for record-elf-linker el seccomp filter caps.
-fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int,allow_proc:int) -> ints =
- let any_rd=(allow_fs_ro==1||allow_fs_rw==1||allow_net_tcp>0)?1:0,
+fn el_seccomp_filter_caps(s:ints,caps:int) -> ints =
+ let allow_time=caps&1,
+     allow_fs_ro=(caps>>1)&1,
+     allow_fs_rw=(caps>>2)&1,
+     allow_net_tcp=(caps>>3)&3,
+     allow_mem=(caps>>5)&1,
+     allow_fs_dir=(caps>>6)&1,
+     allow_proc=(caps>>7)&1,
+     any_rd=(allow_fs_ro==1||allow_fs_rw==1||allow_net_tcp>0)?1:0,
      any_wr=(allow_fs_rw==1||allow_net_tcp>0)?1:0,
      s1=el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),
      s2=el_sc_fd(s1,0,any_rd),
@@ -199,12 +206,13 @@ fn el_map(s:ints) -> ints =
  el_b3(s4,73,137,197);
 
 /// Updates state for record-elf-linker el copy byte.
-fn el_copy_byte(s:ints,i:int,g:ints,base:int,sbase:int,off:int) -> ints =
- ints_set(s,base+off+i,ints_get(g, sbase+off+i, 0));
+fn el_copy_byte(s:ints,i:int,g:ints,boff:int,soff:int) -> ints =
+ ints_set(s,boff+i,ints_get(g, soff+i, 0));
 /// Computes updated state for record-elf-linker el copy seg step.
-fn el_copy_seg_step(s:ints,k:int,g:ints,base:int,sbase:int,nb:int) -> ints =
+fn el_copy_seg_step(s:ints,k:int,g:ints,bs:int,nb:int) -> ints =
+ let base=bs&16777215, sbase=bs>>24 in
  (let __ia1003_5=262144*k in let __lv1003_0=nb-__ia1003_5,__lv1003_1=__lv1003_0<=0?0:__lv1003_0>262144?262144:__lv1003_0 in
- __lv1003_1==0?s:iterate(el_copy_byte,__lv1003_1,s,g,base,sbase,__ia1003_5));
+ __lv1003_1==0?s:iterate(el_copy_byte,__lv1003_1,s,g,base+__ia1003_5,sbase+__ia1003_5));
 
 /// Computes updated state for record-elf-linker el patch one.
 fn el_patch_one(s:ints,i:int) -> ints =
@@ -236,14 +244,14 @@ fn el_emit_tail3(s:ints,koff:int,tot:int) -> ints =
 /// Updates state for record-elf-linker el emit tail.
 fn el_emit_tail(s:ints,g:ints,nb:int,eoff:int) -> ints =
  let koff=ints_get(s, 4, 0) in
- (el_emit_tail3(iterate(el_copy_seg_step,7,(ints_set(s,9,koff+eoff)),g,64+koff,8,nb),koff,(koff+nb)));
+ (el_emit_tail3(iterate(el_copy_seg_step,7,(ints_set(s,9,koff+eoff)),g,(64+koff)|(8<<24),nb),koff,(koff+nb)));
 
 
 
 
 /// Computes updated state for record-elf-linker el patch 92002 one.
-fn el_patch_92002_one(s:ints,i:int,g:ints,slen:int,klen:int) -> ints =
- let site=(i==0?1747:i==1?1986:i==2?2228:i==3?2390:i==4?2569:i==5?2780:i==6?3054:i==7?3326:i==8?3597:i==9?3776:i==10?3957:i==11?4256:i==12?4310:i==13?4588:4968),eoff=ints_get(g, 6+i, 0) in
+fn el_patch_92002_one(s:ints,i:int,g:ints) -> ints =
+ let klen=ints_get(g,1,0),slen=ints_get(g,3,0),site=(i==0?1747:i==1?1986:i==2?2228:i==3?2390:i==4?2569:i==5?2780:i==6?3054:i==7?3326:i==8?3597:i==9?3776:i==10?3957:i==11?4256:i==12?4310:i==13?4588:4968),eoff=ints_get(g, 6+i, 0) in
  ints_get(s, 0, 0)!=1?s:
  ints_get(s, 64+site, 0)!=232||eoff<0||eoff>=klen?ints_set(s,0,0):
  el_w32_at(s,site+1,slen+eoff-site-5);
@@ -254,9 +262,10 @@ fn el_92002_fin(s:ints,slen:int,klen:int,ecnt:int,tot:int) -> ints =
  ints_set(s,0,0):
  ints_set(ints_set(ints_set(el_w32_at(el_w32_at(el_w32_at(s,1949,slen+klen-1953),96,tot),104,tot),3,slen),2,ecnt),1,tot);
 /// Updates state for record-elf-linker el 92002 continue.
-fn el_92002_go(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:int) -> ints =
+fn el_92002_go(s:ints,g:ints) -> ints =
+ let klen=ints_get(g,1,0),ecnt=ints_get(g,2,0),slen=ints_get(g,3,0),glen=ints_get(g,4,0),tlen=ints_get(g,5,0),tot=slen+klen+glen+tlen in
  ecnt!=15||klen<1||slen<5289||glen<0||tlen<0||tot>1834995||21+tot>ints_len(g)?ints_set(s,0,0):
- el_92002_fin(iterate(el_patch_92002_one,15,iterate(el_copy_seg_step,7,ints_set(s,0,1),g,64,21,tot),g,slen,klen),slen,klen,ecnt,tot);
+ el_92002_fin(iterate(el_patch_92002_one,15,iterate(el_copy_seg_step,7,ints_set(s,0,1),g,64|(21<<24),tot),g),slen,klen,ecnt,tot);
 
 /// Computes updated state for record-elf-linker el emit cli entry.
 fn el_emit_cli_entry(s:ints) -> ints =
@@ -266,10 +275,10 @@ fn el_emit_cli_entry(s:ints) -> ints =
 fn el_cap(ceil:int,a:int,b:int) -> int = ceil==1?(a & b):(a | b);
 
 /// Updates state for record-elf-linker el link continue.
-fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints =
+fn el_link_go(s:ints,g:ints) -> ints =
+ let m=ints_get(g,0,0),nb=ints_get(g,1,0),eoff=ints_get(g,2,0),reg=ints_get(g,3,0),sca=ints_get(g,4,0),bmask=ints_get(g,5,0),flags=ints_get(g,6,0) in
  (ints_len(s)!=2097152&&ints_len(s)!=4194304)||ints_len(g)<9||ints_len(g)>1835016?ints_set(s,0,0):
- m==92002?(let klen=ints_get(g, 1, 0),ecnt=ints_get(g, 2, 0),slen=ints_get(g, 3, 0),glen=ints_get(g, 4, 0),tlen=ints_get(g, 5, 0) in
- el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
+ m==92002?el_92002_go(s,g):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
  bmask<0||bmask>1048575||flags<0||flags>8191||ints_get(g, 7, 0)<0||ints_get(g, 7, 0)>16383 ?
@@ -287,11 +296,11 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
      __lv1004_12=el_b5(el_b5(__lv1004_11,49,246,72,137,226),15,5,72,133,192),
      __lv1004_13=el_u32(el_b2(__lv1004_12,15,133),9),
      __lv1004_14=el_u32(el_b5(__lv1004_13,72,131,196,16,233),__lv1004_5) in
- el_exit(__lv1004_14,5)),__ia_t,__ia_ro,__ia_rw,__ia_nm,__ia_mm,__ia_dir,__ia_pr)):((__cli==1)?el_b3(el_header(s),73,137,231):el_header(s))) in __cli==1 ? el_emit_cli_entry(__s_hdr) : el_emit_mid(iterate(el_scalar_one,__lv1004_1,iterate(el_region_one,__lv1004_0,el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(__s_hdr,72,129,236),__lv1004_3),72,137,230,186),__lv1004_2),0,1),69,49,228,69),49,246,185,255),255,255,255),
+ el_exit(__lv1004_14,5)),__ia_t|(__ia_ro<<1)|(__ia_rw<<2)|(__ia_nm<<3)|(__ia_mm<<5)|(__ia_dir<<6)|(__ia_pr<<7))):((__cli==1)?el_b3(el_header(s),73,137,231):el_header(s))) in __cli==1 ? el_emit_cli_entry(__s_hdr) : el_emit_mid(iterate(el_scalar_one,__lv1004_1,iterate(el_region_one,__lv1004_0,el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(__s_hdr,72,129,236),__lv1004_3),72,137,230,186),__lv1004_2),0,1),69,49,228,69),49,246,185,255),255,255,255),
    __lv1004_2),
   g),(reg+sca)*8,(flags & 1),((flags >> 1) & 1))))),g,nb,eoff);
 
 /// Computes updated state for record-elf-linker gs link record ELF.
 fn gs_link_record_elf(s:ints,g:ints) -> ints =
- el_link_go(s,g,ints_get(g, 0, 0),ints_get(g, 1, 0),ints_get(g, 2, 0),ints_get(g, 3, 0),ints_get(g, 4, 0),ints_get(g, 5, 0),ints_get(g, 6, 0));
+ el_link_go(s,g);
 

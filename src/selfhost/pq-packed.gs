@@ -55,8 +55,11 @@ fn pq_unpack(s:ints,src:int,dst:int,width:int)->ints
 fn pq_absorb_block(s:ints,i:int,base:int,src:int,rate:int)->ints
   = keccak_absorb_at(s,rate,src+i*rate,base);
 /// Computes updated state for pq-packed post-quantum tail.
-fn pq_tail(s:ints,i:int,src:int,remain:int,rate:int,suffix:int,base:int)->ints
+fn pq_tail(s:ints,i:int,src:int,rrs:int,base:int)->ints
   =
+    let remain=u32_and(rrs,255) in
+    let rate=u32_and(u32_shr(rrs,8),255) in
+    let suffix=u32_shr(rrs,16) in
     let left=remain-4*i in
     let w=left>=4?arena_get(s,src+i):
       left>=0?u32_or(u32_and(arena_get(s,src+i),pq_mask(8*left)),u32_shl(suffix,8*left)):0 in
@@ -67,11 +70,13 @@ fn pq_sponge(s:ints,base:int,src:int,size:int,rate:int,suffix:int)->ints
     let blocks=pq_rate_quotient(u32_shr(size,2),rate) in
     let remain=size-blocks*4*rate in
     let absorbed=iterate(pq_absorb_block,blocks,iterate(arena_zero_at,110,s,base),base,src,rate) in
-    let padded=iterate(pq_tail,rate,absorbed,src+blocks*rate,remain,rate,suffix,base) in
+    let padded=iterate(pq_tail,rate,absorbed,src+blocks*rate,remain+rate*256+suffix*65536,base) in
     keccak_absorb_at(padded,rate,base+158,base);
 /// Computes updated state for pq-packed post-quantum squeeze block.
-fn pq_squeeze_block(s:ints,i:int,base:int,dst:int,rate:int,size:int)->ints
+fn pq_squeeze_block(s:ints,i:int,base:int,dst:int,rs:int)->ints
   =
+    let rate=u32_and(rs,255) in
+    let size=rs/256 in
     let state=i==0?s:keccak_permute_at(s,base) in
     let count=arena_packed_words(size)-i*rate in
     iterate(arena_copy_at,count<rate?count:rate,state,base,dst+i*rate);
@@ -83,10 +88,13 @@ fn pq_squeeze(s:ints,base:int,dst:int,rate:int,size:int)->ints
   =
     let words=arena_packed_words(size) in
     let blocks=pq_rate_quotient(words+rate-1,rate) in
-    pq_squeeze_finish(iterate(pq_squeeze_block,blocks,s,base,dst,rate,size),dst,size);
+    pq_squeeze_finish(iterate(pq_squeeze_block,blocks,s,base,dst,rate+size*256),dst,size);
 /// Computes updated state for pq-packed post-quantum hash.
-fn pq_hash(s:ints,base:int,src:int,size:int,dst:int,rate:int,suffix:int,length:int)->ints
-  = pq_squeeze(pq_sponge(s,base,src,size,rate,suffix),base,dst,rate,length);
+fn pq_hash(s:ints,base:int,src:int,size:int,dst:int,rsl:int)->ints
+  = let rate=u32_and(rsl,255) in
+    let suffix=u32_and(u32_shr(rsl,8),255) in
+    let length=rsl/65536 in
+    pq_squeeze(pq_sponge(s,base,src,size,rate,suffix),base,dst,rate,length);
 
 
 // Rejection sampling over a common stream. A budget is an execution
@@ -104,22 +112,29 @@ fn pq_candidate_value(x:int,mode:int)->int
     let n=mode==2?2-(x-5*u32_shr(x*13,6)):4-x in
     mode<2?x:n<0?n+8380417:n;
 /// Computes updated state for pq-packed post-quantum candidate.
-fn pq_candidate(s:ints,i:int,base:int,dst:int,clock:int,mode:int)->ints
+fn pq_candidate(s:ints,i:int,base:int,dst:int,cm:int)->ints
   =
+    let clock=u32_and(cm,65535) in
+    let mode=cm/65536 in
     let at=arena_get(s,clock) in
     let raw=pq_bits(s,base,i*pq_candidate_width(mode),pq_candidate_width(mode)) in
     let x=mode==1?u32_and(raw,8388607):raw in
     at<256 && x<pq_candidate_limit(mode)
       ? ints_set(ints_set(s,dst+at,pq_candidate_value(x,mode)),clock,at+1):s;
 /// Computes updated state for pq-packed post-quantum sample block.
-fn pq_sample_block(s:ints,i:int,base:int,dst:int,clock:int,mode:int)->ints
+fn pq_sample_block(s:ints,i:int,base:int,dst:int,cm:int)->ints
   =
+    let clock=u32_and(cm,65535) in
+    let mode=cm/65536 in
     let count=mode==0?112:mode==1?56:272 in
     arena_get(s,clock)>=256?s:
-      iterate(pq_candidate,count,i==0?s:keccak_permute_at(s,base),base,dst,clock,mode);
+      iterate(pq_candidate,count,i==0?s:keccak_permute_at(s,base),base,dst,cm);
 /// Updates state for pq-packed post-quantum sample.
-fn pq_sample(s:ints,base:int,src:int,size:int,dst:int,clock:int,mode:int,budget:int)->ints
-  = iterate(pq_sample_block,budget,pq_sponge(ints_set(s,clock,0),base,src,size,mode<2?42:34,31),base,dst,clock,mode);
+fn pq_sample(s:ints,base:int,src:int,size:int,dst:int,cmb:int)->ints
+  = let clock=u32_and(cmb,65535) in
+    let mode=u32_and(cmb/65536,3) in
+    let budget=cmb/262144 in
+    iterate(pq_sample_block,budget,pq_sponge(ints_set(s,clock,0),base,src,size,mode<2?42:34,31),base,dst,clock+mode*65536);
 
 // Shared PQ protocol arena helpers (consolidated from mldsa-protocol.gs & mlkem-protocol.gs).
 /// Returns whether pq-packed post-quantum check ok status.

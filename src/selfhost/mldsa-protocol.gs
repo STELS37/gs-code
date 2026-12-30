@@ -57,18 +57,18 @@ fn dsa_hint_base(set:int)->int=28001+u32_shr(dsa_challenge_bytes(set),2)+8*dsa_z
 fn dsa_seed(s:ints,src:int,words:int,nonce:int)->ints
   = pq_put_byte(pq_put_byte(iterate(arena_copy_at,words,s,src,976),976,4*words,u32_and(nonce,255)),976,4*words+1,u32_shr(nonce,8));
 /// Computes updated state for dsa matrix column.
-fn dsa_matrix_column(s:ints,j:int,rho:int,row:int,l:int,budget:int)->ints
-  = pq_ok(s)?pq_sample_done(pq_sample(dsa_seed(s,rho,8,j+256*row),768,976,34,
-      13568+256*(row*l+j),969,1,budget)):s;
+fn dsa_matrix_column(s:ints,j:int,rho:int,rl:int,budget:int)->ints
+  = let row=u32_shr(rl,8) in let l=u32_and(rl,255) in
+    pq_ok(s)?pq_sample_done(pq_sample(dsa_seed(s,rho,8,j+256*row),768,976,34,13568+256*(row*l+j),969+(1)*65536+(budget)*262144)):s;
 /// Computes updated state for dsa matrix row.
 fn dsa_matrix_row(s:ints,i:int,rho:int,l:int,budget:int)->ints
-  = iterate(dsa_matrix_column,l,s,rho,i,l,budget);
+  = iterate(dsa_matrix_column,l,s,rho,i*256+l,budget);
 /// Computes updated state for dsa matrix.
 fn dsa_matrix(s:ints,rho:int,set:int,budget:int)->ints
   = iterate(dsa_matrix_row,dsa_k(set),s,rho,dsa_l(set),budget);
 /// Computes updated state for dsa small.
 fn dsa_small(s:ints,seed:int,nonce:int,eta:int,dst:int,budget:int)->ints
-  = pq_sample_done(pq_sample(dsa_seed(s,seed,16,nonce),768,976,66,dst,969,eta==2?2:3,budget));
+  = pq_sample_done(pq_sample(dsa_seed(s,seed,16,nonce),768,976,66,dst,969+(eta==2?2:3)*65536+(budget)*262144));
 /// Computes updated state for dsa row column.
 fn dsa_row_column(s:ints,j:int,row:int,l:int,vector:int)->ints
   = mldsa_accumulate(s,13568+256*(row*l+j),vector+256*j,0);
@@ -138,11 +138,11 @@ fn dsa_key_finish(s:ints,set:int)->ints
     let sk=28001+dsa_pk_words(set) in
     let pk=iterate(arena_copy_at,8,s,1000,28001) in
     let secret=iterate(arena_copy_at,8,iterate(arena_copy_at,8,pk,1000,sk),1024,sk+8) in
-    pq_hash(secret,768,28001,4*dsa_pk_words(set),sk+16,34,31,64);
+    pq_hash(secret,768,28001,4*dsa_pk_words(set),sk+16,34+(31)*256+(64)*65536);
 /// Computes updated state for dsa key generation.
 fn dsa_keygen(s:ints,set:int,budget:int)->ints
   =
-    let expanded=pq_hash(dsa_seed(s,30000,8,dsa_k(set)+256*dsa_l(set)),768,976,34,1000,34,31,128) in
+    let expanded=pq_hash(dsa_seed(s,30000,8,dsa_k(set)+256*dsa_l(set)),768,976,34,1000,34+(31)*256+(128)*65536) in
     let matrix=dsa_matrix(expanded,1000,set,budget) in
     let first=iterate(dsa_key_s1,dsa_l(set),matrix,set,budget) in
     let second=iterate(dsa_key_s2,dsa_k(set),first,set,budget) in
@@ -151,7 +151,7 @@ fn dsa_keygen(s:ints,set:int,budget:int)->ints
 // Common message binding and secret-vector decoding.
 /// Computes updated state for dsa message.
 fn dsa_message(s:ints,tr:int,size:int)->ints
-  = pq_hash(iterate(arena_copy_at,16,s,tr,32416),768,32416,size+64,1032,34,31,64);
+  = pq_hash(iterate(arena_copy_at,16,s,tr,32416),768,32416,size+64,1032,34+(31)*256+(64)*65536);
 /// Computes updated state for dsa secret slot 1.
 fn dsa_secret_s1(s:ints,i:int,set:int)->ints
   =
@@ -175,7 +175,7 @@ fn dsa_mask_seed(s:ints)->ints
   =
     let key=iterate(arena_copy_at,8,s,30008,1152) in
     let rnd=iterate(arena_copy_at,8,key,32400,1160) in
-    pq_hash(iterate(arena_copy_at,16,rnd,1032,1168),768,1152,128,1048,34,31,64);
+    pq_hash(iterate(arena_copy_at,16,rnd,1032,1168),768,1152,128,1048,34+(31)*256+(64)*65536);
 
 // SampleInBall follows the SHAKE stream, using the first eight bytes
 // as signs and the subsequent bytes as rejection candidates.
@@ -214,7 +214,7 @@ fn dsa_mask_vector(s:ints,i:int,set:int,nonce:int)->ints
   =
     let dst=7936+256*i in
     let hat=9728+256*i in
-    let raw=pq_hash(dsa_seed(s,1048,16,nonce+i),768,976,66,1600,34,31,32*dsa_z_bits(set)) in
+    let raw=pq_hash(dsa_seed(s,1048,16,nonce+i),768,976,66,1600,34+(31)*256+(32*dsa_z_bits(set))*65536) in
     let decoded=dsa_signed_unpack(raw,1600,dst,dsa_gamma1(set),dsa_z_bits(set),2*dsa_gamma1(set)-1) in
     mldsa_forward_at(iterate(arena_copy_at,256,decoded,dst,hat),hat);
 /// Computes updated state for dsa w row.
@@ -225,7 +225,7 @@ fn dsa_w_row(s:ints,i:int,set:int)->ints
     pq_pack(iterate(dsa_high_copy,256,saved,dsa_gamma2(set)),256,1168+8*dsa_w_bits(set)*i,dsa_w_bits(set));
 /// Computes updated state for dsa challenge hash.
 fn dsa_challenge_hash(s:ints,set:int,dst:int)->ints
-  = pq_hash(iterate(arena_copy_at,16,s,1032,1152),768,1152,64+32*dsa_w_bits(set)*dsa_k(set),dst,34,31,dsa_challenge_bytes(set));
+  = pq_hash(iterate(arena_copy_at,16,s,1032,1152),768,1152,64+32*dsa_w_bits(set)*dsa_k(set),dst,34+(31)*256+(dsa_challenge_bytes(set))*65536);
 /// Computes updated state for dsa z row.
 fn dsa_z_row(s:ints,i:int,set:int)->ints
   =
@@ -355,7 +355,7 @@ fn dsa_verify(s:ints,set:int,budget:int,size:int)->ints
     let z=dsa_verify_z_finish(iterate(dsa_verify_z_row,dsa_l(set),ints_set(s,1098,0),set)) in
     let hints=dsa_hint_decode(z,set) in
     let matrix=dsa_matrix(hints,30000,set,budget) in
-    let mu=dsa_message(pq_hash(matrix,768,30000,4*dsa_pk_words(set),1080,34,31,64),1080,size) in
+    let mu=dsa_message(pq_hash(matrix,768,30000,4*dsa_pk_words(set),1080,34+(31)*256+(64)*65536),1080,size) in
     let ball=dsa_ball(mu,31232,set,budget) in
     dsa_verify_finish(iterate(dsa_verify_row,dsa_k(set),ball,set),set);
 

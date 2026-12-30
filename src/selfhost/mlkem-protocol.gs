@@ -34,13 +34,13 @@ fn kem_seed(s:ints,src:int,nonce:int)->ints
   = pq_put_byte(iterate(arena_copy_at,8,s,src,976),976,32,nonce);
 /// Computes updated state for mlkem-protocol ML-KEM matrix.
 fn kem_matrix(s:ints,rho:int,row:int,column:int,budget:int)->ints
-  = pq_sample_done(pq_sample(pq_put_byte(kem_seed(s,rho,column),976,33,row),768,976,34,256,969,0,budget));
+  = pq_sample_done(pq_sample(pq_put_byte(kem_seed(s,rho,column),976,33,row),768,976,34,256,969+(0)*65536+(budget)*262144));
 /// Updates state for mlkem-protocol ML-KEM noise coefficient.
 fn kem_noise_coefficient(s:ints,i:int,dst:int,eta:int)->ints
   = ints_set(s,dst+i,mlkem_cbd_value(pq_bits(s,3200,2*eta*i,2*eta),eta));
 /// Computes updated state for mlkem-protocol ML-KEM noise.
 fn kem_noise(s:ints,seed:int,nonce:int,eta:int,dst:int)->ints
-  = iterate(kem_noise_coefficient,256,pq_hash(kem_seed(s,seed,nonce),768,976,33,3200,34,31,64*eta),dst,eta);
+  = iterate(kem_noise_coefficient,256,pq_hash(kem_seed(s,seed,nonce),768,976,33,3200,34+(31)*256+(64*eta)*65536),dst,eta);
 /// Updates state for mlkem-protocol ML-KEM add at.
 fn kem_add_at(s:ints,i:int,dst:int,src:int)->ints
   = ints_set(s,dst+i,mlkem_add(arena_get(s,dst+i),arena_get(s,src+i)));
@@ -95,11 +95,11 @@ fn kem_key_append(s:ints,k:int)->ints
     let sk=4301+ek in
     let pk=iterate(arena_copy_at,8,s,1000,4301+96*k) in
     let combined=iterate(arena_copy_at,ek,pk,4301,sk+96*k) in
-    iterate(arena_copy_at,8,pq_hash(combined,768,4301,4*ek,sk+96*k+ek,34,6,32),6008,sk+96*k+ek+8);
+    iterate(arena_copy_at,8,pq_hash(combined,768,4301,4*ek,sk+96*k+ek,34+(6)*256+(32)*65536),6008,sk+96*k+ek+8);
 /// Computes updated state for mlkem-protocol ML-KEM key generation.
 fn kem_keygen(s:ints,k:int,budget:int)->ints
   =
-    let expanded=pq_hash(kem_seed(s,6000,k),768,976,33,1000,18,6,64) in
+    let expanded=pq_hash(kem_seed(s,6000,k),768,976,33,1000,18+(6)*256+(64)*65536) in
     let secret=iterate(kem_vector_noise,k,expanded,1008,kem_eta(k)) in
     let packed=iterate(kem_pack_secret,k,secret,4301+kem_ek_words(k)) in
     kem_key_append(iterate(kem_key_row,k,packed,k,budget),k);
@@ -155,18 +155,18 @@ fn kem_g(s:ints,h:int)->ints
   =
     let m=iterate(arena_copy_at,8,s,1032,976) in
     let framed=iterate(arena_copy_at,8,m,h,984) in
-    pq_hash(framed,768,976,64,1000,18,6,64);
+    pq_hash(framed,768,976,64,1000,18+(6)*256+(64)*65536);
 /// Computes updated state for mlkem-protocol ML-KEM encap.
 fn kem_encap(s:ints,k:int,budget:int)->ints
   =
-    let h=pq_hash(iterate(arena_copy_at,8,s,6800,1032),768,6000,4*kem_ek_words(k),1016,34,6,32) in
+    let h=pq_hash(iterate(arena_copy_at,8,s,6800,1032),768,6000,4*kem_ek_words(k),1016,34+(6)*256+(32)*65536) in
     let encrypted=kem_encrypt(kem_g(h,1016),k,6000,4301,budget) in
     iterate(arena_copy_at,8,encrypted,1000,4301+kem_ct_words(k));
 /// Computes updated state for mlkem-protocol ML-KEM fallback.
 fn kem_fallback(s:ints,k:int,z:int)->ints
   =
     let framed=iterate(arena_copy_at,kem_ct_words(k),iterate(arena_copy_at,8,s,z,5500),6800,5508) in
-    pq_hash(framed,768,5500,4*(8+kem_ct_words(k)),1024,34,31,32);
+    pq_hash(framed,768,5500,4*(8+kem_ct_words(k)),1024,34+(31)*256+(32)*65536);
 /// Computes updated state for mlkem-protocol ML-KEM select word.
 fn kem_select_word(s:ints,i:int)->ints
   =
@@ -178,7 +178,7 @@ fn kem_decap(s:ints,k:int,budget:int)->ints
   =
     let pk=6000+96*k in
     let h=pk+kem_ek_words(k) in
-    let checked=kem_check_hash(kem_diff(pq_hash(s,768,pk,4*kem_ek_words(k),1016,34,6,32),h,1016,8)) in
+    let checked=kem_check_hash(kem_diff(pq_hash(s,768,pk,4*kem_ek_words(k),1016,34+(6)*256+(32)*65536),h,1016,8)) in
     let fallback=kem_fallback(kem_g(kem_decrypt(checked,k),h),k,h+8) in
     let encrypted=kem_encrypt(fallback,k,pk,4301,budget) in
     iterate(kem_select_word,8,kem_diff(encrypted,4301,6800,kem_ct_words(k)));

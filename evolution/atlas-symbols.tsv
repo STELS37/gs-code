@@ -14330,22 +14330,22 @@ src/selfhost/keccak.gs:6	keccak_workspace	()->ints	-	RC[110..157], input block[1
 src/selfhost/keccak.gs:33	keccak_rot	(lo:int,hi:int,n:int)->int	-	interface and relocated sponge share one arithmetic definition.
 src/selfhost/keccak.gs:35	keccak_parity	(s:ints,i:int,base:int)->ints	-	Compute theta column parity word for Keccak state.
 src/selfhost/keccak.gs:39	keccak_row_start	(i:int)->int	-	Return starting lane index for Keccak state row.
-src/selfhost/keccak.gs:41	keccak_rhopi_lane	(s:ints,i:int,lo:int,hi:int,shift:int,dest:int,base:int)->ints	-	Apply rho rotation and pi permutation to one Keccak lane.
-src/selfhost/keccak.gs:47	keccak_rho	(x:int,y:int)->int	-	Return Keccak rho rotation offset for lane coordinates (x, y).
-src/selfhost/keccak.gs:54	keccak_pi_dest	(x:int,y:int)->int	-	Return Keccak pi destination lane index for coordinates (x, y).
-src/selfhost/keccak.gs:61	keccak_rhopi_column	(s:ints,x:int,base:int)->ints	-	Apply rho-pi step to one column of Keccak state.
-src/selfhost/keccak.gs:71	keccak_rhopi_all	(s:ints,base:int)->ints	-	Apply rho-pi permutation across all columns of Keccak state.
-src/selfhost/keccak.gs:74	keccak_chi_word	(a:int,b:int,c:int)->int	-	Compute non-linear Keccak chi transform word.
-src/selfhost/keccak.gs:76	keccak_chi	(s:ints,i:int,base:int)->ints	-	Apply Keccak chi step across state row at index.
-src/selfhost/keccak.gs:86	keccak_iota	(s:ints,r:int,base:int)->ints	-	XOR round constant into lane 0 of Keccak state.
-src/selfhost/keccak.gs:90	keccak_round	(s:ints,r:int,base:int)->ints	-	Execute one full Keccak-f[1600] permutation round.
-src/selfhost/keccak.gs:93	keccak_permute_at	(s:ints,base:int)->ints	-	Run all Keccak-f[1600] rounds starting at state base offset.
-src/selfhost/keccak.gs:95	keccak_permute	(s:ints)->ints	-	Run Keccak-f[1600] permutation on state buffer.
-src/selfhost/keccak.gs:97	keccak_absorb_word	(s:ints,i:int,src:int,base:int)->ints	-	XOR one input word into Keccak state at base offset.
-src/selfhost/keccak.gs:100	keccak_absorb_at	(s:ints,n:int,src:int,base:int)->ints	-	Absorb n input words into Keccak state at base offset.
-src/selfhost/keccak.gs:103	keccak_absorb	(s:ints,n:int)->ints	-	Absorb n input words into Keccak state.
-src/selfhost/keccak.gs:105	keccak_absorb_batch_step	(s:ints,i:int,rate:int)->ints	-	Absorb one rate-sized block and permute Keccak state.
-src/selfhost/keccak.gs:108	keccak_absorb_batch	(s:ints,blocks:int,rate:int)->ints	-	Absorb multiple rate-sized blocks into Keccak state.
+src/selfhost/keccak.gs:41	keccak_rhopi_lane	(s:ints,i:int,lo:int,hi:int,sd:int,base:int)->ints	-	Apply rho rotation and pi permutation to one Keccak lane.
+src/selfhost/keccak.gs:49	keccak_rho	(x:int,y:int)->int	-	Return Keccak rho rotation offset for lane coordinates (x, y).
+src/selfhost/keccak.gs:56	keccak_pi_dest	(x:int,y:int)->int	-	Return Keccak pi destination lane index for coordinates (x, y).
+src/selfhost/keccak.gs:63	keccak_rhopi_column	(s:ints,x:int,base:int)->ints	-	Apply rho-pi step to one column of Keccak state.
+src/selfhost/keccak.gs:73	keccak_rhopi_all	(s:ints,base:int)->ints	-	Apply rho-pi permutation across all columns of Keccak state.
+src/selfhost/keccak.gs:76	keccak_chi_word	(a:int,b:int,c:int)->int	-	Compute non-linear Keccak chi transform word.
+src/selfhost/keccak.gs:78	keccak_chi	(s:ints,i:int,base:int)->ints	-	Apply Keccak chi step across state row at index.
+src/selfhost/keccak.gs:88	keccak_iota	(s:ints,r:int,base:int)->ints	-	XOR round constant into lane 0 of Keccak state.
+src/selfhost/keccak.gs:92	keccak_round	(s:ints,r:int,base:int)->ints	-	Execute one full Keccak-f[1600] permutation round.
+src/selfhost/keccak.gs:95	keccak_permute_at	(s:ints,base:int)->ints	-	Run all Keccak-f[1600] rounds starting at state base offset.
+src/selfhost/keccak.gs:97	keccak_permute	(s:ints)->ints	-	Run Keccak-f[1600] permutation on state buffer.
+src/selfhost/keccak.gs:99	keccak_absorb_word	(s:ints,i:int,src:int,base:int)->ints	-	XOR one input word into Keccak state at base offset.
+src/selfhost/keccak.gs:102	keccak_absorb_at	(s:ints,n:int,src:int,base:int)->ints	-	Absorb n input words into Keccak state at base offset.
+src/selfhost/keccak.gs:105	keccak_absorb	(s:ints,n:int)->ints	-	Absorb n input words into Keccak state.
+src/selfhost/keccak.gs:107	keccak_absorb_batch_step	(s:ints,i:int,rate:int)->ints	-	Absorb one rate-sized block and permute Keccak state.
+src/selfhost/keccak.gs:110	keccak_absorb_batch	(s:ints,blocks:int,rate:int)->ints	-	Absorb multiple rate-sized blocks into Keccak state.
 src/selfhost/layout.gs:2	grid_minimum	() -> int ensures result	-	Exact geometry primitives. Toolkit-independent logical units.
 src/selfhost/layout.gs:4	grid_gap	() -> int ensures result	-	Return default grid layout gap size.
 src/selfhost/layout.gs:8	grid_required	(columns:int,minimum:int,gap:int) -> int	-	measured width is a separate integer comparison at the target boundary.
@@ -14389,21 +14389,21 @@ src/selfhost/linear-refutation.gs:74	lr_gcd_row_step	(s:ints,i:int,source:int,st
 src/selfhost/linear-refutation.gs:78	lr_gcd_row	(s:ints,source:int,width:int)->ints	-	Updates state for linear-refutation lr gcd row.
 src/selfhost/linear-refutation.gs:82	lr_copy_step	(s:ints,i:int,input:ints)->ints	-	Computes updated state for linear-refutation lr copy step.
 src/selfhost/linear-refutation.gs:87	lr_store	(s:ints,index:int,value:int)->ints	-	Updates state for linear-refutation lr store.
-src/selfhost/linear-refutation.gs:90	lr_divide_cell	(s:ints,j:int,source:int,target:int,stride:int,divisor:int)->ints	-	Computes updated state for linear-refutation lr divide cell.
-src/selfhost/linear-refutation.gs:94	lr_divide_ready	(s:ints,source:int,target:int,stride:int)->ints	-	Computes updated state for linear-refutation lr divide ready.
-src/selfhost/linear-refutation.gs:99	lr_divide	(s:ints,source:int,target:int,width:int,budget:int)->ints	-	Computes updated state for linear-refutation lr divide.
-src/selfhost/linear-refutation.gs:102	lr_eliminate_cell	(s:ints,j:int,p:int,n:int,target:int,stride:int,x:int,y:int)->ints	-	Computes updated state for linear-refutation lr eliminate cell.
-src/selfhost/linear-refutation.gs:109	lr_eliminate	(s:ints,p:int,n:int,pivot:int,target:int,width:int,budget:int)->ints	-	Computes updated state for linear-refutation lr eliminate.
-src/selfhost/linear-refutation.gs:115	lr_completed	(s:ints,i:int)->ints	-	Updates state for linear-refutation lr completed.
-src/selfhost/linear-refutation.gs:119	lr_derive_at	(s:ints,i:int,input:ints,at:int,width:int,initial:int,budget:int)->ints	-	Computes updated state for linear-refutation lr derive at.
-src/selfhost/linear-refutation.gs:129	lr_derive	(s:ints,i:int,input:ints,width:int,initial:int,budget:int)->ints	-	Computes updated state for linear-refutation lr derive.
-src/selfhost/linear-refutation.gs:132	lr_zero_step	(s:ints,j:int,row:int,stride:int)->ints	-	Updates state for linear-refutation lr zero step.
-src/selfhost/linear-refutation.gs:136	lr_contradiction	(s:ints,row:int,width:int,budget:int)->ints	-	Updates state for linear-refutation lr contradiction.
-src/selfhost/linear-refutation.gs:141	lr_execute	(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:int)->ints	-	Computes updated state for linear-refutation lr execute.
-src/selfhost/linear-refutation.gs:146	lr_dimensions	(s:ints,input:ints,width:int,initial:int,steps:int,row:int,budget:int)->ints	-	Updates state for linear-refutation lr dimensions.
-src/selfhost/linear-refutation.gs:154	linear_refutation	(s:ints,input:ints)->ints	-	Updates state for linear-refutation linear refutation.
-src/selfhost/linear-refutation.gs:162	lr_reply_finish	(s:ints)->ints	-	Updates state for linear-refutation lr reply finalize.
-src/selfhost/linear-refutation.gs:164	linear_refutation_reply	(s:ints,input:ints)->ints	-	Computes updated state for linear-refutation linear refutation reply.
+src/selfhost/linear-refutation.gs:90	lr_divide_cell	(s:ints,j:int,st:int,stride:int)->ints	-	Computes updated state for linear-refutation lr divide cell.
+src/selfhost/linear-refutation.gs:96	lr_divide_ready	(s:ints,source:int,target:int,stride:int)->ints	-	Computes updated state for linear-refutation lr divide ready.
+src/selfhost/linear-refutation.gs:101	lr_divide	(s:ints,source:int,target:int,width:int,budget:int)->ints	-	Computes updated state for linear-refutation lr divide.
+src/selfhost/linear-refutation.gs:104	lr_eliminate_cell	(s:ints,j:int,pn:int,target:int,sp:int)->ints	-	Computes updated state for linear-refutation lr eliminate cell.
+src/selfhost/linear-refutation.gs:114	lr_eliminate	(s:ints,p:int,n:int,pivot:int,target:int,wb:int)->ints	-	Computes updated state for linear-refutation lr eliminate.
+src/selfhost/linear-refutation.gs:121	lr_completed	(s:ints,i:int)->ints	-	Updates state for linear-refutation lr completed.
+src/selfhost/linear-refutation.gs:125	lr_derive_at	(s:ints,i:int,input:ints,at:int)->ints	-	Computes updated state for linear-refutation lr derive at.
+src/selfhost/linear-refutation.gs:136	lr_derive	(s:ints,i:int,input:ints)->ints	-	Computes updated state for linear-refutation lr derive.
+src/selfhost/linear-refutation.gs:140	lr_zero_step	(s:ints,j:int,row:int,stride:int)->ints	-	Updates state for linear-refutation lr zero step.
+src/selfhost/linear-refutation.gs:144	lr_contradiction	(s:ints,row:int,width:int,budget:int)->ints	-	Updates state for linear-refutation lr contradiction.
+src/selfhost/linear-refutation.gs:149	lr_execute	(s:ints,input:ints)->ints	-	Computes updated state for linear-refutation lr execute.
+src/selfhost/linear-refutation.gs:156	lr_dimensions	(s:ints,input:ints)->ints	-	Updates state for linear-refutation lr dimensions.
+src/selfhost/linear-refutation.gs:166	linear_refutation	(s:ints,input:ints)->ints	-	Updates state for linear-refutation linear refutation.
+src/selfhost/linear-refutation.gs:174	lr_reply_finish	(s:ints)->ints	-	Updates state for linear-refutation lr reply finalize.
+src/selfhost/linear-refutation.gs:176	linear_refutation_reply	(s:ints,input:ints)->ints	-	Computes updated state for linear-refutation linear refutation reply.
 src/selfhost/linear.gs:2	integer_abs	(value:int) -> int	-	Exact scalar rules shared by the native linear algebra and projection engine.
 src/selfhost/linear.gs:8	linear_combination	(a:int,b:int,x:int,y:int) -> int	-	Compute linear combination a*x + b*y.
 src/selfhost/linear.gs:14	choose_interval_value	(has_lower:bool,lower:int,has_upper:bool,upper:int) -> int	-	Missing endpoints are represented by flags rather than artificial infinities.
@@ -14491,7 +14491,7 @@ src/selfhost/mldsa-protocol.gs:51	dsa_sig_bytes	(set:int)->int	-	Computes dsa si
 src/selfhost/mldsa-protocol.gs:53	dsa_sk	()->int	-	Computes dsa sk.
 src/selfhost/mldsa-protocol.gs:55	dsa_hint_base	(set:int)->int	-	Runs iteration for dsa hint base offset.
 src/selfhost/mldsa-protocol.gs:57	dsa_seed	(s:ints,src:int,words:int,nonce:int)->ints	-	Computes updated state for dsa seed.
-src/selfhost/mldsa-protocol.gs:60	dsa_matrix_column	(s:ints,j:int,rho:int,row:int,l:int,budget:int)->ints	-	Computes updated state for dsa matrix column.
+src/selfhost/mldsa-protocol.gs:60	dsa_matrix_column	(s:ints,j:int,rho:int,rl:int,budget:int)->ints	-	Computes updated state for dsa matrix column.
 src/selfhost/mldsa-protocol.gs:64	dsa_matrix_row	(s:ints,i:int,rho:int,l:int,budget:int)->ints	-	Computes updated state for dsa matrix row.
 src/selfhost/mldsa-protocol.gs:67	dsa_matrix	(s:ints,rho:int,set:int,budget:int)->ints	-	Computes updated state for dsa matrix.
 src/selfhost/mldsa-protocol.gs:70	dsa_small	(s:ints,seed:int,nonce:int,eta:int,dst:int,budget:int)->ints	-	Computes updated state for dsa small.
@@ -14670,37 +14670,37 @@ src/selfhost/parser-graph.gs:57	pg_fail	(s:ints,status:int) -> ints	-	Updates st
 src/selfhost/parser-graph.gs:62	pg_phase	(s:ints,phase:int) -> ints	-	Updates state for parser-graph pg phase.
 src/selfhost/parser-graph.gs:67	pg_new_frame	(s:ints,d:int,minimum:int) -> ints	-	Computes updated state for parser-graph pg create frame.
 src/selfhost/parser-graph.gs:73	pg_push	(s:ints,n:int,minimum:int) -> ints	-	Computes updated state for parser-graph pg push.
-src/selfhost/parser-graph.gs:81	pg_node	(s:ints,n:int,kind:int,token:int,a:int,b:int,c:int) -> ints	-	Computes updated state for parser-graph pg node.
+src/selfhost/parser-graph.gs:81	pg_node	(s:ints,n:int,kt:int,a:int,b:int,c:int) -> ints	-	Computes updated state for parser-graph pg node.
 src/selfhost/parser-graph.gs:89	pg_value	(s:ints,value:int,chain:int,phase:int) -> ints	-	Computes updated state for parser-graph pg value.
-src/selfhost/parser-graph.gs:95	pg_start	(s:ints,phase:int,token:int,a:int,b:int,prefix:int,chain:int,advance:int) -> ints	-	Computes updated state for parser-graph pg start.
-src/selfhost/parser-graph.gs:102	pg_let_begin	(s:ints,n:int,token:int,head:int,count:int,name:int,advance:int) -> ints	-	Computes updated state for parser-graph pg let begin.
-src/selfhost/parser-graph.gs:107	pg_atom	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg atom.
-src/selfhost/parser-graph.gs:123	pg_return	(s:ints,n:int) -> ints	-	Computes updated state for parser-graph pg return.
-src/selfhost/parser-graph.gs:131	pg_follow	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg follow.
+src/selfhost/parser-graph.gs:95	pg_start	(s:ints,pt:int,a:int,b:int,pc:int,advance:int) -> ints	-	Computes updated state for parser-graph pg start.
+src/selfhost/parser-graph.gs:102	pg_let_begin	(s:ints,n:int,ta:int,head:int,count:int,name:int) -> ints	-	Computes updated state for parser-graph pg let begin.
+src/selfhost/parser-graph.gs:108	pg_atom	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg atom.
+src/selfhost/parser-graph.gs:124	pg_return	(s:ints,n:int) -> ints	-	Computes updated state for parser-graph pg return.
+src/selfhost/parser-graph.gs:132	pg_follow	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg follow.
 src/selfhost/parser-graph.gs:143	pg_binary	(s:ints,n:int) -> ints	-	Computes updated state for parser-graph pg binary.
-src/selfhost/parser-graph.gs:153	pg_child	(s:ints,t:ints,n:int,phase:int) -> ints	-	Computes updated state for parser-graph pg child.
-src/selfhost/parser-graph.gs:167	pg_call_argument	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg call argument.
-src/selfhost/parser-graph.gs:174	pg_call_next	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg call next.
-src/selfhost/parser-graph.gs:182	pg_call_child	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg call child.
-src/selfhost/parser-graph.gs:196	pg_let_value	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg let value.
-src/selfhost/parser-graph.gs:210	pg_let_body	(s:ints,n:int) -> ints	-	Computes updated state for parser-graph pg let body.
-src/selfhost/parser-graph.gs:221	pg_match_subject	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg match subject.
-src/selfhost/parser-graph.gs:228	pg_match_arm	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg match arm.
-src/selfhost/parser-graph.gs:238	pg_match_body	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg match body.
-src/selfhost/parser-graph.gs:249	pg_step	(s:ints,index:int,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg step.
-src/selfhost/parser-graph.gs:268	pg_init	(s:ints) -> ints	-	Updates state for parser-graph pg initialize.
-src/selfhost/parser-graph.gs:274	pg_parse_window	(work:ints,tokens:ints,start:int,end:int) -> ints	-	Computes updated state for parser-graph pg parse window.
-src/selfhost/parser-graph.gs:283	pg_parse	(work:ints,tokens:ints) -> ints	-	Computes updated state for parser-graph pg parse.
-src/selfhost/parser-graph.gs:295	pg_punctuation	(a:int,b:int) -> int	-	Computes parser-graph pg punctuation.
-src/selfhost/parser-graph.gs:305	pg_token_capacity	(n:int) -> int	-	Computes parser-graph pg token capacity.
-src/selfhost/parser-graph.gs:311	pg_token_marker	(u:ints,kind:int,start:int,end:int,prefix:int) -> int	-	Computes parser-graph pg token marker.
-src/selfhost/parser-graph.gs:322	pg_token_finish	(s:ints,u:ints,at:int) -> ints	-	Computes updated state for parser-graph pg token finalize.
-src/selfhost/parser-graph.gs:329	pg_token_row	(s:ints,kind:int,prefix:int,binding:int,right:int,chain:int,at:int) -> ints	-	Computes updated state for parser-graph pg token row.
-src/selfhost/parser-graph.gs:338	pg_token_begin	(s:ints,u:ints,g:ints,mode:int,at:int) -> ints	-	Computes updated state for parser-graph pg token begin.
-src/selfhost/parser-graph.gs:352	pg_token_eof	(s:ints,u:ints,at:int) -> ints	-	Computes updated state for parser-graph pg token eof.
-src/selfhost/parser-graph.gs:361	pg_token_apply	(s:ints,i:int,m:int,u:ints,g:ints) -> ints	-	Computes updated state for parser-graph pg token apply.
-src/selfhost/parser-graph.gs:376	pg_token_step	(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints	-	Computes updated state for parser-graph pg token step.
-src/selfhost/parser-graph.gs:381	pg_tokens	(work:ints,marks:ints,units:ints,grammar:ints) -> ints	-	Computes updated state for parser-graph pg tokens.
+src/selfhost/parser-graph.gs:152	pg_child	(s:ints,t:ints,n:int,phase:int) -> ints	-	Computes updated state for parser-graph pg child.
+src/selfhost/parser-graph.gs:166	pg_call_argument	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg call argument.
+src/selfhost/parser-graph.gs:173	pg_call_next	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg call next.
+src/selfhost/parser-graph.gs:181	pg_call_child	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg call child.
+src/selfhost/parser-graph.gs:193	pg_let_value	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg let value.
+src/selfhost/parser-graph.gs:207	pg_let_body	(s:ints,n:int) -> ints	-	Computes updated state for parser-graph pg let body.
+src/selfhost/parser-graph.gs:217	pg_match_subject	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg match subject.
+src/selfhost/parser-graph.gs:224	pg_match_arm	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg match arm.
+src/selfhost/parser-graph.gs:234	pg_match_body	(s:ints,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg match body.
+src/selfhost/parser-graph.gs:243	pg_step	(s:ints,index:int,t:ints,n:int) -> ints	-	Computes updated state for parser-graph pg step.
+src/selfhost/parser-graph.gs:262	pg_init	(s:ints) -> ints	-	Updates state for parser-graph pg initialize.
+src/selfhost/parser-graph.gs:268	pg_parse_window	(work:ints,tokens:ints,start:int,end:int) -> ints	-	Computes updated state for parser-graph pg parse window.
+src/selfhost/parser-graph.gs:277	pg_parse	(work:ints,tokens:ints) -> ints	-	Computes updated state for parser-graph pg parse.
+src/selfhost/parser-graph.gs:289	pg_punctuation	(a:int,b:int) -> int	-	Computes parser-graph pg punctuation.
+src/selfhost/parser-graph.gs:299	pg_token_capacity	(n:int) -> int	-	Computes parser-graph pg token capacity.
+src/selfhost/parser-graph.gs:305	pg_token_marker	(u:ints,kind:int,start:int,end:int,prefix:int) -> int	-	Computes parser-graph pg token marker.
+src/selfhost/parser-graph.gs:316	pg_token_finish	(s:ints,u:ints,at:int) -> ints	-	Computes updated state for parser-graph pg token finalize.
+src/selfhost/parser-graph.gs:323	pg_token_row	(s:ints,kp:int,binding:int,right:int,chain:int,at:int) -> ints	-	Computes updated state for parser-graph pg token row.
+src/selfhost/parser-graph.gs:332	pg_token_begin	(s:ints,u:ints,g:ints,mode:int,at:int) -> ints	-	Computes updated state for parser-graph pg token begin.
+src/selfhost/parser-graph.gs:345	pg_token_eof	(s:ints,u:ints,at:int) -> ints	-	Computes updated state for parser-graph pg token eof.
+src/selfhost/parser-graph.gs:354	pg_token_apply	(s:ints,i:int,m:int,u:ints,g:ints) -> ints	-	Computes updated state for parser-graph pg token apply.
+src/selfhost/parser-graph.gs:369	pg_token_step	(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints	-	Computes updated state for parser-graph pg token step.
+src/selfhost/parser-graph.gs:374	pg_tokens	(work:ints,marks:ints,units:ints,grammar:ints) -> ints	-	Computes updated state for parser-graph pg tokens.
 src/selfhost/parser.gs:12	parser_atom	(head:int, paren:bool, callable:int) -> int	-	Constructs parser atom descriptor for head token, parens, and callable flag.
 src/selfhost/parser.gs:20	parser_follow	(minimum:int, binding:int) -> bool	-	Returns true when binding power meets or exceeds minimum precedence.
 src/selfhost/parser.gs:28	parser_group	() -> ints	-	Returns descriptor tuple for parenthesized grouping expression.
@@ -14724,22 +14724,22 @@ src/selfhost/pq-packed.gs:43	pq_pack	(s:ints,src:int,dst:int,width:int)->ints	-	
 src/selfhost/pq-packed.gs:46	pq_unpack_step	(s:ints,i:int,src:int,dst:int,width:int)->ints	-	Updates state for pq-packed post-quantum unpack step.
 src/selfhost/pq-packed.gs:49	pq_unpack	(s:ints,src:int,dst:int,width:int)->ints	-	Computes updated state for pq-packed post-quantum unpack.
 src/selfhost/pq-packed.gs:55	pq_absorb_block	(s:ints,i:int,base:int,src:int,rate:int)->ints	-	Computes updated state for pq-packed post-quantum absorb block.
-src/selfhost/pq-packed.gs:58	pq_tail	(s:ints,i:int,src:int,remain:int,rate:int,suffix:int,base:int)->ints	-	Computes updated state for pq-packed post-quantum tail.
-src/selfhost/pq-packed.gs:65	pq_sponge	(s:ints,base:int,src:int,size:int,rate:int,suffix:int)->ints	-	Computes updated state for pq-packed post-quantum sponge.
-src/selfhost/pq-packed.gs:73	pq_squeeze_block	(s:ints,i:int,base:int,dst:int,rate:int,size:int)->ints	-	Computes updated state for pq-packed post-quantum squeeze block.
-src/selfhost/pq-packed.gs:79	pq_squeeze_finish	(s:ints,dst:int,size:int)->ints	-	Updates state for pq-packed post-quantum squeeze finalize.
-src/selfhost/pq-packed.gs:82	pq_squeeze	(s:ints,base:int,dst:int,rate:int,size:int)->ints	-	Computes updated state for pq-packed post-quantum squeeze.
-src/selfhost/pq-packed.gs:88	pq_hash	(s:ints,base:int,src:int,size:int,dst:int,rate:int,suffix:int,length:int)->ints	-	Computes updated state for pq-packed post-quantum hash.
-src/selfhost/pq-packed.gs:98	pq_candidate_width	(mode:int)->int	-	Computes pq-packed post-quantum candidate width.
-src/selfhost/pq-packed.gs:100	pq_candidate_limit	(mode:int)->int	-	Computes pq-packed post-quantum candidate limit.
-src/selfhost/pq-packed.gs:102	pq_candidate_value	(x:int,mode:int)->int	-	Computes pq-packed post-quantum candidate value.
-src/selfhost/pq-packed.gs:107	pq_candidate	(s:ints,i:int,base:int,dst:int,clock:int,mode:int)->ints	-	Computes updated state for pq-packed post-quantum candidate.
-src/selfhost/pq-packed.gs:115	pq_sample_block	(s:ints,i:int,base:int,dst:int,clock:int,mode:int)->ints	-	Computes updated state for pq-packed post-quantum sample block.
-src/selfhost/pq-packed.gs:121	pq_sample	(s:ints,base:int,src:int,size:int,dst:int,clock:int,mode:int,budget:int)->ints	-	Updates state for pq-packed post-quantum sample.
-src/selfhost/pq-packed.gs:126	pq_ok	(s:ints)->bool	-	Returns whether pq-packed post-quantum check ok status.
-src/selfhost/pq-packed.gs:128	pq_diff_word	(s:ints,i:int,first:int,second:int)->ints	-	Updates state for pq-packed post-quantum diff word.
-src/selfhost/pq-packed.gs:131	pq_mark	(s:ints,code:int)->ints	-	Updates state for pq-packed post-quantum mark.
-src/selfhost/pq-packed.gs:133	pq_sample_done	(s:ints)->ints	-	Computes updated state for pq-packed post-quantum sample done.
+src/selfhost/pq-packed.gs:58	pq_tail	(s:ints,i:int,src:int,rrs:int,base:int)->ints	-	Computes updated state for pq-packed post-quantum tail.
+src/selfhost/pq-packed.gs:68	pq_sponge	(s:ints,base:int,src:int,size:int,rate:int,suffix:int)->ints	-	Computes updated state for pq-packed post-quantum sponge.
+src/selfhost/pq-packed.gs:76	pq_squeeze_block	(s:ints,i:int,base:int,dst:int,rs:int)->ints	-	Computes updated state for pq-packed post-quantum squeeze block.
+src/selfhost/pq-packed.gs:84	pq_squeeze_finish	(s:ints,dst:int,size:int)->ints	-	Updates state for pq-packed post-quantum squeeze finalize.
+src/selfhost/pq-packed.gs:87	pq_squeeze	(s:ints,base:int,dst:int,rate:int,size:int)->ints	-	Computes updated state for pq-packed post-quantum squeeze.
+src/selfhost/pq-packed.gs:93	pq_hash	(s:ints,base:int,src:int,size:int,dst:int,rsl:int)->ints	-	Computes updated state for pq-packed post-quantum hash.
+src/selfhost/pq-packed.gs:106	pq_candidate_width	(mode:int)->int	-	Computes pq-packed post-quantum candidate width.
+src/selfhost/pq-packed.gs:108	pq_candidate_limit	(mode:int)->int	-	Computes pq-packed post-quantum candidate limit.
+src/selfhost/pq-packed.gs:110	pq_candidate_value	(x:int,mode:int)->int	-	Computes pq-packed post-quantum candidate value.
+src/selfhost/pq-packed.gs:115	pq_candidate	(s:ints,i:int,base:int,dst:int,cm:int)->ints	-	Computes updated state for pq-packed post-quantum candidate.
+src/selfhost/pq-packed.gs:125	pq_sample_block	(s:ints,i:int,base:int,dst:int,cm:int)->ints	-	Computes updated state for pq-packed post-quantum sample block.
+src/selfhost/pq-packed.gs:133	pq_sample	(s:ints,base:int,src:int,size:int,dst:int,cmb:int)->ints	-	Updates state for pq-packed post-quantum sample.
+src/selfhost/pq-packed.gs:141	pq_ok	(s:ints)->bool	-	Returns whether pq-packed post-quantum check ok status.
+src/selfhost/pq-packed.gs:143	pq_diff_word	(s:ints,i:int,first:int,second:int)->ints	-	Updates state for pq-packed post-quantum diff word.
+src/selfhost/pq-packed.gs:146	pq_mark	(s:ints,code:int)->ints	-	Updates state for pq-packed post-quantum mark.
+src/selfhost/pq-packed.gs:148	pq_sample_done	(s:ints)->ints	-	Computes updated state for pq-packed post-quantum sample done.
 src/selfhost/primary-directory.gs:6	primary_key_page_width	()->int ensures result	-	Returns the fixed slot width (128) of a primary key directory page.
 src/selfhost/primary-directory.gs:8	primary_key_page_promote	()->int ensures result	-	Returns the access threshold (32) for promoting a primary key entry.
 src/selfhost/primary-directory.gs:10	primary_key_page_demote	()->int ensures result	-	Returns the access threshold (16) for demoting a primary key entry.
@@ -14757,23 +14757,27 @@ src/selfhost/primary-directory.gs:51	primary_key_fingerprint	(s:ints,count:int,s
 src/selfhost/primary-order.gs:5	primary_order_live	(s:ints,i:int,base:int,head:int)->bool	-	by physical start. Zero links denote the global chain endpoints.
 src/selfhost/primary-order.gs:8	primary_order_pack_step	(s:ints,i:int,base:int,head:int)->ints	-	Pack one element into primary-order table state.
 src/selfhost/primary-order.gs:21	primary_order_pack	(s:ints,base:int,head:int)->ints	-	Pack primary-order sequence starting at base with head index.
-src/selfhost/primary-order.gs:24	primary_order_unpack_slot	(s:ints,i:int,base:int,start:int,n:int,before:int,after:int)->ints	-	Unpack one primary-order slot into output region.
-src/selfhost/primary-order.gs:30	primary_order_unpack_run	(s:ints,r:int,base:int)->ints	-	Unpack one contiguous run of primary-order entries.
-src/selfhost/primary-order.gs:37	primary_order_unpack	(s:ints,base:int,n:int)->ints	-	Unpack n primary-order entries from base offset.
+src/selfhost/primary-order.gs:24	primary_order_unpack_slot	(s:ints,i:int,base:int,r:int)->ints	-	Unpack one primary-order slot into output region.
+src/selfhost/primary-order.gs:33	primary_order_unpack_run	(s:ints,r:int,base:int)->ints	-	Unpack one contiguous run of primary-order entries.
+src/selfhost/primary-order.gs:40	primary_order_unpack	(s:ints,base:int,n:int)->ints	-	Unpack n primary-order entries from base offset.
 src/selfhost/raster-geometry.gs:8	rg_coord	(s:ints,i:int)->int	-	All mutable state has one owner; contour edges remain borrowed.
 src/selfhost/raster-geometry.gs:11	rg_before	(num:int,den:int,x:int)->bool	-	Return true if rational edge position precedes scanline x.
-src/selfhost/raster-geometry.gs:14	rg_clip_sample	(mask:int,i:int,sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->int	-	Accumulate clip mask bit for one horizontal sample.
-src/selfhost/raster-geometry.gs:19	rg_clip_mask	(sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->int	-	Compute sample clip bitmask against scissor rectangle.
-src/selfhost/raster-geometry.gs:23	rg_band_search_step	(state:int,i:int,num:int,den:int)->int	-	Execute one binary-search step over scanline band.
-src/selfhost/raster-geometry.gs:28	rg_band_toggle_segment	(out:ints,j:int,rowBase:int,segments:int,segmentIndex:int,offset:int)->ints	-	Toggle even-odd coverage segment in raster band row.
-src/selfhost/raster-geometry.gs:38	rg_band_evenodd_edge	(out:ints,i:int,edges:ints,rowIndex:int,sy:int,startX:int,segments:int)->ints	-	Apply one polygon edge under even-odd fill rule.
-src/selfhost/raster-geometry.gs:54	rg_band_clip_segment	(out:ints,j:int,rowBase:int,sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->ints	-	Clip raster band coverage segment against scissor bounds.
-src/selfhost/raster-geometry.gs:63	rg_band_clear_diff	(scratch:ints,i:int)->ints	-	Clear winding-number difference entry in scratch buffer.
-src/selfhost/raster-geometry.gs:66	rg_band_diff_edge	(scratch:ints,i:int,edges:ints,sy:int,startX:int,total:int)->ints	-	Accumulate polygon edge delta into winding difference buffer.
-src/selfhost/raster-geometry.gs:83	rg_band_winding_scan_step	(out:ints,i:int,rowBase:int)->ints	-	Integrate one winding-number cell across raster band row.
-src/selfhost/raster-geometry.gs:93	rg_band_nonzero_row	(out:ints,edges:ints,n:int,sy:int,startX:int,segments:int,rowIndex:int,left:int,right:int,top:int,bottom:int,enabled:int)->ints	-	Rasterize one scanline row using non-zero winding rule.
-src/selfhost/raster-geometry.gs:99	rg_band_row_step	(out:ints,i:int,edges:ints,n:int,sy:int,startX:int,segments:int,left:int,right:int,top:int,bottom:int,enabled:int,nonzero:int)->ints	-	Rasterize one scanline row inside active band.
-src/selfhost/raster-geometry.gs:108	rg_mask_band	(out:ints,edges:ints,n:int,sy:int,startX:int,rows:int,segments:int,left:int,right:int,top:int,bottom:int,enabled:int,nonzero:int)->ints	-	Generate raster coverage mask across all rows of band.
+src/selfhost/raster-geometry.gs:14	rg_pack2	(a:int,b:int)->int	-	Pack two signed 32-bit bounds into one 64-bit word.
+src/selfhost/raster-geometry.gs:17	rg_hi32	(p:int)->int	-	Unpack signed high 32-bit bound.
+src/selfhost/raster-geometry.gs:20	rg_lo32	(p:int)->int	-	Unpack signed low 32-bit bound.
+src/selfhost/raster-geometry.gs:23	rg_clip_sample	(mask:int,i:int,sy_sx_en:int,lr:int,tb:int)->int	-	Accumulate clip mask bit for one horizontal sample.
+src/selfhost/raster-geometry.gs:31	rg_clip_mask	(sy_sx_en:int,lr:int,tb:int)->int	-	Compute sample clip bitmask against scissor rectangle.
+src/selfhost/raster-geometry.gs:35	rg_band_search_step	(state:int,i:int,num:int,den:int)->int	-	Execute one binary-search step over scanline band.
+src/selfhost/raster-geometry.gs:40	rg_band_toggle_segment	(out:ints,j:int,rs:int,io:int)->ints	-	Toggle even-odd coverage segment in raster band row.
+src/selfhost/raster-geometry.gs:51	rg_band_evenodd_edge	(out:ints,i:int,edges:ints,rs:int,segments:int)->ints	-	Apply one polygon edge under even-odd fill rule.
+src/selfhost/raster-geometry.gs:68	rg_band_clip_segment	(out:ints,j:int,rs_en:int,lr:int,tb:int)->ints	-	Clip raster band coverage segment against scissor bounds.
+src/selfhost/raster-geometry.gs:80	rg_band_clip_row	(out:ints,i:int,seg_sy_sx:int,lr:int,tb:int)->ints	-	Clip one scanline row against scissor bounds.
+src/selfhost/raster-geometry.gs:85	rg_band_clear_diff	(scratch:ints,i:int)->ints	-	Clear winding-number difference entry in scratch buffer.
+src/selfhost/raster-geometry.gs:88	rg_band_diff_edge	(scratch:ints,i:int,edges:ints,sy_sx:int,total:int)->ints	-	Accumulate polygon edge delta into winding difference buffer.
+src/selfhost/raster-geometry.gs:106	rg_band_winding_scan_step	(out:ints,i:int,rowBase:int)->ints	-	Integrate one winding-number cell across raster band row.
+src/selfhost/raster-geometry.gs:116	rg_band_nonzero_row	(out:ints,edges:ints,n:int,sy:int,startX:int,sr:int)->ints	-	Rasterize one scanline row using non-zero winding rule (unclipped).
+src/selfhost/raster-geometry.gs:122	rg_band_row_step	(out:ints,i:int,edges:ints,n_sy_sx:int,seg_nz:int)->ints	-	Rasterize one scanline row inside active band (unclipped).
+src/selfhost/raster-geometry.gs:130	rg_mask_band	(out:ints,edges:ints,n_sy_sx:int,rows_seg_en_nz:int,lr:int,tb:int)->ints	-	Generate raster coverage mask across all rows of band.
 src/selfhost/raster-pixels.gs:4	rp_byte	(v:int,shift:int)->int	-	Extracts an 8-bit color channel from packed pixel v at bit shift.
 src/selfhost/raster-pixels.gs:6	rp_pack	(r:int,g:int,b:int,a:int)->int	-	Packs r, g, b, and a 8-bit channels into a 32-bit RGBA pixel.
 src/selfhost/raster-pixels.gs:8	rp_divide_lanes	(n:int)->int	-	Divides each packed color lane by 255 using fixed-point rounding.
@@ -14853,28 +14857,28 @@ src/selfhost/record-elf-linker.gs:131	el_sc_fs	(s:ints,rw:int,ro:int) -> ints	-	
 src/selfhost/record-elf-linker.gs:135	el_sc_mem	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc mem.
 src/selfhost/record-elf-linker.gs:138	el_sc_dir	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc dir.
 src/selfhost/record-elf-linker.gs:141	el_sc_proc	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc proc.
-src/selfhost/record-elf-linker.gs:144	el_seccomp_filter_caps	(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int,allow_proc:int) -> ints	-	Computes updated state for record-elf-linker el seccomp filter caps.
-src/selfhost/record-elf-linker.gs:167	el_transfer	(s:ints,fd:int,dyn:int) -> ints	-	Computes updated state for record-elf-linker el transfer.
-src/selfhost/record-elf-linker.gs:177	el_region_one_b	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one byte.
-src/selfhost/record-elf-linker.gs:182	el_region_one	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one.
-src/selfhost/record-elf-linker.gs:186	el_scalar_one	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for record-elf-linker el scalar one.
-src/selfhost/record-elf-linker.gs:194	el_map	(s:ints) -> ints	-	Computes updated state for record-elf-linker el map.
-src/selfhost/record-elf-linker.gs:202	el_copy_byte	(s:ints,i:int,g:ints,base:int,sbase:int,off:int) -> ints	-	Updates state for record-elf-linker el copy byte.
-src/selfhost/record-elf-linker.gs:205	el_copy_seg_step	(s:ints,k:int,g:ints,base:int,sbase:int,nb:int) -> ints	-	Computes updated state for record-elf-linker el copy seg step.
-src/selfhost/record-elf-linker.gs:210	el_patch_one	(s:ints,i:int) -> ints	-	Computes updated state for record-elf-linker el patch one.
-src/selfhost/record-elf-linker.gs:216	el_trim_z	(s:ints) -> ints	-	Computes updated state for record-elf-linker el trim z.
-src/selfhost/record-elf-linker.gs:220	el_emit_mid3	(s:ints,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid3.
-src/selfhost/record-elf-linker.gs:225	el_b3_3	(s:ints,b:int) -> ints	-	Computes updated state for record-elf-linker el byte 3.
-src/selfhost/record-elf-linker.gs:227	el_emit_mid	(s:ints,hdr:int,zo:int,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid.
-src/selfhost/record-elf-linker.gs:233	el_emit_tail3	(s:ints,koff:int,tot:int) -> ints	-	Updates state for record-elf-linker el emit tail3.
-src/selfhost/record-elf-linker.gs:237	el_emit_tail	(s:ints,g:ints,nb:int,eoff:int) -> ints	-	Updates state for record-elf-linker el emit tail.
-src/selfhost/record-elf-linker.gs:245	el_patch_92002_one	(s:ints,i:int,g:ints,slen:int,klen:int) -> ints	-	Computes updated state for record-elf-linker el patch 92002 one.
-src/selfhost/record-elf-linker.gs:252	el_92002_fin	(s:ints,slen:int,klen:int,ecnt:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 finalize.
-src/selfhost/record-elf-linker.gs:257	el_92002_go	(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 continue.
-src/selfhost/record-elf-linker.gs:262	el_emit_cli_entry	(s:ints) -> ints	-	Computes updated state for record-elf-linker el emit cli entry.
-src/selfhost/record-elf-linker.gs:266	el_cap	(ceil:int,a:int,b:int) -> int	-	Computes record-elf-linker el capacity.
-src/selfhost/record-elf-linker.gs:269	el_link_go	(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints	-	Updates state for record-elf-linker el link continue.
-src/selfhost/record-elf-linker.gs:295	gs_link_record_elf	(s:ints,g:ints) -> ints	-	Computes updated state for record-elf-linker gs link record ELF.
+src/selfhost/record-elf-linker.gs:144	el_seccomp_filter_caps	(s:ints,caps:int) -> ints	-	Computes updated state for record-elf-linker el seccomp filter caps.
+src/selfhost/record-elf-linker.gs:174	el_transfer	(s:ints,fd:int,dyn:int) -> ints	-	Computes updated state for record-elf-linker el transfer.
+src/selfhost/record-elf-linker.gs:184	el_region_one_b	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one byte.
+src/selfhost/record-elf-linker.gs:189	el_region_one	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one.
+src/selfhost/record-elf-linker.gs:193	el_scalar_one	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for record-elf-linker el scalar one.
+src/selfhost/record-elf-linker.gs:201	el_map	(s:ints) -> ints	-	Computes updated state for record-elf-linker el map.
+src/selfhost/record-elf-linker.gs:209	el_copy_byte	(s:ints,i:int,g:ints,boff:int,soff:int) -> ints	-	Updates state for record-elf-linker el copy byte.
+src/selfhost/record-elf-linker.gs:212	el_copy_seg_step	(s:ints,k:int,g:ints,bs:int,nb:int) -> ints	-	Computes updated state for record-elf-linker el copy seg step.
+src/selfhost/record-elf-linker.gs:218	el_patch_one	(s:ints,i:int) -> ints	-	Computes updated state for record-elf-linker el patch one.
+src/selfhost/record-elf-linker.gs:224	el_trim_z	(s:ints) -> ints	-	Computes updated state for record-elf-linker el trim z.
+src/selfhost/record-elf-linker.gs:228	el_emit_mid3	(s:ints,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid3.
+src/selfhost/record-elf-linker.gs:233	el_b3_3	(s:ints,b:int) -> ints	-	Computes updated state for record-elf-linker el byte 3.
+src/selfhost/record-elf-linker.gs:235	el_emit_mid	(s:ints,hdr:int,zo:int,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid.
+src/selfhost/record-elf-linker.gs:241	el_emit_tail3	(s:ints,koff:int,tot:int) -> ints	-	Updates state for record-elf-linker el emit tail3.
+src/selfhost/record-elf-linker.gs:245	el_emit_tail	(s:ints,g:ints,nb:int,eoff:int) -> ints	-	Updates state for record-elf-linker el emit tail.
+src/selfhost/record-elf-linker.gs:253	el_patch_92002_one	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for record-elf-linker el patch 92002 one.
+src/selfhost/record-elf-linker.gs:260	el_92002_fin	(s:ints,slen:int,klen:int,ecnt:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 finalize.
+src/selfhost/record-elf-linker.gs:265	el_92002_go	(s:ints,g:ints) -> ints	-	Updates state for record-elf-linker el 92002 continue.
+src/selfhost/record-elf-linker.gs:271	el_emit_cli_entry	(s:ints) -> ints	-	Computes updated state for record-elf-linker el emit cli entry.
+src/selfhost/record-elf-linker.gs:275	el_cap	(ceil:int,a:int,b:int) -> int	-	Computes record-elf-linker el capacity.
+src/selfhost/record-elf-linker.gs:278	el_link_go	(s:ints,g:ints) -> ints	-	Updates state for record-elf-linker el link continue.
+src/selfhost/record-elf-linker.gs:304	gs_link_record_elf	(s:ints,g:ints) -> ints	-	Computes updated state for record-elf-linker gs link record ELF.
 src/selfhost/record-emitter.gs:7	rs_bad	(s:ints) -> ints	-	Updates state for register-state bad.
 src/selfhost/record-emitter.gs:11	rs_get	(s:ints,i:int) -> int	-	Computes register-state get.
 src/selfhost/record-emitter.gs:13	rs_rw	(s:ints,i:int) -> int	-	Computes register-state rw.

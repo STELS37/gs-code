@@ -78,9 +78,9 @@ fn pg_push(s:ints,n:int,minimum:int) -> ints
       d>ints_get(s,7,0) ? d : ints_get(s,7,0));
 
 /// Computes updated state for parser-graph pg node.
-fn pg_node(s:ints,n:int,kind:int,token:int,a:int,b:int,c:int) -> ints
+fn pg_node(s:ints,n:int,kt:int,a:int,b:int,c:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=ints_get(s,3,0)+1, at=pg_address(n,id) in
+  = let kind=u32_and(kt,255), token=kt/256, id=ints_get(s,3,0)+1, at=pg_address(n,id) in
     id>2*n ? pg_fail(s,3) :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,at,kind),
       at+1,token),at+2,a),at+3,b),at+4,c),3,id);
@@ -92,31 +92,32 @@ fn pg_value(s:ints,value:int,chain:int,phase:int) -> ints
     ints_set(ints_set(ints_set(s,f+2,value),f+4,chain),f,phase);
 
 /// Computes updated state for parser-graph pg start.
-fn pg_start(s:ints,phase:int,token:int,a:int,b:int,prefix:int,chain:int,advance:int) -> ints
+fn pg_start(s:ints,pt:int,a:int,b:int,pc:int,advance:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let f=pg_frame(ints_get(s,2,0)) in
+  = let phase=u32_and(pt,255), token=pt/256, prefix=u32_and(pc,65535), chain=pc/65536, f=pg_frame(ints_get(s,2,0)) in
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
       f,phase),f+3,token),f+6,a),f+7,b),f+5,prefix),f+9,chain),1,advance);
 
 /// Computes updated state for parser-graph pg let begin.
-fn pg_let_begin(s:ints,n:int,token:int,head:int,count:int,name:int,advance:int) -> ints
+fn pg_let_begin(s:ints,n:int,ta:int,head:int,count:int,name:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = pg_push(pg_start(s,10,token,head,count,name,0,advance),n,0);
+  = let token=u32_and(ta,65535), advance=ta/65536 in
+    pg_push(pg_start(s,10+(token)*256,head,count,name,advance),n,0);
 
 /// Computes updated state for parser-graph pg atom.
 fn pg_atom(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), k=pg_peek(s,t,n,i,0), binding=pg_peek(s,t,n,i,1) in
     k==9 && binding==-10 && pg_peek(s,t,n,i+1,0)==9 && pg_peek(s,t,n,i+2,1)==-12 ?
-      pg_let_begin(s,n,i,0,0,i+1,i+3) :
-    k==2 ? pg_push(pg_start(s,2,i,0,0,0,0,i+1),n,0) :
-    binding>0 ? pg_push(pg_start(s,3,i,0,0,0,0,i+1),n,binding) :
+      pg_let_begin(s,n,(i)+(i+3)*65536,0,0,i+1) :
+    k==2 ? pg_push(pg_start(s,(2)+(i)*256,0,0,(0)+(0)*65536,i+1),n,0) :
+    binding>0 ? pg_push(pg_start(s,(3)+(i)*256,0,0,(0)+(0)*65536,i+1),n,binding) :
     k==9 && binding==-13 && pg_peek(s,t,n,i+1,0)==2 ?
-      pg_push(pg_start(s,12,i,0,0,0,0,i+2),n,0) :
+      pg_push(pg_start(s,(12)+(i)*256,0,0,(0)+(0)*65536,i+2),n,0) :
     k==9 && pg_peek(s,t,n,i+1,0)==2 ?
-      pg_start(s,7,i,0,0,0,0,i+2) :
+      pg_start(s,(7)+(i)*256,0,0,(0)+(0)*65536,i+2) :
     k==1 || k==9 ?
-      ints_set(pg_value(pg_node(s,n,1,i,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
+      ints_set(pg_value(pg_node(s,n,(1)+(i)*256,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
     pg_fail(s,2);
 
 /// Computes updated state for parser-graph pg return.
@@ -134,9 +135,8 @@ fn pg_follow(s:ints,t:ints,n:int) -> ints
       right=pg_peek(s,t,n,i,3), chain=pg_peek(s,t,n,i,4), left=pg_field(s,2),
       shared=pg_field(s,4), continuing=chain==1 && shared!=0 in
     binding<0 || binding<pg_field(s,1) ? pg_return(s,n) :
-    k==7 ? pg_push(pg_start(s,5,i,left,0,0,0,i+1),n,right) :
-    k==6 ? pg_push(pg_start(s,4,i,continuing ? shared : left,0,
-      continuing ? left : 0,chain,i+1),n,right) :
+    k==7 ? pg_push(pg_start(s,(5)+(i)*256,left,0,(0)+(0)*65536,i+1),n,right) :
+    k==6 ? pg_push(pg_start(s,(4)+(i)*256,continuing ? shared : left,0,(continuing ? left : 0)+(chain)*65536,i+1),n,right) :
     pg_fail(s,2);
 
 /// Computes updated state for parser-graph pg binary.
@@ -145,9 +145,8 @@ fn pg_binary(s:ints,n:int) -> ints
   = let id=ints_get(s,3,0)+1, token=pg_field(s,3), rhs=ints_get(s,5,0),
       prefix=pg_field(s,5), chain=pg_field(s,9)==1 ? rhs : 0 in
     prefix==0 ?
-      pg_value(pg_node(s,n,3,token,pg_field(s,6),rhs,0),id,chain,1) :
-      pg_value(pg_node(pg_node(s,n,3,token,pg_field(s,6),rhs,0),
-        n,7,token,prefix,id,0),id+1,chain,1);
+      pg_value(pg_node(s,n,(3)+(token)*256,pg_field(s,6),rhs,0),id,chain,1) :
+      pg_value(pg_node(pg_node(s,n,(3)+(token)*256,pg_field(s,6),rhs,0),n,(7)+(token)*256,prefix,id,0),id+1,chain,1);
 
 /// Computes updated state for parser-graph pg child.
 fn pg_child(s:ints,t:ints,n:int,phase:int) -> ints
@@ -156,12 +155,12 @@ fn pg_child(s:ints,t:ints,n:int,phase:int) -> ints
       id=ints_get(s,3,0)+1 in
     phase==2 ? (pg_peek(s,t,n,i,0)==3 ?
       ints_set(pg_value(s,rhs,0,1),1,i+1) : pg_fail(s,2)) :
-    phase==3 ? pg_value(pg_node(s,n,2,token,rhs,0,0),id,0,1) :
+    phase==3 ? pg_value(pg_node(s,n,(2)+(token)*256,rhs,0,0),id,0,1) :
     phase==4 ? pg_binary(s,n) :
     phase==5 ? (pg_peek(s,t,n,i,0)==5 ?
-      pg_push(pg_start(s,6,token,pg_field(s,6),rhs,0,0,i+1),n,
+      pg_push(pg_start(s,(6)+(token)*256,pg_field(s,6),rhs,(0)+(0)*65536,i+1),n,
         pg_peek(s,t,n,token,3)) : pg_fail(s,2)) :
-    pg_value(pg_node(s,n,4,token,pg_field(s,6),pg_field(s,7),rhs),id,0,9);
+    pg_value(pg_node(s,n,(4)+(token)*256,pg_field(s,6),pg_field(s,7),rhs),id,0,9);
 
 /// Computes updated state for parser-graph pg call argument.
 fn pg_call_argument(s:ints,t:ints,n:int) -> ints
@@ -175,7 +174,7 @@ fn pg_call_next(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), token=pg_field(s,3) in
     pg_peek(s,t,n,i,0)==3 ?
-      ints_set(pg_value(pg_node(s,n,5,token,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
+      ints_set(pg_value(pg_node(s,n,(5)+(token)*256,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
       pg_call_argument(s,t,n);
 
 /// Computes updated state for parser-graph pg call child.
@@ -185,11 +184,9 @@ fn pg_call_child(s:ints,t:ints,n:int) -> ints
       id=ints_get(s,3,0)+1, count=pg_field(s,7)+1, head=pg_field(s,6),
       label=pg_field(s,5), k=pg_peek(s,t,n,i,0) in
     k==3 ?
-      ints_set(pg_value(pg_node(pg_node(s,n,6,token,rhs,head,label),
-        n,5,token,id,count,0),id+1,0,1),1,i+1) :
+      ints_set(pg_value(pg_node(pg_node(s,n,(6)+(token)*256,rhs,head,label),n,(5)+(token)*256,id,count,0),id+1,0,1),1,i+1) :
     k==4 ?
-      pg_call_argument(pg_start(pg_node(s,n,6,token,rhs,head,label),
-        8,token,id,count,0,0,i+1),t,n) :
+      pg_call_argument(pg_start(pg_node(s,n,(6)+(token)*256,rhs,head,label),(8)+(token)*256,id,count,(0)+(0)*65536,i+1),t,n) :
     pg_fail(s,2);
 
 /// Computes updated state for parser-graph pg let value.
@@ -200,17 +197,16 @@ fn pg_let_value(s:ints,t:ints,n:int) -> ints
       count=pg_field(s,7)+1,rhs=ints_get(s,5,0) in
     pg_peek(s,t,n,i,0)==4 ?
       (pg_peek(s,t,n,i+1,0)==9 && pg_peek(s,t,n,i+2,1)==-12 ?
-        pg_let_begin(pg_node(s,n,8,name,rhs,head,0),n,token,id,count,i+1,i+3) :
+        pg_let_begin(pg_node(s,n,(8)+(name)*256,rhs,head,0),n,(token)+(i+3)*65536,id,count,i+1) :
         pg_fail(s,2)) :
     pg_peek(s,t,n,i,1)==-11 ?
-      pg_push(pg_start(pg_node(s,n,8,name,rhs,head,0),11,token,id,count,0,0,i+1),n,0) :
+      pg_push(pg_start(pg_node(s,n,(8)+(name)*256,rhs,head,0),(11)+(token)*256,id,count,(0)+(0)*65536,i+1),n,0) :
     pg_fail(s,2);
 
 /// Computes updated state for parser-graph pg let body.
 fn pg_let_body(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = pg_value(pg_node(s,n,9,pg_field(s,3),pg_field(s,6),ints_get(s,5,0),
-      pg_field(s,7)),ints_get(s,3,0)+1,0,9);
+  = pg_value(pg_node(s,n,(9)+(pg_field(s,3))*256,pg_field(s,6),ints_get(s,5,0),pg_field(s,7)),ints_get(s,3,0)+1,0,9);
 
 // Match has a lexical binder before each arm body, so the same
 // postorder graph can specialize a case without copying its subject.
@@ -222,7 +218,7 @@ fn pg_match_subject(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0) in
     pg_peek(s,t,n,i,0)!=4 ? pg_fail(s,2) :
-    pg_start(s,13,pg_field(s,3),ints_get(s,5,0),0,0,0,i+1);
+    pg_start(s,(13)+(pg_field(s,3))*256,ints_get(s,5,0),0,(0)+(0)*65536,i+1);
 
 /// Computes updated state for parser-graph pg match arm.
 fn pg_match_arm(s:ints,t:ints,n:int) -> ints
@@ -231,7 +227,7 @@ fn pg_match_arm(s:ints,t:ints,n:int) -> ints
     pg_peek(s,t,n,i,0)!=9 || pg_peek(s,t,n,i+1,0)!=2 ||
     pg_peek(s,t,n,i+2,0)!=9 || pg_peek(s,t,n,i+3,0)!=3 ||
     pg_peek(s,t,n,i+4,0)!=5 ? pg_fail(s,2) :
-    pg_push(ints_set(ints_set(pg_phase(pg_node(s,n,10,i+2,pg_field(s,6),i,0),14),
+    pg_push(ints_set(ints_set(pg_phase(pg_node(s,n,(10)+(i+2)*256,pg_field(s,6),i,0),14),
       f+9,id),1,i+5),n,0);
 
 /// Computes updated state for parser-graph pg match body.
@@ -240,10 +236,8 @@ fn pg_match_body(s:ints,t:ints,n:int) -> ints
   = let i=ints_get(s,1,0),id=ints_get(s,3,0)+1,binder=pg_field(s,9),
       count=pg_field(s,5)+1,subject=pg_field(s,6),token=pg_field(s,3),
       label=ints_get(s,pg_address(n,binder)+3,-1),kind=pg_peek(s,t,n,i,0) in
-    kind==4 ? pg_start(pg_node(s,n,11,label,ints_get(s,5,0),pg_field(s,7),binder),
-      13,token,subject,id,count,0,i+1) :
-    kind==3 ? ints_set(pg_value(pg_node(pg_node(s,n,11,label,ints_get(s,5,0),pg_field(s,7),binder),
-      n,12,token,subject,id,count),id+1,0,1),1,i+1) : pg_fail(s,2);
+    kind==4 ? pg_start(pg_node(s,n,(11)+(label)*256,ints_get(s,5,0),pg_field(s,7),binder),(13)+(token)*256,subject,id,(count)+(0)*65536,i+1) :
+    kind==3 ? ints_set(pg_value(pg_node(pg_node(s,n,(11)+(label)*256,ints_get(s,5,0),pg_field(s,7),binder),n,(12)+(token)*256,subject,id,count),id+1,0,1),1,i+1) : pg_fail(s,2);
 
 /// Computes updated state for parser-graph pg step.
 fn pg_step(s:ints,index:int,t:ints,n:int) -> ints
@@ -326,9 +320,9 @@ fn pg_token_finish(s:ints,u:ints,at:int) -> ints
       pg_token_marker(u,ints_get(s,row,0),ints_get(s,row+5,at),at,ints_get(s,row+1,0))) : s;
 
 /// Computes updated state for parser-graph pg token row.
-fn pg_token_row(s:ints,kind:int,prefix:int,binding:int,right:int,chain:int,at:int) -> ints
+fn pg_token_row(s:ints,kp:int,binding:int,right:int,chain:int,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let count=ints_get(s,1,0), row=8+7*count in
+  = let kind=u32_and(kp,255), prefix=kp/256, count=ints_get(s,1,0), row=8+7*count in
     count<0 || row+6>=ints_len(s) ? arena_set2(s,0,3,4,at) :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
       row,kind),row+1,prefix),row+2,binding),row+3,right),row+4,chain),
@@ -343,9 +337,8 @@ fn pg_token_begin(s:ints,u:ints,g:ints,mode:int,at:int) -> ints
     mode==1 || mode==4 ? ints_set(ints_set(pg_token_finish(s,u,at),2,0),3,mode) :
     ints_set(
       mode==2 || mode==3 || mode==5 ?
-        pg_token_row(pg_token_finish(s,u,at),mode==2 ? 9 : 1,0,-1,0,0,at) :
-        pg_token_row(pg_token_finish(s,u,at),ints_get(g,slot,8),ints_get(g,slot+1,0),
-          ints_get(g,slot+2,-1),ints_get(g,slot+3,0),ints_get(g,slot+4,0),at),
+        pg_token_row(pg_token_finish(s,u,at),(mode==2 ? 9 : 1)+(0)*256,-1,0,0,at) :
+        pg_token_row(pg_token_finish(s,u,at),(ints_get(g,slot,8))+(ints_get(g,slot+1,0))*256,ints_get(g,slot+2,-1),ints_get(g,slot+3,0),ints_get(g,slot+4,0),at),
       3,mode);
 
 /// Computes updated state for parser-graph pg token eof.
@@ -353,7 +346,7 @@ fn pg_token_eof(s:ints,u:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=ints_get(s,1,0) in
     count<0 || 8+7*count+6>=ints_len(s) ? arena_set2(s,0,3,4,at) :
-    ints_set(ints_set(pg_token_row(pg_token_finish(s,u,at),0,0,-1,0,0,at),1,count),0,1);
+    ints_set(ints_set(pg_token_row(pg_token_finish(s,u,at),(0)+(0)*256,-1,0,0,at),1,count),0,1);
 
 // Shared token transition. The mark may come from a trace region or
 // directly from the current lexer state without allocating that region.
