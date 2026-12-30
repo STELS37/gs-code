@@ -1299,4 +1299,19 @@ if [ -f "$_af" ]; then
 fi
 
 
+# ENTRY_DIAG_CONTRACT_GUARD: verify newly staged .gs files when gs-entry-diag-contract-gate is installed
+if [ -x /usr/local/bin/gs-entry-diag-contract-gate ]; then
+  _edc_files="$(git diff --cached --name-only --diff-filter=ACM | grep '\.gs$' || true)"
+  if [ -n "$_edc_files" ]; then
+    # shellcheck disable=SC2086
+    env -i PATH=/usr/bin:/bin /usr/local/bin/gs-entry-diag-contract-gate $_edc_files || {
+      echo "ENTRY_DIAG_CONTRACT_GUARD_FAIL" >&2
+      echo "  WHAT: Staged .gs file(s) failed gs-entry-diag-contract-gate." >&2
+      echo "  WHY:  Entrypoint effect(...) and structured stderr diagnostics are required." >&2
+      echo "  FIX:  Run /usr/local/bin/gs-entry-diag-contract-gate <file.gs> and fix reported violations." >&2
+      exit 1
+    }
+  fi
+fi
+
 exit 0

@@ -131,24 +131,26 @@ effect(mmap) fn edc_is_bad_stderr_write(st:int, pos:int) -> int =
     )
   ) : 0;
 
-/// Scans one byte index in source buffer, skipping // comments.
+/// Scans one byte index in source buffer, fast-rejecting non-trigger bytes before state loads.
 effect(mmap) fn edc_scan_step(errs:int, i:int, st:int) -> int =
   let buf = buf_u64(st, 0) in
-  let n = buf_u64(st, 8) in
-  let skip_to = buf_u64(st, 16) in
-  i < skip_to ? errs : (
-    (i + 1 < n && edc_ub(buf, i) == 47 && edc_ub(buf, i + 1) == 47) ? (
-      let eol = iterate(edc_skip_line, 4096, i + 2, st) in
-      let zs = buf_set_u64(st, 16, eol + 1) in
-      errs + (zs & 0)
-    ) : (
-      let c = edc_ub(buf, i) in
-      (c == 102 && edc_is_fn_main(st, i) == 1) ? (
-        edc_has_effect_before(st, i) == 1 ? errs : (errs + 1)
+  let c = edc_ub(buf, i) in
+  (c != 47 && c != 102 && c != 108 && c != 115) ? errs : (
+    let skip_to = buf_u64(st, 16) in
+    i < skip_to ? errs : (
+      let n = buf_u64(st, 8) in
+      (c == 47) ? (
+        (i + 1 < n && edc_ub(buf, i + 1) == 47) ? (
+          let eol = iterate(edc_skip_line, 4096, i + 2, st) in
+          let zs = buf_set_u64(st, 16, eol + 1) in
+          errs + (zs & 0)
+        ) : errs
+      ) : (c == 102) ? (
+        edc_is_fn_main(st, i) == 1 ? (edc_has_effect_before(st, i) == 1 ? errs : (errs + 1)) : errs
+      ) : (c == 108) ? (
+        edc_is_silent_sys(st, i) == 1 ? (errs + 1) : errs
       ) : (
-        (c == 108 && edc_is_silent_sys(st, i) == 1) ? (errs + 1) : (
-          (c == 115 && edc_is_bad_stderr_write(st, i) == 1) ? (errs + 1) : errs
-        )
+        edc_is_bad_stderr_write(st, i) == 1 ? (errs + 1) : errs
       )
     )
   );
