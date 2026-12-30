@@ -17,6 +17,7 @@ fn eb22_4_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 4) % 1000000007;
 
 /// Run all GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY contract checks.
+effect(pure)
 fn main() -> int =
   eb22_4_check_ok(2200 + 4, 29, 7) != 1 ? 1 :
   eb22_4_check_ok(83 + 4, 97, 13) != 1 ? 2 :

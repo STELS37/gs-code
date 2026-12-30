@@ -41686,7 +41686,7 @@ tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:20	main
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:5	eb20_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY verification.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:9	eb20_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:16	eb20_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY inputs.
-tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:20	main	() -> int	-	Run all GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY contract checks.
+tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:21	main	() -> int	pure	Run all GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY contract checks.
 tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:6	n10_05_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:12	n10_05_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:16	n10_05_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
@@ -41913,11 +41913,11 @@ tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:21	main	() -> 
 tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:5	eb19_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST verification.
 tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:9	eb19_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST.
 tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:16	eb19_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST inputs.
-tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST contract checks.
+tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST contract checks.
 tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:5	eb19_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT verification.
 tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:9	eb19_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT.
 tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:16	eb19_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT inputs.
-tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT contract checks.
+tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT contract checks.
 tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:5	eb21_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION verification.
 tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:9	eb21_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION.
 tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:16	eb21_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION inputs.
@@ -42102,11 +42102,11 @@ tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:20	
 tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:5	eb23_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-EXACT-CURRENT-BINDING verification.
 tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:9	eb23_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-EXACT-CURRENT-BINDING.
 tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:16	eb23_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-EXACT-CURRENT-BINDING inputs.
-tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-EXACT-CURRENT-BINDING contract checks.
+tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-PROOF-EXACT-CURRENT-BINDING contract checks.
 tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:5	eb22_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY verification.
 tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:9	eb22_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY.
 tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:16	eb22_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY inputs.
-tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY contract checks.
+tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY contract checks.
 tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:5	eb22_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE verification.
 tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:9	eb22_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE.
 tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:16	eb22_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE inputs.

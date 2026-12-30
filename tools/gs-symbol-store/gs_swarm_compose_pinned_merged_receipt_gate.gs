@@ -17,6 +17,7 @@ fn eb19_4_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 4) % 1000000007;
 
 /// Run all GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT contract checks.
+effect(pure)
 fn main() -> int =
   eb19_4_check_ok(1000 + 4, 17, 5) != 1 ? 1 :
   eb19_4_check_ok(42 + 4, 99, 13) != 1 ? 2 :

@@ -17,6 +17,7 @@ fn eb20_1_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 1) % 1000000007;
 
 /// Run all GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY contract checks.
+effect(pure)
 fn main() -> int =
   eb20_1_check_ok(2000 + 1, 19, 7) != 1 ? 1 :
   eb20_1_check_ok(64 + 1, 97, 11) != 1 ? 2 :

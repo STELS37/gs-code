@@ -17,6 +17,7 @@ fn eb23_2_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 2) % 1000000007;
 
 /// Run all GS-SWARM-PROOF-EXACT-CURRENT-BINDING contract checks.
+effect(pure)
 fn main() -> int =
   eb23_2_check_ok(2300 + 2, 31, 7) != 1 ? 1 :
   eb23_2_check_ok(89 + 2, 97, 17) != 1 ? 2 :
