@@ -28842,6 +28842,30 @@ tools/gs-canon/gs_verify_phase4_mutation_runner.gs:103	sum5_cls	(cls:int, base:i
 tools/gs-canon/gs_verify_phase4_mutation_runner.gs:112	count_class25	(cls:int) -> int	-	[gs_verify_phase4_mutation_runner] count class25 (cls) -> int.
 tools/gs-canon/gs_verify_phase4_mutation_runner.gs:117	emit_ok	(st:int) -> int	write, buf	[gs_verify_phase4_mutation_runner] emit ok (st) -> int.
 tools/gs-canon/gs_verify_phase4_mutation_runner.gs:130	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	[gs_verify_phase4_mutation_runner] main (argc_dummy) -> int.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:19	ctx_magic	() -> int	-	Return canonical context struct magic constant.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:22	ctx_max_fields	() -> int	-	Return maximum allowed context struct field count.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:25	ctx_hdr_bytes	() -> int	-	Return header byte size (magic + field_count = 16 bytes).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:28	ctx_byte_size	(nfields: int) -> int	-	Compute total arena byte footprint for nfields context slots.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:32	ctx_check_lowering	(raw_fields: int, lowered_args: int) -> int	-	Validate lowering ABI contract: raw_fields >= 1, <= 64, lowered_args in 1..6.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:38	ctx_validate	(b: int, ctx_off: int) -> int	buf	Validate context struct header and alignment at arena offset ctx_off.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:46	ctx_init	(b: int, ctx_off: int, nfields: int) -> int	buf	Initialize a zero-cost arena-backed context struct header at ctx_off.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:54	ctx_set	(b: int, ctx_off: int, idx: int, val: int) -> int	buf	Store u64 value into context struct field slot idx with bounds validation.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:62	ctx_get_unchecked	(b: int, ctx_off: int, idx: int) -> int	buf	Load u64 value from context struct field slot idx (caller validates header).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:66	ctx_get_checked	(b: int, ctx_off: int, idx: int, dst_off: int) -> int	buf	Load u64 value from context struct field slot idx with full validation into dst_off.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:74	mix_step	(acc: int, v: int) -> int	-	Mix accumulator acc with field value v using constant-time shift-xor-add step.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:79	eval_10field_direct	(b: int, ctx_off: int, salt: int) -> int	buf	Direct-offset lowered 10-field context function: inline ctx_off + <const> loads (3 ABI args).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:92	eval_10field_lowered	(b: int, ctx_off: int, salt: int) -> int	buf	Helper-call lowered 10-field context function (baseline non-inlined comparison).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:105	eval_10field_scratch	(b: int, salt: int) -> int	buf	Legacy manual scratch-slot 10-field function using scattered arena offsets.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:118	populate_fixtures	(b: int) -> int	buf	Populate both the packed ctx struct at off=256 and scattered scratch slots identically.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:143	bench_direct_step	(b: int, i: int) -> int	buf	Benchmark iteration step for direct-offset lowered ctx-struct path.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:149	bench_lowered_step	(b: int, i: int) -> int	buf	Benchmark iteration step for helper-call lowered ctx-struct path.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:155	bench_scratch_step	(b: int, i: int) -> int	buf	Benchmark iteration step for legacy scattered scratch-slot path.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:161	run_neg_tests	(b: int) -> int	buf	Run all 6 negative layout/bounds checks; return 0 iff all 6 fail closed with expected codes.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:173	out_ch	(b: int, ch: int) -> int	buf	Write single ASCII byte into output buffer at cursor slot 48 (base 8192).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:180	emit_pass	(b: int) -> int	buf, write	Emit "CTX=PASS\n" via single sys_write (zero .rodata).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:187	emit_fail	(b: int) -> int	buf, write	Emit "CTX=FAIL\n" via single sys_write (zero .rodata).
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:194	run_selftest	(b: int) -> int	buf, write	Run full positive + negative selftest suite; return 0 on PASS, 1 on FAIL.
+tools/gs-canon/gs_zero_cost_ctx_structs.gs:208	main	() -> int	mmap, write	Entrypoint dispatching selftest, direct/lowered/scratch benchmarks, or negative probe.
 tools/gs-canon/sha256_fastpath_gate.gs:32	abi_cap_shani	() -> int	-	sha256_fastpath_gate: abi cap shani -> int = 1;.
 tools/gs-canon/sha256_fastpath_gate.gs:34	abi_cap_scalar_asm	() -> int	-	sha256_fastpath_gate: abi cap scalar asm -> int = 2;.
 tools/gs-canon/sha256_fastpath_gate.gs:36	abi_cap_valid_mask	() -> int	-	sha256_fastpath_gate: abi cap valid mask -> int = 3;.
