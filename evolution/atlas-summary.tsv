@@ -1,13 +1,15 @@
 # key	value
-gs_files	723
-std_modules	94
+gs_files	752
+std_modules	95
 parts_dirs	0
 foreign_files	0
-symbols	38145
-documented_symbols	38145
+symbols	39135
+documented_symbols	39135
 code_debt_tags	0
-roadmap_done	149
-roadmap_open	59
+roadmap_done	374
+roadmap_open	269
 dangling_roadmap_refs	0
-callers	126003
+callers	130747
 unused_files	3
+north_star	PROJECT_P0_MILESTONES
+peripheral_std_moratorium	ON

@@ -1,11 +1,13 @@
 === GS LIVING ATLAS (COMPACT BOOT CAPSULE, <2K TOK) ===
-Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
+NORTH_STAR=PROJECT_P0_MILESTONES | PERIPHERAL_STD_MORATORIUM=ON
+Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash|project
 
 Live Codebase Snapshot:
-  gs_files=723 | std/*.gs=94 | *-parts/=0 | foreign=0
-  symbols=38145 (documented=38145, doc_cov=100.0%) | debt_tags=0 | callers=126003 | dangling_refs=0 | unused=3
-  roadmap: DONE=149 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=59 | schema=v10
-  NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
+  gs_files=752 | std/*.gs=95 | *-parts/=0 | foreign=0
+  symbols=39135 (documented=39135, doc_cov=100.0%) | debt_tags=0 | callers=130747 | dangling_refs=0 | unused=3
+  roadmap: DONE=374 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=269 | schema=v10
+  NORTH_STAR=PROJECT_P0_MILESTONES PERIPHERAL_STD_MORATORIUM=ON
+  NEXT_READY: GS-LEASE-MEM-FIX | tools/gs-swarm-daemon/gsd_resident.gs | gsd-ctl status
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)
@@ -16,28 +18,27 @@ Invariants:
 Dumb-Agent-Proof Context Contract: see AGENTS.md (Zero-MD start, WHAT|WHY|FIX, pre-commit bans).
 Copy-Ready Skeletons: `fn: /// <doc>. -> fn f(a:int)->int=a;` | `cli: buf_byte(p,0)==45&&...==0` | `err: WHAT|WHY|FIX`.
 Active Roadmap (4-col; full: gs-atlas roadmap):
-GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check
-GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check
-GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status
-GS-AST-EDIT-P4	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
-GS-CHAOS-1000	OPEN	tools/gsd/gsd_chaos_1000.gs	gsd-chaos-accept-cli-selftest
-GS-ABI-6ARG-LIFT	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	bootstrap-abi-6arg-guard
-GS-NATIVE-I64-DIVMOD	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-atlas check
-GS-CLI-500KB-2MS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
-GS-GOAL2-BARRIER-EPOCH	OPEN	std/stdlib_barrier_epoch_core.gs	gs-atlas check
-GS-GOAL5-PROOFS-11K	OPEN	std/proof_receipt.gs	gs-proof-receipt-selftest
-GS-P0-ATLAS-DAEMON-TRUTH	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
-GS-MYVPN-RUNTIME-WIRE	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
-GS-STD-UNICODE-TOTAL-DOMAIN	OPEN	std/unicode_text.gs	std-unicode-total-domain
-GS-ABI-ROLE-SPECIFIC-CAPACITY-CONTRACT	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-atlas check
-GS-SURFACE-I64-MIN-FORMAT	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-i64-decimal-native-pilot
-GS-TIR-VALUE-BINDING-SEMANTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-value-binding-scalar-pilot
-GS-TIR-CANONICAL-PARSE-COMPLETENESS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-basic-root-grammar
-GS-QA-CATALOG-BYTE-COMPLETENESS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
-GS-SELFHOST-DIVREM-FRONTEND-PROJECTION-RECONCILIATION	OPEN	src/selfhost/lexical.gs	gs-selfhost-divrem-frontend-projection-v1
-GS-NATIVE-O32-ORDERED-RELATION-CHAIN-PARITY	OPEN	src/selfhost/syntax.gs	gs-ordered-relation-chain-contract-v1
-GS-TIR-STRUCT-DECLARATION-IDENTITY-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
-GS-TIR-UNKNOWN-CALL-DIAGNOSTIC-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
-GS-SPEC-OPERATOR-DESCRIPTOR-V2-ROLE-RECONCILIATION	OPEN	src/selfhost/syntax.gs	gs-operator-descriptor-v2-role-parity
-GS-TIR-SCALAR-TYPE-MISMATCH-DIAGNOSTIC-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-scalar-type-mismatch-v1
+GS-LEASE-MEM-FIX	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
+GS-ATLAS-CRITIC-LOOP	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas check
+GS-ATLAS-REAL-ACCEPT	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-e2e-pipeline-gate
+GS-ATLAS-FEDERATION	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas check
+GS-SWARM-CLUSTER-LOG	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-3node-chaos-contract
+GS-SWARM-ZERO-FRICTION	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
+GS-MYVPN-P0	OPEN	ci/checks.tsv	gs-runner --run-tsv
+GS-MYVPN-P1	OPEN	src/selfhost/source-inventory-builder.gs	gs --bootstrap
+GS-MYVPN-P2	OPEN	std/manifest.tsv	gs-seed --det-compile
+GS-MYVPN-P3	OPEN	std/target_emit.gs	gs-atlas check
+GS-MYVPN-P4	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
+GS-MYVPN-P5	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
+GS-MYVPN-P6	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
+GS-MYVPN-P7	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
+GS-SPEC-LIVE-SEMANTICS	OPEN	tools/gs-spec-gen/gs_spec_gen.gs	gs-spec-drift-gate
+GS-SEED-DIAGNOSTIC-PRECISION	OPEN	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	gs-atlas check
+GS-SURFACE-EXHAUSTIVE-MATCH	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-atlas check
+GS-LEARN-DIRECT-3WAY-GATE	OPEN	tools/gs-runner/gs_runner.gs	gs-atlas check
+GS-SYNTAX-DESCRIPTOR-NATIVE-EXEC	OPEN	src/selfhost/syntax.gs	gs-atlas check
+GS-QA-LOCAL-AFFECTED-GATE-ENFORCEMENT	OPEN	ci/checks.tsv	gs-atlas check
+GS-QA-NEIGHBOR-REGRESSION-CLOSURE	OPEN	ci/checks.tsv	gs-atlas check
+GS-QA-RELEASE-EVIDENCE-STATE	OPEN	evolution/atlas-roadmap.tsv	gs-atlas check
+GS-SURFACE-MATCH-HELPER-BODY	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-atlas check
 Ext: gs-atlas sync

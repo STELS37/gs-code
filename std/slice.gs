@@ -1378,7 +1378,13 @@ effect(mmap) fn bslice_rw_s_if3(p:int) -> int =
   3 + ((_0 + _1 + _2 + _3) & 0);
 
 /// Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
-effect(mmap, write) fn bslice_rw_emit_status(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int =
+effect(mmap, write) fn bslice_rw_emit_status(ob:int, ictx:int, tmp:int, hlen_iok:int, ifail_mok:int, mfail_mrc:int) -> int =
+  let hlen = ((hlen_iok & 4294967295) << 32) >> 32 in
+  let iok = hlen_iok >> 32 in
+  let ifail = ((ifail_mok & 4294967295) << 32) >> 32 in
+  let mok = ifail_mok >> 32 in
+  let mfail = ((mfail_mrc & 4294967295) << 32) >> 32 in
+  let mrc = mfail_mrc >> 32 in
   let _w0 = bslice_rw_emit_b(1, ob, hlen) in
   let _w1 = bslice_emit_u64_dec(1, ictx, tmp, iok) in
   let _w2 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_ifail(ob)) in
@@ -1666,6 +1672,17 @@ effect(mmap) fn bslice_rw_parse_step(ctx:int, step:int) -> int =
        ctx + ((_l1 + _l2 + _s1 + _s2) & 0)) :
     (let _e = bslice_put_u64_le(ctx, 40, 1) in ctx + ((_l1 + _l2 + _e) & 0))));
 
+/// [slice] Shared chunked config read iterate step (rc: fd@0, fbuf@8, tot@16, done@24).
+effect(read, mmap) fn bslice_rw_read_step(rc:int, step:int) -> int =
+  let done = buf_u64(rc, 24) in
+  let tot = buf_u64(rc, 16) in
+  (done != 0 || tot >= 65536) ? (rc + (step & 0)) :
+  (let fd = buf_u64(rc, 0) in
+   let fbuf = buf_u64(rc, 8) in
+   let n = sys_read(fd, fbuf + tot, 4096) in
+   n <= 0 ? (let _d = bslice_put_u64_le(rc, 24, 1) in rc + (_d & 0)) :
+   (let _t = bslice_put_u64_le(rc, 16, tot + n) in rc + (_t & 0)));
+
 /// Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
 effect(openat, read, close, mmap) fn bslice_rw_read_cfg(ctx:int, path:int, fbuf:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
@@ -1676,7 +1693,7 @@ effect(openat, read, close, mmap) fn bslice_rw_read_cfg(ctx:int, path:int, fbuf:
     let _1 = bslice_put_u64_le(rc, 8, fbuf) in
     let _2 = bslice_put_u64_le(rc, 16, 0) in
     let _3 = bslice_put_u64_le(rc, 24, 0) in
-    let c1 = iterate(rw_read_step, 16, rc + ((_0 + _1 + _2 + _3) & 0)) in
+    let c1 = iterate(bslice_rw_read_step, 16, rc + ((_0 + _1 + _2 + _3) & 0)) in
     let tot = buf_u64(c1, 16) in
     let _c = sys_close(fd) in
     let _s = bslice_put_u64_le(ctx, 8, tot) in
