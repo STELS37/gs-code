@@ -23946,6 +23946,70 @@ tools/gs-atlas/gs_atlas.gs:7489	ga_pj_emit_res_step	(acc:int, i:int, qbase:int) 
 tools/gs-atlas/gs_atlas.gs:7496	ga_pj_cmd_resolve	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] resolve <id>".
 tools/gs-atlas/gs_atlas.gs:7507	ga_do_project	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
 tools/gs-atlas/gs_atlas.gs:7528	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
+tools/gs-atlas/gs_atlas_cache_split.gs:18	std_sha256_padded_bytes	(msg_bytes:int) -> int	-	[sha256] std sha256 padded bytes. Params: (msg_bytes). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:25	std_sha256_i32	(x:int) -> int	-	[sha256] std sha256 i32. Params: (x). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:29	std_sha256_get	(s:ints, i:int) -> int	-	[sha256] std sha256 get. Params: (s, i). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:32	std_sha256_small0	(x:int) -> int	-	[sha256] std sha256 small0. Params: (x). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:34	std_sha256_small1	(x:int) -> int	-	[sha256] std sha256 small1. Params: (x). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:36	std_sha256_big0	(x:int) -> int	-	[sha256] std sha256 big0. Params: (x). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:38	std_sha256_big1	(x:int) -> int	-	[sha256] std sha256 big1. Params: (x). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:41	std_sha256_begin	(s:ints, i:int) -> ints	-	[sha256] std sha256 begin. Params: (s, i). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:45	std_sha256_round	(s:ints, i:int) -> ints	-	[sha256] std sha256 round. Params: (s, i). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:84	std_sha256_accumulate	(s:ints, i:int) -> ints	-	[sha256] std sha256 accumulate. Params: (s, i). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:88	std_sha256_compress	(s:ints) -> ints	-	[sha256] std sha256 compress. Params: (s). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:94	std_sha256_init_iv	(s:ints) -> ints	-	[sha256] std sha256 init iv. Params: (s). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:107	std_sha256_k_lo	(i:int) -> int	-	[sha256] std sha256 k lo. Params: (i). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:118	std_sha256_k_hi	(i:int) -> int	-	[sha256] std sha256 k hi. Params: (i). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:129	std_sha256_k	(i:int) -> int	-	[sha256] std sha256 k. Params: (i). Returns: int (negative/non-zero signals contract error).
+tools/gs-atlas/gs_atlas_cache_split.gs:132	std_sha256_set_k	(s:ints, i:int) -> ints	-	[sha256] std sha256 set k. Params: (s, i). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:136	std_sha256_init	(s:ints) -> ints	-	[sha256] std sha256 init. Params: (s). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:142	std_sha256_check_byte	(s:ints, i:int, msg_off:int) -> ints	-	[sha256] std sha256 check byte. Params: (s, i, msg_off). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:148	std_sha256_load_be_word	(s:ints, i:int, base:int) -> ints	-	[sha256] std sha256 load be word. Params: (s, i, base). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:159	std_sha256_block_step	(s:ints, blk:int, msg_off:int) -> ints	-	[sha256] std sha256 block step. Params: (s, blk, msg_off). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:163	std_sha256_zero_pad	(s:ints, i:int) -> ints	-	[sha256] std sha256 zero pad. Params: (s, i). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:167	std_sha256_copy_tail	(s:ints, i:int, tail_off:int) -> ints	-	[sha256] std sha256 copy tail. Params: (s, i, tail_off). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:171	std_sha256_write_bitlen	(s:ints, msg_len:int) -> ints	-	[sha256] std sha256 write bitlen. Params: (s, msg_len). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:187	std_sha256_emit_word	(s:ints, i:int) -> ints	-	[sha256] std sha256 emit word. Params: (s, i). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:197	std_sha256_finish_pad	(s:ints, msg_off:int, msg_len:int) -> ints	-	[sha256] std sha256 finish pad. Params: (s, msg_off, msg_len). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:218	std_sha256_digest_bytes_run	(s:ints, msg_off:int, msg_len:int) -> ints	-	[sha256] std sha256 digest bytes run. Params: (s, msg_off, msg_len). Returns: ints (fail-closed on invalid input).
+tools/gs-atlas/gs_atlas_cache_split.gs:233	std_sha256_workspace_words	() -> int	-	Restored Wave 7 (2907418e9): SHA-256 workspace word count.
+tools/gs-atlas/gs_atlas_cache_split.gs:257	s256_m32	(x:int) -> int	-	Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
+tools/gs-atlas/gs_atlas_cache_split.gs:260	s256_rotr32	(x:int, n:int) -> int	-	Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
+tools/gs-atlas/gs_atlas_cache_split.gs:265	sspw16_s256_bswap32	(x:int) -> int	-	Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
+tools/gs-atlas/gs_atlas_cache_split.gs:271	s256_hex_nib	(v:int) -> int	-	Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
+tools/gs-atlas/gs_atlas_cache_split.gs:274	s256_get_u32	(b:int, o:int) -> int	buf	Reads a 32-bit word from the SHA-256 buffer by index.
+tools/gs-atlas/gs_atlas_cache_split.gs:278	s256_set_u32	(b:int, o:int, v:int) -> int	buf	Writes a 32-bit word into the SHA-256 buffer by index.
+tools/gs-atlas/gs_atlas_cache_split.gs:287	rd_u16_le	(b:int, o:int) -> int	buf	Reads a 16-bit little-endian integer from memory.
+tools/gs-atlas/gs_atlas_cache_split.gs:290	rd_u32_le	(b:int, o:int) -> int	buf	Reads a 32-bit little-endian integer from memory.
+tools/gs-atlas/gs_atlas_cache_split.gs:293	rd_u64_le	(b:int, o:int) -> int	buf	Reads a 64-bit little-endian integer from memory.
+tools/gs-atlas/gs_atlas_cache_split.gs:296	wr_u64_le	(b:int, o:int, v:int) -> int	buf	Writes a 64-bit little-endian integer to memory.
+tools/gs-atlas/gs_atlas_cache_split.gs:300	sspw16_s256_ld_w32	(b:int, base:int, idx:int) -> int	buf	Loads a big-endian 32-bit message schedule word from a block pointer.
+tools/gs-atlas/gs_atlas_cache_split.gs:306	s256_init_k_step	(st:int, i:int, c:int) -> int	buf	Initializes SHA-256 round constant table entries recursively.
+tools/gs-atlas/gs_atlas_cache_split.gs:312	s256_init	(c:int) -> int	buf	Initializes the SHA-256 state hash values and round constants.
+tools/gs-atlas/gs_atlas_cache_split.gs:323	sspw16_s256_exp_2x_s	(acc:int, i:int, c:int) -> int	buf	Expands two SHA-256 message schedule words per recursive step.
+tools/gs-atlas/gs_atlas_cache_split.gs:352	sspw16_s256_rnd_8x_s	(acc:int, i:int, c:int) -> int	buf	Executes eight unrolled SHA-256 compression rounds per step.
+tools/gs-atlas/gs_atlas_cache_split.gs:392	s256_compress_ptr	(c:int, src:int) -> int	buf	Compresses a 64-byte SHA-256 block directly from a pointer.
+tools/gs-atlas/gs_atlas_cache_split.gs:429	s256_compress	(c:int) -> int	buf	Compresses the internal 64-byte SHA-256 staging block.
+tools/gs-atlas/gs_atlas_cache_split.gs:432	sspw16_s256_blk_step	(acc:int, i:int, c:int) -> int	buf	Processes full 64-byte SHA-256 blocks recursively.
+tools/gs-atlas/gs_atlas_cache_split.gs:438	s256_feed_step	(acc:int, i:int, c:int) -> int	buf	Feeds remaining bytes into the SHA-256 context recursively.
+tools/gs-atlas/gs_atlas_cache_split.gs:451	s256_update	(c:int, src:int, n:int) -> int	buf	Updates the running SHA-256 state with an input byte slice.
+tools/gs-atlas/gs_atlas_cache_split.gs:468	s256_zero_pad_step	(acc:int, i:int, c:int) -> int	buf	Zero-pads the trailing SHA-256 block buffer recursively.
+tools/gs-atlas/gs_atlas_cache_split.gs:474	s256_hex_step	(acc:int, i:int, c:int) -> int	buf	Encodes one SHA-256 digest byte as two hex ASCII characters.
+tools/gs-atlas/gs_atlas_cache_split.gs:481	s256_final_hex	(c:int) -> int	buf	Finalizes the SHA-256 digest and writes its 64-char hex string.
+tools/gs-atlas/gs_atlas_cache_split.gs:504	s256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Streams one 64 KiB file chunk into SHA-256 context during iterate().
+tools/gs-atlas/gs_atlas_cache_split.gs:522	s256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Computes the lowercase hex SHA-256 digest of a file on disk into b+1024 context.
+tools/gs-atlas/gs_atlas_cache_split.gs:543	cs_sha256_hex	(ctx: int, buf: int, n: int) -> int	buf	Compute canonical SHA-256 hex (64 bytes at ctx+240) of exact source bytes.
+tools/gs-atlas/gs_atlas_cache_split.gs:550	cs_read_step	(total: int, i: int, fd: int, buf: int, cap: int) -> int	read, buf	Loop step reading up to cap bytes from fd into buf.
+tools/gs-atlas/gs_atlas_cache_split.gs:558	cs_read_file	(path: int, buf: int, cap: int) -> int	fs_ro, read, close, buf	Read bounded file bytes via openat(AT_FDCWD, path, O_RDONLY|O_NOFOLLOW, 0).
+tools/gs-atlas/gs_atlas_cache_split.gs:566	cs_eq_step	(ok: int, i: int, a: int, b: int) -> int	buf	Compare two byte buffers for exact equality.
+tools/gs-atlas/gs_atlas_cache_split.gs:570	cs_eq	(a: int, b: int, n: int) -> int	buf	Check whether two byte slices of length n match identically.
+tools/gs-atlas/gs_atlas_cache_split.gs:574	cs_copy_step	(dst: int, i: int, src: int) -> int	buf	Copy one byte from src to dst at index i.
+tools/gs-atlas/gs_atlas_cache_split.gs:578	cs_write_all	(fd: int, buf: int, n: int) -> int	write, buf	Write exact bytes to fd; returns 0 on success or -1 on short/failed write.
+tools/gs-atlas/gs_atlas_cache_split.gs:583	cs_store_key	(path: int, key: int, out: int) -> int	fs_rw, write, close, buf	Persist 64-byte hex key + newline to cache_key_file (0600, O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW).
+tools/gs-atlas/gs_atlas_cache_split.gs:593	cs_emit_status	(hit: int, key: int, out: int) -> int	write, buf	Emit "HIT <hex64>\n" (hit==1) or "MISS <hex64>\n" (hit==0) to stdout.
+tools/gs-atlas/gs_atlas_cache_split.gs:605	cs_miss_path	(key_p: int, hex_ptr: int, out: int) -> int	fs_rw, write, close, buf, exit_group	Persist cache key on miss and emit MISS status line.
+tools/gs-atlas/gs_atlas_cache_split.gs:611	cs_run	(mem: int, src_p: int, key_p: int) -> int	fs_ro, fs_rw, read, write, close, buf, exit_group	Run check against source file and cache key file once buffers are mapped.
+tools/gs-atlas/gs_atlas_cache_split.gs:622	main	() -> int	fs_ro, fs_rw, read, write, close, mmap, exit_group	Standalone derived-cache separation gate: compare source SHA-256 against external cache key.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:42	cas_arena_sz	() -> int	-	Execute critic acceptance state machine helper arena sz.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:44	cas_salt_front	() -> int	-	Execute critic acceptance state machine helper salt front.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:46	cas_salt_rear	() -> int	-	Execute critic acceptance state machine helper salt rear.
