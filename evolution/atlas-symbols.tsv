@@ -2093,21 +2093,22 @@ integration/http/zero-libc/gs_http_wallet_client.gs:1167	w28_hwc_run_selftest	(b
 integration/http/zero-libc/gs_http_wallet_client.gs:1189	main	(argc_dummy:int) -> int	net_tcp, read, write, close, mmap, exit_group	Executes main (1 arg) -> int.
 integration/integration_c_closure_gate.gs:14	w27_iccl_fx_read	(fd:int, buf:int, n:int) -> int	read	Read up to n bytes from fd into buf.
 integration/integration_c_closure_gate.gs:17	w27_iccl_fx_close	(fd:int) -> int	close	Close open file descriptor fd.
-integration/integration_c_closure_gate.gs:20	w27_iccl_fx_execve	(p:int, av:int, ep:int) -> int	proc	Replace process image with executable at path p.
-integration/integration_c_closure_gate.gs:22	w27_iccl_fx_wait4	(pid:int, st:int) -> int	proc	Wait for child process pid and store status in st.
-integration/integration_c_closure_gate.gs:24	w27_iccl_fx_exit	(c:int) -> int	exit_group	Terminate process immediately with exit code c.
-integration/integration_c_closure_gate.gs:27	w23_integration_c_closure_gate_d45e95_init_strings	(b:int) -> int	-	Populates static path and message literals in arena buffer b.
-integration/integration_c_closure_gate.gs:48	mask_all_ok	(c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int	-	Returns 1 when all six closure gate component checks pass.
-integration/integration_c_closure_gate.gs:55	check_elf_magic	(b:int, path_off:int) -> int	openat, read, close	Opens path_off and verifies it starts with the 4-byte ELF magic header.
-integration/integration_c_closure_gate.gs:66	check_manifest_nonempty	(b:int, path_off:int) -> int	openat, read, close	Checks that manifest file path_off exists and is non-empty.
-integration/integration_c_closure_gate.gs:76	spawn_selftest	(b:int, path_off:int) -> int	close, proc, exit_group, buf	Spawns pure-GS ELF path_off with --selftest and returns its exit code.
-integration/integration_c_closure_gate.gs:99	verify_one_core	(b:int, path_off:int) -> int	openat, read, close, proc, exit_group, buf	Verifies ELF magic and selftest execution for a single core binary.
-integration/integration_c_closure_gate.gs:105	w23_integration_c_closure_gate_d45e95_cmd_selftest	(b:int) -> int	write	Runs the gate self-test suite and reports pass status.
-integration/integration_c_closure_gate.gs:117	cmd_verify_all	(b:int) -> int	openat, read, write, close, proc, exit_group, buf	Runs full Integration C closure verification across all core binaries.
-integration/integration_c_closure_gate.gs:138	cmd_tamper_test	(b:int) -> int	openat, read, write, close, proc, exit_group	Runs negative tamper verification checks expecting fail-closed rejection.
-integration/integration_c_closure_gate.gs:150	wr_usage	(b:int) -> int	write	Writes CLI usage help text to stdout.
-integration/integration_c_closure_gate.gs:156	w23_integration_c_closure_gate_d45e95_dispatch	(b:int, argc:int) -> int	openat, read, write, close, proc, exit_group, buf	Dispatches Integration C closure gate CLI subcommands.
-integration/integration_c_closure_gate.gs:168	main	(argc_dummy:int) -> int	mmap, openat, read, write, close, proc, exit_group	Allocates the arena, initializes string literals, and dispatches the CLI.
+integration/integration_c_closure_gate.gs:20	w27_iccl_fx_fork	() -> int	proc	Fork a child process and return pid or 0.
+integration/integration_c_closure_gate.gs:22	w27_iccl_fx_execve	(p:int, av:int, ep:int) -> int	proc	Replace process image with executable at path p.
+integration/integration_c_closure_gate.gs:24	w27_iccl_fx_wait4	(pid:int, st:int) -> int	proc	Wait for child process pid and store status in st.
+integration/integration_c_closure_gate.gs:26	w27_iccl_fx_exit	(c:int) -> int	exit_group	Terminate process immediately with exit code c.
+integration/integration_c_closure_gate.gs:29	w23_integration_c_closure_gate_d45e95_init_strings	(b:int) -> int	-	Populates static path and message literals in arena buffer b.
+integration/integration_c_closure_gate.gs:50	mask_all_ok	(c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int	-	Returns 1 when all six closure gate component checks pass.
+integration/integration_c_closure_gate.gs:57	check_elf_magic	(b:int, path_off:int) -> int	openat, read, close	Opens path_off and verifies it starts with the 4-byte ELF magic header.
+integration/integration_c_closure_gate.gs:68	check_manifest_nonempty	(b:int, path_off:int) -> int	openat, read, close	Checks that manifest file path_off exists and is non-empty.
+integration/integration_c_closure_gate.gs:78	spawn_selftest	(b:int, path_off:int) -> int	close, proc, exit_group, buf	Spawns pure-GS ELF path_off with --selftest and returns its exit code.
+integration/integration_c_closure_gate.gs:101	verify_one_core	(b:int, path_off:int) -> int	openat, read, close, proc, exit_group, buf	Verifies ELF magic and selftest execution for a single core binary.
+integration/integration_c_closure_gate.gs:107	w23_integration_c_closure_gate_d45e95_cmd_selftest	(b:int) -> int	write	Runs the gate self-test suite and reports pass status.
+integration/integration_c_closure_gate.gs:119	cmd_verify_all	(b:int) -> int	openat, read, write, close, proc, exit_group, buf	Runs full Integration C closure verification across all core binaries.
+integration/integration_c_closure_gate.gs:140	cmd_tamper_test	(b:int) -> int	openat, read, write, close, proc, exit_group	Runs negative tamper verification checks expecting fail-closed rejection.
+integration/integration_c_closure_gate.gs:152	wr_usage	(b:int) -> int	write	Writes CLI usage help text to stdout.
+integration/integration_c_closure_gate.gs:158	w23_integration_c_closure_gate_d45e95_dispatch	(b:int, argc:int) -> int	openat, read, write, close, proc, exit_group, buf	Dispatches Integration C closure gate CLI subcommands.
+integration/integration_c_closure_gate.gs:170	main	(argc_dummy:int) -> int	mmap, openat, read, write, close, proc, exit_group	Allocates the arena, initializes string literals, and dispatches the CLI.
 integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:8	w34_mcp_bg_gc_launcher_salt	() -> int	-	Returns the wave-34 salt constant identifying `mcp_bg_gc_launcher.gs`.
 integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:12	bg_read	(fd:int, buf:int, n:int) -> int	read	Read up to n bytes from fd into buf.
 integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs:14	bg_write	(fd:int, buf:int, n:int) -> int	write	Write up to n bytes from buf to fd.
@@ -21895,11 +21896,12 @@ tests/std/gs_dx_unknown_cascade_preservation_gate.gs:5	eb16_4_roots_kept	(found_
 tests/std/gs_dx_unknown_cascade_preservation_gate.gs:10	eb16_4_dep_unknown_ok	(is_dep: int, marked_unknown: int, fabricated: int) -> int	-	Return 1 when dependent unknowns are marked explicit rather than fabricated.
 tests/std/gs_dx_unknown_cascade_preservation_gate.gs:16	eb16_4_cascade_bounded	(cascades: int, max_cascades: int) -> int	-	Return 1 when cascade count stays bounded by graph depth.
 tests/std/gs_dx_unknown_cascade_preservation_gate.gs:21	main	() -> int	-	Run all GS-DX-UNKNOWN-CASCADE-PRESERVATION contract checks.
-tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:5	eb10_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
-tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:11	eb10_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
-tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:15	eb10_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:19	eb10_4_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
-tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-ATOMIC-BATCH-SUPERSESSION contract checks.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:4	edabs_supersede_ok	(active_gen:int, next_gen:int, complete:int) -> int	-	Return 1 when incoming batch generation strictly supersedes active generation atomically.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:8	edabs_reject_bad	(active_gen:int, next_gen:int, complete:int) -> int	-	Return 1 when a stale or incomplete diagnostic batch is rejected without partial overwrite.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:12	edabs_pos_step	(acc:int, i:int, base:int) -> int	-	Accumulate valid monotonic atomic supersession transitions.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:16	edabs_neg_step	(acc:int, i:int, base:int) -> int	-	Accumulate negative checks rejecting stale or partial batches.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:20	edabs_check	(steps:int) -> int	-	Verify atomic complete replacement and stale/partial batch rejection.
+tests/std/gs_editor_diag_atomic_batch_supersession_gate.gs:27	main	() -> int	-	Entry point executing gs-editor-diag-atomic-batch-supersession-gate and returning 0 on pass.
 tests/std/gs_editor_diag_coordinate_transport_gate.gs:5	eb10_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_editor_diag_coordinate_transport_gate.gs:11	eb10_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
 tests/std/gs_editor_diag_coordinate_transport_gate.gs:15	eb10_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
@@ -21910,16 +21912,22 @@ tests/std/gs_editor_diag_producer_ownership_gate.gs:11	eb10_3_step_ok	(prev_v: i
 tests/std/gs_editor_diag_producer_ownership_gate.gs:15	eb10_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
 tests/std/gs_editor_diag_producer_ownership_gate.gs:19	eb10_3_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
 tests/std/gs_editor_diag_producer_ownership_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP contract checks.
-tests/std/gs_editor_diag_revision_identity_gate.gs:5	eb10_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
-tests/std/gs_editor_diag_revision_identity_gate.gs:11	eb10_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
-tests/std/gs_editor_diag_revision_identity_gate.gs:15	eb10_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_editor_diag_revision_identity_gate.gs:19	eb10_1_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
-tests/std/gs_editor_diag_revision_identity_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-REVISION-IDENTITY contract checks.
-tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:5	eb10_5_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
-tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:11	eb10_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
-tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:15	eb10_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:19	eb10_5_batch_ok	(complete: int, overlap: int, revoked: int) -> int	-	Verify atomic supersession rejects partial updates on overlapping spans.
-tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:24	main	() -> int	-	Run all GS-EDITOR-DIAG-STALE-CACHE-RECEIPT contract checks.
+tests/std/gs_editor_diag_producer_ownership_wb286710_gate.gs:5	wb02_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-EDITOR-DIAG-PRODUCER-OWNERSHIP verification.
+tests/std/gs_editor_diag_producer_ownership_wb286710_gate.gs:9	wb02_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-EDITOR-DIAG-PRODUCER-OWNERSHIP.
+tests/std/gs_editor_diag_producer_ownership_wb286710_gate.gs:16	wb02_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-EDITOR-DIAG-PRODUCER-OWNERSHIP inputs.
+tests/std/gs_editor_diag_producer_ownership_wb286710_gate.gs:20	main	() -> int	-	Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP contract checks.
+tests/std/gs_editor_diag_revision_identity_gate.gs:4	edri_match_ok	(doc_a:int, rev_a:int, doc_b:int, rev_b:int) -> int	-	Return 1 when authored document revision identity matches exactly on doc and rev.
+tests/std/gs_editor_diag_revision_identity_gate.gs:8	edri_reject_mismatch	(doc_a:int, rev_a:int, doc_b:int, rev_b:int) -> int	-	Return 1 when a mismatched doc id or stale revision is rejected.
+tests/std/gs_editor_diag_revision_identity_gate.gs:12	edri_pos_step	(acc:int, i:int, doc_id:int) -> int	-	Accumulate exact identity match checks across document revisions.
+tests/std/gs_editor_diag_revision_identity_gate.gs:16	edri_neg_step	(acc:int, i:int, doc_id:int) -> int	-	Accumulate mismatch rejection checks across drifted revisions.
+tests/std/gs_editor_diag_revision_identity_gate.gs:20	edri_check	(limit:int) -> int	-	Verify exact revision identity matching and drift rejection.
+tests/std/gs_editor_diag_revision_identity_gate.gs:27	main	() -> int	-	Entry point executing gs-editor-diag-revision-identity-gate and returning 0 on pass.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:4	edscr_replay_ok	(ctx_epoch:int, live_epoch:int, key_ok:int) -> int	-	Return 1 when cached receipt context epoch and key match live evaluation context.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:8	edscr_reject_stale	(ctx_epoch:int, live_epoch:int, key_ok:int) -> int	-	Return 1 when a stale context epoch or bad key causes cache replay rejection.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:12	edscr_pos_step	(acc:int, i:int, base:int) -> int	-	Accumulate valid exact replay receipt checks across matching epochs.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:16	edscr_neg_step	(acc:int, i:int, base:int) -> int	-	Accumulate stale context rejection checks across drifted epochs.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:20	edscr_check	(limit:int) -> int	-	Verify exact cache replay acceptance and stale receipt rejection.
+tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:27	main	() -> int	-	Entry point executing gs-editor-diag-stale-cache-receipt-gate and returning 0 on pass.
 tests/std/gs_evolve_contract_gate.gs:7	gecg_test_selftests	() -> int	-	Verify ARCH-5a cycle, guard, lifecycle, and review-queue selftests.
 tests/std/gs_evolve_contract_gate.gs:16	gecg_test_dispatch	() -> int	-	Verify evolve_contract_eval dispatch for lifecycle, pin, and review-queue modes.
 tests/std/gs_evolve_contract_gate.gs:28	main	() -> int	-	Run all evolution contract and review-queue gate checks.
@@ -21945,10 +21953,18 @@ tests/std/gs_ir_abi_union_geometry_gate.gs:5	eb4_4_valid	(confirmed: int, state_
 tests/std/gs_ir_abi_union_geometry_gate.gs:11	eb4_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_abi_union_geometry_gate.gs:15	eb4_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
 tests/std/gs_ir_abi_union_geometry_gate.gs:19	main	() -> int	-	Run all GS-IR-ABI-UNION-GEOMETRY contract checks.
+tests/std/gs_ir_callabi_classification_gate.gs:5	eb9_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_callabi_classification_gate.gs:11	eb9_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_callabi_classification_gate.gs:15	eb9_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_callabi_classification_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-CLASSIFICATION contract checks.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:5	eb12_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:11	eb12_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:15	eb12_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-PINNED-RECEIPT contract checks.
+tests/std/gs_ir_callabi_placement_gate.gs:5	eb9_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_callabi_placement_gate.gs:11	eb9_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_callabi_placement_gate.gs:15	eb9_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_callabi_placement_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-PLACEMENT contract checks.
 tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:5	eb12_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:11	eb12_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:15	eb12_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
@@ -21961,6 +21977,10 @@ tests/std/gs_ir_diag_authored_source_map_gate.gs:5	eb4_2_valid	(confirmed: int, 
 tests/std/gs_ir_diag_authored_source_map_gate.gs:11	eb4_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_diag_authored_source_map_gate.gs:15	eb4_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
 tests/std/gs_ir_diag_authored_source_map_gate.gs:19	main	() -> int	-	Run all GS-IR-DIAG-AUTHORED-SOURCE-MAP contract checks.
+tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:5	eb9_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:11	eb9_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:15	eb9_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_diag_canonical_identity_rendering_gate.gs:19	main	() -> int	-	Run all GS-IR-DIAG-CANONICAL-IDENTITY-RENDERING contract checks.
 tests/std/gs_ir_diag_import_macro_provenance_gate.gs:5	eb6_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_diag_import_macro_provenance_gate.gs:11	eb6_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_diag_import_macro_provenance_gate.gs:15	eb6_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
@@ -21997,6 +22017,10 @@ tests/std/gs_ir_effect_read_closure_gate.gs:14	irerc_scc_mark	(mask: int, scc_bi
 tests/std/gs_ir_effect_read_closure_gate.gs:18	irerc_test_unknown_reject	() -> int	-	Verify unknown effects are explicitly rejected and never silently dropped.
 tests/std/gs_ir_effect_read_closure_gate.gs:26	irerc_test_resolved_closure	() -> int	-	Verify exact ordered merge and explicit recursive SCC retention.
 tests/std/gs_ir_effect_read_closure_gate.gs:34	main	() -> int	-	Run all GS-IR-EFFECT-READ-CLOSURE gate checks.
+tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:5	eb9_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:11	eb9_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:15	eb9_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:19	main	() -> int	-	Run all GS-IR-EFFECT-UNKNOWN-DISPATCH-BOUNDARY contract checks.
 tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:5	eb14_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded symbol index.
 tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:11	eb14_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic authored symbol identity progression.
 tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:15	eb14_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed authored symbol tags.
@@ -22009,6 +22033,10 @@ tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:5	eb14_2_valid	(attem
 tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:9	eb14_2_parity	(run_a: int, run_b: int, confirmed: int) -> int	-	Verify transcript checksum parity between runs.
 tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:13	eb14_2_seq_ok	(prev_seq: int, next_seq: int) -> int	-	Verify strict sequence advancement on retry.
 tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:17	main	() -> int	-	Run all GS-IR-ENTRYPOINT-RETRY-TRANSCRIPT-PARITY contract checks.
+tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:5	eb9_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
+tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:11	eb9_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
+tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:15	eb9_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
+tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-BIT-ROUNDING-ORACLE contract checks.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:5	eb7_2_valid	(confirmed: int, env_id: int, max_env: int) -> int	-	Validate explicit confirmation and bounded floating environment index.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:11	eb7_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic fenv policy epoch progression.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:15	eb7_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched rounding/NaN environment digests.
@@ -22045,6 +22073,13 @@ tests/std/gs_ir_import_resolution_manifest_gate.gs:5	eb15_1_valid	(enabled: int,
 tests/std/gs_ir_import_resolution_manifest_gate.gs:11	eb15_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tests/std/gs_ir_import_resolution_manifest_gate.gs:15	eb15_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tests/std/gs_ir_import_resolution_manifest_gate.gs:19	main	() -> int	-	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract verification checks.
+tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:5	wb03_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-IMPORT-RESOLUTION-MANIFEST verification.
+tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:9	wb03_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-IMPORT-RESOLUTION-MANIFEST.
+tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:16	wb03_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-IMPORT-RESOLUTION-MANIFEST inputs.
+tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:20	main	() -> int	-	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract checks.
+tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:5	eb8_5_step	(state: int, rule: int) -> int	-	Apply one canonical deterministic rewrite step toward a fixed point.
+tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:9	eb8_5_converge_ok	(seed: int, r1: int, r2: int) -> int	-	Verify deterministic replay of a two-step canonical rewrite sequence.
+tests/std/gs_ir_opt_deterministic_rewrite_pass_gate.gs:16	main	() -> int	-	Run all GS-IR-OPT-DETERMINISTIC-REWRITE-PASS contract checks.
 tests/std/gs_ir_opt_observational_equivalence_gate.gs:5	eb6_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_opt_observational_equivalence_gate.gs:11	eb6_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_opt_observational_equivalence_gate.gs:15	eb6_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
@@ -22053,6 +22088,9 @@ tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:5	eb12_4_valid	(confirmed: in
 tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:11	eb12_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:15	eb12_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
 tests/std/gs_ir_opt_pinned_rewrite_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-OPT-PINNED-REWRITE-RECEIPT contract checks.
+tests/std/gs_ir_opt_rewrite_guards_gate.gs:5	eb8_3_guard_ok	(ovf_pre: int, ovf_post: int, trap_pre: int, trap_post: int, eff_pre: int, eff_post: int) -> int	-	Require overflow, trap, and effect-subset preconditions to hold across a rewrite.
+tests/std/gs_ir_opt_rewrite_guards_gate.gs:12	eb8_3_digest	(ovf: int, trap: int, eff: int) -> int	-	Compute a deterministic guard fingerprint binding rewrite precondition flags.
+tests/std/gs_ir_opt_rewrite_guards_gate.gs:16	main	() -> int	-	Run all GS-IR-OPT-REWRITE-GUARDS contract checks.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:5	eb7_1_valid	(confirmed: int, policy_id: int, max_policy: int) -> int	-	Validate explicit confirmation and bounded scalar policy index.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:11	eb7_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic scalar policy epoch progression.
 tests/std/gs_ir_opt_scalar_semantics_policy_gate.gs:15	eb7_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched width/signedness/overflow policy digests.
@@ -22068,10 +22106,12 @@ tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:5	eb17_5_valid	(enabled: int
 tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:11	eb17_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-REBUILD-PINNED-PLAN-RECEIPT.
 tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:15	eb17_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-REBUILD-PINNED-PLAN-RECEIPT.
 tests/std/gs_ir_rebuild_pinned_plan_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-REBUILD-PINNED-PLAN-RECEIPT contract verification checks.
-tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:5	eb15_5_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
-tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:11	eb15_5_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
-tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:15	eb15_5_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
-tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:19	main	() -> int	-	Run all GS-IR-REBUILD-PROJECTION-READ-MANIFEST contract verification checks.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:4	irprm_read_ok	(slot:int, cap:int, declared:int) -> int	-	Return 1 when a semantic read entry lies within the declared manifest footprint.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:8	irprm_reject_read	(slot:int, cap:int, declared:int) -> int	-	Return 1 when an undeclared or out-of-footprint semantic read is rejected.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:12	irprm_pos_step	(acc:int, i:int, cap:int) -> int	-	Accumulate valid declared semantic read checks across projection entries.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:16	irprm_neg_step	(acc:int, i:int, cap:int) -> int	-	Accumulate rejection checks for undeclared reads outside the manifest.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:20	irprm_check	(cap:int) -> int	-	Verify complete declared semantic read footprint and undeclared-read rejection.
+tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs:27	main	() -> int	-	Entry point executing gs-ir-rebuild-projection-read-manifest-gate and returning 0 on pass.
 tests/std/gs_ir_rebuild_scc_affected_schedule_gate.gs:5	eb5_1_dag_ok	(src_rank: int, dst_rank: int) -> int	-	Verify strict rank inequality across distinct SCC groups.
 tests/std/gs_ir_rebuild_scc_affected_schedule_gate.gs:10	eb5_1_group_invalid_ok	(member_dirty: int, group_invalidated: int, member_cnt: int) -> int	-	Enforce whole-group proof invalidation whenever any SCC member changes.
 tests/std/gs_ir_rebuild_scc_affected_schedule_gate.gs:16	eb5_1_sched_pin_ok	(exp_pin: int, got_pin: int, confirmed: int) -> int	-	Require pinned schedule digest match before accepting cached rebuild plan.
@@ -22080,12 +22120,18 @@ tests/std/gs_ir_rebuild_sealed_closure_invalidation_gate.gs:5	eb17_3_valid	(enab
 tests/std/gs_ir_rebuild_sealed_closure_invalidation_gate.gs:11	eb17_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-REBUILD-SEALED-CLOSURE-INVALIDATION.
 tests/std/gs_ir_rebuild_sealed_closure_invalidation_gate.gs:15	eb17_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-REBUILD-SEALED-CLOSURE-INVALIDATION.
 tests/std/gs_ir_rebuild_sealed_closure_invalidation_gate.gs:19	main	() -> int	-	Run all GS-IR-REBUILD-SEALED-CLOSURE-INVALIDATION contract verification checks.
+tests/std/gs_ir_region_cfg_joins_gate.gs:5	eb8_2_join_ok	(r1: int, cap1: int, r2: int, cap2: int, joined: int) -> int	-	Intersect incoming read/write capability flags conservatively across a CFG join.
+tests/std/gs_ir_region_cfg_joins_gate.gs:14	eb8_2_life_ok	(l1: int, l2: int, jl: int) -> int	-	Require identical region provenance and bounded non-negative joined lifetime.
+tests/std/gs_ir_region_cfg_joins_gate.gs:22	main	() -> int	-	Run all GS-IR-REGION-CFG-JOINS contract checks.
 tests/std/gs_ir_region_origin_schema_gate.gs:5	irros_ids_valid	(binder_id: int, origin_id: int, confirmed: int) -> int	-	Verify binder scope and origin ids are explicitly separated and nonzero.
 tests/std/gs_ir_region_origin_schema_gate.gs:12	irros_fresh_ok	(prev_epoch: int, next_epoch: int) -> int	-	Validate freshness epoch strictly increases on region re-binding.
 tests/std/gs_ir_region_origin_schema_gate.gs:16	irros_scope_ok	(binder_depth: int, use_depth: int) -> int	-	Reject stale origin escape outside owning binder depth.
 tests/std/gs_ir_region_origin_schema_gate.gs:20	irros_test_identity	() -> int	-	Verify binder/origin separation and unknown rejection.
 tests/std/gs_ir_region_origin_schema_gate.gs:29	irros_test_fresh_scope	() -> int	-	Verify explicit freshness epochs and binder-depth escape checks.
 tests/std/gs_ir_region_origin_schema_gate.gs:37	main	() -> int	-	Run all GS-IR-REGION-ORIGIN-SCHEMA gate checks.
+tests/std/gs_ir_region_ownership_lifetime_gate.gs:5	eb8_4_borrow_ok	(shared: int, excl: int, dropped: int) -> int	-	Check borrow exclusivity and prohibit active borrows after drop.
+tests/std/gs_ir_region_ownership_lifetime_gate.gs:13	eb8_4_life_ok	(parent_end: int, child_end: int) -> int	-	Require child borrow lifetimes to remain nested within parent region lifetime.
+tests/std/gs_ir_region_ownership_lifetime_gate.gs:19	main	() -> int	-	Run all GS-IR-REGION-OWNERSHIP-LIFETIME contract checks.
 tests/std/gs_ir_region_pinned_receipt_gate.gs:5	eb12_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_region_pinned_receipt_gate.gs:11	eb12_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_region_pinned_receipt_gate.gs:15	eb12_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
@@ -22099,6 +22145,9 @@ tests/std/gs_ir_spec_proof_status_gate.gs:12	irsps_promote_ok	(declared_ok: int,
 tests/std/gs_ir_spec_proof_status_gate.gs:16	irsps_test_no_implicit_proof	() -> int	-	Verify typed compilation success alone never grants PROVEN status.
 tests/std/gs_ir_spec_proof_status_gate.gs:24	irsps_test_explicit_authority	() -> int	-	Verify explicit proof authority and verified promotion invariants.
 tests/std/gs_ir_spec_proof_status_gate.gs:33	main	() -> int	-	Run all GS-IR-SPEC-PROOF-STATUS gate checks.
+tests/std/gs_ir_typeid_definition_closure_gate.gs:5	eb8_1_mix	(a: int, b: int, c: int) -> int	-	Compute a deterministic closure digest tag separating role, ref, and target IDs.
+tests/std/gs_ir_typeid_definition_closure_gate.gs:9	eb8_1_closure_ok	(ref_id: int, def_id: int, lay_id: int) -> int	-	Verify nominal reference IDs stay separate from definition and layout closures.
+tests/std/gs_ir_typeid_definition_closure_gate.gs:18	main	() -> int	-	Run all GS-IR-TYPEID-DEFINITION-CLOSURE contract checks.
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:5	eb4_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:11	eb4_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_typeid_pinned_receipt_gate.gs:15	eb4_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
@@ -22123,12 +22172,28 @@ tests/std/gs_qa_immutable_source_batch_review_gate.gs:5	eb17_1_valid	(enabled: i
 tests/std/gs_qa_immutable_source_batch_review_gate.gs:11	eb17_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
 tests/std/gs_qa_immutable_source_batch_review_gate.gs:15	eb17_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
 tests/std/gs_qa_immutable_source_batch_review_gate.gs:19	main	() -> int	-	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract verification checks.
-tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:5	qacc_recipe_ok	(need_mask: int, have_mask: int, prereq_ok: int, receipt_ok: int, mapped: int) -> int	-	Evaluate catalog recipe completeness, prereq closure, and exact receipt flag.
-tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:13	main	() -> int	-	Verify complete mapped recipes pass and omissions or unmapped items hold.
+tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:5	wb04_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW verification.
+tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:9	wb04_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
+tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:16	wb04_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW inputs.
+tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:20	main	() -> int	-	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract checks.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:4	qldcc_recipe_ok	(idx:int, total:int, mask:int) -> int	-	Return 1 when a catalog recipe index maps bijectively without silent omission.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:8	qldcc_reject_omission	(idx:int, total:int, mask:int) -> int	-	Return 1 when an omitted or unregistered catalog recipe is rejected cleanly.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:12	qldcc_pos_step	(acc:int, i:int, total:int) -> int	-	Accumulate positive recipe-coverage equivalence checks across the catalog.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:16	qldcc_neg_step	(acc:int, i:int, total:int) -> int	-	Accumulate negative checks confirming omitted recipes fail closed.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:20	qldcc_check	(total:int) -> int	-	Verify exact catalog coverage and zero silent omissions across all entries.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:27	main	() -> int	-	Entry point executing gs-qa-local-direct-catalog-coverage-gate and returning 0 on pass.
+tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:5	wb05_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE verification.
+tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:9	wb05_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
+tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:16	wb05_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE inputs.
+tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:20	main	() -> int	-	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract checks.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:5	eb17_2_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:11	eb17_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:15	eb17_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:19	main	() -> int	-	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract verification checks.
+tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:5	wb01_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY verification.
+tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:9	wb01_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY.
+tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:16	wb01_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY inputs.
+tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:20	main	() -> int	-	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY contract checks.
 tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:5	eb11_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded index.
 tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:11	eb11_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
 tests/std/gs_surface_canonical_expression_body_import_parity_gate.gs:15	eb11_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
@@ -23586,222 +23651,226 @@ tools/gs-atlas/gs_atlas.gs:3768	ga_og_init_keys	(sc:int) -> int	buf	Write JSON k
 tools/gs-atlas/gs_atlas.gs:3775	ga_og_p_reg	(p:int) -> int	buf	Write NUL-terminated path "apps/pure-gs/gs.projects.jsonl".
 tools/gs-atlas/gs_atlas.gs:3779	ga_og_p_sym	(p:int) -> int	buf	Write NUL-terminated path "evolution/atlas-symbols.tsv".
 tools/gs-atlas/gs_atlas.gs:3783	ga_og_p_sum	(p:int) -> int	buf	Write NUL-terminated path "evolution/atlas-summary.tsv".
-tools/gs-atlas/gs_atlas.gs:3788	ga_check_orphan_guard	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, close	Fail-closed guard verifying a .gs script has a valid project passport and atlas entry.
-tools/gs-atlas/gs_atlas.gs:3829	ga_og_is_check_orphans_batch	(p:int) -> int	buf	Exact null-terminated match for "--check-orphans-batch" (21 bytes + NUL).
-tools/gs-atlas/gs_atlas.gs:3833	ga_og_check_one_loaded	(mem:int, tptr:int, slen:int, ylen:int) -> int	buf, write	Check a single script path against already-loaded passport/atlas mmap buffers (zero extra I/O).
-tools/gs-atlas/gs_atlas.gs:3863	ga_og_batch_step	(mem:int, i:int, ac:int) -> int	buf, write	Iterate step validating argv[2+i] against preloaded passport/atlas index buffers.
-tools/gs-atlas/gs_atlas.gs:3883	ga_check_orphans_batch	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, close	Batched fail-closed orphan guard: loads registry and atlas TSVs once, validates all argv script paths.
-tools/gs-atlas/gs_atlas.gs:3910	ga_rm_is_flag	(p:int) -> int	buf	Check exact NUL-terminated "--roadmap-convergence-guard" CLI flag.
-tools/gs-atlas/gs_atlas.gs:3914	ga_rm_eq_step	(st:int, i:int, dummy:int) -> int	buf	Compare two byte slices in mmap buffers for exact equality.
-tools/gs-atlas/gs_atlas.gs:3922	ga_rm_slice_eq	(a:int, alen:int, b:int, blen:int, sc:int) -> int	buf	Return 1 if slice (a, alen) equals slice (b, blen).
-tools/gs-atlas/gs_atlas.gs:3931	ga_rm_init_strs	(tmp:int) -> int	buf	Initialize NUL-terminated constant strings used by roadmap convergence guard.
-tools/gs-atlas/gs_atlas.gs:3943	ga_rm_fmt_u_step	(st:int, i:int, dst:int) -> int	buf	Format unsigned decimal integer into dst buffer, returning bytes written.
-tools/gs-atlas/gs_atlas.gs:3952	ga_rm_rev_step	(out:int, i:int, st:int) -> int	buf	Reverse formatted decimal digits into out buffer, returning bytes written.
-tools/gs-atlas/gs_atlas.gs:3958	ga_rm_app_u	(buf:int, lptr:int, cap:int, v:int, tmp:int) -> int	buf	Append unsigned decimal integer v into (buf, len_ptr) with cap check.
-tools/gs-atlas/gs_atlas.gs:3973	ga_rm_blank_step	(st:int, i:int, buf:int) -> int	buf	Check if line [s, e) is blank (spaces/tabs/CR only).
-tools/gs-atlas/gs_atlas.gs:3980	ga_rm_eol_step	(st:int, i:int, buf:int) -> int	buf	Find newline position starting at pos in (buf, len).
-tools/gs-atlas/gs_atlas.gs:3989	ga_rm_split_step	(st:int, i:int, buf:int) -> int	buf	Split line [s, e) by tab (ASCII 9) into up to 12 columns (cs=starts, cl=lens).
-tools/gs-atlas/gs_atlas.gs:4004	ga_rm_fail_tail	() -> int	write	Print standard 3-part ROADMAP_CONVERGENCE_GUARD_FAIL trailer.
-tools/gs-atlas/gs_atlas.gs:4009	ga_rm_err_hdr	() -> int	write	Print error when header fails 10-col schema check.
-tools/gs-atlas/gs_atlas.gs:4014	ga_rm_seen_step	(st:int, i:int, rbuf:int) -> int	buf	Check if roadmap id already exists in seen table (up to seen_cnt).
-tools/gs-atlas/gs_atlas.gs:4025	ga_rm_bad_vref	(buf:int, off:int, ln:int) -> int	buf	Return 1 if verify_ref is empty or one of the forbidden generic values.
-tools/gs-atlas/gs_atlas.gs:4036	ga_rm_is_future	(buf:int, off:int, ln:int) -> int	buf	Return 1 if slice starts with "FUTURE:".
-tools/gs-atlas/gs_atlas.gs:4040	ga_rm_check_sha	(rbuf:int, soff:int, slen:int, idoff:int, idlen:int, tmp:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Verify git commit reachability via /usr/bin/git cat-file -e <sha>^{commit}.
-tools/gs-atlas/gs_atlas.gs:4077	ga_rm_check_target	(rbuf:int, toff:int, tlen:int, idoff:int, idlen:int, tmp:int) -> int	buf, fs_ro, write, close	Check target_path existence using O_NOFOLLOW (tolerating -ELOOP symlink existence).
-tools/gs-atlas/gs_atlas.gs:4099	ga_rm_line_step	(st:int, i:int, rbuf:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Process one line of evolution/atlas-roadmap.tsv.
-tools/gs-atlas/gs_atlas.gs:4243	ga_rm_build_counts	(dst:int, lptr:int, cap:int, st:int, tmp:int) -> int	buf	Build expected "roadmap: DONE=<d> IN_PROGRESS=<i> REVIEW=<r> BLOCKED=<b> OPEN=<o>" line in dst.
-tools/gs-atlas/gs_atlas.gs:4258	ga_roadmap_convergence_guard	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Fail-closed pure-GS ROADMAP_CONVERGENCE_GUARD verifying schema, IDs, targets, SHAs, and boot parity.
-tools/gs-atlas/gs_atlas.gs:4314	ga_eh_step	(acc:int, i:int, st:int) -> int	buf	Single-byte executable-code hash step skipping // comments (including comment EOL) outside strings.
-tools/gs-atlas/gs_atlas.gs:4346	ga_eh_app_nib	(obuf:int, olp:int, cap:int, nib:int) -> int	buf	Appends one nibble (0..15) as lowercase ASCII hex byte.
-tools/gs-atlas/gs_atlas.gs:4351	ga_eh_app_hex16	(obuf:int, olp:int, cap:int, h:int) -> int	buf	Appends 64-bit integer as 16 lowercase hex digits (MSB first).
-tools/gs-atlas/gs_atlas.gs:4371	ga_exec_hash	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Read-only executable-code hash (O_RDONLY|O_NOFOLLOW=131072, 0 writes, skips // comments outside strings).
-tools/gs-atlas/gs_atlas.gs:4420	ga_z_gsd_callers_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-callers.tsv" (NUL-terminated) into p.
-tools/gs-atlas/gs_atlas.gs:4432	ga_z_gsd_symbols_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-symbols.tsv" (NUL-terminated) into p.
-tools/gs-atlas/gs_atlas.gs:4444	ga_z_open_callers	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
-tools/gs-atlas/gs_atlas.gs:4449	ga_z_open_symbols	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
-tools/gs-atlas/gs_atlas.gs:4454	ga_z_gsd_roadmap_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
-tools/gs-atlas/gs_atlas.gs:4466	ga_z_open_roadmap	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
-tools/gs-atlas/gs_atlas.gs:4471	ga_z_eq_step	(ok:int, i:int, st:int) -> int	buf	Byte-equality step comparing buf[p1+i] against buf2[p2+i].
-tools/gs-atlas/gs_atlas.gs:4475	ga_z_eq	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Fast exact equality for two byte slices (rejects on len, first byte, last byte first).
-tools/gs-atlas/gs_atlas.gs:4485	ga_z_starts_with	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Check whether slice p1[0..l1) starts with prefix p2[0..l2).
-tools/gs-atlas/gs_atlas.gs:4489	ga_z_fnv_step	(h:int, i:int, p:int) -> int	buf	FNV-1a hash step for byte slice.
-tools/gs-atlas/gs_atlas.gs:4493	ga_z_fnv	(p:int, n:int) -> int	buf	Compute bounded 62-bit FNV-1a hash of byte slice p[0..n).
-tools/gs-atlas/gs_atlas.gs:4497	ga_z_set_step	(st:int, probe:int, dummy:int) -> int	buf	Probe step for open-addressing slice hash set (16 bytes/slot: off+1, len).
-tools/gs-atlas/gs_atlas.gs:4519	ga_z_set_op	(tbl:int, base:int, p:int, n:int, insert:int, sc:int) -> int	buf	Lookup (insert=0) or insert (insert=1) slice p[0..n) inside base in open-addressing set tbl.
-tools/gs-atlas/gs_atlas.gs:4529	ga_z_zero_step	(ptr:int, i:int, dummy:int) -> int	buf	Clear u64 array of count words starting at ptr.
-tools/gs-atlas/gs_atlas.gs:4533	ga_z_loc_file_len	(loc:int, llen:int, sc:int) -> int	buf	Extract length of path prefix before ':' in loc[0..llen).
-tools/gs-atlas/gs_atlas.gs:4537	ga_z_callers_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas callers <symbol>`.
-tools/gs-atlas/gs_atlas.gs:4563	ga_do_callers	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas callers <symbol>` returning compact exact caller list.
-tools/gs-atlas/gs_atlas.gs:4603	ga_imp_impact_edge_step	(st:int, _i:int, _u:int) -> int	buf	    [152]=edges_arr [160]=sc [168]=eqsc [176]=hop (1 or 2) [184]=htc
-tools/gs-atlas/gs_atlas.gs:4649	ga_imp_impact_p2_node_step	(st:int, i:int, _u:int) -> int	buf	Walk hop-2 reverse callers for each unique d=1 caller in d1q[i].
-tools/gs-atlas/gs_atlas.gs:4663	ga_do_impact	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat	Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
-tools/gs-atlas/gs_atlas.gs:4716	ga_z_contract_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas contract <symbol>` over evolution/atlas-symbols.tsv.
-tools/gs-atlas/gs_atlas.gs:4754	ga_do_contract	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas contract <symbol>` returning compact signature, effect, and doc.
-tools/gs-atlas/gs_atlas.gs:4784	ga_z_et_unused_step	(st:int, i:int, ubuf:int) -> int	buf	Scan step for `gs-atlas edit-target <path>` over evolution/atlas-unused.tsv.
-tools/gs-atlas/gs_atlas.gs:4810	ga_z_et_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan step counting symbols in `<path>:` inside evolution/atlas-symbols.tsv.
-tools/gs-atlas/gs_atlas.gs:4826	ga_do_edit_target	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas edit-target <path>` returning safety verdict from unused.tsv + symbol count.
-tools/gs-atlas/gs_atlas.gs:4875	ga_imp_fch_idx	(buf:int, p:int, tgt:int) -> int	buf	Return byte offset of first match of tgt inside 8-byte word at buf+p (when SWAR hit != 0).
-tools/gs-atlas/gs_atlas.gs:4885	ga_imp_fch	(buf:int, start:int, end:int, tgt:int, sc:int) -> int	buf	Fast bounded ga_find_ch: inline-probes 6x8B SWAR words before falling back to ga_find_ch.
-tools/gs-atlas/gs_atlas.gs:4923	ga_imp_gsd_callers_path	(p:int) -> int	buf	Write NUL-terminated path "/var/lib/gsd/atlas-callers.tsv" (30B) into p.
-tools/gs-atlas/gs_atlas.gs:4933	ga_imp_checks_path	(p:int) -> int	buf	Write NUL-terminated path "ci/checks.tsv" (13B) into p.
-tools/gs-atlas/gs_atlas.gs:4941	ga_imp_pack	(off:int, len:int) -> int	-	Pack (off, len) into a single u64: (off << 24) | (len & 0xFFFFFF).
-tools/gs-atlas/gs_atlas.gs:4943	ga_imp_off	(pk:int) -> int	-	Unpack byte offset from packed (off<<24 | len) slice key.
-tools/gs-atlas/gs_atlas.gs:4945	ga_imp_len	(pk:int) -> int	-	Unpack byte length from packed (off<<24 | len) slice key.
-tools/gs-atlas/gs_atlas.gs:4948	ga_imp_eq_step	(st:int, i:int, _u:int) -> int	buf	Iteration step comparing one byte of two packed slices for equality.
-tools/gs-atlas/gs_atlas.gs:4955	ga_imp_eq	(a:int, b:int, n:int, sc:int) -> int	buf	Compare two byte slices a[0..n) and b[0..n) with inline u64 fast path; returns 1 if equal.
-tools/gs-atlas/gs_atlas.gs:4972	ga_imp_cont_step	(st:int, i:int, eqsc:int) -> int	buf	Iteration step checking whether a haystack slice contains a needle slice.
-tools/gs-atlas/gs_atlas.gs:4982	ga_imp_contains	(hay:int, hlen:int, needle:int, nlen:int, sc:int) -> int	buf	Return 1 if needle[0..nlen) occurs anywhere inside hay[0..hlen).
-tools/gs-atlas/gs_atlas.gs:4992	ga_imp_find_sym_step	(st:int, _iter:int, sbuf:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0
-tools/gs-atlas/gs_atlas.gs:5014	ga_imp_parse_cal_step	(ctx:int, _iter:int, _u:int) -> int	buf	ctx: [0]=cal_buf [8]=cal_n [16]=edges [24]=edge_cnt [32]=ht_callee [40]=ht_caller [48]=sc [56]=pos
-tools/gs-atlas/gs_atlas.gs:5052	ga_imp_vis_step	(st:int, k:int, eqsc:int) -> int	buf	Iteration step probing the visited-symbol table during impact BFS.
-tools/gs-atlas/gs_atlas.gs:5069	ga_imp_vis_add	(vis:int, cbuf:int, off:int, len:int, sc:int) -> int	buf	Visited set (8192 slots x 16B). Returns 1 if newly inserted, 2 if already seen.
-tools/gs-atlas/gs_atlas.gs:5077	ga_imp_zero_step	(buf:int, i:int, _u:int) -> int	buf	Iteration step zeroing one 64-bit word in an impact scratch buffer.
-tools/gs-atlas/gs_atlas.gs:5081	ga_imp_zero8_step	(buf:int, ci:int, _u:int) -> int	buf	Iteration step zeroing eight 64-bit words in an impact scratch buffer.
-tools/gs-atlas/gs_atlas.gs:5090	ga_imp_zero_u64	(buf:int, words:int) -> int	buf	Zero words u64s starting at buf using an 8x unrolled loop.
-tools/gs-atlas/gs_atlas.gs:5096	ga_cal_idx_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated path ".gs-cache/atlas-callers.idx" (27B) or "/var/lib/gsd/atlas-callers.idx" (30B) into p.
-tools/gs-atlas/gs_atlas.gs:5114	ga_cal_idx_tmp_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated temp path ".gs-cache/atlas-callers.idx.tmp" or "/var/lib/gsd/atlas-callers.idx.tmp" into p.
-tools/gs-atlas/gs_atlas.gs:5130	ga_cal_idx_h64_step	(st:int, bi:int, cbuf:int) -> int	buf	Mix one 64-byte block (8 u64 words) of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
-tools/gs-atlas/gs_atlas.gs:5144	ga_cal_idx_htail_step	(st:int, ti:int, cbuf:int) -> int	buf	Mix one trailing byte of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
-tools/gs-atlas/gs_atlas.gs:5151	ga_cal_idx_hash	(cbuf:int, cn:int, st:int) -> int	buf	Compute dual 64-bit content fingerprints of cbuf[0..cn] into st[0] and st[8].
-tools/gs-atlas/gs_atlas.gs:5160	ga_cal_idx_rd_step	(rwst:int, _i:int, _u:int) -> int	buf, read	Iteration step reading up to remaining bytes from fd into buf until need is reached or EOF/error.
-tools/gs-atlas/gs_atlas.gs:5168	ga_cal_idx_read_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, read	Read exactly need bytes from fd into buf. Returns 1 on full read, 0 on EOF/error.
-tools/gs-atlas/gs_atlas.gs:5177	ga_cal_idx_wr_step	(rwst:int, _i:int, _u:int) -> int	buf, fs_rw	Iteration step writing up to remaining bytes from buf to fd until need is reached or error.
-tools/gs-atlas/gs_atlas.gs:5185	ga_cal_idx_write_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, fs_rw	Write exactly need bytes from buf to fd. Returns 1 on full write, 0 on error.
-tools/gs-atlas/gs_atlas.gs:5195	ga_cal_idx_try_load	(mem:int, idx_p:int, cn:int) -> int	buf, fs_ro, read, close	Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/mismatch/corrupt.
-tools/gs-atlas/gs_atlas.gs:5233	ga_cal_idx_save	(mem:int, use_gsd:int, cn:int, ec:int, stat_ok:int) -> int	buf, fs_ro, fs_rw, fsync, close, rename, unlinkat	Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
-tools/gs-atlas/gs_atlas.gs:5269	ga_cal_idx_load_or_build	(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int, fst_ok:int) -> int	buf, fs_ro, fs_rw, read, fsync, close, rename, unlinkat	otherwise fail closed, compute full content hash, parse TSV, and atomically rebuild v2 cache.
-tools/gs-atlas/gs_atlas.gs:5304	ga_imp_bfs_edge_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step expanding one outgoing caller edge during impact BFS.
-tools/gs-atlas/gs_atlas.gs:5328	ga_imp_bfs_node_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step popping one queued node and scanning its reverse-caller edges in impact BFS.
-tools/gs-atlas/gs_atlas.gs:5347	ga_imp_bfs	(mem:int, dir:int, root_ptr:int, root_len:int, max_depth:int, max_nodes:int) -> int	buf	Returns number of nodes found (excluding root at index 0).
-tools/gs-atlas/gs_atlas.gs:5363	ga_imp_cnt_bfs_step	(st:int, i:int, _u:int) -> int	buf	Iteration step counting BFS-reachable impact nodes at a target depth.
-tools/gs-atlas/gs_atlas.gs:5369	ga_imp_prt_bfs_step	(st:int, i:int, _u:int) -> int	buf, fs_rw	Iteration step printing one BFS-reachable impact node at a target depth.
-tools/gs-atlas/gs_atlas.gs:5385	ga_imp_emit_bfs	(mem:int, q_cnt:int, is_callers:int, sc:int) -> int	buf, fs_rw	Emit direct (d==1) and transitive (d>=2) BFS results into fd=1.
-tools/gs-atlas/gs_atlas.gs:5404	ga_imp_pu64_step	(acc:int, i:int, buf:int) -> int	buf	Iteration step accumulating one decimal ASCII digit into a u64 value.
-tools/gs-atlas/gs_atlas.gs:5408	ga_imp_parse_u64	(buf:int, n:int) -> int	buf	Parse decimal u64 from buf[0..n).
-tools/gs-atlas/gs_atlas.gs:5412	ga_imp_inv_step	(st:int, _i:int, src_buf:int) -> int	buf	Iteration step parsing one edge line into the impact reverse-caller index.
-tools/gs-atlas/gs_atlas.gs:5447	ga_imp_emit_invariants	(mem:int, file_ptr:int, file_len:int, def_line:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan source file around def_line and emit requires/ensures/invariant/assert lines.
-tools/gs-atlas/gs_atlas.gs:5467	ga_imp_chk_step	(st:int, _i:int, cbuf:int) -> int	buf	Iteration step scanning one line for caller-impact graph membership checks.
-tools/gs-atlas/gs_atlas.gs:5514	ga_imp_emit_checks	(mem:int, file_ptr:int, file_len:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan ci/checks.tsv and emit checks whose source or inputs contain file_ptr[0..file_len).
-tools/gs-atlas/gs_atlas.gs:5531	ga_q_bol_step	(pos:int, i:int, buf:int) -> int	buf	Scan backward up to 512 bytes from p to find start of line (byte after previous LF, or 0).
-tools/gs-atlas/gs_atlas.gs:5539	ga_q_sym_check_pos	(st:int, sbuf:int, p:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0 [80]=q0m
-tools/gs-atlas/gs_atlas.gs:5561	ga_q_sym_check_w	(st:int, sbuf:int, off:int, hit:int) -> int	buf	Check all 8 bytes of a word at sbuf+off when SWAR mask hit != 0 for exact symbol match.
-tools/gs-atlas/gs_atlas.gs:5572	ga_q_sym_blk64_step	(st:int, bi:int, sbuf:int) -> int	buf	64-byte unrolled SWAR block scan over atlas-symbols.tsv for exact column-2 symbol match.
-tools/gs-atlas/gs_atlas.gs:5595	ga_q_sym_tail_step	(st:int, ti:int, sbuf:int) -> int	buf	Tail byte check step after 64-byte SWAR blocks in atlas-symbols.tsv exact-symbol lookup.
-tools/gs-atlas/gs_atlas.gs:5599	ga_q_ipc_copy_step	(off:int, i:int, ctx:int) -> int	buf	Copy one byte of caller line buffer when building ATLAS_QUERY request.
-tools/gs-atlas/gs_atlas.gs:5605	ga_q_ipc_read_step	(st:int, i:int, fd:int) -> int	buf, read	Loop-read ATLAS_QUERY reply from AF_UNIX socket fd into rbuf until EOF or cap.
-tools/gs-atlas/gs_atlas.gs:5614	ga_q_ipc_graph_row_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one graph row from gsd ATLAS_QUERY --graph reply; mode 0=dep, 1=dep_trans, 2=caller, 3=caller_trans.
-tools/gs-atlas/gs_atlas.gs:5654	ga_q_ipc_emit_graph_sec	(mem:int, rbuf:int, rn:int, pos:int, mode:int, sc:int) -> int	buf, write	Emit one KEY=<count> graph section from gsd ATLAS_QUERY --graph reply; returns next byte offset.
-tools/gs-atlas/gs_atlas.gs:5673	ga_q_ipc_caller_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one direct-caller row from gsd ATLAS_QUERY reply as "  <caller> @ <file>:<line>\n".
-tools/gs-atlas/gs_atlas.gs:5686	ga_q_ipc_try_sock	(mem:int, sym:int, slen:int, is_ipc:int) -> int	buf, fs_ro, net_tcp, read, write, close	Try fast O(1) graph query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on graph hit else 0.
-tools/gs-atlas/gs_atlas.gs:5751	ga_q_ipc_try	(mem:int, sym:int, slen:int) -> int	buf, fs_ro, net_tcp, read, write, close	Primary fast path for ga_do_query: try gsd-ipc.sock (<1ms), then gsd.sock; return 1 on hit else 0.
-tools/gs-atlas/gs_atlas.gs:5756	ga_do_query	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat	Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
-tools/gs-atlas/gs_atlas.gs:5823	ga_lc_nul_step	(pos:int, i:int, p:int) -> int	buf	Scans one byte for NUL terminator when measuring CLI string length.
-tools/gs-atlas/gs_atlas.gs:5827	ga_lc_len	(p:int, max_n:int) -> int	buf	Returns NUL-terminated string length capped at max_n.
-tools/gs-atlas/gs_atlas.gs:5831	ga_lc_state_id	(p:int, n:int) -> int	buf	Maps canonical Atlas 9-state name to integer ID 0..8, or -1 if unknown.
-tools/gs-atlas/gs_atlas.gs:5845	ga_lc_req_mask	(st:int) -> int	-	Returns required evidence bitmask for entering state id 0..8.
-tools/gs-atlas/gs_atlas.gs:5857	ga_lc_tok_bit	(p:int, n:int) -> int	buf	Maps one evidence token slice to its bit flag; heartbeat/exit0 use non-promoting bits 512/1024.
-tools/gs-atlas/gs_atlas.gs:5871	ga_lc_ev_step	(st:int, i:int, src:int) -> int	buf	Iteration step splitting comma-separated evidence tokens into a bitmask.
-tools/gs-atlas/gs_atlas.gs:5884	ga_lc_parse_ev	(p:int, n:int, st:int) -> int	buf	Parses comma-separated evidence string into a bitmask.
-tools/gs-atlas/gs_atlas.gs:5890	ga_lc_present	(p:int, n:int, min_len:int) -> int	buf	Returns 1 when a receipt binding field is present and not a placeholder.
-tools/gs-atlas/gs_atlas.gs:5897	ga_lc_mix_step	(h:int, i:int, p:int) -> int	buf	Mixes one byte slice into rolling FNV-1a receipt binding digest.
-tools/gs-atlas/gs_atlas.gs:5901	ga_lc_mix_field	(h:int, p:int, n:int) -> int	buf	Mixes delimiter byte 0x09 and slice bytes into digest h.
-tools/gs-atlas/gs_atlas.gs:5906	ga_lc_digest	(ctx:int, to_s:int) -> int	buf	Computes deterministic 64-bit receipt digest bound to state, source, compiler, proofs, artifact, obs, and idem key.
-tools/gs-atlas/gs_atlas.gs:5917	ga_lc_eval	(from_s:int, to_s:int, ev:int, ctx:int, sc:int) -> int	buf	Returns: 0=OK, 100=IDEMPOTENT_NOOP, 1..12=reject code.
-tools/gs-atlas/gs_atlas.gs:5955	ga_lc_print_result	(code:int, digest:int, mem:int) -> int	buf, write	Writes ASCII verdict for ga_lc_eval code to stdout buffer.
-tools/gs-atlas/gs_atlas.gs:5975	ga_do_lifecycle_check	(ac:int, mem:int) -> int	buf, write	CLI handler for: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_k
-tools/gs-atlas/gs_atlas.gs:6003	ga_lc_fill_fx	(ctx:int, fx:int) -> int	buf	Writes N-byte ASCII fixture string directly into buf at offset off using fixed seed pattern.
-tools/gs-atlas/gs_atlas.gs:6023	ga_do_lifecycle_selftest	(mem:int) -> int	buf, write	Built-in positive, idempotency, and negative transition matrix self-test for gs-atlas lifecycle.
-tools/gs-atlas/gs_atlas.gs:6100	ga_nx_is_wild	(q:int, qlen:int) -> int	buf	Check whether slice q[0..qlen) is a wildcard scope ("*", "all", or "gs-code").
-tools/gs-atlas/gs_atlas.gs:6107	ga_nx_is_dash	(f:int, flen:int) -> int	buf	Check whether slice f[0..flen) is empty or "-".
-tools/gs-atlas/gs_atlas.gs:6111	ga_nx_done_step	(found:int, i:int, st:int) -> int	buf	Check whether slice id[0..idlen) exists in DONE task table (arr of [off,len] pairs).
-tools/gs-atlas/gs_atlas.gs:6124	ga_nx_deps_step	(st:int, i:int, rbuf:int) -> int	buf	Check whether every comma-separated dependency ID in deps[0..dlen) is DONE.
-tools/gs-atlas/gs_atlas.gs:6142	ga_nx_deps_ready	(rbuf:int, doff:int, dlen:int, done_arr:int, done_cnt:int, sc:int) -> int	buf	Return 1 if all deps in rbuf[doff..doff+dlen) are in DONE set (or "-").
-tools/gs-atlas/gs_atlas.gs:6154	ga_nx_col_step	(st:int, i:int, rbuf:int) -> int	buf	Locate TSV column boundaries (up to 10 cols) in rbuf[pos..le). Writes (off,len) pairs at cols_ptr.
-tools/gs-atlas/gs_atlas.gs:6167	ga_nx_rm_p1_step	(st:int, i:int, rbuf:int) -> int	buf	Pass 1 over atlas-roadmap.tsv: collect DONE task IDs into done_arr.
-tools/gs-atlas/gs_atlas.gs:6194	ga_nx_row_matches	(rbuf:int, cols:int, q:int, qlen:int, wild:int, sc:int) -> int	buf	Check whether parsed roadmap row cols matches project q[0..qlen) on id, target_path, title, or verify_ref (excludes gate column to avoid fal
-tools/gs-atlas/gs_atlas.gs:6203	ga_nx_copy_cols_step	(dst:int, i:int, src:int) -> int	buf	Copy 10 column pairs (160 B) from src_cols into dst_cols.
-tools/gs-atlas/gs_atlas.gs:6208	ga_nx_rm_p2_step	(st:int, i:int, rbuf:int) -> int	buf	Priority: 0=READY_OPEN, 1=READY_CONTINUE (IN_PROGRESS), 2=LEASED (ready but locked), 3=BLOCKED (unmet deps).
-tools/gs-atlas/gs_atlas.gs:6285	ga_nx_pass_step	(st:int, i:int, pbuf:int) -> int	buf	Scan apps/pure-gs/gs.projects.jsonl for a matching passport line for target or project.
-tools/gs-atlas/gs_atlas.gs:6306	ga_nx_w_jstr	(base:int, llen:int, key:int, klen:int, sc:int) -> int	buf, write	Write JSON string value for key inside base[0..llen) directly to stdout (or "-" if absent).
-tools/gs-atlas/gs_atlas.gs:6314	ga_nx_w_u	(v:int, buf:int, lptr:int, tmp:int) -> int	buf, write	Write unsigned integer v to stdout using scratch tmp/obuf (tmp+2048..tmp+2176 reserved by ga_rm_app_u).
-tools/gs-atlas/gs_atlas.gs:6320	ga_nx_init_keys	(ks:int) -> int	buf	Offsets: +0="path"(6), +16="id"(4), +32="version"(9), +48="entry_fn"(10), +64="source_sha256"(15), +96="description"(13), +128="unspecified"
-tools/gs-atlas/gs_atlas.gs:6331	ga_nx_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan evolution/atlas-symbols.tsv for target path prefix: count syms/docs, sample sigs/effects, populate fn set.
-tools/gs-atlas/gs_atlas.gs:6382	ga_nx_con_step	(st:int, i:int, cbuf:int) -> int	buf	Scan evolution/atlas-callers.tsv: count edges & unique consumer files calling symbols in tbl_fns.
-tools/gs-atlas/gs_atlas.gs:6418	ga_nx_init_proj_strs	(kt:int) -> int	buf	Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs
-tools/gs-atlas/gs_atlas.gs:6430	ga_nx_trim_step	(n:int, i:int, gbuf:int) -> int	buf	One step trimming trailing CR/LF/space byte from gbuf[0..n).
-tools/gs-atlas/gs_atlas.gs:6437	ga_nx_trim_end	(gbuf:int, n:int) -> int	buf	Trim trailing CR/LF/space bytes from gbuf[0..n) without recursion.
-tools/gs-atlas/gs_atlas.gs:6441	ga_nx_read_rev	(kt:int, gp:int, gbuf:int, glp:int, sc:int) -> int	buf, fs_ro, read, close	Read exact current git HEAD revision SHA (normal .git/HEAD and worktree gitdir file) into gbuf; returns byte length or 0.
-tools/gs-atlas/gs_atlas.gs:6480	ga_nx_probe_one	(path:int, plen:int, abuf:int, alp:int, cnt:int) -> int	buf, fs_ro, close	Probe one NUL-terminated live artifact path via O_RDONLY|O_CLOEXEC; appends path to abuf if present, returns 1 or 0.
-tools/gs-atlas/gs_atlas.gs:6489	ga_nx_probe_artifacts	(kt:int, q:int, abuf:int, alp:int, sc:int) -> int	buf, fs_ro, close	Check live active artifacts for matched project/target; returns count of verified live artifacts.
-tools/gs-atlas/gs_atlas.gs:6503	ga_do_next	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
-tools/gs-atlas/gs_atlas.gs:6697	ga_ls_copy_step	(acc:int, i:int, st:int) -> int	buf	Copy byte i from src into dst using scratch pair (st+0=dst, st+8=src).
-tools/gs-atlas/gs_atlas.gs:6702	ga_ls_app	(mem:int, dst:int, pos:int, src:int, slen:int) -> int	buf	Append src[0..slen] to dst[pos..] and return pos + slen.
-tools/gs-atlas/gs_atlas.gs:6709	ga_ipc_send_print	(mem:int, req:int, rlen:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	Send one IPC request over gsd-ipc.sock (fallback gsd.sock), print reply, return 0 on OK else 1.
-tools/gs-atlas/gs_atlas.gs:6725	ga_do_claim	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas claim <holder_id> [ttl_s] -> ATLAS_CLAIM <holder_id>[ <ttl_s>]\n.
-tools/gs-atlas/gs_atlas.gs:6740	ga_do_resume	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas resume <holder_id> <task_id> [ttl_s] -> ATLAS_RESUME <holder_id> <task_id>[ <ttl_s>]\n.
-tools/gs-atlas/gs_atlas.gs:6758	ga_do_renew	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s] -> ATLAS_RENEW <holder_id> <task_id> <req_ep>[ <ttl_s>]\n.
-tools/gs-atlas/gs_atlas.gs:6777	ga_do_confirm	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas confirm <task_id> <req_epoch> <new_state> -> ATLAS_CONFIRM <task_id> <req_epoch> <new_state>\n.
-tools/gs-atlas/gs_atlas.gs:6796	ga_do_leases	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas leases -> ATLAS_LEASE_LIST\n.
-tools/gs-atlas/gs_atlas.gs:6804	ga_do_accept	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]
-tools/gs-atlas/gs_atlas.gs:6833	ga_do_accept_status	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept-status -> ATLAS_ACCEPT_LIST\n.
-tools/gs-atlas/gs_atlas.gs:6841	ga_pj_len_step	(acc:int, i:int, p:int) -> int	buf	Return length of NUL-terminated string at p up to cap bytes.
-tools/gs-atlas/gs_atlas.gs:6845	ga_pj_len	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p bounded by cap.
-tools/gs-atlas/gs_atlas.gs:6849	ga_pj_eq_step	(ok:int, i:int, a:int, b:int) -> int	buf	Compare two byte slices of length n for equality (1=equal, 0=diff).
-tools/gs-atlas/gs_atlas.gs:6853	ga_pj_eq	(ap:int, al:int, bp:int, bl:int) -> int	buf	Compare two byte slices (ap, al) and (bp, bl) for exact equality.
-tools/gs-atlas/gs_atlas.gs:6857	ga_pj_cp_step	(dst:int, i:int, src:int, off:int) -> int	buf	Copy byte i from src to dst at dst_off.
-tools/gs-atlas/gs_atlas.gs:6861	ga_pj_cp	(dst:int, off:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst[off..off+n) and return off + n.
-tools/gs-atlas/gs_atlas.gs:6865	ga_pj_nul	(dst:int, off:int) -> int	buf	Write NUL byte at dst[off] and return off.
-tools/gs-atlas/gs_atlas.gs:6869	ga_pj_id_char	(b:int) -> int	pure	Validate one project-ID byte (a-z, 0-9, ., _, -).
-tools/gs-atlas/gs_atlas.gs:6873	ga_pj_id_step	(ok:int, i:int, p:int) -> int	buf	Fold validator checking all bytes of a project ID.
-tools/gs-atlas/gs_atlas.gs:6877	ga_pj_valid_id	(p:int, n:int) -> int	buf	Validate project ID: 1..64 bytes, [a-z0-9._-], no leading '.' or '-'.
-tools/gs-atlas/gs_atlas.gs:6883	ga_pj_path_step	(ok:int, i:int, p:int) -> int	buf	Validate repo/root path byte (no NUL, CTL, CR, LF, TAB).
-tools/gs-atlas/gs_atlas.gs:6887	ga_pj_valid_path	(p:int, n:int) -> int	buf	Validate repo or root path: 1..256 printable bytes, no control chars.
-tools/gs-atlas/gs_atlas.gs:6891	ga_pj_def_root	(dst:int) -> int	buf	Write default federation root "/var/lib/gsd/projects" (21 B) and return length.
-tools/gs-atlas/gs_atlas.gs:6903	ga_pj_is_root_flag	(p:int) -> int	buf	Check whether argv pointer matches "--root".
-tools/gs-atlas/gs_atlas.gs:6909	ga_pj_sub_id	(p:int) -> int	buf	Decode project subcommand id: 1=init, 2=register, 3=list, 4=dep, 5=resolve, 0=invalid.
-tools/gs-atlas/gs_atlas.gs:6918	ga_pj_rd_file	(path:int, buf:int, cap:int) -> int	buf, fs_ro, read, close	Read entire file at path into buf (up to cap) and return bytes read (0 if missing/unreadable).
-tools/gs-atlas/gs_atlas.gs:6923	ga_pj_atomic_write	(path:int, plen:int, tmp:int, buf:int, n:int) -> int	buf, fs_rw, write, fsync, rename, close	Write buf[0..n) atomically to path using tmp path (O_WRONLY|O_CREAT|O_TRUNC, 0644 + fsync + rename).
-tools/gs-atlas/gs_atlas.gs:6935	ga_pj_ensure_stub	(path:int) -> int	buf, fs_rw, close	Ensure stub file at path exists (create empty if missing).
-tools/gs-atlas/gs_atlas.gs:6940	ga_pj_join	(dst:int, base:int, blen:int, suf:int, slen:int) -> int	buf	Build "<base>/<suffix>\0" in dst and return length.
-tools/gs-atlas/gs_atlas.gs:6947	ga_pj_join_k	(dst:int, base:int, blen:int, kind:int) -> int	buf	Append constant filename by kind (0=symbols,1=roadmap,2=leases,3=atlas-deps,4=history,5=registry,6=deps,7=goal.txt) at dst[o..).
-tools/gs-atlas/gs_atlas.gs:6963	ga_pj_seed_roadmap	(fp:int, idp:int, ilen:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed atlas-roadmap.tsv with canonical 10-col header and starter P0 North Star row only when empty.
-tools/gs-atlas/gs_atlas.gs:6977	ga_pj_seed_goal	(fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed goal.txt with the universal P0-first North Star contract only when empty.
-tools/gs-atlas/gs_atlas.gs:6989	ga_pj_join_agents	(dst:int, base:int, blen:int) -> int	buf	Append "AGENTS.md" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7005	ga_pj_join_claude	(dst:int, base:int, blen:int) -> int	buf	Append "CLAUDE.md" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7021	ga_pj_join_hooks	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7037	ga_pj_join_precommit	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks/pre-commit" onto base[0..blen) into dst with NUL terminator.
-tools/gs-atlas/gs_atlas.gs:7064	ga_pj_seed_docs	(dp:int, dl:int, fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed universal AGENTS.md, CLAUDE.md, and .githooks/pre-commit into project dir dp[0..dl) when absent.
-tools/gs-atlas/gs_atlas.gs:7076	ga_pj_init_dir	(mem:int, rlen:int, ilen:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Build "<root>/<id>\0" directory path and initialize isolated project stubs with universal North Star defaults.
-tools/gs-atlas/gs_atlas.gs:7099	ga_zf_is_critic	(p:int) -> int	buf	Match "critic" (6 bytes) or "--role=critic" (13 bytes) command token.
-tools/gs-atlas/gs_atlas.gs:7111	ga_zf_is_loop	(p:int) -> int	buf	Match "zf-loop" (7 bytes) command token.
-tools/gs-atlas/gs_atlas.gs:7117	ga_zf_is_selftest	(p:int) -> int	buf	Match "zf-selftest" (11 bytes) command token.
-tools/gs-atlas/gs_atlas.gs:7124	ga_zf_is_propose	(p:int) -> int	buf	Match "propose" (7 bytes) subcommand token.
-tools/gs-atlas/gs_atlas.gs:7130	ga_zf_tok_ok	(p:int, max_len:int) -> int	buf	Check bounded ASCII token (non-empty, < max_len, no CR/LF/TAB/NUL) for safe zero-friction output.
-tools/gs-atlas/gs_atlas.gs:7135	ga_zf_emit_critic	(target_p:int, target_n:int, sum_p:int, sum_n:int) -> int	write	Emit one deterministic critic proposal line (read-only contract; zero external writes).
-tools/gs-atlas/gs_atlas.gs:7144	ga_do_critic	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas critic propose <target> <summary> (or --role=critic propose <target> <summary>).
-tools/gs-atlas/gs_atlas.gs:7156	ga_zf_emit_loop	(hp:int, hn:int, tp:int, tn:int, ep:int, en:int) -> int	buf, write	Emit structured executor lifecycle dry-run contract (CLAIM -> RENEW -> SUBMIT).
-tools/gs-atlas/gs_atlas.gs:7164	ga_do_zf_loop	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s] (bounded dry-run executor contract).
-tools/gs-atlas/gs_atlas.gs:7175	ga_do_zf_selftest	(mem:int) -> int	buf, write	Deterministic selftest for zero-friction critic propose and executor lifecycle contract (zero writes).
-tools/gs-atlas/gs_atlas.gs:7193	ga_pj_cmd_init	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Execute "gs-atlas project [--root dir] init <id>".
-tools/gs-atlas/gs_atlas.gs:7205	ga_pj_nl_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find index of newline or return limit n.
-tools/gs-atlas/gs_atlas.gs:7209	ga_pj_find_nl	(buf:int, off:int, n:int) -> int	buf	Find newline in buf[off..n) or return n.
-tools/gs-atlas/gs_atlas.gs:7213	ga_pj_tab_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find tab byte in buf[off..end) or return -1.
-tools/gs-atlas/gs_atlas.gs:7217	ga_pj_find_tab	(buf:int, off:int, end:int) -> int	buf	Find tab separator in buf[off..end) or return -1.
-tools/gs-atlas/gs_atlas.gs:7222	ga_pj_reg_filter_step	(st:int, i:int) -> int	buf	State st at mem+199168: +0 off, +8 rlen, +16 woff, +24 rbuf, +32 wbuf, +40 idp, +48 ilen.
-tools/gs-atlas/gs_atlas.gs:7240	ga_pj_cmd_register	(mem:int, rlen:int, ip:int, ppath:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] register <id> <repo_path>".
-tools/gs-atlas/gs_atlas.gs:7269	ga_pj_cmd_list	(mem:int, rlen:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] list".
-tools/gs-atlas/gs_atlas.gs:7276	ga_pj_has_node_step	(found:int, i:int, base:int, np:int, nl:int) -> int	buf	Check whether node slice (np, nl) already exists in table base (64B slots, count cnt).
-tools/gs-atlas/gs_atlas.gs:7284	ga_pj_has_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Return 1 if node (np, nl) is present in node table base[0..cnt).
-tools/gs-atlas/gs_atlas.gs:7288	ga_pj_add_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Append node (np, nl) into table base[cnt] and return cnt + 1 (if not full).
-tools/gs-atlas/gs_atlas.gs:7297	ga_pj_scan_edge_step	(st:int, i:int) -> int	buf	st at mem+199168: +0 off, +8 rn, +16 rbuf, +24 qbase, +32 qcnt, +40 cur_ptr, +48 cur_len.
-tools/gs-atlas/gs_atlas.gs:7317	ga_pj_bfs_step	(st:int, i:int) -> int	buf	st at mem+199168: +0..+48 scan state, +56 qidx.
-tools/gs-atlas/gs_atlas.gs:7330	ga_pj_bfs_run	(mem:int, rn:int, sp:int, sl:int) -> int	buf	Populate BFS queue starting at (sp, sl) over edge file buffer rbuf[0..rn) and return qcnt.
-tools/gs-atlas/gs_atlas.gs:7339	ga_pj_edge_has_step	(st:int, i:int) -> int	buf	Check whether exact edge "<fp>\t<tp>" already exists in rbuf[0..rn).
-tools/gs-atlas/gs_atlas.gs:7355	ga_pj_cmd_dep	(mem:int, rlen:int, fp:int, tp:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] dep <from_id> <to_id>".
-tools/gs-atlas/gs_atlas.gs:7386	ga_pj_emit_res_step	(acc:int, i:int, qbase:int) -> int	buf, write	Print resolved dependency node i (skipping index 0 which is the root project itself).
-tools/gs-atlas/gs_atlas.gs:7393	ga_pj_cmd_resolve	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] resolve <id>".
-tools/gs-atlas/gs_atlas.gs:7404	ga_do_project	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
-tools/gs-atlas/gs_atlas.gs:7425	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
+tools/gs-atlas/gs_atlas.gs:3787	ga_og_p_shard_dir	(p:int) -> int	buf	Write NUL-terminated path ".gs-cache/passport-shards".
+tools/gs-atlas/gs_atlas.gs:3791	ga_og_p_shard_file	(p:int, b:int) -> int	buf	Write NUL-terminated shard path ".gs-cache/passport-shards/<hex>.jsonl" for bucket b in 0..15.
+tools/gs-atlas/gs_atlas.gs:3797	ga_og_shard_step	(st:int, i:int, cap:int) -> int	buf, fs_ro, fs_rw, read, close	Iterate step loading passport shard bucket i (0..15) into contiguous buffer; fails closed on missing shard.
+tools/gs-atlas/gs_atlas.gs:3812	ga_og_load_registry	(buf:int, cap:int, pbuf:int, st:int) -> int	buf, fs_ro, fs_rw, read, close	Load canonical 16-bucket passport shards when directory exists; fall back to monolithic gs.projects.jsonl only if absent.
+tools/gs-atlas/gs_atlas.gs:3828	ga_check_orphan_guard	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, close	Fail-closed guard verifying a .gs script has a valid project passport and atlas entry.
+tools/gs-atlas/gs_atlas.gs:3866	ga_og_is_check_orphans_batch	(p:int) -> int	buf	Exact null-terminated match for "--check-orphans-batch" (21 bytes + NUL).
+tools/gs-atlas/gs_atlas.gs:3870	ga_og_check_one_loaded	(mem:int, tptr:int, slen:int, ylen:int) -> int	buf, write	Check a single script path against already-loaded passport/atlas mmap buffers (zero extra I/O).
+tools/gs-atlas/gs_atlas.gs:3900	ga_og_batch_step	(mem:int, i:int, ac:int) -> int	buf, write	Iterate step validating argv[2+i] against preloaded passport/atlas index buffers.
+tools/gs-atlas/gs_atlas.gs:3920	ga_check_orphans_batch	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, close	Batched fail-closed orphan guard: loads registry and atlas TSVs once, validates all argv script paths.
+tools/gs-atlas/gs_atlas.gs:3942	ga_rm_is_flag	(p:int) -> int	buf	Check exact NUL-terminated "--roadmap-convergence-guard" CLI flag.
+tools/gs-atlas/gs_atlas.gs:3946	ga_rm_eq_step	(st:int, i:int, dummy:int) -> int	buf	Compare two byte slices in mmap buffers for exact equality.
+tools/gs-atlas/gs_atlas.gs:3954	ga_rm_slice_eq	(a:int, alen:int, b:int, blen:int, sc:int) -> int	buf	Return 1 if slice (a, alen) equals slice (b, blen).
+tools/gs-atlas/gs_atlas.gs:3963	ga_rm_init_strs	(tmp:int) -> int	buf	Initialize NUL-terminated constant strings used by roadmap convergence guard.
+tools/gs-atlas/gs_atlas.gs:3975	ga_rm_fmt_u_step	(st:int, i:int, dst:int) -> int	buf	Format unsigned decimal integer into dst buffer, returning bytes written.
+tools/gs-atlas/gs_atlas.gs:3984	ga_rm_rev_step	(out:int, i:int, st:int) -> int	buf	Reverse formatted decimal digits into out buffer, returning bytes written.
+tools/gs-atlas/gs_atlas.gs:3990	ga_rm_app_u	(buf:int, lptr:int, cap:int, v:int, tmp:int) -> int	buf	Append unsigned decimal integer v into (buf, len_ptr) with cap check.
+tools/gs-atlas/gs_atlas.gs:4005	ga_rm_blank_step	(st:int, i:int, buf:int) -> int	buf	Check if line [s, e) is blank (spaces/tabs/CR only).
+tools/gs-atlas/gs_atlas.gs:4012	ga_rm_eol_step	(st:int, i:int, buf:int) -> int	buf	Find newline position starting at pos in (buf, len).
+tools/gs-atlas/gs_atlas.gs:4021	ga_rm_split_step	(st:int, i:int, buf:int) -> int	buf	Split line [s, e) by tab (ASCII 9) into up to 12 columns (cs=starts, cl=lens).
+tools/gs-atlas/gs_atlas.gs:4036	ga_rm_fail_tail	() -> int	write	Print standard 3-part ROADMAP_CONVERGENCE_GUARD_FAIL trailer.
+tools/gs-atlas/gs_atlas.gs:4041	ga_rm_err_hdr	() -> int	write	Print error when header fails 10-col schema check.
+tools/gs-atlas/gs_atlas.gs:4046	ga_rm_seen_step	(st:int, i:int, rbuf:int) -> int	buf	Check if roadmap id already exists in seen table (up to seen_cnt).
+tools/gs-atlas/gs_atlas.gs:4057	ga_rm_bad_vref	(buf:int, off:int, ln:int) -> int	buf	Return 1 if verify_ref is empty or one of the forbidden generic values.
+tools/gs-atlas/gs_atlas.gs:4068	ga_rm_is_future	(buf:int, off:int, ln:int) -> int	buf	Return 1 if slice starts with "FUTURE:".
+tools/gs-atlas/gs_atlas.gs:4072	ga_rm_check_sha	(rbuf:int, soff:int, slen:int, idoff:int, idlen:int, tmp:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Verify git commit reachability via /usr/bin/git cat-file -e <sha>^{commit}.
+tools/gs-atlas/gs_atlas.gs:4109	ga_rm_check_target	(rbuf:int, toff:int, tlen:int, idoff:int, idlen:int, tmp:int) -> int	buf, fs_ro, write, close	Check target_path existence using O_NOFOLLOW (tolerating -ELOOP symlink existence).
+tools/gs-atlas/gs_atlas.gs:4131	ga_rm_line_step	(st:int, i:int, rbuf:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Process one line of evolution/atlas-roadmap.tsv.
+tools/gs-atlas/gs_atlas.gs:4275	ga_rm_build_counts	(dst:int, lptr:int, cap:int, st:int, tmp:int) -> int	buf	Build expected "roadmap: DONE=<d> IN_PROGRESS=<i> REVIEW=<r> BLOCKED=<b> OPEN=<o>" line in dst.
+tools/gs-atlas/gs_atlas.gs:4290	ga_roadmap_convergence_guard	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Fail-closed pure-GS ROADMAP_CONVERGENCE_GUARD verifying schema, IDs, targets, SHAs, and boot parity.
+tools/gs-atlas/gs_atlas.gs:4346	ga_eh_step	(acc:int, i:int, st:int) -> int	buf	Single-byte executable-code hash step skipping // comments (including comment EOL) outside strings.
+tools/gs-atlas/gs_atlas.gs:4378	ga_eh_app_nib	(obuf:int, olp:int, cap:int, nib:int) -> int	buf	Appends one nibble (0..15) as lowercase ASCII hex byte.
+tools/gs-atlas/gs_atlas.gs:4383	ga_eh_app_hex16	(obuf:int, olp:int, cap:int, h:int) -> int	buf	Appends 64-bit integer as 16 lowercase hex digits (MSB first).
+tools/gs-atlas/gs_atlas.gs:4403	ga_exec_hash	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Read-only executable-code hash (O_RDONLY|O_NOFOLLOW=131072, 0 writes, skips // comments outside strings).
+tools/gs-atlas/gs_atlas.gs:4452	ga_z_gsd_callers_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-callers.tsv" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4464	ga_z_gsd_symbols_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-symbols.tsv" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4476	ga_z_open_callers	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-callers.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-callers.tsv.
+tools/gs-atlas/gs_atlas.gs:4481	ga_z_open_symbols	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-symbols.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-symbols.tsv.
+tools/gs-atlas/gs_atlas.gs:4486	ga_z_gsd_roadmap_path	(p:int) -> int	buf	Write "/var/lib/gsd/atlas-roadmap.tsv" (NUL-terminated) into p.
+tools/gs-atlas/gs_atlas.gs:4498	ga_z_open_roadmap	(mem:int) -> int	buf, fs_ro, close	Open evolution/atlas-roadmap.tsv when CWD has .git, else fall back directly to /var/lib/gsd/atlas-roadmap.tsv.
+tools/gs-atlas/gs_atlas.gs:4503	ga_z_eq_step	(ok:int, i:int, st:int) -> int	buf	Byte-equality step comparing buf[p1+i] against buf2[p2+i].
+tools/gs-atlas/gs_atlas.gs:4507	ga_z_eq	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Fast exact equality for two byte slices (rejects on len, first byte, last byte first).
+tools/gs-atlas/gs_atlas.gs:4517	ga_z_starts_with	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Check whether slice p1[0..l1) starts with prefix p2[0..l2).
+tools/gs-atlas/gs_atlas.gs:4521	ga_z_fnv_step	(h:int, i:int, p:int) -> int	buf	FNV-1a hash step for byte slice.
+tools/gs-atlas/gs_atlas.gs:4525	ga_z_fnv	(p:int, n:int) -> int	buf	Compute bounded 62-bit FNV-1a hash of byte slice p[0..n).
+tools/gs-atlas/gs_atlas.gs:4529	ga_z_set_step	(st:int, probe:int, dummy:int) -> int	buf	Probe step for open-addressing slice hash set (16 bytes/slot: off+1, len).
+tools/gs-atlas/gs_atlas.gs:4551	ga_z_set_op	(tbl:int, base:int, p:int, n:int, insert:int, sc:int) -> int	buf	Lookup (insert=0) or insert (insert=1) slice p[0..n) inside base in open-addressing set tbl.
+tools/gs-atlas/gs_atlas.gs:4561	ga_z_zero_step	(ptr:int, i:int, dummy:int) -> int	buf	Clear u64 array of count words starting at ptr.
+tools/gs-atlas/gs_atlas.gs:4565	ga_z_loc_file_len	(loc:int, llen:int, sc:int) -> int	buf	Extract length of path prefix before ':' in loc[0..llen).
+tools/gs-atlas/gs_atlas.gs:4569	ga_z_callers_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas callers <symbol>`.
+tools/gs-atlas/gs_atlas.gs:4595	ga_do_callers	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas callers <symbol>` returning compact exact caller list.
+tools/gs-atlas/gs_atlas.gs:4635	ga_imp_impact_edge_step	(st:int, _i:int, _u:int) -> int	buf	    [152]=edges_arr [160]=sc [168]=eqsc [176]=hop (1 or 2) [184]=htc
+tools/gs-atlas/gs_atlas.gs:4681	ga_imp_impact_p2_node_step	(st:int, i:int, _u:int) -> int	buf	Walk hop-2 reverse callers for each unique d=1 caller in d1q[i].
+tools/gs-atlas/gs_atlas.gs:4695	ga_do_impact	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, fstat, read, write, fsync, close, rename, unlinkat	Execute `gs-atlas impact <symbol>` on the shared hash-chained graph engine (deduplicated 2-hop blast radius).
+tools/gs-atlas/gs_atlas.gs:4748	ga_z_contract_step	(st:int, i:int, fbuf:int) -> int	buf	Scan step for `gs-atlas contract <symbol>` over evolution/atlas-symbols.tsv.
+tools/gs-atlas/gs_atlas.gs:4786	ga_do_contract	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas contract <symbol>` returning compact signature, effect, and doc.
+tools/gs-atlas/gs_atlas.gs:4816	ga_z_et_unused_step	(st:int, i:int, ubuf:int) -> int	buf	Scan step for `gs-atlas edit-target <path>` over evolution/atlas-unused.tsv.
+tools/gs-atlas/gs_atlas.gs:4842	ga_z_et_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan step counting symbols in `<path>:` inside evolution/atlas-symbols.tsv.
+tools/gs-atlas/gs_atlas.gs:4858	ga_do_edit_target	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas edit-target <path>` returning safety verdict from unused.tsv + symbol count.
+tools/gs-atlas/gs_atlas.gs:4907	ga_imp_fch_idx	(buf:int, p:int, tgt:int) -> int	buf	Return byte offset of first match of tgt inside 8-byte word at buf+p (when SWAR hit != 0).
+tools/gs-atlas/gs_atlas.gs:4917	ga_imp_fch	(buf:int, start:int, end:int, tgt:int, sc:int) -> int	buf	Fast bounded ga_find_ch: inline-probes 6x8B SWAR words before falling back to ga_find_ch.
+tools/gs-atlas/gs_atlas.gs:4955	ga_imp_gsd_callers_path	(p:int) -> int	buf	Write NUL-terminated path "/var/lib/gsd/atlas-callers.tsv" (30B) into p.
+tools/gs-atlas/gs_atlas.gs:4965	ga_imp_checks_path	(p:int) -> int	buf	Write NUL-terminated path "ci/checks.tsv" (13B) into p.
+tools/gs-atlas/gs_atlas.gs:4973	ga_imp_pack	(off:int, len:int) -> int	-	Pack (off, len) into a single u64: (off << 24) | (len & 0xFFFFFF).
+tools/gs-atlas/gs_atlas.gs:4975	ga_imp_off	(pk:int) -> int	-	Unpack byte offset from packed (off<<24 | len) slice key.
+tools/gs-atlas/gs_atlas.gs:4977	ga_imp_len	(pk:int) -> int	-	Unpack byte length from packed (off<<24 | len) slice key.
+tools/gs-atlas/gs_atlas.gs:4980	ga_imp_eq_step	(st:int, i:int, _u:int) -> int	buf	Iteration step comparing one byte of two packed slices for equality.
+tools/gs-atlas/gs_atlas.gs:4987	ga_imp_eq	(a:int, b:int, n:int, sc:int) -> int	buf	Compare two byte slices a[0..n) and b[0..n) with inline u64 fast path; returns 1 if equal.
+tools/gs-atlas/gs_atlas.gs:5004	ga_imp_cont_step	(st:int, i:int, eqsc:int) -> int	buf	Iteration step checking whether a haystack slice contains a needle slice.
+tools/gs-atlas/gs_atlas.gs:5014	ga_imp_contains	(hay:int, hlen:int, needle:int, nlen:int, sc:int) -> int	buf	Return 1 if needle[0..nlen) occurs anywhere inside hay[0..hlen).
+tools/gs-atlas/gs_atlas.gs:5024	ga_imp_find_sym_step	(st:int, _iter:int, sbuf:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0
+tools/gs-atlas/gs_atlas.gs:5046	ga_imp_parse_cal_step	(ctx:int, _iter:int, _u:int) -> int	buf	ctx: [0]=cal_buf [8]=cal_n [16]=edges [24]=edge_cnt [32]=ht_callee [40]=ht_caller [48]=sc [56]=pos
+tools/gs-atlas/gs_atlas.gs:5084	ga_imp_vis_step	(st:int, k:int, eqsc:int) -> int	buf	Iteration step probing the visited-symbol table during impact BFS.
+tools/gs-atlas/gs_atlas.gs:5101	ga_imp_vis_add	(vis:int, cbuf:int, off:int, len:int, sc:int) -> int	buf	Visited set (8192 slots x 16B). Returns 1 if newly inserted, 2 if already seen.
+tools/gs-atlas/gs_atlas.gs:5109	ga_imp_zero_step	(buf:int, i:int, _u:int) -> int	buf	Iteration step zeroing one 64-bit word in an impact scratch buffer.
+tools/gs-atlas/gs_atlas.gs:5113	ga_imp_zero8_step	(buf:int, ci:int, _u:int) -> int	buf	Iteration step zeroing eight 64-bit words in an impact scratch buffer.
+tools/gs-atlas/gs_atlas.gs:5122	ga_imp_zero_u64	(buf:int, words:int) -> int	buf	Zero words u64s starting at buf using an 8x unrolled loop.
+tools/gs-atlas/gs_atlas.gs:5128	ga_cal_idx_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated path ".gs-cache/atlas-callers.idx" (27B) or "/var/lib/gsd/atlas-callers.idx" (30B) into p.
+tools/gs-atlas/gs_atlas.gs:5146	ga_cal_idx_tmp_path	(p:int, use_gsd:int) -> int	buf	Write NUL-terminated temp path ".gs-cache/atlas-callers.idx.tmp" or "/var/lib/gsd/atlas-callers.idx.tmp" into p.
+tools/gs-atlas/gs_atlas.gs:5162	ga_cal_idx_h64_step	(st:int, bi:int, cbuf:int) -> int	buf	Mix one 64-byte block (8 u64 words) of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
+tools/gs-atlas/gs_atlas.gs:5176	ga_cal_idx_htail_step	(st:int, ti:int, cbuf:int) -> int	buf	Mix one trailing byte of atlas-callers.tsv into dual content hashes (h1, h2) at st[0]/st[8].
+tools/gs-atlas/gs_atlas.gs:5183	ga_cal_idx_hash	(cbuf:int, cn:int, st:int) -> int	buf	Compute dual 64-bit content fingerprints of cbuf[0..cn] into st[0] and st[8].
+tools/gs-atlas/gs_atlas.gs:5192	ga_cal_idx_rd_step	(rwst:int, _i:int, _u:int) -> int	buf, read	Iteration step reading up to remaining bytes from fd into buf until need is reached or EOF/error.
+tools/gs-atlas/gs_atlas.gs:5200	ga_cal_idx_read_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, read	Read exactly need bytes from fd into buf. Returns 1 on full read, 0 on EOF/error.
+tools/gs-atlas/gs_atlas.gs:5209	ga_cal_idx_wr_step	(rwst:int, _i:int, _u:int) -> int	buf, fs_rw	Iteration step writing up to remaining bytes from buf to fd until need is reached or error.
+tools/gs-atlas/gs_atlas.gs:5217	ga_cal_idx_write_all	(fd:int, buf:int, need:int, rwst:int) -> int	buf, fs_rw	Write exactly need bytes from buf to fd. Returns 1 on full write, 0 on error.
+tools/gs-atlas/gs_atlas.gs:5227	ga_cal_idx_try_load	(mem:int, idx_p:int, cn:int) -> int	buf, fs_ro, read, close	Returns edge count >= 0 on hit, -1 if missing, or -2 on stale/mismatch/corrupt.
+tools/gs-atlas/gs_atlas.gs:5265	ga_cal_idx_save	(mem:int, use_gsd:int, cn:int, ec:int, stat_ok:int) -> int	buf, fs_ro, fs_rw, fsync, close, rename, unlinkat	Failures (e.g. read-only /var/lib/gsd) are ignored cleanly.
+tools/gs-atlas/gs_atlas.gs:5301	ga_cal_idx_load_or_build	(mem:int, cbuf:int, cn:int, use_gsd:int, sc:int, fst_ok:int) -> int	buf, fs_ro, fs_rw, read, fsync, close, rename, unlinkat	otherwise fail closed, compute full content hash, parse TSV, and atomically rebuild v2 cache.
+tools/gs-atlas/gs_atlas.gs:5336	ga_imp_bfs_edge_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step expanding one outgoing caller edge during impact BFS.
+tools/gs-atlas/gs_atlas.gs:5360	ga_imp_bfs_node_step	(st:int, _i:int, _u:int) -> int	buf	Iteration step popping one queued node and scanning its reverse-caller edges in impact BFS.
+tools/gs-atlas/gs_atlas.gs:5379	ga_imp_bfs	(mem:int, dir:int, root_ptr:int, root_len:int, max_depth:int, max_nodes:int) -> int	buf	Returns number of nodes found (excluding root at index 0).
+tools/gs-atlas/gs_atlas.gs:5395	ga_imp_cnt_bfs_step	(st:int, i:int, _u:int) -> int	buf	Iteration step counting BFS-reachable impact nodes at a target depth.
+tools/gs-atlas/gs_atlas.gs:5401	ga_imp_prt_bfs_step	(st:int, i:int, _u:int) -> int	buf, fs_rw	Iteration step printing one BFS-reachable impact node at a target depth.
+tools/gs-atlas/gs_atlas.gs:5417	ga_imp_emit_bfs	(mem:int, q_cnt:int, is_callers:int, sc:int) -> int	buf, fs_rw	Emit direct (d==1) and transitive (d>=2) BFS results into fd=1.
+tools/gs-atlas/gs_atlas.gs:5436	ga_imp_pu64_step	(acc:int, i:int, buf:int) -> int	buf	Iteration step accumulating one decimal ASCII digit into a u64 value.
+tools/gs-atlas/gs_atlas.gs:5440	ga_imp_parse_u64	(buf:int, n:int) -> int	buf	Parse decimal u64 from buf[0..n).
+tools/gs-atlas/gs_atlas.gs:5444	ga_imp_inv_step	(st:int, _i:int, src_buf:int) -> int	buf	Iteration step parsing one edge line into the impact reverse-caller index.
+tools/gs-atlas/gs_atlas.gs:5479	ga_imp_emit_invariants	(mem:int, file_ptr:int, file_len:int, def_line:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan source file around def_line and emit requires/ensures/invariant/assert lines.
+tools/gs-atlas/gs_atlas.gs:5499	ga_imp_chk_step	(st:int, _i:int, cbuf:int) -> int	buf	Iteration step scanning one line for caller-impact graph membership checks.
+tools/gs-atlas/gs_atlas.gs:5546	ga_imp_emit_checks	(mem:int, file_ptr:int, file_len:int, sc:int) -> int	buf, fs_ro, fs_rw	Scan ci/checks.tsv and emit checks whose source or inputs contain file_ptr[0..file_len).
+tools/gs-atlas/gs_atlas.gs:5563	ga_q_bol_step	(pos:int, i:int, buf:int) -> int	buf	Scan backward up to 512 bytes from p to find start of line (byte after previous LF, or 0).
+tools/gs-atlas/gs_atlas.gs:5571	ga_q_sym_check_pos	(st:int, sbuf:int, p:int) -> int	buf	st: [0]=sym_ptr [8]=sym_len [16]=n [24]=pos [32]=found_start [40]=found_end [48]=other_defs [56]=eqsc [64]=sc [72]=q0 [80]=q0m
+tools/gs-atlas/gs_atlas.gs:5593	ga_q_sym_check_w	(st:int, sbuf:int, off:int, hit:int) -> int	buf	Check all 8 bytes of a word at sbuf+off when SWAR mask hit != 0 for exact symbol match.
+tools/gs-atlas/gs_atlas.gs:5604	ga_q_sym_blk64_step	(st:int, bi:int, sbuf:int) -> int	buf	64-byte unrolled SWAR block scan over atlas-symbols.tsv for exact column-2 symbol match.
+tools/gs-atlas/gs_atlas.gs:5627	ga_q_sym_tail_step	(st:int, ti:int, sbuf:int) -> int	buf	Tail byte check step after 64-byte SWAR blocks in atlas-symbols.tsv exact-symbol lookup.
+tools/gs-atlas/gs_atlas.gs:5631	ga_q_ipc_copy_step	(off:int, i:int, ctx:int) -> int	buf	Copy one byte of caller line buffer when building ATLAS_QUERY request.
+tools/gs-atlas/gs_atlas.gs:5637	ga_q_ipc_read_step	(st:int, i:int, fd:int) -> int	buf, read	Loop-read ATLAS_QUERY reply from AF_UNIX socket fd into rbuf until EOF or cap.
+tools/gs-atlas/gs_atlas.gs:5646	ga_q_ipc_graph_row_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one graph row from gsd ATLAS_QUERY --graph reply; mode 0=dep, 1=dep_trans, 2=caller, 3=caller_trans.
+tools/gs-atlas/gs_atlas.gs:5686	ga_q_ipc_emit_graph_sec	(mem:int, rbuf:int, rn:int, pos:int, mode:int, sc:int) -> int	buf, write	Emit one KEY=<count> graph section from gsd ATLAS_QUERY --graph reply; returns next byte offset.
+tools/gs-atlas/gs_atlas.gs:5705	ga_q_ipc_caller_step	(pos:int, i:int, ctx:int) -> int	buf, write	Emit one direct-caller row from gsd ATLAS_QUERY reply as "  <caller> @ <file>:<line>\n".
+tools/gs-atlas/gs_atlas.gs:5718	ga_q_ipc_try_sock	(mem:int, sym:int, slen:int, is_ipc:int) -> int	buf, fs_ro, net_tcp, read, write, close	Try fast O(1) graph query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on graph hit else 0.
+tools/gs-atlas/gs_atlas.gs:5783	ga_q_ipc_try	(mem:int, sym:int, slen:int) -> int	buf, fs_ro, net_tcp, read, write, close	Primary fast path for ga_do_query: try gsd-ipc.sock (<1ms), then gsd.sock; return 1 on hit else 0.
+tools/gs-atlas/gs_atlas.gs:5788	ga_do_query	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, fstat, read, write, fsync, close, rename, unlinkat	Single concise dependency/consumer/impact query for an unfamiliar agent (gs-atlas impact|query <sym>).
+tools/gs-atlas/gs_atlas.gs:5855	ga_lc_nul_step	(pos:int, i:int, p:int) -> int	buf	Scans one byte for NUL terminator when measuring CLI string length.
+tools/gs-atlas/gs_atlas.gs:5859	ga_lc_len	(p:int, max_n:int) -> int	buf	Returns NUL-terminated string length capped at max_n.
+tools/gs-atlas/gs_atlas.gs:5863	ga_lc_state_id	(p:int, n:int) -> int	buf	Maps canonical Atlas 9-state name to integer ID 0..8, or -1 if unknown.
+tools/gs-atlas/gs_atlas.gs:5877	ga_lc_req_mask	(st:int) -> int	-	Returns required evidence bitmask for entering state id 0..8.
+tools/gs-atlas/gs_atlas.gs:5889	ga_lc_tok_bit	(p:int, n:int) -> int	buf	Maps one evidence token slice to its bit flag; heartbeat/exit0 use non-promoting bits 512/1024.
+tools/gs-atlas/gs_atlas.gs:5903	ga_lc_ev_step	(st:int, i:int, src:int) -> int	buf	Iteration step splitting comma-separated evidence tokens into a bitmask.
+tools/gs-atlas/gs_atlas.gs:5916	ga_lc_parse_ev	(p:int, n:int, st:int) -> int	buf	Parses comma-separated evidence string into a bitmask.
+tools/gs-atlas/gs_atlas.gs:5922	ga_lc_present	(p:int, n:int, min_len:int) -> int	buf	Returns 1 when a receipt binding field is present and not a placeholder.
+tools/gs-atlas/gs_atlas.gs:5929	ga_lc_mix_step	(h:int, i:int, p:int) -> int	buf	Mixes one byte slice into rolling FNV-1a receipt binding digest.
+tools/gs-atlas/gs_atlas.gs:5933	ga_lc_mix_field	(h:int, p:int, n:int) -> int	buf	Mixes delimiter byte 0x09 and slice bytes into digest h.
+tools/gs-atlas/gs_atlas.gs:5938	ga_lc_digest	(ctx:int, to_s:int) -> int	buf	Computes deterministic 64-bit receipt digest bound to state, source, compiler, proofs, artifact, obs, and idem key.
+tools/gs-atlas/gs_atlas.gs:5949	ga_lc_eval	(from_s:int, to_s:int, ev:int, ctx:int, sc:int) -> int	buf	Returns: 0=OK, 100=IDEMPOTENT_NOOP, 1..12=reject code.
+tools/gs-atlas/gs_atlas.gs:5987	ga_lc_print_result	(code:int, digest:int, mem:int) -> int	buf, write	Writes ASCII verdict for ga_lc_eval code to stdout buffer.
+tools/gs-atlas/gs_atlas.gs:6007	ga_do_lifecycle_check	(ac:int, mem:int) -> int	buf, write	CLI handler for: gs-atlas lifecycle-check <from> <to> <evidence_csv> <src_rev> <compiler_gen> <proofs> <artifact_sha> <consumer_obs> <idem_k
+tools/gs-atlas/gs_atlas.gs:6035	ga_lc_fill_fx	(ctx:int, fx:int) -> int	buf	Writes N-byte ASCII fixture string directly into buf at offset off using fixed seed pattern.
+tools/gs-atlas/gs_atlas.gs:6055	ga_do_lifecycle_selftest	(mem:int) -> int	buf, write	Built-in positive, idempotency, and negative transition matrix self-test for gs-atlas lifecycle.
+tools/gs-atlas/gs_atlas.gs:6132	ga_nx_is_wild	(q:int, qlen:int) -> int	buf	Check whether slice q[0..qlen) is a wildcard scope ("*", "all", or "gs-code").
+tools/gs-atlas/gs_atlas.gs:6139	ga_nx_is_dash	(f:int, flen:int) -> int	buf	Check whether slice f[0..flen) is empty or "-".
+tools/gs-atlas/gs_atlas.gs:6143	ga_nx_done_step	(found:int, i:int, st:int) -> int	buf	Check whether slice id[0..idlen) exists in DONE task table (arr of [off,len] pairs).
+tools/gs-atlas/gs_atlas.gs:6156	ga_nx_deps_step	(st:int, i:int, rbuf:int) -> int	buf	Check whether every comma-separated dependency ID in deps[0..dlen) is DONE.
+tools/gs-atlas/gs_atlas.gs:6174	ga_nx_deps_ready	(rbuf:int, doff:int, dlen:int, done_arr:int, done_cnt:int, sc:int) -> int	buf	Return 1 if all deps in rbuf[doff..doff+dlen) are in DONE set (or "-").
+tools/gs-atlas/gs_atlas.gs:6186	ga_nx_col_step	(st:int, i:int, rbuf:int) -> int	buf	Locate TSV column boundaries (up to 10 cols) in rbuf[pos..le). Writes (off,len) pairs at cols_ptr.
+tools/gs-atlas/gs_atlas.gs:6199	ga_nx_rm_p1_step	(st:int, i:int, rbuf:int) -> int	buf	Pass 1 over atlas-roadmap.tsv: collect DONE task IDs into done_arr.
+tools/gs-atlas/gs_atlas.gs:6226	ga_nx_row_matches	(rbuf:int, cols:int, q:int, qlen:int, wild:int, sc:int) -> int	buf	Check whether parsed roadmap row cols matches project q[0..qlen) on id, target_path, title, or verify_ref (excludes gate column to avoid fal
+tools/gs-atlas/gs_atlas.gs:6235	ga_nx_copy_cols_step	(dst:int, i:int, src:int) -> int	buf	Copy 10 column pairs (160 B) from src_cols into dst_cols.
+tools/gs-atlas/gs_atlas.gs:6240	ga_nx_rm_p2_step	(st:int, i:int, rbuf:int) -> int	buf	Priority: 0=READY_OPEN, 1=READY_CONTINUE (IN_PROGRESS), 2=LEASED (ready but locked), 3=BLOCKED (unmet deps).
+tools/gs-atlas/gs_atlas.gs:6317	ga_nx_pass_step	(st:int, i:int, pbuf:int) -> int	buf	Scan apps/pure-gs/gs.projects.jsonl for a matching passport line for target or project.
+tools/gs-atlas/gs_atlas.gs:6338	ga_nx_w_jstr	(base:int, llen:int, key:int, klen:int, sc:int) -> int	buf, write	Write JSON string value for key inside base[0..llen) directly to stdout (or "-" if absent).
+tools/gs-atlas/gs_atlas.gs:6346	ga_nx_w_u	(v:int, buf:int, lptr:int, tmp:int) -> int	buf, write	Write unsigned integer v to stdout using scratch tmp/obuf (tmp+2048..tmp+2176 reserved by ga_rm_app_u).
+tools/gs-atlas/gs_atlas.gs:6352	ga_nx_init_keys	(ks:int) -> int	buf	Offsets: +0="path"(6), +16="id"(4), +32="version"(9), +48="entry_fn"(10), +64="source_sha256"(15), +96="description"(13), +128="unspecified"
+tools/gs-atlas/gs_atlas.gs:6363	ga_nx_sym_step	(st:int, i:int, sbuf:int) -> int	buf	Scan evolution/atlas-symbols.tsv for target path prefix: count syms/docs, sample sigs/effects, populate fn set.
+tools/gs-atlas/gs_atlas.gs:6414	ga_nx_con_step	(st:int, i:int, cbuf:int) -> int	buf	Scan evolution/atlas-callers.tsv: count edges & unique consumer files calling symbols in tbl_fns.
+tools/gs-atlas/gs_atlas.gs:6450	ga_nx_init_proj_strs	(kt:int) -> int	buf	Offsets: +0=".git/HEAD\0"(9), +16=".git/"(5), +32="atlas"(5), +48="gs-atlas"(8), +64="seed"(4), +80="selfhost"(8), +96="gs-cli"(6), +112="gs
+tools/gs-atlas/gs_atlas.gs:6462	ga_nx_trim_step	(n:int, i:int, gbuf:int) -> int	buf	One step trimming trailing CR/LF/space byte from gbuf[0..n).
+tools/gs-atlas/gs_atlas.gs:6469	ga_nx_trim_end	(gbuf:int, n:int) -> int	buf	Trim trailing CR/LF/space bytes from gbuf[0..n) without recursion.
+tools/gs-atlas/gs_atlas.gs:6473	ga_nx_read_rev	(kt:int, gp:int, gbuf:int, glp:int, sc:int) -> int	buf, fs_ro, read, close	Read exact current git HEAD revision SHA (normal .git/HEAD and worktree gitdir file) into gbuf; returns byte length or 0.
+tools/gs-atlas/gs_atlas.gs:6512	ga_nx_probe_one	(path:int, plen:int, abuf:int, alp:int, cnt:int) -> int	buf, fs_ro, close	Probe one NUL-terminated live artifact path via O_RDONLY|O_CLOEXEC; appends path to abuf if present, returns 1 or 0.
+tools/gs-atlas/gs_atlas.gs:6521	ga_nx_probe_artifacts	(kt:int, q:int, abuf:int, alp:int, sc:int) -> int	buf, fs_ro, close	Check live active artifacts for matched project/target; returns count of verified live artifacts.
+tools/gs-atlas/gs_atlas.gs:6535	ga_do_next	(ac:int, mem:int) -> int	buf, fs_ro, read, write, close	Execute `gs-atlas next <project> [identity]` (alias: `enter`): canonical single project-entry dispatch.
+tools/gs-atlas/gs_atlas.gs:6729	ga_ls_copy_step	(acc:int, i:int, st:int) -> int	buf	Copy byte i from src into dst using scratch pair (st+0=dst, st+8=src).
+tools/gs-atlas/gs_atlas.gs:6734	ga_ls_app	(mem:int, dst:int, pos:int, src:int, slen:int) -> int	buf	Append src[0..slen] to dst[pos..] and return pos + slen.
+tools/gs-atlas/gs_atlas.gs:6741	ga_ipc_send_print	(mem:int, req:int, rlen:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	Send one IPC request over gsd-ipc.sock (fallback gsd.sock), print reply, return 0 on OK else 1.
+tools/gs-atlas/gs_atlas.gs:6757	ga_do_claim	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas claim <holder_id> [ttl_s] -> ATLAS_CLAIM <holder_id>[ <ttl_s>]\n.
+tools/gs-atlas/gs_atlas.gs:6772	ga_do_resume	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas resume <holder_id> <task_id> [ttl_s] -> ATLAS_RESUME <holder_id> <task_id>[ <ttl_s>]\n.
+tools/gs-atlas/gs_atlas.gs:6790	ga_do_renew	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas renew <holder_id> <task_id> <req_ep> [ttl_s] -> ATLAS_RENEW <holder_id> <task_id> <req_ep>[ <ttl_s>]\n.
+tools/gs-atlas/gs_atlas.gs:6809	ga_do_confirm	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas confirm <task_id> <req_epoch> <new_state> -> ATLAS_CONFIRM <task_id> <req_epoch> <new_state>\n.
+tools/gs-atlas/gs_atlas.gs:6828	ga_do_leases	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas leases -> ATLAS_LEASE_LIST\n.
+tools/gs-atlas/gs_atlas.gs:6836	ga_do_accept	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]
+tools/gs-atlas/gs_atlas.gs:6865	ga_do_accept_status	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept-status -> ATLAS_ACCEPT_LIST\n.
+tools/gs-atlas/gs_atlas.gs:6873	ga_pj_len_step	(acc:int, i:int, p:int) -> int	buf	Return length of NUL-terminated string at p up to cap bytes.
+tools/gs-atlas/gs_atlas.gs:6877	ga_pj_len	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p bounded by cap.
+tools/gs-atlas/gs_atlas.gs:6881	ga_pj_eq_step	(ok:int, i:int, a:int, b:int) -> int	buf	Compare two byte slices of length n for equality (1=equal, 0=diff).
+tools/gs-atlas/gs_atlas.gs:6885	ga_pj_eq	(ap:int, al:int, bp:int, bl:int) -> int	buf	Compare two byte slices (ap, al) and (bp, bl) for exact equality.
+tools/gs-atlas/gs_atlas.gs:6889	ga_pj_cp_step	(dst:int, i:int, src:int, off:int) -> int	buf	Copy byte i from src to dst at dst_off.
+tools/gs-atlas/gs_atlas.gs:6893	ga_pj_cp	(dst:int, off:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst[off..off+n) and return off + n.
+tools/gs-atlas/gs_atlas.gs:6897	ga_pj_nul	(dst:int, off:int) -> int	buf	Write NUL byte at dst[off] and return off.
+tools/gs-atlas/gs_atlas.gs:6901	ga_pj_id_char	(b:int) -> int	pure	Validate one project-ID byte (a-z, 0-9, ., _, -).
+tools/gs-atlas/gs_atlas.gs:6905	ga_pj_id_step	(ok:int, i:int, p:int) -> int	buf	Fold validator checking all bytes of a project ID.
+tools/gs-atlas/gs_atlas.gs:6909	ga_pj_valid_id	(p:int, n:int) -> int	buf	Validate project ID: 1..64 bytes, [a-z0-9._-], no leading '.' or '-'.
+tools/gs-atlas/gs_atlas.gs:6915	ga_pj_path_step	(ok:int, i:int, p:int) -> int	buf	Validate repo/root path byte (no NUL, CTL, CR, LF, TAB).
+tools/gs-atlas/gs_atlas.gs:6919	ga_pj_valid_path	(p:int, n:int) -> int	buf	Validate repo or root path: 1..256 printable bytes, no control chars.
+tools/gs-atlas/gs_atlas.gs:6923	ga_pj_def_root	(dst:int) -> int	buf	Write default federation root "/var/lib/gsd/projects" (21 B) and return length.
+tools/gs-atlas/gs_atlas.gs:6935	ga_pj_is_root_flag	(p:int) -> int	buf	Check whether argv pointer matches "--root".
+tools/gs-atlas/gs_atlas.gs:6941	ga_pj_sub_id	(p:int) -> int	buf	Decode project subcommand id: 1=init, 2=register, 3=list, 4=dep, 5=resolve, 0=invalid.
+tools/gs-atlas/gs_atlas.gs:6950	ga_pj_rd_file	(path:int, buf:int, cap:int) -> int	buf, fs_ro, read, close	Read entire file at path into buf (up to cap) and return bytes read (0 if missing/unreadable).
+tools/gs-atlas/gs_atlas.gs:6955	ga_pj_atomic_write	(path:int, plen:int, tmp:int, buf:int, n:int) -> int	buf, fs_rw, write, fsync, rename, close	Write buf[0..n) atomically to path using tmp path (O_WRONLY|O_CREAT|O_TRUNC, 0644 + fsync + rename).
+tools/gs-atlas/gs_atlas.gs:6967	ga_pj_ensure_stub	(path:int) -> int	buf, fs_rw, close	Ensure stub file at path exists (create empty if missing).
+tools/gs-atlas/gs_atlas.gs:6972	ga_pj_join	(dst:int, base:int, blen:int, suf:int, slen:int) -> int	buf	Build "<base>/<suffix>\0" in dst and return length.
+tools/gs-atlas/gs_atlas.gs:6979	ga_pj_join_k	(dst:int, base:int, blen:int, kind:int) -> int	buf	Append constant filename by kind (0=symbols,1=roadmap,2=leases,3=atlas-deps,4=history,5=registry,6=deps,7=goal.txt) at dst[o..).
+tools/gs-atlas/gs_atlas.gs:6995	ga_pj_seed_roadmap	(fp:int, idp:int, ilen:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed atlas-roadmap.tsv with canonical 10-col header and starter P0 North Star row only when empty.
+tools/gs-atlas/gs_atlas.gs:7009	ga_pj_seed_goal	(fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed goal.txt with the universal P0-first North Star contract only when empty.
+tools/gs-atlas/gs_atlas.gs:7021	ga_pj_join_agents	(dst:int, base:int, blen:int) -> int	buf	Append "AGENTS.md" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7037	ga_pj_join_claude	(dst:int, base:int, blen:int) -> int	buf	Append "CLAUDE.md" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7053	ga_pj_join_hooks	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7069	ga_pj_join_precommit	(dst:int, base:int, blen:int) -> int	buf	Append ".githooks/pre-commit" onto base[0..blen) into dst with NUL terminator.
+tools/gs-atlas/gs_atlas.gs:7096	ga_pj_seed_docs	(dp:int, dl:int, fp:int, rbuf:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Seed universal AGENTS.md, CLAUDE.md, and .githooks/pre-commit into project dir dp[0..dl) when absent.
+tools/gs-atlas/gs_atlas.gs:7108	ga_pj_init_dir	(mem:int, rlen:int, ilen:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Build "<root>/<id>\0" directory path and initialize isolated project stubs with universal North Star defaults.
+tools/gs-atlas/gs_atlas.gs:7131	ga_zf_is_critic	(p:int) -> int	buf	Match "critic" (6 bytes) or "--role=critic" (13 bytes) command token.
+tools/gs-atlas/gs_atlas.gs:7143	ga_zf_is_loop	(p:int) -> int	buf	Match "zf-loop" (7 bytes) command token.
+tools/gs-atlas/gs_atlas.gs:7149	ga_zf_is_selftest	(p:int) -> int	buf	Match "zf-selftest" (11 bytes) command token.
+tools/gs-atlas/gs_atlas.gs:7156	ga_zf_is_propose	(p:int) -> int	buf	Match "propose" (7 bytes) subcommand token.
+tools/gs-atlas/gs_atlas.gs:7162	ga_zf_tok_ok	(p:int, max_len:int) -> int	buf	Check bounded ASCII token (non-empty, < max_len, no CR/LF/TAB/NUL) for safe zero-friction output.
+tools/gs-atlas/gs_atlas.gs:7167	ga_zf_emit_critic	(target_p:int, target_n:int, sum_p:int, sum_n:int) -> int	write	Emit one deterministic critic proposal line (read-only contract; zero external writes).
+tools/gs-atlas/gs_atlas.gs:7176	ga_do_critic	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas critic propose <target> <summary> (or --role=critic propose <target> <summary>).
+tools/gs-atlas/gs_atlas.gs:7188	ga_zf_emit_loop	(hp:int, hn:int, tp:int, tn:int, ep:int, en:int) -> int	buf, write	Emit structured executor lifecycle dry-run contract (CLAIM -> RENEW -> SUBMIT).
+tools/gs-atlas/gs_atlas.gs:7196	ga_do_zf_loop	(ac:int, mem:int) -> int	buf, write	CLI: gs-atlas zf-loop <holder_id> <task_id> <epoch> [ttl_s] (bounded dry-run executor contract).
+tools/gs-atlas/gs_atlas.gs:7207	ga_do_zf_selftest	(mem:int) -> int	buf, write	Deterministic selftest for zero-friction critic propose and executor lifecycle contract (zero writes).
+tools/gs-atlas/gs_atlas.gs:7225	ga_pj_cmd_init	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close	Execute "gs-atlas project [--root dir] init <id>".
+tools/gs-atlas/gs_atlas.gs:7237	ga_pj_nl_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find index of newline or return limit n.
+tools/gs-atlas/gs_atlas.gs:7241	ga_pj_find_nl	(buf:int, off:int, n:int) -> int	buf	Find newline in buf[off..n) or return n.
+tools/gs-atlas/gs_atlas.gs:7245	ga_pj_tab_step	(pos:int, i:int, buf:int, off:int) -> int	buf	Find tab byte in buf[off..end) or return -1.
+tools/gs-atlas/gs_atlas.gs:7249	ga_pj_find_tab	(buf:int, off:int, end:int) -> int	buf	Find tab separator in buf[off..end) or return -1.
+tools/gs-atlas/gs_atlas.gs:7254	ga_pj_reg_filter_step	(st:int, i:int) -> int	buf	State st at mem+199168: +0 off, +8 rlen, +16 woff, +24 rbuf, +32 wbuf, +40 idp, +48 ilen.
+tools/gs-atlas/gs_atlas.gs:7272	ga_pj_cmd_register	(mem:int, rlen:int, ip:int, ppath:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] register <id> <repo_path>".
+tools/gs-atlas/gs_atlas.gs:7301	ga_pj_cmd_list	(mem:int, rlen:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] list".
+tools/gs-atlas/gs_atlas.gs:7308	ga_pj_has_node_step	(found:int, i:int, base:int, np:int, nl:int) -> int	buf	Check whether node slice (np, nl) already exists in table base (64B slots, count cnt).
+tools/gs-atlas/gs_atlas.gs:7316	ga_pj_has_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Return 1 if node (np, nl) is present in node table base[0..cnt).
+tools/gs-atlas/gs_atlas.gs:7320	ga_pj_add_node	(base:int, cnt:int, np:int, nl:int) -> int	buf	Append node (np, nl) into table base[cnt] and return cnt + 1 (if not full).
+tools/gs-atlas/gs_atlas.gs:7329	ga_pj_scan_edge_step	(st:int, i:int) -> int	buf	st at mem+199168: +0 off, +8 rn, +16 rbuf, +24 qbase, +32 qcnt, +40 cur_ptr, +48 cur_len.
+tools/gs-atlas/gs_atlas.gs:7349	ga_pj_bfs_step	(st:int, i:int) -> int	buf	st at mem+199168: +0..+48 scan state, +56 qidx.
+tools/gs-atlas/gs_atlas.gs:7362	ga_pj_bfs_run	(mem:int, rn:int, sp:int, sl:int) -> int	buf	Populate BFS queue starting at (sp, sl) over edge file buffer rbuf[0..rn) and return qcnt.
+tools/gs-atlas/gs_atlas.gs:7371	ga_pj_edge_has_step	(st:int, i:int) -> int	buf	Check whether exact edge "<fp>\t<tp>" already exists in rbuf[0..rn).
+tools/gs-atlas/gs_atlas.gs:7387	ga_pj_cmd_dep	(mem:int, rlen:int, fp:int, tp:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	Execute "gs-atlas project [--root dir] dep <from_id> <to_id>".
+tools/gs-atlas/gs_atlas.gs:7418	ga_pj_emit_res_step	(acc:int, i:int, qbase:int) -> int	buf, write	Print resolved dependency node i (skipping index 0 which is the root project itself).
+tools/gs-atlas/gs_atlas.gs:7425	ga_pj_cmd_resolve	(mem:int, rlen:int, ip:int) -> int	buf, fs_ro, read, write, close	Execute "gs-atlas project [--root dir] resolve <id>".
+tools/gs-atlas/gs_atlas.gs:7436	ga_do_project	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, rename, close	CLI: gs-atlas project [--root <dir>] {init|register|list|dep|resolve} ...
+tools/gs-atlas/gs_atlas.gs:7457	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:42	cas_arena_sz	() -> int	-	Execute critic acceptance state machine helper arena sz.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:44	cas_salt_front	() -> int	-	Execute critic acceptance state machine helper salt front.
 tools/gs-atlas/gs_atlas_critic_accept_sm.gs:46	cas_salt_rear	() -> int	-	Execute critic acceptance state machine helper salt rear.
@@ -27211,10 +27280,14 @@ tools/gs-canon/gs_passport_integrity.gs:1516	run_resync	(b:int, reg_path:int, ta
 tools/gs-canon/gs_passport_integrity.gs:1560	run_verify_auto	(b:int, path:int) -> int	openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, buf	gs_passport_integrity: auto-dispatch directory (shard verify) vs file (mono verify) [effect(openat, read, close, getdents64, write, fsync, r
 tools/gs-canon/gs_passport_integrity.gs:1564	is_shard_migrate	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-migrate" (p) -> int =.
 tools/gs-canon/gs_passport_integrity.gs:1571	is_shard_verify	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-verify" (p) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1578	is_resync	(p:int) -> int	-	gs_passport_integrity: match arg "--resync" (p) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1584	run_shard_selftest	(b:int) -> int	write, buf	gs_passport_integrity: shard selftest 4/4 [effect(write, mmap)] (b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1613	run_sync_by_id_auto	(b:int, reg_path:int, key_ptr:int) -> int	openat, read, close, write, fsync, rename, unlinkat, buf	gs_passport_integrity: sync-by-id auto-dispatch directory (owning shard) vs file (mono) [effect(openat, read, close, write, fsync, rename, u
-tools/gs-canon/gs_passport_integrity.gs:1625	main	(argc_dummy:int) -> int	openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group	gs_passport_integrity: main [effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group)] (argc
+tools/gs-canon/gs_passport_integrity.gs:1578	is_shard_upsert	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-upsert" (p) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1585	row_has_nl_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: detect newline/CR inside candidate json row [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1590	upsert_line_step	(acc:int, iter:int, b:int) -> int	buf	gs_passport_integrity: upsert line scan step replacing first matching path and counting dups [effect(mmap)] (acc, iter, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1614	run_shard_upsert	(b:int, dir_ptr:int, key_ptr:int, row_ptr:int) -> int	openat, read, write, fsync, close, rename, unlink, buf	gs_passport_integrity: atomic single-shard upsert preserving compact json and invalidating stat cache [effect(openat, read, write, fsync, cl
+tools/gs-canon/gs_passport_integrity.gs:1671	is_resync	(p:int) -> int	-	gs_passport_integrity: match arg "--resync" (p) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1677	run_shard_selftest	(b:int) -> int	write, buf	gs_passport_integrity: shard selftest 4/4 [effect(write, mmap)] (b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1706	run_sync_by_id_auto	(b:int, reg_path:int, key_ptr:int) -> int	openat, read, close, write, fsync, rename, unlinkat, buf	gs_passport_integrity: sync-by-id auto-dispatch directory (owning shard) vs file (mono) [effect(openat, read, close, write, fsync, rename, u
+tools/gs-canon/gs_passport_integrity.gs:1718	main	(argc_dummy:int) -> int	openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group	gs_passport_integrity: main [effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group)] (argc
 tools/gs-canon/gs_pqc_fips202.gs:4	pk_e4	(b:int, o:int, v0:int, v1:int, v2:int, v3:int) -> int	buf	[gs_pqc_fips202] write 4 bytes into buffer b at offset o.
 tools/gs-canon/gs_pqc_fips202.gs:13	pk_set_abc	(b:int) -> int	buf	[gs_pqc_fips202] pk set abc (b) -> int.
 tools/gs-canon/gs_pqc_fips202.gs:22	vec_sha3_256_empty	(b:int) -> int	buf	[gs_pqc_fips202] vec sha3 256 empty (b) -> int.
@@ -28916,6 +28989,10 @@ tools/gs-cli/gs_aux.gs:1451	gax_ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:
 tools/gs-cli/gs_aux.gs:1463	gax_ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Runs the dx-smoke subcommand verifying auxiliary CLI routes.
 tools/gs-cli/gs_aux.gs:1486	gax_ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Top-level dispatcher selecting and executing the requested gs_aux route.
 tools/gs-cli/gs_aux.gs:1553	main	(_argc0:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Entry point for the pure-GS zero-libc auxiliary CLI router (gs_aux).
+tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:5	eb23_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION verification.
+tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:9	eb23_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION.
+tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:16	eb23_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION inputs.
+tools/gs-cli/gs_dep_index_cache_workspace_isolation.gs:20	main	() -> int	-	Run all GS-DEP-RESOLVER-INDEX-CACHE-WORKSPACE-ISOLATION contract checks.
 tools/gs-cli/gs_dep_resolver.gs:9	dr_ub	(b:int, o:int) -> int	buf	Helper function dr_ub handling ub.
 tools/gs-cli/gs_dep_resolver.gs:11	dr_sb	(b:int, o:int, v:int) -> int	buf	Helper function dr_sb handling sb.
 tools/gs-cli/gs_dep_resolver.gs:13	dr_hex_d	(d:int) -> int	buf	Helper function dr_hex_d handling hex d.
@@ -29011,6 +29088,10 @@ tools/gs-cli/gs_dep_resolver.gs:1202	dr_wr_lit_sp	(ob:int, p:int, w6:int) -> int
 tools/gs-cli/gs_dep_resolver.gs:1208	dr_cache_tmp_path	(tpath:int, pid:int) -> int	buf	Helper function dr_cache_tmp_path handling cache tmp path.
 tools/gs-cli/gs_dep_resolver.gs:1215	dr_cache_save_v2	(cpath:int, sz_mc:int, ms_mns:int, th:int, hdr:int, cfg:int) -> int	buf, fs_rw, openat, write, close, rename, unlink, getpid	Helper function dr_cache_save_v2 handling cache save v2.
 tools/gs-cli/gs_dep_resolver.gs:1243	main	() -> int	mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, getpid, exit_group	Entry point for gs_dep_resolver CLI.
+tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:5	eb23_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER verification.
+tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:9	eb23_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER.
+tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:16	eb23_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER inputs.
+tools/gs-cli/gs_dep_resolver_portable_path_identity_provider.gs:20	main	() -> int	-	Run all GS-DEP-RESOLVER-PORTABLE-PATH-IDENTITY-PROVIDER contract checks.
 tools/gs-cli/gs_devcheck.gs:9	dc_put4	(buf:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int	buf	Write 4-byte ASCII literal word into buf at offset off.
 tools/gs-cli/gs_devcheck.gs:17	dc_init_strs	(mem:int) -> int	buf	Initialize NUL-terminated constant path strings in arena mem[6144..7168].
 tools/gs-cli/gs_devcheck.gs:63	dc_cstr_copy_step	(len:int, i:int, dst:int, src:int) -> int	buf	Copy one byte during NUL-terminated string copy loop.
@@ -35973,6 +36054,10 @@ tools/gs-logistics-guard/de3_tender_submission_deadline_guard.gs:31	tsd_check_op
 tools/gs-logistics-guard/de3_tender_submission_deadline_guard.gs:44	tsd_check_root	(rfd:int, check_opt:int, buf:int) -> int	openat, read, close, buf, write, exit_group	Validates root directory invariants.
 tools/gs-logistics-guard/de3_tender_submission_deadline_guard.gs:65	tsd_selftest	(buf:int) -> int	buf, write, exit_group	Runs built-in self-tests for guard checks.
 tools/gs-logistics-guard/de3_tender_submission_deadline_guard.gs:81	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point dispatching guard checks or self-tests.
+tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:5	eb23_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT verification.
+tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:9	eb23_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT.
+tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:16	eb23_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT inputs.
+tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:20	main	() -> int	-	Run all GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT contract checks.
 tools/gs-lsp/gs_lsp.gs:8	lsp_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-lsp/gs_lsp.gs:11	lsp_p2	(b:int, o:int, w0:int, w1:int) -> int	buf	Stores two 64-bit words sequentially into buffer b at offset o.
 tools/gs-lsp/gs_lsp.gs:15	lsp_p4	(b:int, o:int, w0:int, w1:int, w2:int, w3:int) -> int	buf	Stores four 64-bit words sequentially into buffer b at offset o.
@@ -39163,6 +39248,30 @@ tools/gs-swarm-daemon/gsd_sock_status.gs:122	gs_write_all_step	(acc:int, i:int, 
 tools/gs-swarm-daemon/gsd_sock_status.gs:135	gs_write_all	(ctx:int, fd:int, buf:int, total:int) -> int	buf, write	Write total bytes from buffer to fd.
 tools/gs-swarm-daemon/gsd_sock_status.gs:149	gs_read_exact_step	(got:int, i:int, ctx:int) -> int	buf, read	Iteration step reading exact byte count from daemon socket.
 tools/gs-swarm-daemon/gsd_sock_status.gs:161	main	() -> int	mmap, net_tcp, fs_rw, read, write, close, exit_group	Entry point querying gsd socket status.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:6	n10_09_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-ATOMIC-BATCH-SUPERSESSION.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:12	n10_09_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:16	n10_09_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:20	n10_09_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:25	n10_09_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_editor_diag_atomic_batch_supersession_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-ATOMIC-BATCH-SUPERSESSION deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:6	n10_08_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-PRODUCER-OWNERSHIP.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:12	n10_08_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:16	n10_08_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:20	n10_08_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:25	n10_08_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_editor_diag_producer_ownership_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:6	n10_07_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-REVISION-IDENTITY.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:12	n10_07_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:16	n10_07_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:20	n10_07_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:25	n10_07_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_editor_diag_revision_identity_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-REVISION-IDENTITY deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:6	n10_10_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-EDITOR-DIAG-STALE-CACHE-RECEIPT.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:12	n10_10_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:16	n10_10_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:20	n10_10_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:25	n10_10_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_editor_diag_stale_cache_receipt_symstore_gate.gs:32	main	() -> int	-	Run all GS-EDITOR-DIAG-STALE-CACHE-RECEIPT deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:10	ff_hex	(v:int)->int	-	Validate lowercase hexadecimal byte.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:12	ff_hex_step	(ok:int,i:int,b:int)->int	buf	Validate exact bytes within the bounded newline-delimited evidence field.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:14	ff_nz_step	(ok:int,i:int,b:int)->int	buf	Require at least one nonzero digit for concrete identity.
@@ -39173,6 +39282,24 @@ tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:24	ff_shape	(p:int,n:int)->i
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:52	ff_verify	(p:int,n:int)->int	buf	Distinguish candidate verification from actual local-ref confirmation.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:70	ff_read	(n:int,i:int,p:int)->int	read,buf	Read bounded inert evidence bytes; no paths or commands accepted.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:74	main	()->int	read,mmap,exit	Standalone evidence verifier. Exit codes describe only the fixture observation.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:6	wc03_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-ABI-LAYOUT-ARITHMETIC.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:12	wc03_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:16	wc03_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:22	wc03_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:26	wc03_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
+tools/gs-symbol-store/gs_ir_abi_layout_arithmetic_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-ABI-LAYOUT-ARITHMETIC deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:6	wc04_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-ABI-STORAGE-GEOMETRY.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:12	wc04_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:16	wc04_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:22	wc04_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:26	wc04_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
+tools/gs-symbol-store/gs_ir_abi_storage_geometry_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-ABI-STORAGE-GEOMETRY deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:6	wc05_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-ABI-UNION-GEOMETRY.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:12	wc05_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:16	wc05_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:22	wc05_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:26	wc05_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
+tools/gs-symbol-store/gs_ir_abi_union_geometry_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-ABI-UNION-GEOMETRY deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:5	eb19_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT verification.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:9	eb19_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT.
 tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:16	eb19_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT inputs.
@@ -39181,6 +39308,30 @@ tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:5	eb20_1_
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:9	eb20_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:16	eb20_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY inputs.
 tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:20	main	() -> int	-	Run all GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY contract checks.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:6	n10_05_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-IMPORT-RESOLUTION-MANIFEST.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:12	n10_05_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:16	n10_05_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:20	n10_05_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:25	n10_05_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_ir_import_resolution_manifest_symstore_gate.gs:32	main	() -> int	-	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:6	n10_06_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:12	n10_06_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:16	n10_06_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:20	n10_06_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:25	n10_06_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_ir_rebuild_projection_read_manifest_symstore_gate.gs:32	main	() -> int	-	Run all GS-IR-REBUILD-PROJECTION-READ-MANIFEST deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:6	wc01_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-TYPEID-DEFINITION-CLOSURE.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:12	wc01_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:16	wc01_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:22	wc01_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:26	wc01_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
+tools/gs-symbol-store/gs_ir_typeid_definition_closure_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-TYPEID-DEFINITION-CLOSURE deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:6	wc02_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-IR-TYPEID-PINNED-RECEIPT.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:12	wc02_align_ok	(align: int) -> int	-	Verify alignment is a positive power of two.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:16	wc02_align_up	(sz: int, align: int) -> int	-	Round size up to the nearest multiple of a verified power-of-two alignment.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:22	wc02_receipt_ok	(prev_v: int, next_v: int, exp_id: int, got_id: int) -> int	-	Verify monotonic digest/version progression and exact pinned identity match.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:26	wc02_geom_ok	(max_sz: int, align: int, got_sz: int, dangling: int) -> int	-	Verify union/aggregate size and alignment closure without overflow or dangling refs.
+tools/gs-symbol-store/gs_ir_typeid_pinned_receipt_wc_gate.gs:33	main	() -> int	-	Run all GS-IR-TYPEID-PINNED-RECEIPT deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_land.gs:5	w28_land_bsb_p8	(p:int, o:int, v:int) -> int	buf	Add byte offset 8 to base pointer for slab slot access.
 tools/gs-symbol-store/gs_land.gs:17	w23_gs_land_d99c9f_sget	(st:int, idx:int) -> int	-	Read unsigned byte from memory buffer at offset.
 tools/gs-symbol-store/gs_land.gs:20	w28_land_sset	(st:int, idx:int, v:int) -> int	buf	Write unsigned byte to memory buffer at offset.
@@ -39275,6 +39426,24 @@ tools/gs-symbol-store/gs_land.gs:768	build_selftest_line	(st:int) -> int	buf	For
 tools/gs-symbol-store/gs_land.gs:780	w28_land_run_selftest	(st:int) -> int	openat, read, close, buf, write, getpid	Execute built-in end-to-end self-test for gs_land.
 tools/gs-symbol-store/gs_land.gs:809	w28_land_parse_args_step	(st:int, i:int) -> int	buf	Parse one CLI option argument for gs_land.
 tools/gs-symbol-store/gs_land.gs:823	main	() -> int	openat, read, close, mmap, write, getpid	Parse CLI arguments and run gs_land selftest or txlog landing.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:6	n10_02_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:12	n10_02_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:16	n10_02_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:20	n10_02_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:25	n10_02_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_qa_immutable_source_batch_review_symstore_gate.gs:32	main	() -> int	-	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:6	n10_01_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:12	n10_01_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:16	n10_01_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:20	n10_01_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:25	n10_01_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_qa_local_direct_catalog_coverage_symstore_gate.gs:32	main	() -> int	-	Run all GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE deterministic contract and negative-control checks.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:6	n10_03_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:12	n10_03_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:16	n10_03_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:20	n10_03_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:25	n10_03_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_qa_ordinary_tool_build_reuse_equivalence_symstore_gate.gs:32	main	() -> int	-	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:9	scp_copy_step	(a:int,i:int,b:int) -> int	buf	Copy one exact word of a toy semantic snapshot.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:12	scp_copy	(a:int,b:int) -> int	buf	Copy all 30 fields and their generation.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:14	scp_eq_step	(ok:int,i:int,a:int,b:int) -> int	buf	Compare one exact semantic field or generation.
@@ -39348,6 +39517,12 @@ tools/gs-symbol-store/gs_spec_bisect.gs:274	sb_cache_lookup	(b:int, sym64:int, e
 tools/gs-symbol-store/gs_spec_bisect.gs:288	sb_is_selftest	(a:int) -> int	buf	Return 1 if CLI argument invokes speculative bisect self-test.
 tools/gs-symbol-store/gs_spec_bisect.gs:292	sb_run_selftest	(b:int) -> int	buf	Run self-test covering poison bisect and proof cache paths.
 tools/gs-symbol-store/gs_spec_bisect.gs:340	main	(x:int) -> int	mmap, exit_group	Entry point dispatching speculative bisect self-test mode.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:6	n10_04_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:12	n10_04_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression without ABA reuse.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:16	n10_04_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched manifest/revision identity tags.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:20	n10_04_closure_ok	(complete: int, overlap: int, revoked: int) -> int	-	Enforce complete closure and atomic revocation on overlapping scopes.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:25	n10_04_count_ok	(req_n: int, got_n: int, rejected_n: int) -> int	-	Verify exact count conservation between source obligations and gate evidence.
+tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstore_gate.gs:32	main	() -> int	-	Run all GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY deterministic contract and negative-control checks.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:5	eb19_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION verification.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:9	eb19_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:16	eb19_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION inputs.
@@ -39541,6 +39716,14 @@ tools/gs-symbol-store/gs_swarm_occ_lease.gs:2110	occ_bp_cold_admit_step	(adm:int
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:2115	occ_bp_calm_step	(acc:int, _i:int, b:int) -> int	buf	Simulates calm decay ticks in backpressure selftest.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:2119	occ_run_backpressure_selftest	(b:int) -> int	buf, fs_rw	Runs the EWMA backpressure admission and recovery selftest.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:2150	main	(x:int) -> int	mmap, fs_rw, fs_ro, getdents64, clock_gettime, exit_group	Entry point for the pure-GS zero-libc swarm OCC lease store CLI.
+tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:5	eb23_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE verification.
+tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:9	eb23_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE.
+tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:16	eb23_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE inputs.
+tools/gs-symbol-store/gs_swarm_proof_dependency_invalidation_closure_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-DEPENDENCY-INVALIDATION-CLOSURE contract checks.
+tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:5	eb23_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-EXACT-CURRENT-BINDING verification.
+tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:9	eb23_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-EXACT-CURRENT-BINDING.
+tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:16	eb23_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-EXACT-CURRENT-BINDING inputs.
+tools/gs-symbol-store/gs_swarm_proof_exact_current_binding_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-EXACT-CURRENT-BINDING contract checks.
 tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:5	eb22_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY verification.
 tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:9	eb22_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY.
 tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:16	eb22_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY inputs.
@@ -39557,6 +39740,11 @@ tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:5	eb20
 tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:9	eb20_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF.
 tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:16	eb20_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF inputs.
 tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF contract checks.
+tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:6	sr_preimage_ok	(branch_frozen: int, base_match: int, dep_ok: int) -> int	-	Validate immutable branch proof precondition before semantic rebase evaluation.
+tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:10	sr_reuse_ok	(rw_conflict: int, read_changed: int, write_changed: int) -> int	-	Determine whether unchanged semantic proof may be reused across rebase.
+tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:16	sr_revalidate_ok	(reused: int, revalidated: int, receipt_exact: int) -> int	-	Require fresh artifact revalidation whenever composed inputs or outputs changed.
+tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:22	sr_seq_ok	(base_seq: int, rebase_seq: int) -> int	-	Reject stale rebase targets or monotonic sequence regressions.
+tools/gs-symbol-store/gs_swarm_publication_semantic_rebase_validity_gate.gs:26	main	() -> int	-	Run all GS-SWARM-PUBLICATION-SEMANTIC-REBASE-VALIDITY contract and negative checks.
 tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:5	eb22_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN verification.
 tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:9	eb22_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN.
 tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:16	eb22_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN inputs.
