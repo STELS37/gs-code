@@ -263,10 +263,18 @@ fn xc_save(s:ints,n:int,id:int,r:int) -> ints
 
 // Scalar snapshots cross a mutation boundary explicitly; no old owned
 // collection is captured or re-read by a later state transition.
+/// Packs two signed values in [-1048576, 1048575] into one integer.
+fn xc_sp2(a:int,b:int) -> int = (a+1048576)*2097152+(b+1048576);
+/// Extracts the high signed value packed by xc_sp2.
+fn xc_shi(p:int) -> int = (p/2097152)-1048576;
+/// Extracts the low signed value packed by xc_sp2.
+fn xc_slo(p:int) -> int = (p-(p/2097152)*2097152)-1048576;
 /// Computes updated state for x86-codegen after release.
-fn xc_after_release(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int,x:int,y:int) -> ints
+fn xc_after_release(s:ints,g:ints,nid:int,oar:int,ab:int,xy:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let dst=xc_last(s,id)==n+1 ? 0 : xc_choose(s,x-1,arity==2 && a!=b && y>0 ? y-1 : -1),
+  = let n=xc_shi(nid),id=xc_slo(nid),op=xc_shi(oar),arity=xc_slo(oar),
+      a=xc_shi(ab),b=xc_slo(ab),x=xc_shi(xy),y=xc_slo(xy),
+      dst=xc_last(s,id)==n+1 ? 0 : xc_choose(s,x-1,arity==2 && a!=b && y>0 ? y-1 : -1),
       src=arity==2 && a==b ? dst : y>0 ? y-1 : 10 in
     xc_save(op==2 ? xc_literal(s,g,id,dst) :
       op==17 || op==18 ? xc_bool_literal(s,dst,op-17) :
@@ -275,12 +283,12 @@ fn xc_after_release(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int,x:in
         xc_load(s,dst,x),op,dst,src),n,id,dst);
 
 /// Computes updated state for x86-codegen compute bound.
-fn xc_compute_bound(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int) -> ints
+fn xc_compute_bound(s:ints,g:ints,nid:int,oar:int,ab:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_after_release(arity==0 ? s : arity==1 || a==b ? xc_release(s,n,a,id) :
-      xc_release(xc_release(s,n,a,id),n,b,id),
-      g,n,id,op,a,b,arity,arity>0 ? xc_location(s,a) : 0,
-      arity==2 ? xc_location(s,b) : 0);
+  = let n=xc_shi(nid),id=xc_slo(nid),arity=xc_slo(oar),a=xc_shi(ab),b=xc_slo(ab),
+      x=arity>0 ? xc_location(s,a) : 0,y=arity==2 ? xc_location(s,b) : 0 in
+    xc_after_release(arity==0 ? s : arity==1 || a==b ? xc_release(s,n,a,id) :
+      xc_release(xc_release(s,n,a,id),n,b,id),g,nid,oar,ab,xc_sp2(x,y));
 
 /// Computes updated state for x86-codegen cmov.
 fn xc_cmov(s:ints,dst:int,src:int) -> ints
@@ -298,9 +306,11 @@ fn xc_select_emit(s:ints,n:int,id:int,x:int,y:int,z:int) -> ints
       xc_load(xc_test(xc_load(s,cond,x),cond),dst,z),dst,src),n,id,dst);
 
 /// Computes updated state for x86-codegen select bound.
-fn xc_select_bound(s:ints,n:int,id:int,a:int,b:int,c:int,x:int,y:int,z:int) -> ints
+fn xc_select_bound(s:ints,nid:int,ab:int,c:int,xy:int,z:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_select_emit(a==b && b==c ? xc_release(s,n,a,id) :
+  = let n=xc_shi(nid),id=xc_slo(nid),a=xc_shi(ab),b=xc_slo(ab),
+      x=xc_shi(xy),y=xc_slo(xy) in
+    xc_select_emit(a==b && b==c ? xc_release(s,n,a,id) :
       a==b ? xc_release(xc_release(s,n,a,id),n,c,id) :
       a==c || b==c ? xc_release(xc_release(s,n,a,id),n,b,id) :
       xc_release(xc_release(xc_release(s,n,a,id),n,b,id),n,c,id),n,id,x,y,z);
@@ -309,12 +319,12 @@ fn xc_select_bound(s:ints,n:int,id:int,a:int,b:int,c:int,x:int,y:int,z:int) -> i
 fn xc_select(s:ints,g:ints,n:int,id:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let a=xc_fact(s,g,id,1),b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3) in
-    xc_select_bound(s,n,id,a,b,c,xc_location(s,a),xc_location(s,b),xc_location(s,c));
+    xc_select_bound(s,xc_sp2(n,id),xc_sp2(a,b),c,xc_sp2(xc_location(s,a),xc_location(s,b)),xc_location(s,c));
 
 /// Computes updated state for x86-codegen compute.
 fn xc_compute(s:ints,g:ints,n:int,id:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_compute_bound(s,g,n,id,op,xc_fact(s,g,id,1),xc_fact(s,g,id,2),xc_arity(op));
+  = xc_compute_bound(s,g,xc_sp2(n,id),xc_sp2(op,xc_arity(op)),xc_sp2(xc_fact(s,g,id,1),xc_fact(s,g,id,2)));
 
 // A region demand uses unsigned index comparison against a nonnegative
 // actual count. A negative signed index is necessarily above the count.
@@ -341,20 +351,22 @@ fn xc_region_bytes(s:ints,op:int,pointer:int,count:int,index:int,fallback:int) -
       op,pointer,fallback);
 
 /// Computes updated state for x86-codegen region release.
-fn xc_region_release(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints
+fn xc_region_release(s:ints,xc_sp2(nid:int,ab:int),xc_sp2(cd:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_region_release_tail(xc_release(s,n,a,id),n,id,a,b,c,d);
+  = xc_region_release_tail(xc_release(s,xc_shi(nid)),xc_sp2(xc_shi(ab),xc_slo(nid))),nid,ab,cd);
 
 /// Computes updated state for x86-codegen region release tail.
-fn xc_region_release_tail(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints
+fn xc_region_release_tail(s:ints,nid:int,ab:int,cd:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_region_release_last(c==a || c==b ? (b==a ? s : xc_release(s,n,b,id)) :
-      xc_release(b==a ? s : xc_release(s,n,b,id),n,c,id),n,id,a,b,c,d);
+  = let n=xc_shi(nid),id=xc_slo(nid),a=xc_shi(ab),b=xc_slo(ab),c=xc_shi(cd) in
+    xc_region_release_last(c==a || c==b ? (b==a ? s : xc_release(s,n,b,id)) :
+      xc_release(b==a ? s : xc_release(s,n,b,id),n,c,id),nid,ab,cd);
 
 /// Computes updated state for x86-codegen region release last.
-fn xc_region_release_last(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints
+fn xc_region_release_last(s:ints,nid:int,ab:int,cd:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = d==a || d==b || d==c ? s : xc_release(s,n,d,id);
+  = let a=xc_shi(ab),b=xc_slo(ab),c=xc_shi(cd),d=xc_slo(cd) in
+    d==a || d==b || d==c ? s : xc_release(s,xc_shi(nid),d,xc_slo(nid));
 
 /// Computes updated state for x86-codegen region save.
 fn xc_region_save(s:ints,n:int,id:int) -> ints
@@ -366,8 +378,8 @@ fn xc_region_save(s:ints,n:int,id:int) -> ints
 fn xc_region(s:ints,g:ints,n:int,id:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let a=xc_fact(s,g,id,1),b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),d=xc_fact(s,g,id,4) in
-    xc_region_save(xc_region_release(xc_region_bytes(s,op,xc_location(s,a),xc_location(s,b),
-      xc_location(s,c),xc_location(s,d)),n,id,a,b,c,d),n,id);
+    xc_region_save(xc_region_release(xc_region_bytes(s,xc_sp2(op,xc_location(s),xc_sp2(a),xc_location(s),xc_sp2(b),
+      xc_location(s,c)),xc_location(s,d)),n,id,a,b,c,d),n,id);
 
 // A whole immutable-region equality is one counted observation. Spill
 // every live implicit CMPS register before loading any operand; this also
@@ -400,8 +412,8 @@ fn xc_equal_bytes(s:ints,op:int,a:int,b:int,c:int,d:int) -> ints
 fn xc_equal_bound(s:ints,g:ints,n:int,id:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let a=xc_fact(s,g,id,1),b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),d=xc_fact(s,g,id,4) in
-    xc_region_save(xc_region_release(xc_equal_bytes(s,op,xc_location(s,a),xc_location(s,b),
-      xc_location(s,c),xc_location(s,d)),n,id,a,b,c,d),n,id);
+    xc_region_save(xc_region_release(xc_equal_bytes(s,xc_sp2(op,xc_location(s),xc_sp2(a),xc_location(s),xc_sp2(b),
+      xc_location(s,c)),xc_location(s,d)),n,id,a,b,c,d),n,id);
 
 /// Computes updated state for x86-codegen emit node.
 fn xc_emit_node(s:ints,index:int,g:ints,n:int) -> ints

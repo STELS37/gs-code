@@ -107,10 +107,18 @@ fn rs_p66as(s:ints,i:int) -> int = i>0 ? ((ints_get(s,16+(i-1),0) >> 25) & 1) : 
 fn rs_is_l12(s:ints,g:ints,i:int,op:int) -> int = op==124 && i>=3 && ints_get(g,4+5*(i-1)+(0),0)==32 && rs_p66as(s,i)==1 ? 1 : 0;
 /// Computes register-state is i32e.
 fn rs_is_i32e(s:ints,g:ints,i:int,op:int) -> int = op==13 && i>0 && ints_get(g,4+5*(i-1)+(0),0)==114 && rs_p66as(s,i)==1 ? 1 : 0;
+/// Packs two signed values in [-1048576, 1048575] into one integer.
+fn re_sp2(a:int,b:int) -> int = (a+1048576)*2097152+(b+1048576);
+/// Extracts the high signed value packed by re_sp2.
+fn re_shi(p:int) -> int = (p/2097152)-1048576;
+/// Extracts the low signed value packed by re_sp2.
+fn re_slo(p:int) -> int = (p-(p/2097152)*2097152)-1048576;
 /// Computes updated state for register-state span end write.
-fn rs_span_end_wr(s:ints,i:int,h:int,ne:int,sk_out:int,f_drop:int,f_rcx:int,fl16:int,f_66_as:int,fcode:int,s15:int) -> ints
+fn rs_span_end_wr(s:ints,i:int,h:int,ne:int,fl:int,fcs:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ne<0 ? rs_bad(s) :
+  = let sk_out=(fl & 1),f_drop=((fl >> 1) & 1),f_rcx=((fl >> 2) & 1),fl16=((fl >> 3) & 1),f_66_as=((fl >> 4) & 1),
+      fcode=re_shi(fcs),s15=re_slo(fcs) in
+    ne<0 ? rs_bad(s) :
     let s1=rs_set2(s,16+i,h+(sk_out==1?2097152:0)+(f_drop==1?4194304:0)+(f_rcx==1?8388608:0)+(fl16==1?16777216:0)+(f_66_as==1?33554432:0)+fcode*67108864,1,h+ne) in
     ints_get(s1,15,0)==s15 ? s1 : ints_set(s1,15,s15);
 
@@ -120,23 +128,40 @@ fn rs_im_ok(s:ints,g:ints,i:int,count:int) -> int =
   (i+2>=count || ints_get(s,262144+(i+2),0)==1 ||
     (let n2=ints_get(g,4+5*(i+2)+(0),0) in n2!=4 && n2!=13 && n2!=26 && n2!=34 && n2!=40 && n2!=69 && n2!=80 && n2!=167 && n2!=172 && n2!=173 && n2!=305)) ? 1 : 0;
 /// Computes register-state compare unequal value.
-fn rs_ne_val(g:ints,i:int,op:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,f_prev:int,praw:int,p_81_4:int,mode:int,sum124:int) -> int
-  = let x=op==66 || op==40 || op==54 ? ints_get(g,4+5*(i)+(1),0) : 0 in
+fn rs_ne_val(g:ints,i:int,on:int,fl:int,praw:int,ms:int) -> int
+  = let op=re_shi(on),ne0=re_slo(on),
+      f_66_as=(fl & 1),f_rcx=((fl >> 1) & 1),f_81_4=((fl >> 2) & 1),f_drop=((fl >> 3) & 1),
+      p_66_as=((fl >> 4) & 1),f_prev=((fl >> 5) & 1),p_81_4=((fl >> 6) & 1),
+      mode=re_shi(ms),sum124=re_slo(ms),
+      x=op==66 || op==40 || op==54 ? ints_get(g,4+5*(i)+(1),0) : 0 in
     mode==5 ? 2 : mode==1 ? 13 : mode==2 ? 6-f_drop : mode==3 ? 0 : mode==4 ? 5 : f_66_as==1 ? (op==5 ? 2 : 0) : p_66_as==1 ? (op==126 ? 6-f_drop : (sum124==1 ? 4 : 5)) : op==124 && f_drop==0 ? (f_prev==1 && ((praw >> 22) & 3)!=2 ? 4 : 5) : op==125 && f_drop==0 && f_prev==0 ? 5 : (op==66 && ints_get(g,4+5*(i)+(2),0)==0 && x>=0 && x<=127 ? (x==0 ? 2 : f_rcx==1 ? 3 : f_drop==1 ? 5 : 2) : ne0-(f_rcx+f_drop))-f_prev-(7*f_81_4)-(3*p_81_4)-((op==40 || op==54) && f_prev==0 ? (x==0 ? (op==54 ? 15 : 6) : x>=1 && x<=127 ? 2 : 0) : op==40 && x==0 && f_prev==1 ? 16 : op==33 && f_prev==1 ? -2 : 0);
 /// Computes updated state for register-state span end compare unequal continue.
-fn rs_span_end_ne_go(s:ints,g:ints,i:int,op:int,h:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,sk_out:int,fcode:int,fold124:int,sum124:int,dead:int) -> ints
+fn rs_span_end_ne_go(s:ints,g:ints,iop:int,hn:int,flfc:int,fsd:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let d1=(dead & 1),
-        f_prev=(dead >> 1),
-        praw=op==124 && f_drop==0 && f_prev==1 && i>0 ? ints_get(s,16+(i-1),0) : 0,
-        pl12=op==167 && i>0 && rs_is_l12(s,g,i-1,ints_get(g,4+5*(i-1)+(0),0))==1 && f_prev==1 && f_66_as==0 ? 1 : 0,
-        fld=(fold124 & 1),
-        mode=fold124>=16 ? 5 : fold124>=8 ? 4 : fold124>=4 ? 1 : fold124>=2 ? 2 : fld==1 ? 3 : 0
-    in rs_span_end_wr(s,i,h,d1==1 ? 0 : rs_ne_val(g,i,op,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,f_prev,praw,(op==4||op==13 ? rs_p814(s,g,i,op) : 0),mode,sum124)-2*pl12,sk_out,f_drop,f_rcx,(f_81_4==1||d1==1)?1:0,f_66_as,fcode,fld==1?sum124:(op==66 && f_66_as==1?ints_get(s,15,0):0));
+  = let i=re_shi(iop),op=re_slo(iop),h=re_shi(hn),ne0=re_slo(hn),
+      f_66_as=(flfc & 1),f_rcx=((flfc >> 1) & 1),f_81_4=((flfc >> 2) & 1),
+      f_drop=((flfc >> 3) & 1),p_66_as=((flfc >> 4) & 1),sk_out=((flfc >> 5) & 1),
+      fcode=(flfc >> 6),
+      fold124=(fsd & 31),dead=((fsd >> 5) & 3),sum124=(fsd >> 7),
+      d1=(dead & 1),
+      f_prev=(dead >> 1),
+      praw=op==124 && f_drop==0 && f_prev==1 && i>0 ? ints_get(s,16+(i-1),0) : 0,
+      pl12=op==167 && i>0 && rs_is_l12(s,g,i-1,ints_get(g,4+5*(i-1)+(0),0))==1 && f_prev==1 && f_66_as==0 ? 1 : 0,
+      fld=(fold124 & 1),
+      mode=fold124>=16 ? 5 : fold124>=8 ? 4 : fold124>=4 ? 1 : fold124>=2 ? 2 : fld==1 ? 3 : 0,
+      p814=(op==4||op==13 ? rs_p814(s,g,i,op) : 0),
+      nfl=f_66_as+2*f_rcx+4*f_81_4+8*f_drop+16*p_66_as+32*f_prev+64*p814,
+      wfl=sk_out+2*f_drop+4*f_rcx+8*((f_81_4==1||d1==1)?1:0)+16*f_66_as,
+      s15=fld==1?sum124:(op==66 && f_66_as==1?ints_get(s,15,0):0)
+    in rs_span_end_wr(s,i,h,d1==1 ? 0 : rs_ne_val(g,i,re_sp2(op,ne0),nfl,praw,re_sp2(mode,sum124))-2*pl12,wfl,re_sp2(fcode,s15));
 /// Computes updated state for register-state span end byte.
-fn rs_span_end_b(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,praw:int,f_prev:int) -> ints
+fn rs_span_end_b(s:ints,g:ints,iop:int,hc:int,nfl:int,praw:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let l12=op==124 ? rs_is_l12(s,g,i,op) : 0,
+  = let i=re_shi(iop),op=re_slo(iop),h=re_shi(hc),count=re_slo(hc),
+      f_66_as=(nfl & 1),f_rcx=((nfl >> 1) & 1),f_81_4=((nfl >> 2) & 1),
+      f_drop=((nfl >> 3) & 1),p_66_as=((nfl >> 4) & 1),f_prev=((nfl >> 5) & 1),
+      ne0=(nfl >> 6),
+      l12=op==124 ? rs_is_l12(s,g,i,op) : 0,
         i32e=op==13 ? rs_is_i32e(s,g,i,op) : 0,
         im_a=op==126 && p_66_as==0 && f_66_as==0 && f_drop==1 && f_prev==0 ? rs_im_ok(s,g,i,count) : 0,
         im_p=op==124 && i>0 && ints_get(g,4+5*(i-1)+(0),0)==126 && praw>=67108864 ? 1 : 0,
@@ -148,19 +173,24 @@ fn rs_span_end_b(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,
         sk_out=im_a==1 || im_p==1 || i32e==1 ? 0 : fold124==1 ? (p_66_as==1 ? ((praw >> 21) & 1) : 0) : (op==66 && f_66_as==1 && i>0 && ints_get(g,4+5*(i-1)+(0),0)==124 && ((praw >> 21) & 1)==1 && praw>=67108864 && (praw >> 26)==1 ? 1 : f_prev),
         fcode=im_a==1 ? 1 : (fold124==1 ? 1 : (acc>0 ? sum124+1 : 0)),
         jtdead=(op!=65 && op!=5) ? 0 : let b=4+5*i in (op==65 && i>=1 && ints_get(g,b-5,0)==4 && ints_get(g,b+1,0)==1 && i+1<count && rs_tref(g,i+1,ints_get(g,b+5,0),ints_get(g,b+8,0),count)!=ints_get(g,b+8,0)) || (op==5 && rs_is_and5(g,i,op,ints_get(g,4+5*(i)+(3),0),count)==1) || (op==65 && ints_get(g,b+1,0)==0 && i>=1 && i+1<count && ints_get(g,b-5,0)==5 && ints_get(g,b-2,0)==i+1 && ints_get(g,b+5,0)==4) ? 1 : 0
-    in rs_span_end_ne_go(s,g,i,op,h,ne0,f_66_as,f_rcx,f_81_4,f_drop,p_66_as,sk_out,fcode,(im_p==1?1:fold124)+2*l12+4*i32e+8*im_a+(op==125 && rs_is_m1_end(s,g,i)==1 ? 16 : 0),sum124,jtdead+2*f_prev);
+    in rs_span_end_ne_go(s,g,re_sp2(i,op),re_sp2(h,ne0),f_66_as+2*f_rcx+4*f_81_4+8*f_drop+16*p_66_as+32*sk_out+fcode*64,((im_p==1?1:fold124)+2*l12+4*i32e+8*im_a+(op==125 && rs_is_m1_end(s,g,i)==1 ? 16 : 0))+32*(jtdead+2*f_prev)+128*sum124);
 
 /// Computes updated state for register-state span go2.
-fn rs_span_go2(s:ints,i:int,g:ints,op:int,h:int,count:int,ne0:int,f_66_as:int,can_nxt:int,nop:int,x:int) -> ints
+fn rs_span_go2(s:ints,g:ints,iop:int,hc:int,ne0:int,fc:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let f_rcx=f_66_as==0 && op==66 && (nop==54 || (nop>=70 && nop<=90 && nop!=80) || (nop>=106 && nop<=108) || (nop>=113 && nop<=114) || (nop>=124 && nop<=137)) ? 1 : 0,
+  = let i=re_shi(iop),op=re_slo(iop),h=re_shi(hc),count=re_slo(hc),
+      f_66_as=(fc & 1),can_nxt=((fc >> 1) & 1),
+      nop=can_nxt==1 ? ints_get(g,4+5*(i+1)+(0),0) : -1,
+      x=ints_get(g,4+5*(i)+(1),0),
+      f_rcx=f_66_as==0 && op==66 && (nop==54 || (nop>=70 && nop<=90 && nop!=80) || (nop>=106 && nop<=108) || (nop>=113 && nop<=114) || (nop>=124 && nop<=137)) ? 1 : 0,
         f_81_4=op>=81 && op<=89 && ((nop==4 || nop==13) || (i+3<count && ints_get(s,262144+(i+3),0)==0 && rs_is_and5(g,i+1,nop,ints_get(g,4+5*(i+1)+(3),0),count)==1)) ? 1 : 0,
         f_drop=f_66_as==0 && f_81_4==0 && f_rcx==0 && can_nxt==1 && rs_is_pin_op(op,x)!=1 && (op==27 || op==29 || op==34 || op==40 || op==66 || op==69 || (op>=70 && op<=90 && op!=80) || (op>=106 && op<=108) || op>=113 && op<=114 || (op>=124 && op<=137) || op==167 || op>=172 && op<=173 || op==303 || ((op==405 || op==406 || op==410) && nop==33)) && ((rs_is_pin_op(nop,ints_get(g,4+5*(i+1)+(1),0))!=1 && (nop==4 || nop==13 || nop==26 || (nop==33 && (op!=66 || x<0 || x>127 || ints_get(g,4+5*(i)+(2),0)!=0) && op!=124 && op!=125) || nop==34 || nop==40 || nop==69 || nop==80 || nop==167 || nop>=172 && nop<=173 || nop==305) && (nop!=26 || i+2<count)) || (op!=124 && op!=125 && (nop==124 || rs_is_66_as_pair(s,g,i,count)==1))) ? 1 : 0
     in (let praw__97065=i>0 ? ints_get(s,16+(i-1),0) : 0 in
-    rs_span_end_b(s,g,i,op,h,count,ne0,f_66_as,f_rcx,f_81_4,f_drop,op>=124 && op<=126 && rs_p66as(s,i)==1 ? 1 : 0,praw__97065,(praw__97065 & 16777215)>=4194304 ? 1 : 0));
+    rs_span_end_b(s,g,re_sp2(i,op),re_sp2(h,count),f_66_as+2*f_rcx+4*f_81_4+8*f_drop+16*(op>=124 && op<=126 && rs_p66as(s,i)==1 ? 1 : 0)+32*((praw__97065 & 16777215)>=4194304 ? 1 : 0)+64*ne0,praw__97065));
 
 /// Computes register-state f66as calc.
-fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,nop:int) -> int =
+fn rs_f66as_calc(s:ints,i:int,g:ints,oc:int,rt:int,nop:int) -> int =
+  let op=re_shi(oc),count=re_slo(oc),ref=re_shi(rt),trap=re_slo(rt),x=ints_get(g,4+5*(i)+(1),0) in
   op!=167 && op!=66 && op!=5 && op!=126 && op!=32 && op!=83 && op!=85 && op!=114 ? 0 :
   let p66=rs_p66as(s,i),pop=p66==1 ? ints_get(g,4+5*(i-1)+(0),0) : -1 in
   (op==167 && nop==54) || (op==66 && ((trap==0 && x==0 && nop==66 && rs_is_m1_start(s,g,i,count)==1) || (trap==0 && x>=0 && x<=127 && (nop>=124&&nop<=125 || (nop==126 && x==4))) || (let b=4+5*i in
@@ -177,9 +207,12 @@ fn rs_tm(s:ints) -> int = ints_len(s)==4194304 ? 8191 : 4095;
 fn rs_xm(s:ints) -> int = ints_len(s)==4194304 ? 65536 : 10100;
 
 /// Computes updated state for register-state span check.
-fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints
+fn rs_span_chk(s:ints,i:int,g:ints,oc:int,h:int,an:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>416)) ? 1 : 0,
+  = let op=re_shi(oc),count=re_slo(oc),at=re_shi(an),n=re_slo(an),
+      tb=(4+5*count)+4*op,j=ints_get(g,tb+2,0),t=ints_get(g,tb+3,0),
+      ib=4+5*i,ref=ints_get(g,ib+3,0),trap=ints_get(g,ib+2,0),x=ints_get(g,ib+1,0),
+      nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>416)) ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
         el=(nt==1 ? (op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5 : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n) : (op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==395||op==396||op==397 ? 11 : op==398||op==400 ? 15 : op==399||op==402||op==403||op==404 ? 13 : op==401 ? 9 : op==405 ? 7 : op==406 ? 8 : op==407 ? 28 : op==408 ? 17 : op==409 ? 13 : op>=410&&op<=412 ? 6 : op==413 ? 12 : op==414 ? 9 : op==415 ? 10 : op==416 ? 13 : n)),
         ne0=op==303 && (trap==ints_get(s,13,0) || trap==ints_get(s,14,0)) ? (x>=1 && x<=15 ? 16 : 23) : el
@@ -193,8 +226,8 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
         (t>=0 && (trap<0 || trap>=count || t+4>n)))) ? rs_bad(s) :
     (let can_nxt__97069=i+1<count && ints_get(s,262144+(i+1),0)==0 ? 1 : 0,
         nop=can_nxt__97069==1 ? ints_get(g,4+5*(i+1)+(0),0) : -1,
-        f_66_as=rs_f66as_calc(s,i,g,op,count,ref,trap,x,nop)
-    in rs_span_go2(s,i,g,op,h,count,ne0,f_66_as,can_nxt__97069,nop,x));
+        f_66_as=rs_f66as_calc(s,i,g,oc,re_sp2(ref,trap),nop)
+    in rs_span_go2(s,g,re_sp2(i,op),re_sp2(h,count),ne0,f_66_as+2*can_nxt__97069));
 /// Computes updated state for register-state span.
 fn rs_span(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -204,9 +237,9 @@ fn rs_span(s:ints,i:int,g:ints) -> ints
       (let ne0=(op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : 1) in
        h<0 || h+ne0>=1835008 ? rs_bad(s) :
        let fp=(i>0 && (ints_get(s,16+(i-1),0) & 16777215)>=4194304 ? 1 : 0) in
-       rs_span_end_ne_go(s,g,i,op,h,ne0,0,0,0,0,0,fp,0,0,0,2*fp)) :
+       rs_span_end_ne_go(s,g,re_sp2(i,op),re_sp2(h,ne0),32*fp,32*(2*fp))) :
     let tb=(4+5*count)+4*op in
-    rs_span_chk(s,i,g,op,ints_get(g,tb,0),ints_get(g,tb+1,0),ints_get(g,tb+2,0),ints_get(g,tb+3,0),h,count,ints_get(g,ib+3,0),ints_get(g,ib+2,0),ints_get(g,ib+1,0));
+    rs_span_chk(s,i,g,re_sp2(op,count),h,re_sp2(ints_get(g,tb,0),ints_get(g,tb+1,0)));
 
 /// Computes register-state byte.
 fn rs_byte(x:int,i:int) -> int =
@@ -353,12 +386,14 @@ fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints
     let off=a==0?(is54==1?2:3):a>=1&&a<=127?7+is54:9+is54,dt=a==0?(is54==1?8:6):a>=1&&a<=127?2:0 in
     rs_emit_arr_tail((is54==0 ? (a==0 ? rs_put_i32(s,o,12618072) : a>=1 && a<=127 ? rs_w2(s,o,1220577624,49283+a*65536) : rs_put_i32(rs_w1b(s,o,1220577624,5),o+5,a)) : (a==0 ? rs_b2(s,o,89,88) : a>=1 && a<=127 ? rs_w2(s,o,-1064740775,12616520+a*16777216) : rs_put_i32(rs_b2(rs_put_i32(s,o,-1064740775),o+4,72,5),o+6,a))),o+off,t+dt,is54);
 /// Updates state for register-state 303 tail.
-fn rs_303_tail(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)==ints_len(s3) = (is_t0==1 || is_t1==1) ? ints_set(rs_b1w(s3,o+17,232,(is_t0==1?stub_save+42:stub_save+70)-(p+22)),o+22,80) : sh==1 ? rs_s3(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,117,t<0?256+t:t,80) : ints_set(rs_put_i32(rs_put_i32(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,34063),o+k+7,t),o+k+11,80);
+fn rs_303_tail(s3:ints,op_p:int,t:int,kfl:int,stub_save:int) -> ints ensures ints_len(result)==ints_len(s3) = let o=re_shi(op_p),p=re_slo(op_p),is_t0=(kfl & 1),is_t1=((kfl >> 1) & 1),sh=((kfl >> 2) & 1),k=(kfl >> 3) in (is_t0==1 || is_t1==1) ? ints_set(rs_b1w(s3,o+17,232,(is_t0==1?stub_save+42:stub_save+70)-(p+22)),o+22,80) : sh==1 ? rs_s3(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,117,t<0?256+t:t,80) : ints_set(rs_put_i32(rs_put_i32(rs_b1w(s3,o+k,232,(stub_save+22)-(p+k+5)),o+k+5,34063),o+k+7,t),o+k+11,80);
 /// Updates state for register-state emit 303 continue.
-fn rs_emit_303_go(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints
+fn rs_emit_303_go(s2:ints,op_p:int,xa:int,t:int,flsh:int,stub_save:int) -> ints
   ensures ints_len(result)==ints_len(s2)
-  = (is_t0==1 || is_t1==1) && x>=1 && sp==1 ? ints_set(rs_b1w(s2,o+10,232,((is_t0==1?stub_save+98:stub_save+293)+13*(x-1))-(p+15)),o+15,80) :
-    rs_303_tail(sp==1 ? rs_put_i32(s2,o+10,12878664+a*16777216) : rs_put_i32(rs_put_i32(s2,o+10,12878152),o+13,a),o,p,t,sp==1?14:17,is_t0,is_t1,stub_save,sh);
+  = let o=re_shi(op_p),p=re_slo(op_p),x=re_shi(xa),a=re_slo(xa),
+      is_t0=(flsh & 1),is_t1=((flsh >> 1) & 1),sp=((flsh >> 2) & 1),sh=((flsh >> 3) & 1) in
+    (is_t0==1 || is_t1==1) && x>=1 && sp==1 ? ints_set(rs_b1w(s2,o+10,232,((is_t0==1?stub_save+98:stub_save+293)+13*(x-1))-(p+15)),o+15,80) :
+    rs_303_tail(sp==1 ? rs_put_i32(s2,o+10,12878664+a*16777216) : rs_put_i32(rs_put_i32(s2,o+10,12878152),o+13,a),op_p,t,(sp==1?14:17)*8+is_t0+2*is_t1+4*sh,stub_save);
 
 /// Computes register-state jcc inverse.
 fn rs_jcc_inv(pop:int) -> int =
@@ -371,18 +406,24 @@ fn rs_jcc_dir(pop:int) -> int =
 
 
 /// Computes updated state for register-state emit 4.
-fn rs_emit_4(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints
+fn rs_emit_4(s:ints,o:int,j:int,jb:int,fl:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = p814==1 ? (sh==1 ? rs_b2(s,o,112+jcc,jb) : rs_put_i32(rs_b2(s,o,15,128+jcc),o+2,j)) :
+  = let p814=(fl & 1),sh=((fl >> 1) & 1),jcc=(fl >> 2) in
+    p814==1 ? (sh==1 ? rs_b2(s,o,112+jcc,jb) : rs_put_i32(rs_b2(s,o,15,128+jcc),o+2,j)) :
               (sh==1 ? rs_w1b(s,o,1958774104,jb) : rs_put_i32(rs_w1b(s,o,264275288,132),o+5,j));
 
 
 /// Computes updated state for register-state write opcode hi continue.
-fn rs_write_op_hi_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints
+fn rs_write_op_hi_go(s:ints,i:int,g:ints,opp:int,raw:int,meta:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let pop=p814==1 ? ints_get(g,4+5*(rs_pi(g,i,op))+(0),0) : 0,jcc=p814==1 ? (op==13 ? rs_jcc_dir(pop) : rs_jcc_inv(pop)) : 5 in
+  = let op=re_shi(opp),p=re_slo(opp),o=262144+p,
+      n=(meta & 255),sk=((meta >> 8) & 1),dr=((meta >> 9) & 3),f66as=((meta >> 11) & 1),
+      jcond=(op==4 || op==5 || op==12 || op==13),
+      j=jcond ? ints_get(s,9,0) : 0,sh=jcond && raw>=67108864 ? 1 : 0,jb=j<0 ? 256+j : j,
+      p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,
+      pop=p814==1 ? ints_get(g,4+5*(rs_pi(g,i,op))+(0),0) : 0,jcc=p814==1 ? (op==13 ? rs_jcc_dir(pop) : rs_jcc_inv(pop)) : 5 in
     f66as==1 && (op==83 || op==126 || op==167) ? s :
-    op==4 || (op==13 && p814==1) ? rs_emit_4(s,o,j,jb,p814,sh,jcc) :
+    op==4 || (op==13 && p814==1) ? rs_emit_4(s,o,j,jb,p814+2*sh+4*jcc) :
     op==5 || op==12 ? (op==5 && rs_is_and5(g,i,op,ints_get(g,4+5*(i)+(3),0),ints_get(g,1,0))==1 ? s :
     f66as==1 || sh==1 ? rs_b2(s,o,235,f66as==1?2:jb) : rs_b1w(s,o,233,j)) :
     op==13 && rs_is_i32e(s,g,i,op)==1 ? (let s1__97059=rs_put_i32(s,o,-933017512) in
@@ -401,14 +442,17 @@ fn rs_write_op_hi_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:in
     op>=81 && op<=89 && (((raw >> 24) & 1))==1 ? (sk==1 ? rs_put_i32(s,262144+p,-935770024) : rs_w1b(s,262144+p,961042521,200)) :
     op==81 ? rs_emit_8183(s,p,-1064038456) :
     op==303 ? (let __ia1026_3=ints_get(s,6,0), __ia1026_6=ints_get(g,4+5*(i)+(2),0), __ia1026_7=ints_get(s,12,0) in let __lv1026_0=262144+p,__lv1026_1=__ia1026_6==ints_get(s,13,0)?1:0,__lv1026_2=__lv1026_1==0 && __ia1026_6==ints_get(s,14,0)?1:0,__lv1026_3=__ia1026_3<=127?1:0,__lv1026_4=rs_b1w(rs_b1w(s,__lv1026_0,232,__ia1026_7-(p+5)),__lv1026_0+5,232,(ints_get(s,9,0))) in
- rs_emit_303_go(__lv1026_4,__lv1026_0,p,(ints_get(s,8,0)),__ia1026_3,(ints_get(s,10,0)),__lv1026_1,__lv1026_2,__lv1026_3,__ia1026_7,(ints_get(s,16+(i),0)>=67108864?1:0))) :
+ rs_emit_303_go(__lv1026_4,re_sp2(__lv1026_0,p),re_sp2(ints_get(s,8,0),__ia1026_3),ints_get(s,10,0),__lv1026_1+2*__lv1026_2+4*__lv1026_3+8*(ints_get(s,16+(i),0)>=67108864?1:0),__ia1026_7)) :
     iterate(rs_fill,n,s,g,ints_get(s,4,0),262144+p)));
 
 
 /// Computes updated state for register-state write opcode continue.
-fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints
+fn rs_write_op_go(s:ints,i:int,g:ints,opp:int,raw:int,meta:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = op==28 ? (let o__98099=262144+p,
+  = let op=re_shi(opp),p=re_slo(opp),
+      n=(meta & 255),sk=((meta >> 8) & 1),dr=((meta >> 9) & 3),f66as=((meta >> 11) & 1),
+      a=ints_get(s,6,0),b=ints_get(s,7,0),x=ints_get(s,8,0),t=ints_get(s,10,0) in
+    op==28 ? (let o__98099=262144+p,
         s1=rs_w4(rs_w4(rs_w4(s,o__98099,1480677697,1465276505,1293388620,74830469),o__98099+16,139955532,924618060,2010790221,-752267977),o__98099+32,2010724684,-886486737,2010724685,-745976537),
         s2=rs_w4(rs_w4(s1,o__98099+48,1222084940,-1991719287,-1527513910,1288079692),o__98099+64,-1527527031,1610254665,394873950,1103757644) in
     rs_s3(rs_w3(s2,o__98099+80,199971411,-1070506401,442),o__98099+92,0,201,195)) :
@@ -435,12 +479,14 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op>=32&&op<=33 ? (a>=-128 && a<=127 ? ints_set(rs_b2(s,262144+p,op==33?143:255,op==33?69:117),262144+p+2,a<0?256+a:a) : rs_put_i32(rs_b2(s,262144+p,op==33?143:255,(op==33?69:117)+64),262144+p+2,a)) :
     op==40 || op==54 ? rs_emit_4054(s,p,a,t,op==54?1:0,sk) :
     (let __lv1029_0=262144+p,__lv1029_1=op==4 || op==5 || op==12 || op==13,__lv1029_2=__lv1029_1 ? ints_get(s,9,0) : 0,__lv1029_3=__lv1029_1 && raw>=67108864 ? 1 : 0,__lv1029_4=__lv1029_2<0 ? 256+__lv1029_2 : __lv1029_2 in
-    rs_write_op_hi_go(s,i,g,op,raw,n,sk,dr,p,__lv1029_0,__lv1029_2,__lv1029_4,f66as,__lv1029_3,(op==4 || op==13) ? rs_p814(s,g,i,op) : 0)));
+    rs_write_op_hi_go(s,i,g,opp,raw,meta)));
 
 /// Computes updated state for register-state write opcode.
-fn rs_write_op(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints
+fn rs_write_op(s:ints,i:int,g:ints,opn:int,raw:int,sd:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = rs_write_op_go(s,i,g,op,raw,n,sk,dr,ints_get(s,5,0),ints_get(s,6,0),ints_get(s,7,0),ints_get(s,8,0),ints_get(s,10,0),op==66||op==83||op==126||op==167||op==5||op==12?((raw >> 25) & 1):0);
+  = let op=re_shi(opn),n=re_slo(opn),sk=(sd & 1),dr=(sd >> 1),
+      f66as=op==66||op==83||op==126||op==167||op==5||op==12?((raw >> 25) & 1):0 in
+    rs_write_op_go(s,i,g,re_sp2(op,ints_get(s,5,0)),raw,(n & 255)+256*sk+512*dr+2048*f66as);
 /// Computes updated state for register-state emit cli.
 fn rs_emit_cli(s:ints,o:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -553,10 +599,12 @@ fn rs_emit_cli(s:ints,o:int,op:int) -> ints
     op==416 ? ints_set(rs_s4(rs_s4(rs_s4(s,o,65,90,90,94),o+4,95,184,11,1),o+8,0,0,15,5),o+12,80) :
     ints_set(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(s,o,94,95,72,199),o+4,192,255,255,255),o+8,255,72,133,255),o+12,120,30,73,59),o+16,63,115,25,72),o+20,133,246,120,20),o+24,72,129,254,0),o+28,16,0,0,115),o+32,11,73,139,84),o+36,255,8,49,192),o+40,15,182,4,50),o+44,80);
 /// Computes updated state for register-state write continue.
-fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints
+fn rs_write_go(s:ints,i:int,g:ints,opp:int,raw:int,sd:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sk==0 && ((op>=22 && op<=29) || op==31 || (op>=308 && op<=416) || op==32 || op==33 || op==124 || op==125 || op==126 || op==167 || op==172 || op==302 || op==81 || op==83) ?
-      rs_write_op_go(s,i,g,op,raw,0,(op==33?sk:0),dr,p,op>=32 && op<=33 ? -8*(x+1) : x,op==302 ? (x+y<4 ? 4 : x+y) : y,x,0,op==83||op==126||op==167?((raw >> 25) & 1):0) :
+  = let op=re_shi(opp),p=re_slo(opp),sk=(sd & 1),dr=(sd >> 1),
+      ib=4+5*i,x=ints_get(g,ib+1,0),y=ints_get(g,ib+2,0),ref=ints_get(g,ib+3,0) in
+    sk==0 && ((op>=22 && op<=29) || op==31 || (op>=308 && op<=416) || op==32 || op==33 || op==124 || op==125 || op==126 || op==167 || op==172 || op==302 || op==81 || op==83) ?
+      rs_write_op_go(rs_s3(rs_s4(s,4,0,p,op>=32 && op<=33 ? -8*(x+1) : x,op==302 ? (x+y<4 ? 4 : x+y) : y),8,x,0,0),i,g,opp,raw,256*(op==33?sk:0)+512*dr+2048*(op==83||op==126||op==167?((raw >> 25) & 1):0)) :
     let cnt=ints_get(g,1,0),base=4+5*cnt,tb=base+4*op,t2=ints_get(g,tb+2,0),t3=ints_get(g,tb+3,0),
         at=base+ints_get(g,tb,0)+sk,n=ints_get(g,tb+1,0),
         frame=op==302 || op==307,tot=x+y<4 ? 4 : x+y,
@@ -572,8 +620,8 @@ fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:i
         j=jt-p-(i32e==1?(sh==1?9:13):op==303?(sh==1?6:10):sh==1?(op==4 && p814==0?5:2):(p814==1?6:t2-sk+4)),
         t=(t3>=0 || op==303 || op==40 || op==54 ? (ints_get(s,16+(y),0) & 2097151) : 0)-p-(op==303?(x<=15?21:24)+(f124?0:4):t3-sk+4),
         f66as=op==66||op==83||op==126||op==167||op==5||op==12?((raw >> 25) & 1):0
-    in (op==40 || op==54) && (sk==0 || (op==40 && a==0)) ? rs_write_op_go(s,i,g,op,raw,n,sk,dr,p,a,b,x,t,f66as) :
-       rs_write_op_go(rs_s3(rs_s4(s,4,at,p,a,b),8,x,j,t),i,g,op,raw,n,sk,dr,p,a,b,x,t,f66as);
+    in (op==40 || op==54) && (sk==0 || (op==40 && a==0)) ? rs_write_op_go(rs_s3(rs_s4(s,4,at,p,a,b),8,x,j,t),i,g,opp,raw,(n & 255)+256*sk+512*dr+2048*f66as) :
+       rs_write_op_go(rs_s3(rs_s4(s,4,at,p,a,b),8,x,j,t),i,g,opp,raw,(n & 255)+256*sk+512*dr+2048*f66as);
 /// Computes updated state for register-state write.
 fn rs_write(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -581,7 +629,7 @@ fn rs_write(s:ints,i:int,g:ints) -> ints
     let raw=ints_get(s,16+(i),0),ib=4+5*i,op=ints_get(g,ib,0),p=(raw & 2097151),sk=((raw >> 21) & 1),dr=((raw >> 22) & 3) in
     op==65 ? (((raw >> 24) & 1)==1 ? s : rs_b2(s,262144+p,106,ints_get(g,ib+1,0))) :
     op==66 ? (((raw >> 25) & 1)==1 ? s : rs_emit_66_go(s,262144+p,ints_get(g,ib+1,0),ints_get(g,ib+2,0),dr,dr==2?1:0)) :
-    rs_write_go(s,i,g,op,ints_get(g,ib+1,0),ints_get(g,ib+2,0),ints_get(g,ib+3,0),raw,p,sk,dr);
+    rs_write_go(s,i,g,re_sp2(op,p),raw,sk+2*dr);
 
 /// Computes updated state for register-state publish continue.
 fn rs_publish_go(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints
@@ -617,9 +665,9 @@ fn rs_after_span(s:ints,count:int,entry:int,g:ints) -> ints
     let code_end=ints_get(s,1,0) in
     rs_after_span_go(s,count,entry,g,code_end,(let __ia1021_0=code_end+631 in let __lv1021_0=(__ia1021_0 & 15) in __lv1021_0==0 ? __ia1021_0 : __ia1021_0+(16-__lv1021_0)));
 /// Computes updated state for register-state mark sh.
-fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
+fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,eook:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let j0=jt-p-end_off in ok==1 && j0>=-128 && j0<=127 ? rs_set2(s,16+i,raw+67108864,15,1) : s;
+  = let ok=(eook & 1),end_off=(eook >> 1),j0=jt-p-end_off in ok==1 && j0>=-128 && j0<=127 ? rs_set2(s,16+i,raw+67108864,15,1) : s;
 
 /// Computes updated state for register-state mark short.
 fn rs_mark_short(s:ints,i:int,g:ints) -> ints
@@ -628,10 +676,10 @@ fn rs_mark_short(s:ints,i:int,g:ints) -> ints
     (op>13 && op!=303) || (op!=4 && op!=5 && op!=12 && op!=13 && op!=303) ? s :
     let raw=ints_get(s,16+(i),0),p=(raw & 2097151),count=ints_get(g,1,0) in
     raw>=67108864 ? s :
-    op==303 ? (let y=ints_get(g,4+5*(i)+(2),0),x=ints_get(g,4+5*(i)+(1),0) in y<0 || y>=count || y==ints_get(s,13,0) || y==ints_get(s,14,0) ? s : rs_mark_sh(s,i,raw,(ints_get(s,16+(y),0) & 2097151),p,x<=15?25:28,1)) :
+    op==303 ? (let y=ints_get(g,4+5*(i)+(2),0),x=ints_get(g,4+5*(i)+(1),0) in y<0 || y>=count || y==ints_get(s,13,0) || y==ints_get(s,14,0) ? s : rs_mark_sh(s,i,raw,(ints_get(s,16+(y),0) & 2097151),p,(x<=15?25:28)*2+1)) :
     let p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,i32e=op==13 ? rs_is_i32e(s,g,i,op) : 0,ref=ints_get(g,4+5*(i)+(3),0) in
     ref<0 || ref>=count || (op==13 && p814==0 && i32e==0) || (op==5 && (((raw >> 25) & 1)==1 || rs_is_and5(g,i,op,ref,count)==1)) ? s :
-    rs_mark_sh(s,i,raw,(ints_get(s,16+(rs_tref(g,i,op,ref,count)),0) & 2097151),p,op==4||op==13?(p814==1?6:i32e==1?13:9):5,op==5||op==12||p814==1||i32e==1||((raw >> 21) & 1)==0?1:0);
+    rs_mark_sh(s,i,raw,(ints_get(s,16+(rs_tref(g,i,op,ref,count)),0) & 2097151),p,(op==4||op==13?(p814==1?6:i32e==1?13:9):5)*2+(op==5||op==12||p814==1||i32e==1||((raw >> 21) & 1)==0?1:0));
 /// Computes updated state for register-state reoff.
 fn rs_reoff(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)

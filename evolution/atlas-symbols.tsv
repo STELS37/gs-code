@@ -14951,69 +14951,72 @@ src/selfhost/record-emitter.gs:100	rs_is_m1_end	(s:ints,g:ints,i:int) -> int	-	C
 src/selfhost/record-emitter.gs:105	rs_p66as	(s:ints,i:int) -> int	-	Computes register-state p66as.
 src/selfhost/record-emitter.gs:107	rs_is_l12	(s:ints,g:ints,i:int,op:int) -> int	-	Computes register-state is l12.
 src/selfhost/record-emitter.gs:109	rs_is_i32e	(s:ints,g:ints,i:int,op:int) -> int	-	Computes register-state is i32e.
-src/selfhost/record-emitter.gs:111	rs_span_end_wr	(s:ints,i:int,h:int,ne:int,sk_out:int,f_drop:int,f_rcx:int,fl16:int,f_66_as:int,fcode:int,s15:int) -> ints	-	Computes updated state for register-state span end write.
-src/selfhost/record-emitter.gs:118	rs_im_ok	(s:ints,g:ints,i:int,count:int) -> int	-	Computes register-state im check ok status.
-src/selfhost/record-emitter.gs:123	rs_ne_val	(g:ints,i:int,op:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,f_prev:int,praw:int,p_81_4:int,mode:int,sum124:int) -> int	-	Computes register-state compare unequal value.
-src/selfhost/record-emitter.gs:127	rs_span_end_ne_go	(s:ints,g:ints,i:int,op:int,h:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,sk_out:int,fcode:int,fold124:int,sum124:int,dead:int) -> ints	-	Computes updated state for register-state span end compare unequal continue.
-src/selfhost/record-emitter.gs:137	rs_span_end_b	(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,praw:int,f_prev:int) -> ints	-	Computes updated state for register-state span end byte.
-src/selfhost/record-emitter.gs:154	rs_span_go2	(s:ints,i:int,g:ints,op:int,h:int,count:int,ne0:int,f_66_as:int,can_nxt:int,nop:int,x:int) -> ints	-	Computes updated state for register-state span go2.
-src/selfhost/record-emitter.gs:163	rs_f66as_calc	(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,nop:int) -> int	-	Computes register-state f66as calc.
-src/selfhost/record-emitter.gs:175	rs_tm	(s:ints) -> int	-	Computes register-state tm.
-src/selfhost/record-emitter.gs:177	rs_xm	(s:ints) -> int	-	Computes register-state xm.
-src/selfhost/record-emitter.gs:180	rs_span_chk	(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints	-	Computes updated state for register-state span check.
-src/selfhost/record-emitter.gs:199	rs_span	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state span.
-src/selfhost/record-emitter.gs:212	rs_byte	(x:int,i:int) -> int	-	Computes register-state byte.
-src/selfhost/record-emitter.gs:216	rs_piece_s	(s:ints,w:int) -> int	-	Computes register-state piece set.
-src/selfhost/record-emitter.gs:225	rs_fill	(s:ints,i:int,g:ints,at:int,dst:int) -> ints	-	Computes updated state for register-state fill.
-src/selfhost/record-emitter.gs:231	rs_emit_pin_ls	(s:ints,i:int,p:int,ld:int) -> ints	-	Computes updated state for register-state emit pin ls.
-src/selfhost/record-emitter.gs:235	rs_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for register-state set 3 slots.
-src/selfhost/record-emitter.gs:239	rs_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 4 slots.
-src/selfhost/record-emitter.gs:243	rs_set2	(s:ints,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 2 slots.
-src/selfhost/record-emitter.gs:247	rs_b2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state byte 2.
-src/selfhost/record-emitter.gs:251	rs_b1w	(s:ints,o:int,a:int,v:int) -> ints	-	Updates state for register-state b1w.
-src/selfhost/record-emitter.gs:256	rs_w1b	(s:ints,o:int,v:int,b:int) -> ints	-	Updates state for register-state w1b.
-src/selfhost/record-emitter.gs:261	rs_w2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state w2.
-src/selfhost/record-emitter.gs:266	rs_w3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Computes updated state for register-state w3.
-src/selfhost/record-emitter.gs:270	rs_w4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for register-state w4.
-src/selfhost/record-emitter.gs:274	rs_emit_stub_load_trap	(s:ints,p:int,tgt:int) -> ints	-	Computes updated state for register-state emit stub load trap.
-src/selfhost/record-emitter.gs:280	rs_emit_tramp	(s:ints,k:int,base:int,lt_off:int) -> ints	-	Computes updated state for register-state emit tramp.
-src/selfhost/record-emitter.gs:285	rs_trap_best_wl_one	(s:ints,y:int,c:int) -> ints	-	Computes updated state for register-state trap best wl one.
-src/selfhost/record-emitter.gs:291	rs_trap_best0	(s:ints,i:int) -> ints	-	Computes updated state for register-state trap best0.
-src/selfhost/record-emitter.gs:296	rs_trap_best_wl	(s:ints,k:int) -> ints	-	Computes updated state for register-state trap best wl.
-src/selfhost/record-emitter.gs:301	rs_trap_best	(s:ints,count:int) -> ints	-	Computes updated state for register-state trap best.
-src/selfhost/record-emitter.gs:307	rs_emit_rodata_lea	(s:ints,p:int,x:int,rbase:int) -> ints	-	Computes updated state for register-state emit rodata lea.
-src/selfhost/record-emitter.gs:313	rs_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for register-state copy pool.
-src/selfhost/record-emitter.gs:318	rs_put_i32	(s:ints,b:int,x:int) -> ints	-	Computes updated state for register-state write i32.
-src/selfhost/record-emitter.gs:323	rs_dr_set	(s:ints,o:int,dr:int,want:int,off:int,v:int) -> ints ensures ints_len(result)	-	Updates state for register-state dr set.
-src/selfhost/record-emitter.gs:325	rs_emit_66_go	(s:ints,o:int,a:int,b:int,dr:int,rcx:int) -> ints ensures ints_len(result)	-	Updates state for register-state emit 66 continue.
-src/selfhost/record-emitter.gs:330	rs_emit_as_imm	(s:ints,p:int,sub:int,imm:int,dr:int,sk:int) -> ints	-	Computes updated state for register-state emit as immediate.
-src/selfhost/record-emitter.gs:338	rs_emit_8183	(s:ints,p:int,m:int) -> ints	-	Computes updated state for register-state emit 8183.
-src/selfhost/record-emitter.gs:343	rs_emit_arr_tail	(s:ints,o:int,t:int,is_st:int) -> ints	-	Computes updated state for register-state emit arr tail.
-src/selfhost/record-emitter.gs:348	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints	-	Computes updated state for register-state emit 4054.
-src/selfhost/record-emitter.gs:356	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
-src/selfhost/record-emitter.gs:358	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
-src/selfhost/record-emitter.gs:364	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
-src/selfhost/record-emitter.gs:367	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
-src/selfhost/record-emitter.gs:374	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
-src/selfhost/record-emitter.gs:381	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
-src/selfhost/record-emitter.gs:409	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
-src/selfhost/record-emitter.gs:441	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
-src/selfhost/record-emitter.gs:445	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Computes updated state for register-state emit cli.
-src/selfhost/record-emitter.gs:556	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
-src/selfhost/record-emitter.gs:578	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
-src/selfhost/record-emitter.gs:587	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
-src/selfhost/record-emitter.gs:594	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
-src/selfhost/record-emitter.gs:600	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
-src/selfhost/record-emitter.gs:607	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
-src/selfhost/record-emitter.gs:614	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
-src/selfhost/record-emitter.gs:620	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
-src/selfhost/record-emitter.gs:625	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
-src/selfhost/record-emitter.gs:636	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
-src/selfhost/record-emitter.gs:645	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
-src/selfhost/record-emitter.gs:649	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
-src/selfhost/record-emitter.gs:653	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
-src/selfhost/record-emitter.gs:661	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
-src/selfhost/record-emitter.gs:667	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
+src/selfhost/record-emitter.gs:111	re_sp2	(a:int,b:int) -> int	-	Packs two signed values in [-1048576, 1048575] into one integer.
+src/selfhost/record-emitter.gs:113	re_shi	(p:int) -> int	-	Extracts the high signed value packed by re_sp2.
+src/selfhost/record-emitter.gs:115	re_slo	(p:int) -> int	-	Extracts the low signed value packed by re_sp2.
+src/selfhost/record-emitter.gs:117	rs_span_end_wr	(s:ints,i:int,h:int,ne:int,fl:int,fcs:int) -> ints	-	Computes updated state for register-state span end write.
+src/selfhost/record-emitter.gs:126	rs_im_ok	(s:ints,g:ints,i:int,count:int) -> int	-	Computes register-state im check ok status.
+src/selfhost/record-emitter.gs:131	rs_ne_val	(g:ints,i:int,on:int,fl:int,praw:int,ms:int) -> int	-	Computes register-state compare unequal value.
+src/selfhost/record-emitter.gs:139	rs_span_end_ne_go	(s:ints,g:ints,iop:int,hn:int,flfc:int,fsd:int) -> ints	-	Computes updated state for register-state span end compare unequal continue.
+src/selfhost/record-emitter.gs:158	rs_span_end_b	(s:ints,g:ints,iop:int,hc:int,nfl:int,praw:int) -> ints	-	Computes updated state for register-state span end byte.
+src/selfhost/record-emitter.gs:179	rs_span_go2	(s:ints,g:ints,iop:int,hc:int,ne0:int,fc:int) -> ints	-	Computes updated state for register-state span go2.
+src/selfhost/record-emitter.gs:192	rs_f66as_calc	(s:ints,i:int,g:ints,oc:int,rt:int,nop:int) -> int	-	Computes register-state f66as calc.
+src/selfhost/record-emitter.gs:205	rs_tm	(s:ints) -> int	-	Computes register-state tm.
+src/selfhost/record-emitter.gs:207	rs_xm	(s:ints) -> int	-	Computes register-state xm.
+src/selfhost/record-emitter.gs:210	rs_span_chk	(s:ints,i:int,g:ints,oc:int,h:int,an:int) -> ints	-	Computes updated state for register-state span check.
+src/selfhost/record-emitter.gs:232	rs_span	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state span.
+src/selfhost/record-emitter.gs:245	rs_byte	(x:int,i:int) -> int	-	Computes register-state byte.
+src/selfhost/record-emitter.gs:249	rs_piece_s	(s:ints,w:int) -> int	-	Computes register-state piece set.
+src/selfhost/record-emitter.gs:258	rs_fill	(s:ints,i:int,g:ints,at:int,dst:int) -> ints	-	Computes updated state for register-state fill.
+src/selfhost/record-emitter.gs:264	rs_emit_pin_ls	(s:ints,i:int,p:int,ld:int) -> ints	-	Computes updated state for register-state emit pin ls.
+src/selfhost/record-emitter.gs:268	rs_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for register-state set 3 slots.
+src/selfhost/record-emitter.gs:272	rs_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 4 slots.
+src/selfhost/record-emitter.gs:276	rs_set2	(s:ints,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 2 slots.
+src/selfhost/record-emitter.gs:280	rs_b2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state byte 2.
+src/selfhost/record-emitter.gs:284	rs_b1w	(s:ints,o:int,a:int,v:int) -> ints	-	Updates state for register-state b1w.
+src/selfhost/record-emitter.gs:289	rs_w1b	(s:ints,o:int,v:int,b:int) -> ints	-	Updates state for register-state w1b.
+src/selfhost/record-emitter.gs:294	rs_w2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state w2.
+src/selfhost/record-emitter.gs:299	rs_w3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Computes updated state for register-state w3.
+src/selfhost/record-emitter.gs:303	rs_w4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for register-state w4.
+src/selfhost/record-emitter.gs:307	rs_emit_stub_load_trap	(s:ints,p:int,tgt:int) -> ints	-	Computes updated state for register-state emit stub load trap.
+src/selfhost/record-emitter.gs:313	rs_emit_tramp	(s:ints,k:int,base:int,lt_off:int) -> ints	-	Computes updated state for register-state emit tramp.
+src/selfhost/record-emitter.gs:318	rs_trap_best_wl_one	(s:ints,y:int,c:int) -> ints	-	Computes updated state for register-state trap best wl one.
+src/selfhost/record-emitter.gs:324	rs_trap_best0	(s:ints,i:int) -> ints	-	Computes updated state for register-state trap best0.
+src/selfhost/record-emitter.gs:329	rs_trap_best_wl	(s:ints,k:int) -> ints	-	Computes updated state for register-state trap best wl.
+src/selfhost/record-emitter.gs:334	rs_trap_best	(s:ints,count:int) -> ints	-	Computes updated state for register-state trap best.
+src/selfhost/record-emitter.gs:340	rs_emit_rodata_lea	(s:ints,p:int,x:int,rbase:int) -> ints	-	Computes updated state for register-state emit rodata lea.
+src/selfhost/record-emitter.gs:346	rs_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for register-state copy pool.
+src/selfhost/record-emitter.gs:351	rs_put_i32	(s:ints,b:int,x:int) -> ints	-	Computes updated state for register-state write i32.
+src/selfhost/record-emitter.gs:356	rs_dr_set	(s:ints,o:int,dr:int,want:int,off:int,v:int) -> ints ensures ints_len(result)	-	Updates state for register-state dr set.
+src/selfhost/record-emitter.gs:358	rs_emit_66_go	(s:ints,o:int,a:int,b:int,dr:int,rcx:int) -> ints ensures ints_len(result)	-	Updates state for register-state emit 66 continue.
+src/selfhost/record-emitter.gs:363	rs_emit_as_imm	(s:ints,p:int,sub:int,imm:int,dr:int,sk:int) -> ints	-	Computes updated state for register-state emit as immediate.
+src/selfhost/record-emitter.gs:371	rs_emit_8183	(s:ints,p:int,m:int) -> ints	-	Computes updated state for register-state emit 8183.
+src/selfhost/record-emitter.gs:376	rs_emit_arr_tail	(s:ints,o:int,t:int,is_st:int) -> ints	-	Computes updated state for register-state emit arr tail.
+src/selfhost/record-emitter.gs:381	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints	-	Computes updated state for register-state emit 4054.
+src/selfhost/record-emitter.gs:389	rs_303_tail	(s3:ints,op_p:int,t:int,kfl:int,stub_save:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
+src/selfhost/record-emitter.gs:391	rs_emit_303_go	(s2:ints,op_p:int,xa:int,t:int,flsh:int,stub_save:int) -> ints	-	Updates state for register-state emit 303 continue.
+src/selfhost/record-emitter.gs:399	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
+src/selfhost/record-emitter.gs:402	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
+src/selfhost/record-emitter.gs:409	rs_emit_4	(s:ints,o:int,j:int,jb:int,fl:int) -> ints	-	Computes updated state for register-state emit 4.
+src/selfhost/record-emitter.gs:417	rs_write_op_hi_go	(s:ints,i:int,g:ints,opp:int,raw:int,meta:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
+src/selfhost/record-emitter.gs:450	rs_write_op_go	(s:ints,i:int,g:ints,opp:int,raw:int,meta:int) -> ints	-	Computes updated state for register-state write opcode continue.
+src/selfhost/record-emitter.gs:485	rs_write_op	(s:ints,i:int,g:ints,opn:int,raw:int,sd:int) -> ints	-	Computes updated state for register-state write opcode.
+src/selfhost/record-emitter.gs:491	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Computes updated state for register-state emit cli.
+src/selfhost/record-emitter.gs:602	rs_write_go	(s:ints,i:int,g:ints,opp:int,raw:int,sd:int) -> ints	-	Computes updated state for register-state write continue.
+src/selfhost/record-emitter.gs:626	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
+src/selfhost/record-emitter.gs:635	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
+src/selfhost/record-emitter.gs:642	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
+src/selfhost/record-emitter.gs:648	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
+src/selfhost/record-emitter.gs:655	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
+src/selfhost/record-emitter.gs:662	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
+src/selfhost/record-emitter.gs:668	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,eook:int) -> ints	-	Computes updated state for register-state mark sh.
+src/selfhost/record-emitter.gs:673	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
+src/selfhost/record-emitter.gs:684	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
+src/selfhost/record-emitter.gs:693	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
+src/selfhost/record-emitter.gs:697	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
+src/selfhost/record-emitter.gs:701	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
+src/selfhost/record-emitter.gs:709	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
+src/selfhost/record-emitter.gs:715	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
 src/selfhost/record-projector.gs:5	tf_n	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend n.
 src/selfhost/record-projector.gs:7	tf_f	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend f.
 src/selfhost/record-projector.gs:9	tf_qt	(g:ints,f:int,p:int) -> int	-	Computes typed-record frontend qualifier tag.
@@ -16569,39 +16572,42 @@ src/selfhost/x86-codegen.gs:227	xc_release	(s:ints,n:int,id:int,consumer:int) ->
 src/selfhost/x86-codegen.gs:236	xc_choose	(s:ints,preferred:int,exclude:int) -> int	-	Computes x86-codegen choose.
 src/selfhost/x86-codegen.gs:248	xc_spill	(s:ints,n:int,id:int,r:int) -> ints	-	Computes updated state for x86-codegen spill.
 src/selfhost/x86-codegen.gs:259	xc_save	(s:ints,n:int,id:int,r:int) -> ints	-	Updates state for x86-codegen save.
-src/selfhost/x86-codegen.gs:267	xc_after_release	(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int,x:int,y:int) -> ints	-	Computes updated state for x86-codegen after release.
-src/selfhost/x86-codegen.gs:278	xc_compute_bound	(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int) -> ints	-	Computes updated state for x86-codegen compute bound.
-src/selfhost/x86-codegen.gs:286	xc_cmov	(s:ints,dst:int,src:int) -> ints	-	Computes updated state for x86-codegen cmov.
-src/selfhost/x86-codegen.gs:291	xc_select_emit	(s:ints,n:int,id:int,x:int,y:int,z:int) -> ints	-	Computes updated state for x86-codegen select emit.
-src/selfhost/x86-codegen.gs:301	xc_select_bound	(s:ints,n:int,id:int,a:int,b:int,c:int,x:int,y:int,z:int) -> ints	-	Computes updated state for x86-codegen select bound.
-src/selfhost/x86-codegen.gs:309	xc_select	(s:ints,g:ints,n:int,id:int) -> ints	-	Computes updated state for x86-codegen select.
-src/selfhost/x86-codegen.gs:315	xc_compute	(s:ints,g:ints,n:int,id:int,op:int) -> ints	-	Computes updated state for x86-codegen compute.
-src/selfhost/x86-codegen.gs:324	xc_load_size	(location:int) -> int	-	Computes x86-codegen load size.
-src/selfhost/x86-codegen.gs:329	xc_region_read	(s:ints,op:int,pointer:int,fallback:int) -> ints	-	Computes updated state for x86-codegen region read.
-src/selfhost/x86-codegen.gs:338	xc_region_bytes	(s:ints,op:int,pointer:int,count:int,index:int,fallback:int) -> ints	-	Computes updated state for x86-codegen region bytes.
-src/selfhost/x86-codegen.gs:344	xc_region_release	(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for x86-codegen region release.
-src/selfhost/x86-codegen.gs:349	xc_region_release_tail	(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for x86-codegen region release tail.
-src/selfhost/x86-codegen.gs:355	xc_region_release_last	(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for x86-codegen region release last.
-src/selfhost/x86-codegen.gs:360	xc_region_save	(s:ints,n:int,id:int) -> ints	-	Computes updated state for x86-codegen region save.
-src/selfhost/x86-codegen.gs:366	xc_region	(s:ints,g:ints,n:int,id:int,op:int) -> ints	-	Computes updated state for x86-codegen region.
-src/selfhost/x86-codegen.gs:377	xc_equal_clobber	(s:ints,n:int,r:int) -> ints	-	Computes updated state for x86-codegen equal clobber.
-src/selfhost/x86-codegen.gs:383	xc_equal_prepare	(s:ints,n:int) -> ints	-	Computes updated state for x86-codegen equal prepare.
-src/selfhost/x86-codegen.gs:391	xc_equal_bytes	(s:ints,op:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for x86-codegen equal bytes.
-src/selfhost/x86-codegen.gs:400	xc_equal_bound	(s:ints,g:ints,n:int,id:int,op:int) -> ints	-	Computes updated state for x86-codegen equal bound.
-src/selfhost/x86-codegen.gs:407	xc_emit_node	(s:ints,index:int,g:ints,n:int) -> ints	-	Computes updated state for x86-codegen emit node.
-src/selfhost/x86-codegen.gs:416	xc_frame_op	(s:ints,frame:int,release:bool) -> ints	-	Computes updated state for x86-codegen frame opcode.
-src/selfhost/x86-codegen.gs:423	xc_done	(s:ints,start:int,end:int) -> ints	-	Computes updated state for x86-codegen done.
-src/selfhost/x86-codegen.gs:429	xc_prologue	(s:ints,n:int) -> ints	-	Computes updated state for x86-codegen prologue.
-src/selfhost/x86-codegen.gs:436	xc_finish	(s:ints,n:int) -> ints	-	Computes updated state for x86-codegen finalize.
-src/selfhost/x86-codegen.gs:443	xc_build_window	(work:ints,graph:ints,n:int,origin:int,offset:int) -> ints	-	Computes updated state for x86-codegen build window.
-src/selfhost/x86-codegen.gs:455	xc_scalar_init	(work:ints,n:int,origin:int,offset:int,root:int) -> ints	-	Updates state for x86-codegen scalar initialize.
-src/selfhost/x86-codegen.gs:461	xc_build_scalar_window	(work:ints,graph:ints,n:int,origin:int,offset:int,root:int) -> ints	-	Computes updated state for x86-codegen build scalar window.
-src/selfhost/x86-codegen.gs:469	xc_build_at	(work:ints,graph:ints,n:int,origin:int) -> ints	-	Computes updated state for x86-codegen build at.
-src/selfhost/x86-codegen.gs:475	xc_build	(work:ints,graph:ints,n:int) -> ints	-	Computes updated state for x86-codegen build.
-src/selfhost/x86-codegen.gs:485	xc_prefix_byte	(s:ints,i:int,prefix:ints) -> ints	-	Computes updated state for x86-codegen prefix byte.
-src/selfhost/x86-codegen.gs:490	xc_image_sizes	(s:ints,start:int,end:int) -> ints	-	Updates state for x86-codegen image sizes.
-src/selfhost/x86-codegen.gs:496	xc_prepend	(s:ints,prefix:ints) -> ints	-	Computes updated state for x86-codegen prepend.
-src/selfhost/x86-codegen.gs:506	xc_build_image	(work:ints,graph:ints,prefix:ints,n:int) -> ints	-	Computes updated state for x86-codegen build image.
+src/selfhost/x86-codegen.gs:267	xc_sp2	(a:int,b:int) -> int	-	Packs two signed values in [-1048576, 1048575] into one integer.
+src/selfhost/x86-codegen.gs:269	xc_shi	(p:int) -> int	-	Extracts the high signed value packed by xc_sp2.
+src/selfhost/x86-codegen.gs:271	xc_slo	(p:int) -> int	-	Extracts the low signed value packed by xc_sp2.
+src/selfhost/x86-codegen.gs:273	xc_after_release	(s:ints,g:ints,nid:int,oar:int,ab:int,xy:int) -> ints	-	Computes updated state for x86-codegen after release.
+src/selfhost/x86-codegen.gs:286	xc_compute_bound	(s:ints,g:ints,nid:int,oar:int,ab:int) -> ints	-	Computes updated state for x86-codegen compute bound.
+src/selfhost/x86-codegen.gs:294	xc_cmov	(s:ints,dst:int,src:int) -> ints	-	Computes updated state for x86-codegen cmov.
+src/selfhost/x86-codegen.gs:299	xc_select_emit	(s:ints,n:int,id:int,x:int,y:int,z:int) -> ints	-	Computes updated state for x86-codegen select emit.
+src/selfhost/x86-codegen.gs:309	xc_select_bound	(s:ints,nid:int,ab:int,c:int,xy:int,z:int) -> ints	-	Computes updated state for x86-codegen select bound.
+src/selfhost/x86-codegen.gs:319	xc_select	(s:ints,g:ints,n:int,id:int) -> ints	-	Computes updated state for x86-codegen select.
+src/selfhost/x86-codegen.gs:325	xc_compute	(s:ints,g:ints,n:int,id:int,op:int) -> ints	-	Computes updated state for x86-codegen compute.
+src/selfhost/x86-codegen.gs:334	xc_load_size	(location:int) -> int	-	Computes x86-codegen load size.
+src/selfhost/x86-codegen.gs:339	xc_region_read	(s:ints,op:int,pointer:int,fallback:int) -> ints	-	Computes updated state for x86-codegen region read.
+src/selfhost/x86-codegen.gs:348	xc_region_bytes	(s:ints,op:int,pointer:int,count:int,index:int,fallback:int) -> ints	-	Computes updated state for x86-codegen region bytes.
+src/selfhost/x86-codegen.gs:354	xc_region_release	(s:ints,xc_sp2(nid:int,ab:int),xc_sp2(cd:int) -> ints	-	Computes updated state for x86-codegen region release.
+src/selfhost/x86-codegen.gs:359	xc_region_release_tail	(s:ints,nid:int,ab:int,cd:int) -> ints	-	Computes updated state for x86-codegen region release tail.
+src/selfhost/x86-codegen.gs:366	xc_region_release_last	(s:ints,nid:int,ab:int,cd:int) -> ints	-	Computes updated state for x86-codegen region release last.
+src/selfhost/x86-codegen.gs:372	xc_region_save	(s:ints,n:int,id:int) -> ints	-	Computes updated state for x86-codegen region save.
+src/selfhost/x86-codegen.gs:378	xc_region	(s:ints,g:ints,n:int,id:int,op:int) -> ints	-	Computes updated state for x86-codegen region.
+src/selfhost/x86-codegen.gs:389	xc_equal_clobber	(s:ints,n:int,r:int) -> ints	-	Computes updated state for x86-codegen equal clobber.
+src/selfhost/x86-codegen.gs:395	xc_equal_prepare	(s:ints,n:int) -> ints	-	Computes updated state for x86-codegen equal prepare.
+src/selfhost/x86-codegen.gs:403	xc_equal_bytes	(s:ints,op:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for x86-codegen equal bytes.
+src/selfhost/x86-codegen.gs:412	xc_equal_bound	(s:ints,g:ints,n:int,id:int,op:int) -> ints	-	Computes updated state for x86-codegen equal bound.
+src/selfhost/x86-codegen.gs:419	xc_emit_node	(s:ints,index:int,g:ints,n:int) -> ints	-	Computes updated state for x86-codegen emit node.
+src/selfhost/x86-codegen.gs:428	xc_frame_op	(s:ints,frame:int,release:bool) -> ints	-	Computes updated state for x86-codegen frame opcode.
+src/selfhost/x86-codegen.gs:435	xc_done	(s:ints,start:int,end:int) -> ints	-	Computes updated state for x86-codegen done.
+src/selfhost/x86-codegen.gs:441	xc_prologue	(s:ints,n:int) -> ints	-	Computes updated state for x86-codegen prologue.
+src/selfhost/x86-codegen.gs:448	xc_finish	(s:ints,n:int) -> ints	-	Computes updated state for x86-codegen finalize.
+src/selfhost/x86-codegen.gs:455	xc_build_window	(work:ints,graph:ints,n:int,origin:int,offset:int) -> ints	-	Computes updated state for x86-codegen build window.
+src/selfhost/x86-codegen.gs:467	xc_scalar_init	(work:ints,n:int,origin:int,offset:int,root:int) -> ints	-	Updates state for x86-codegen scalar initialize.
+src/selfhost/x86-codegen.gs:473	xc_build_scalar_window	(work:ints,graph:ints,n:int,origin:int,offset:int,root:int) -> ints	-	Computes updated state for x86-codegen build scalar window.
+src/selfhost/x86-codegen.gs:481	xc_build_at	(work:ints,graph:ints,n:int,origin:int) -> ints	-	Computes updated state for x86-codegen build at.
+src/selfhost/x86-codegen.gs:487	xc_build	(work:ints,graph:ints,n:int) -> ints	-	Computes updated state for x86-codegen build.
+src/selfhost/x86-codegen.gs:497	xc_prefix_byte	(s:ints,i:int,prefix:ints) -> ints	-	Computes updated state for x86-codegen prefix byte.
+src/selfhost/x86-codegen.gs:502	xc_image_sizes	(s:ints,start:int,end:int) -> ints	-	Updates state for x86-codegen image sizes.
+src/selfhost/x86-codegen.gs:508	xc_prepend	(s:ints,prefix:ints) -> ints	-	Computes updated state for x86-codegen prepend.
+src/selfhost/x86-codegen.gs:518	xc_build_image	(work:ints,graph:ints,prefix:ints,n:int) -> ints	-	Computes updated state for x86-codegen build image.
 src/selfhost/x86-control.gs:14	cc_meta	(maxn:int) -> int ensures result	-	Computes x86-control cc meta.
 src/selfhost/x86-control.gs:16	cc_temp	(blocks:int,maxn:int) -> int ensures result	-	Computes x86-control cc temp.
 src/selfhost/x86-control.gs:18	cc_floor	(blocks:int,maxn:int) -> int ensures result	-	Computes x86-control cc floor.
