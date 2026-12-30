@@ -126,7 +126,7 @@ if [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ] && [ "${GS_ATLAS_FORCE:-0}" != "1" ] &&
     "$ROOT/bootstrap/stages/SHA256SUMS" 2>/dev/null || true)"
   _pg_raw="$(printf 'h=%s\nt=%s\ns=%s\nm=%s\n' "$_GS_HEAD" "$_GS_TREE" "$_GS_DIFF_NS" "$_pg_meta" | sha256sum 2>/dev/null || true)"
   _PG_KEY=""
-  case "$_PG_KEY" in *" "*) set -- $_pg_raw; _PG_KEY="$1" ;; esac
+  case "$_pg_raw" in *" "*) set -- $_pg_raw; _PG_KEY="$1" ;; esac
   if [ -z "$_PG_KEY" ] && [ -n "$_pg_raw" ]; then set -- $_pg_raw; _PG_KEY="$1"; fi
   if [ -n "$_PG_KEY" ] && [ -s "$_PG_STAMP" ]; then
     read -r _pg_prev < "$_PG_STAMP" 2>/dev/null || _pg_prev=""
@@ -139,7 +139,7 @@ _pg_write_stamp() {
   _pg_rc=$?
   if [ "$_pg_rc" = "0" ] && [ -n "$_PG_KEY" ]; then
     mkdir -p "$ROOT/.gs-cache" 2>/dev/null || true
-    _pg_tmp="$_PG_STAMP.tmp.$"
+    _pg_tmp="$_PG_STAMP.tmp.$$"
     printf '%s\n' "$_PG_KEY" > "$_pg_tmp" 2>/dev/null && mv -f "$_pg_tmp" "$_PG_STAMP" 2>/dev/null || true
   fi
   [ -n "$_GS_HOOK_MEMO" ] && rm -rf "$_GS_HOOK_MEMO"
