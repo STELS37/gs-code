@@ -619,6 +619,30 @@ fn pr_is_lock_held(s:int) -> int =
    buf_byte(s, 6) == 45 && buf_byte(s, 7) == 104 && buf_byte(s, 8) == 101 &&
    buf_byte(s, 9) == 108 && buf_byte(s, 10) == 100 && buf_byte(s, 11) == 0) ? 1 : 0;
 
+/// Check whether C-string s equals "--no-cache".
+fn pr_is_no_cache(s:int) -> int =
+  (buf_byte(s, 0) == 45 && buf_byte(s, 1) == 45 && buf_byte(s, 2) == 110 &&
+   buf_byte(s, 3) == 111 && buf_byte(s, 4) == 45 && buf_byte(s, 5) == 99 &&
+   buf_byte(s, 6) == 97 && buf_byte(s, 7) == 99 && buf_byte(s, 8) == 104 &&
+   buf_byte(s, 9) == 101 && buf_byte(s, 10) == 0) ? 1 : 0;
+
+/// Populate default repo-local GSPCRS01 stat-cache path in b+6304.
+effect(mmap) fn pr_set_default_cache(b:int, rlen:int) -> int =
+  let _dc_0 = bslice_pack8(b, 6304, 7521962881231054638, 8) in
+  let _dc_1 = bslice_pack8(b, 6312, 8030045074994769765, 8) in
+  let _dc_2 = bslice_pack8(b, 6320, 7960520695898535026, 8) in
+  let _dc_3 = bslice_pack8(b, 6328, 7017580606287720035, 8) in
+  let _dc_4 = bslice_pack8(b, 6336, 6645859, 4) in
+  let plen = 35 in
+  (rlen <= 0 || rlen + 1 + plen >= 510) ?
+    (plen + ((_dc_0 + _dc_1 + _dc_2 + _dc_3 + _dc_4) & 0)) :
+    let _m = pr_memcpy(b, b + 8600, b + 6304, plen) in
+    let _r = pr_memcpy(b, b + 6304, b + 8048, rlen) in
+    let _sl = buf_set_byte(b, 6304 + rlen, 47) in
+    let _p = pr_memcpy(b, b + 6304 + rlen + 1, b + 8600, plen) in
+    let _z = buf_set_byte(b, 6304 + rlen + 1 + plen, 0) in
+    (rlen + 1 + plen) + (((_dc_0 + _dc_1 + _dc_2 + _dc_3 + _dc_4) + _m + _r + _sl + _p + _z) & 0);
+
 /// Check whether C-string s equals "--help" or "-h".
 fn pr_is_help(s:int) -> int =
   ((buf_byte(s, 0) == 45 && buf_byte(s, 1) == 104 && buf_byte(s, 2) == 0) ||
@@ -636,7 +660,7 @@ effect(mmap) fn pr_join_repo_passport(b:int, plen:int, rlen:int) -> int =
   let _z = buf_set_byte(b, 5376 + rlen + 1 + plen, 0) in
   (rlen + 1 + plen) + ((_m + _r + _sl + _p + _z) & 0);
 
-/// Parse CLI args step: supports --check, --apply, --cache, --passport, --repo, --lock, --lock-held, --help/-h.
+/// Parse CLI args step: supports --check, --apply, --cache, --no-cache, --passport, --repo, --lock, --lock-held, --help/-h.
 effect(mmap) fn pr_arg_step(plen:int, i:int, b:int) -> int =
   let idx = i + 1 in
   idx >= cli_argc() ? plen :
@@ -669,6 +693,7 @@ effect(mmap) fn pr_arg_step(plen:int, i:int, b:int) -> int =
   pr_is_lock_held(a) == 1 ? (let _s = pr_set(b, 8024, 1) in plen + (_s & 0)) :
   pr_is_help(a) == 1 ? (let _s = pr_set(b, 8004, 1) in plen + (_s & 0)) :
   pr_is_cache_flag(a) == 1 ? (let _s = pr_set(b, 8000, 1) in plen + (_s & 0)) :
+  pr_is_no_cache(a) == 1 ? (let _s = pr_set(b, 8028, 1) in let _c0 = pr_set(b, 6144, 0) in let _l0 = pr_set(b, 6136, 0) in plen + ((_s + _c0 + _l0) & 0)) :
   pr_is_passport_flag(a) == 1 ? (let _s = pr_set(b, 8000, 2) in plen + (_s & 0)) :
   pr_is_repo_flag(a) == 1 ? (let _s = pr_set(b, 8000, 3) in plen + (_s & 0)) :
   pr_is_lock_flag(a) == 1 ? (let _s = pr_set(b, 8000, 4) in plen + (_s & 0)) :
@@ -689,6 +714,7 @@ effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn m
   let _rp0 = pr_set(b, 8020, 0) in
   let _lh0 = pr_set(b, 8024, 0) in
   let _ce0 = pr_set(b, 6144, 0) in
+  let _nc0 = pr_set(b, 8028, 0) in
   let _cl0 = pr_set(b, 6136, 0) in
   let _dp_0 = bslice_pack8(b, 5376, 8247621641701453921, 8) in
   let _dp_1 = bslice_pack8(b, 5384, 3347132401563676005, 8) in
@@ -697,7 +723,7 @@ effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn m
   let _dp = 30 + ((_dp_0 + _dp_1 + _dp_2 + _dp_3) & 0) in
   let plen0 = iterate(pr_arg_step, 16, _dp, b) in
   pr_get(b, 8004) == 1 ? (
-    let _m = sys_write(1, "usage: gs-passport-resync [-h] (--check | --apply) [--repo REPO] [--passport PASSPORT] [--lock LOCK] [--lock-held] [--cache CACHE]\n", 131) in
+    let _m = sys_write(1, "usage: gs-passport-resync [-h] (--check | --apply) [--repo REPO] [--passport PASSPORT] [--lock LOCK] [--lock-held] [--cache CACHE | --no-cache]\n", 144) in
     let _e = sys_exit(0) in 0 + ((_m + _e) & 0)
   ) :
   (pr_get(b, 8008) == 1 || pr_get(b, 8000) != 0) ? (
@@ -705,6 +731,12 @@ effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn m
     let _e = sys_exit(2) in 2 + ((_m + _e) & 0)
   ) :
   let plen = pr_get(b, 8012) == 1 ? pr_join_repo_passport(b, plen0, pr_get(b, 8016)) : plen0 in
+  let _dcl = (pr_get(b, 6144) == 0 && pr_get(b, 8028) == 0) ? (
+    let _dl = pr_set_default_cache(b, pr_get(b, 8016)) in
+    let _l1 = pr_set(b, 6136, _dl) in
+    let _e1 = pr_set(b, 6144, 1) in
+    0 + ((_l1 + _e1) & 0)
+  ) : 0 in
   let _scl = pr_get(b, 6144) == 1 ? pr_sc_load(b) : 0 in
   let nr = pr_read_passport(b) in
   nr < 0 ? (
@@ -726,7 +758,7 @@ effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn m
       let _1 = sys_write(1, "GS_PASSPORT_RESYNC=PASS mode=check checked=", 43) in
       let _2 = pr_write_u64(b, checked) in
       let _3 = sys_write(1, " drift=0\n", 9) in
-      0 + ((_1 + _2 + _3 + _end + _lits + _ap0 + _cf0 + _hp0 + _bd0 + _hr0 + _rl0 + _rp0 + _lh0 + _ce0 + _cl0 + _scl + _scs + _tot + _out + _ck0 + _dr0) & 0)
+      0 + ((_1 + _2 + _3 + _end + _lits + _ap0 + _cf0 + _hp0 + _bd0 + _hr0 + _rl0 + _rp0 + _lh0 + _ce0 + _nc0 + _cl0 + _dcl + _scl + _scs + _tot + _out + _ck0 + _dr0) & 0)
     ) : (
       let _1 = sys_write(1, "GS_PASSPORT_RESYNC=DRIFT mode=check checked=", 44) in
       let _2 = pr_write_u64(b, checked) in
