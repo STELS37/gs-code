@@ -185,7 +185,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
           wrc < 0 ? (
             let _w = buf_u64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
-          ) : print_summary(b5, tot, 0, tot, 1, 262144 + 32, buf_u64(b5, 160))
+          ) : print_summary(b5, tot, 0, tot, ((1 & 1) | ((262144 + 32) << 1)), buf_u64(b5, 160))
         ) : cmd_full(b4, mlen, obj_len, mfv, buf_u64(b4, 160))
       ) : cmd_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
     ) : cmd_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
@@ -391,7 +391,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
         let _iw = write_nofollow(b7, 495616, 2752512, 96 + tot * 88 + total_sz, 420) in
         let b8 = (_iw != 999999999 && buf_u64(b7, 104) > 0 && tot <= 1040) ? auto_gc_if_needed(b7, tot) : (buf_set_u64(b7, 520016, 0) != 999999999 ? b7 : b7) in
         let gc_rm = buf_u64(b8, 520016) in
-        let _ps = print_link_summary(b8, buf_u64(b8, 96), buf_u64(b8, 104), tot, reloc_cnt, 0, 1056, t0) in
+        let _ps = print_link_summary(b8, ((buf_u64(b8, 96) & 4294967295) | ((buf_u64(b8, 104) & 4294967295) << 32)), tot, reloc_cnt, ((0 & 1) | ((1056) << 1)), t0) in
         (_ps + gc_rm) != 999999999 ? 0 : 0
       )
     )
@@ -524,7 +524,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn g
             wrc < 0 ? (
               let _w = buf_u64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
               _w != 999999999 ? 3 : 3
-            ) : print_link_summary(buf_set_u64(b4h, 520016, 0) != 999999999 ? b4h : b4h, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b4h, 160))
+            ) : print_link_summary(buf_set_u64(b4h, 520016, 0) != 999999999 ? b4h : b4h, ((tot & 4294967295) | ((0 & 4294967295) << 32)), tot, reloc_cnt, ((1 & 1) | ((2752512 + 32) << 1)), buf_u64(b4h, 160))
           )
         ) : gcc_cmd_link_full(b4, mlen, obj_len, mfv, buf_u64(b4, 160))
       ) : gcc_cmd_link_full(b3, mlen, obj_len, mfv, buf_u64(b3, 160))
@@ -679,7 +679,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let _rc = buf_set_u64(b2s, 3400056, 3) in
             (_w + _rc) != 999999999 ? b2s : b2s
           ) : (
-            let _ps = print_link_summary(buf_set_u64(b2s, 520016, 0) != 999999999 ? b2s : b2s, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, buf_u64(b2s, 160)) in
+            let _ps = print_link_summary(buf_set_u64(b2s, 520016, 0) != 999999999 ? b2s : b2s, ((tot & 4294967295) | ((0 & 4294967295) << 32)), tot, reloc_cnt, ((1 & 1) | ((2752512 + 32) << 1)), buf_u64(b2s, 160)) in
             (_ps + buf_set_u64(b2s, 3400056, 0)) != 999999999 ? b2s : b2s
           )
         ) : (
@@ -711,14 +711,14 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // Request  (16 B): 'G','3','I','R', version:u32=1, opcode:u32 (1=fast,2=verify,3=quit,4=ping), seq:u32
 // Response (32 B): 'G','3','I','A', status:u32, seq:u32, flags:u32, total:u32, relocs:u32, relink_us:u64
 // Zero dynamic allocations, fail-closed status=90 on malformed frame, status=42 on tamper.
-/// gs_chunk_cache: gcc emit ipc ack [effect(mmap, write)] (b, status, seq, flags, tot, relocs, elapsed_us) -> int.
-effect(mmap, write) fn gcc_emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elapsed_us:int) -> int =
+/// gs_chunk_cache: gcc emit ipc ack [effect(mmap, write)] (b, sf, seq, tot, relocs, elapsed_us) -> int.
+effect(mmap, write) fn gcc_emit_ipc_ack(b:int, sf:int, seq:int, tot:int, relocs:int, elapsed_us:int) -> int =
   let _h =
     sb(b, 3400128 + 0, 71) + sb(b, 3400128 + 1, 51) +
     sb(b, 3400128 + 2, 73) + sb(b, 3400128 + 3, 65) +
-    bslice_put_u32_le_ret(b, 3400128 + 4, status) +
+    bslice_put_u32_le_ret(b, 3400128 + 4, sf & 4294967295) +
     bslice_put_u32_le_ret(b, 3400128 + 8, seq) +
-    bslice_put_u32_le_ret(b, 3400128 + 12, flags) +
+    bslice_put_u32_le_ret(b, 3400128 + 12, (sf >> 32) & 4294967295) +
     bslice_put_u32_le_ret(b, 3400128 + 16, tot) +
     bslice_put_u32_le_ret(b, 3400128 + 20, relocs) +
     buf_set_u64(b, 3400128 + 24, elapsed_us) in
@@ -737,17 +737,17 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
       let op = magic_ok == 1 ? bslice_get_u32_le(b, 3400064 + 8) : 0 in
       let seq = magic_ok == 1 ? bslice_get_u32_le(b, 3400064 + 12) : 0 in
       (magic_ok == 0 || op < 1 || op > 4) ? (
-        let _a = gcc_emit_ipc_ack(b, 90, seq, 2, 0, 0, 0) in
+        let _a = gcc_emit_ipc_ack(b, 90 | (2 << 32), seq, 0, 0, 0) in
         let _rc = buf_set_u64(b, 3400056, 90) in
         (_a + _rc) != 999999999 ? b : b
       ) : (
         op == 3 ? (
-          let _a = gcc_emit_ipc_ack(b, 0, seq, 0, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
+          let _a = gcc_emit_ipc_ack(b, 0, seq, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
           let _q = buf_set_u64(b, 3400048, 1) + buf_set_u64(b, 3400056, 0) in
           (_a + _q) != 999999999 ? b : b
         ) : (
           op == 4 ? (
-            let _a = gcc_emit_ipc_ack(b, 0, seq, 1, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
+            let _a = gcc_emit_ipc_ack(b, 1 << 32, seq, buf_u64(b, 3400016), buf_u64(b, 3400032), 0) in
             let _rc = buf_set_u64(b, 3400056, 0) in
             (_a + _rc) != 999999999 ? b : b
           ) : (
@@ -758,7 +758,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let obj_len = cdir_len + 4 in
             let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
             mlen <= 0 ? (
-              let _a = gcc_emit_ipc_ack(b0, 2, seq, 0, 0, 0, w24_chc_now_us(b0) - t0) in
+              let _a = gcc_emit_ipc_ack(b0, 2, seq, 0, 0, w24_chc_now_us(b0) - t0) in
               let _rc = buf_set_u64(b0, 3400056, 2) in
               (_a + _rc) != 999999999 ? b0 : b0
             ) : (
@@ -782,11 +782,11 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                 let wrc = osz == total_sz ? total_sz : write_nofollow(b2s, 5632, elf_off, total_sz, 493) in
                 let dt = w24_chc_now_us(b2s) - t0 in
                 wrc < 0 ? (
-                  let _a = gcc_emit_ipc_ack(b2s, 3, seq, 0, tot, reloc_cnt, dt) in
+                  let _a = gcc_emit_ipc_ack(b2s, 3, seq, tot, reloc_cnt, dt) in
                   let _rc = buf_set_u64(b2s, 3400056, 3) in
                   (_a + _rc) != 999999999 ? b2s : b2s
                 ) : (
-                  let _a = gcc_emit_ipc_ack(b2s, 0, seq, 1, tot, reloc_cnt, dt) in
+                  let _a = gcc_emit_ipc_ack(b2s, 1 << 32, seq, tot, reloc_cnt, dt) in
                   let _rc = buf_set_u64(b2s, 3400056, 0) in
                   (_a + _rc) != 999999999 ? b2s : b2s
                 )
@@ -812,7 +812,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                   buf_set_u64(b2s, 3400040, 0) + buf_set_u64(b2s, 3400056, rc)
                 ) in
                 let fl = rc == 42 ? 2 : 0 in
-                let _a = (_qc + _sv) != 999999999 ? gcc_emit_ipc_ack(b2s, rc, seq, fl, buf_u64(b2s, 3400016), buf_u64(b2s, 3400032), dt) : -1 in
+                let _a = (_qc + _sv) != 999999999 ? gcc_emit_ipc_ack(b2s, (rc & 4294967295) | ((fl & 4294967295) << 32), seq, buf_u64(b2s, 3400016), buf_u64(b2s, 3400032), dt) : -1 in
                 _a != 999999999 ? b2s : b2s
               )
             )
