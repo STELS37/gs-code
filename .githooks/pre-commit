@@ -415,15 +415,31 @@ PYEOF
   fi
 fi
 
-# ORPHAN_SCRIPT_GUARD: fail-closed parallel batched A/R/C ratchet (deterministic sorted output)
+# ORPHAN_SCRIPT_GUARD: fail-closed parallel batched A/R/C ratchet with content-addressed stamp
 _oa_new_gs="$(git diff --cached --name-only --diff-filter=ARC -- '*.gs' 2>/dev/null | LC_ALL=C sort || true)"
 if [ -n "$_oa_new_gs" ] && [ -x "$SEED" ]; then
   OA_BIN="$(gs_cached_bin "$ROOT/tools/gs-atlas/gs_atlas.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD compile)" >&2; echo "  WHAT: Failed to compile tools/gs-atlas/gs_atlas.gs" >&2; echo "  WHY:  Orphan-script guard must compile cleanly." >&2; echo "  FIX:  Compile tools/gs-atlas/gs_atlas.gs with --det-compile to inspect the error." >&2; exit 1; }
-  _oa_jobs="${GS_ORPHAN_JOBS:-$(nproc 2>/dev/null || echo 16)}"
-  _oa_err="$(cd "$ROOT" && printf '%s\n' "$_oa_new_gs" | xargs -r -d '\n' -n 1 -P "$_oa_jobs" env -i PATH="" "$OA_BIN" --check-orphans-batch 2>&1)" || {
-    printf '%s\n' "$_oa_err" | grep '^PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD:' | LC_ALL=C sort >&2 || printf '%s\n' "$_oa_err" >&2
-    exit 1
-  }
+  _oa_bin_sha="$(gs_cached_sha256 "$OA_BIN" 2>/dev/null || true)"
+  _oa_list_sha="$(printf '%s\n' "$_oa_new_gs" | sha256sum 2>/dev/null || true)"; _oa_list_sha="${_oa_list_sha%% *}"
+  _oa_pj_sha="$(sha256sum "$ROOT/apps/pure-gs/gs.projects.jsonl" 2>/dev/null || true)"; _oa_pj_sha="${_oa_pj_sha%% *}"
+  _oa_head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo NOHEAD)"
+  _oa_tree="$(git -C "$ROOT" write-tree 2>/dev/null || echo NOTREE)"
+  _oa_stamp="$ROOT/.gs-cache/orphan-guard.stamp"
+  _oa_key="${_oa_bin_sha:-NOBIN}:${_oa_list_sha:-NOLIST}:${_oa_pj_sha:-NOPJ}:${_oa_head}:${_oa_tree}"
+  if [ -n "$_oa_bin_sha" ] && [ -n "$_oa_list_sha" ] && [ -n "$_oa_pj_sha" ] && [ -s "$_oa_stamp" ] && [ "$(cat "$_oa_stamp" 2>/dev/null)" = "$_oa_key" ]; then
+    :
+  else
+    _oa_jobs="${GS_ORPHAN_JOBS:-$(nproc 2>/dev/null || echo 16)}"
+    _oa_err="$(cd "$ROOT" && printf '%s\n' "$_oa_new_gs" | xargs -r -d '\n' -n 1 -P "$_oa_jobs" env -i PATH="" "$OA_BIN" --check-orphans-batch 2>&1)" || {
+      printf '%s\n' "$_oa_err" | grep '^PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD:' | LC_ALL=C sort >&2 || printf '%s\n' "$_oa_err" >&2
+      exit 1
+    }
+    if [ -n "$_oa_bin_sha" ] && [ -n "$_oa_list_sha" ] && [ -n "$_oa_pj_sha" ]; then
+      mkdir -p "$ROOT/.gs-cache"
+      _oa_st="${_oa_stamp}.tmp_$$"
+      printf '%s\n' "$_oa_key" > "$_oa_st" 2>/dev/null && mv -f "$_oa_st" "$_oa_stamp" 2>/dev/null || rm -f "$_oa_st" 2>/dev/null || true
+    fi
+  fi
 fi
 
 # LAUNCHER_P2_FRESHNESS_GUARD: fail-closed parity check between gs_launcher_p2.gs, staged ELF, and SHA256SUMS
