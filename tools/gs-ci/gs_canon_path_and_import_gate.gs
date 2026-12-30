@@ -72,14 +72,16 @@ effect(mmap) fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int = st < 0 
 effect(mmap) fn eq_mem(a:int, b:int, n:int) -> int = n <= 0 ? 1 : (iterate(eq_mem_step, n + 1, 0, a, b, n) == n ? 1 : 0);
 
 /// Fold step that tests for needle ndl at haystack offset pos.
-effect(mmap) fn w27_cpi_find_sub_step(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
+effect(mmap) fn w27_cpi_find_sub_step(pos:int, k:int, hay:int, ndl:int, lens:int) -> int =
+  let hlen = lens >> 32 in
+  let nlen = lens & 4294967295 in
   pos < 0 ? pos :
   pos + nlen > hlen ? 0 - 1 :
   eq_mem(hay + pos, ndl, nlen) == 1 ? (0 - 100 - pos) : pos + 1;
 /// Returns the offset of needle ndl inside haystack hay or -1 if absent.
 effect(mmap) fn w27_cpi_find_sub(hay:int, hlen:int, ndl:int, nlen:int) -> int =
   nlen <= 0 || nlen > hlen ? 0 - 1 :
-  let r = iterate(w27_cpi_find_sub_step, hlen + 1, 0, hay, hlen, ndl, nlen) in
+  let r = iterate(w27_cpi_find_sub_step, hlen + 1, 0, hay, ndl, (hlen << 32) | (nlen & 4294967295)) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
 
 /// Fold step that copies one byte from src to dst.
@@ -900,7 +902,9 @@ effect(mmap) fn db2_find_tab(s:int, n:int) -> int =
   r <= (0 - 100) ? (0 - 100 - r) : (0 - 1);
 
 /// Fold step that checks for duplicate direct-build target keys.
-effect(mmap) fn db2_dup_step(i:int, k:int, mem:int, cnt:int, ls:int, tlen:int) -> int =
+effect(mmap) fn db2_dup_step(i:int, k:int, mem:int, ls:int, ct:int) -> int =
+  let cnt = ct >> 32 in
+  let tlen = ct & 4294967295 in
   i < 0 || i >= cnt ? i :
   let ent = mem + 524288 + i * 16 in
   let elen = w27_cpi_st_get(ent, 8) in
@@ -934,7 +938,7 @@ effect(mmap) fn db2_scan_line(mem:int, ls:int, llen:int, loff:int, track_dup:int
   p6 >= llen ? 2 :
   track_dup == 0 ? 0 :
   let cnt = w27_cpi_st_get(mem + 58320, 0) in
-  let d = iterate(db2_dup_step, cnt + 1, 0, mem, cnt, ls, t1) in
+  let d = iterate(db2_dup_step, cnt + 1, 0, mem, ls, (cnt << 32) | (t1 & 4294967295)) in
   d < 0 ? 3 :
   let ent = mem + 524288 + cnt * 16 in
   let u = w27_cpi_st_set(ent, 0, loff) + w27_cpi_st_set(ent, 8, t1) + w27_cpi_st_set(mem + 58320, 0, cnt + 1) in

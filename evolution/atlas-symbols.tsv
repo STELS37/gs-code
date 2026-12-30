@@ -24323,43 +24323,43 @@ tools/gs-atlas/gs_atlas_pkg_queue.gs:153	pq_line_end_step	(st:int, i:int, rbuf:i
 tools/gs-atlas/gs_atlas_pkg_queue.gs:159	pq_line_end	(rbuf:int, n:int, off:int) -> int	buf	Return index of newline at or after off, or n if EOF.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:166	pq_tab_step	(st:int, i:int, rbuf:int, off:int) -> int	buf	Find index of tab byte in rbuf[off..end), or end if not found.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:172	pq_find_tab	(rbuf:int, off:int, end:int) -> int	buf	Return index of first tab in rbuf[off..end), or end.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:179	pq_find_step	(st:int, i:int, rbuf:int, n:int, idp:int, idn:int) -> int	buf	Step scanning TSV lines for first-column match with idp[0..idn).
-tools/gs-atlas/gs_atlas_pkg_queue.gs:194	pq_find_id	(rbuf:int, n:int, idp:int, idn:int, st:int) -> int	buf	Find line matching first column idp in rbuf[0..n); returns 1 if found and fills st[8]=off, st[16]=eol.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:202	pq_drop_step	(st:int, i:int, rbuf:int, wbuf:int, idp:int, idn:int) -> int	buf	Step copying all lines except those whose first column matches idp[0..idn).
-tools/gs-atlas/gs_atlas_pkg_queue.gs:219	pq_copy_without_id	(rbuf:int, n:int, wbuf:int, idp:int, idn:int, st:int) -> int	buf	Copy rbuf[0..n) into wbuf omitting any row with first column idp; returns new wbuf length.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:227	pq_w_dot	(dst:int, off:int) -> int	buf	Write "." NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:233	pq_w_dash	(dst:int, off:int) -> int	buf	Write "-" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:239	pq_w_cache	(dst:int, off:int) -> int	buf	Write ".gs-cache" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:253	pq_w_qdir	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:279	pq_w_qfile	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/queue.tsv" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:315	pq_w_qtmp	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/queue.tsv.tmp" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:355	pq_w_lfile	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/leases.tsv" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:392	pq_w_ltmp	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/leases.tsv.tmp" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:433	pq_w_rmd	(dst:int, off:int) -> int	buf	Write "atlas-roadmap.tsv" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:455	pq_w_rmd_tmp	(dst:int, off:int) -> int	buf	Write "atlas-roadmap.tsv.tmp" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:481	pq_w_queued	(dst:int, off:int) -> int	buf	Write "QUEUED" at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:491	pq_w_ttl900	(dst:int, off:int) -> int	buf	Write "900" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:499	pq_w_rmd_hdr	(dst:int, off:int) -> int	buf	Write empty atlas-roadmap.tsv schema header at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:598	pq_w_q_hdr	(dst:int, off:int) -> int	buf	Write empty queue.tsv schema header at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:632	pq_w_l_hdr	(dst:int, off:int) -> int	buf	Write empty leases.tsv schema header at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:654	pq_w_st_hdr	(dst:int, off:int) -> int	buf	Write "STATUS=OK ROADMAP_ROWS=" at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:681	pq_w_st_id	(dst:int, off:int) -> int	buf	Write "STATUS=OK ID=" at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:698	pq_w_qrows	(dst:int, off:int) -> int	buf	Write " QUEUE_ROWS=" at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:714	pq_w_queued_kv	(dst:int, off:int) -> int	buf	Write " QUEUED=" at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:726	pq_w_leased_kv	(dst:int, off:int) -> int	buf	Write " LEASED=" at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:738	pq_w_flag_dir	(dst:int, off:int) -> int	buf	Write "--dir" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:748	pq_w_cmd_init	(dst:int, off:int) -> int	buf	Write "init" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:757	pq_w_cmd_enq	(dst:int, off:int) -> int	buf	Write "enqueue" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:769	pq_w_cmd_clm	(dst:int, off:int) -> int	buf	Write "claim" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:779	pq_w_cmd_rel	(dst:int, off:int) -> int	buf	Write "release" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:791	pq_w_cmd_st	(dst:int, off:int) -> int	buf	Write "status" NUL-terminated at dst[off..].
-tools/gs-atlas/gs_atlas_pkg_queue.gs:802	pq_do_init_quiet	(mem:int, dir:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Quietly ensure queue dir and schema-only files exist before mutating.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:833	pq_do_init	(mem:int, dir:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Initialize empty project queue dirs and schema-only TSV files (zero internal GS tasks).
-tools/gs-atlas/gs_atlas_pkg_queue.gs:841	pq_do_enqueue	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Enqueue task id idempotently into .gs-cache/atlas-queue/queue.tsv.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:875	pq_do_claim	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Claim a lease for task id and holder atomically; rejects conflicts, idempotent for same holder.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:915	pq_do_release	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Release a lease owned by holder; rejects mismatched holder, idempotent if unleased.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:947	pq_do_status	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, read, write, close	Print global queue/roadmap/lease counts or per-task status.
-tools/gs-atlas/gs_atlas_pkg_queue.gs:991	main	() -> int	mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat, exit_group	Entry point dispatching packaged local-first Atlas queue subcommands.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:179	pq_find_step	(st:int, i:int, rbuf:int, n:int) -> int	buf	Step scanning TSV lines for first-column match with idp[0..idn).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:196	pq_find_id	(rbuf:int, n:int, idp:int, idn:int, st:int) -> int	buf	Find line matching first column idp in rbuf[0..n); returns 1 if found and fills st[8]=off, st[16]=eol.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:206	pq_drop_step	(st:int, i:int, rbuf:int, wbuf:int) -> int	buf	Step copying all lines except those whose first column matches idp[0..idn).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:225	pq_copy_without_id	(rbuf:int, n:int, wbuf:int, idp:int, idn:int, st:int) -> int	buf	Copy rbuf[0..n) into wbuf omitting any row with first column idp; returns new wbuf length.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:235	pq_w_dot	(dst:int, off:int) -> int	buf	Write "." NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:241	pq_w_dash	(dst:int, off:int) -> int	buf	Write "-" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:247	pq_w_cache	(dst:int, off:int) -> int	buf	Write ".gs-cache" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:261	pq_w_qdir	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:287	pq_w_qfile	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/queue.tsv" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:323	pq_w_qtmp	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/queue.tsv.tmp" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:363	pq_w_lfile	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/leases.tsv" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:400	pq_w_ltmp	(dst:int, off:int) -> int	buf	Write ".gs-cache/atlas-queue/leases.tsv.tmp" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:441	pq_w_rmd	(dst:int, off:int) -> int	buf	Write "atlas-roadmap.tsv" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:463	pq_w_rmd_tmp	(dst:int, off:int) -> int	buf	Write "atlas-roadmap.tsv.tmp" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:489	pq_w_queued	(dst:int, off:int) -> int	buf	Write "QUEUED" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:499	pq_w_ttl900	(dst:int, off:int) -> int	buf	Write "900" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:507	pq_w_rmd_hdr	(dst:int, off:int) -> int	buf	Write empty atlas-roadmap.tsv schema header at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:606	pq_w_q_hdr	(dst:int, off:int) -> int	buf	Write empty queue.tsv schema header at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:640	pq_w_l_hdr	(dst:int, off:int) -> int	buf	Write empty leases.tsv schema header at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:662	pq_w_st_hdr	(dst:int, off:int) -> int	buf	Write "STATUS=OK ROADMAP_ROWS=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:689	pq_w_st_id	(dst:int, off:int) -> int	buf	Write "STATUS=OK ID=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:706	pq_w_qrows	(dst:int, off:int) -> int	buf	Write " QUEUE_ROWS=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:722	pq_w_queued_kv	(dst:int, off:int) -> int	buf	Write " QUEUED=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:734	pq_w_leased_kv	(dst:int, off:int) -> int	buf	Write " LEASED=" at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:746	pq_w_flag_dir	(dst:int, off:int) -> int	buf	Write "--dir" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:756	pq_w_cmd_init	(dst:int, off:int) -> int	buf	Write "init" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:765	pq_w_cmd_enq	(dst:int, off:int) -> int	buf	Write "enqueue" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:777	pq_w_cmd_clm	(dst:int, off:int) -> int	buf	Write "claim" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:787	pq_w_cmd_rel	(dst:int, off:int) -> int	buf	Write "release" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:799	pq_w_cmd_st	(dst:int, off:int) -> int	buf	Write "status" NUL-terminated at dst[off..].
+tools/gs-atlas/gs_atlas_pkg_queue.gs:810	pq_do_init_quiet	(mem:int, dir:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Quietly ensure queue dir and schema-only files exist before mutating.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:841	pq_do_init	(mem:int, dir:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Initialize empty project queue dirs and schema-only TSV files (zero internal GS tasks).
+tools/gs-atlas/gs_atlas_pkg_queue.gs:849	pq_do_enqueue	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Enqueue task id idempotently into .gs-cache/atlas-queue/queue.tsv.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:883	pq_do_claim	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Claim a lease for task id and holder atomically; rejects conflicts, idempotent for same holder.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:923	pq_do_release	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Release a lease owned by holder; rejects mismatched holder, idempotent if unleased.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:955	pq_do_status	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, read, write, close	Print global queue/roadmap/lease counts or per-task status.
+tools/gs-atlas/gs_atlas_pkg_queue.gs:999	main	() -> int	mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat, exit_group	Entry point dispatching packaged local-first Atlas queue subcommands.
 tools/gs-atlas/gs_fed_transport.gs:81	pq_gb	(b:int, o:int) -> int	buf	Read one unsigned byte at offset o from arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:85	pq_sb	(b:int, o:int, v:int) -> int	buf	Write one masked unsigned byte v at offset o in arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:89	pq_g64	(b:int, o:int) -> int	buf	Read one 64-bit word at offset o from arena buffer b.
@@ -28089,17 +28089,17 @@ tools/gs-canon/gs_verify_all_plan.gs:105	qap_hex_step	(ok:int,i:int,p:int)->int	
 tools/gs-canon/gs_verify_all_plan.gs:108	qap_digest	(p:int)->int	buf	Require exact-length digest identity for local recipe eligibility.
 tools/gs-canon/gs_verify_all_plan.gs:111	qap_find_token	(found:int,i:int,t:int,p:int,n:int)->int	buf	Locate one exact catalog gate ID by a token slice.
 tools/gs-canon/gs_verify_all_plan.gs:115	qap_duplicate	(hit:int,i:int,list:int,p:int,n:int)->int	buf	Reject repeated mapping IDs rather than count one gate twice.
-tools/gs-canon/gs_verify_all_plan.gs:118	qap_map_step	(state:int,i:int,t:int,list:int,n:int,ready:int)->int	buf	Resolve one mapped gate ID; LOCAL_CANDIDATE also requires explicit direct-v1 recipe.
-tools/gs-canon/gs_verify_all_plan.gs:127	qap_mapping	(c:int,p:int,ready:int)->int	buf	Validate mapped gate list with nonempty exact existing IDs.
-tools/gs-canon/gs_verify_all_plan.gs:133	qap_local	(t:int,r:int,c:int)->int	buf	Classify a local-ready row without implying execution or approved full release.
-tools/gs-canon/gs_verify_all_plan.gs:147	qap_contract_step	(total:int,i:int,t:int,c:int)->int	buf	Validate each required obligation and aggregate local eligibility.
-tools/gs-canon/gs_verify_all_plan.gs:152	qap_write	(p:int,n:int)->int	write,buf	Write a complete field or fail the receipt.
-tools/gs-canon/gs_verify_all_plan.gs:154	qap_emit_fields	(err:int,col:int,t:int,r:int)->int	write,buf	Print all exact contract fields in order.
-tools/gs-canon/gs_verify_all_plan.gs:158	qap_emit_row	(err:int,i:int,t:int)->int	write,buf	Write an ordered obligation record with mapping and evidence metadata.
-tools/gs-canon/gs_verify_all_plan.gs:163	qap_count	(p:int,v:int)->int	buf,write	Encode two decimal digits for a count <=16; omits leading zero.
-tools/gs-canon/gs_verify_all_plan.gs:167	qap_summary	(s:int,ready:int)->int	write,buf	Print report status without claiming any test executed.
-tools/gs-canon/gs_verify_all_plan.gs:174	qap_invalid	()->int	write,exit_group	Explicit invalid input status, distinct from valid but unresolved plan.
-tools/gs-canon/gs_verify_all_plan.gs:177	main	(x:int)->int	mmap,fs_ro,read,write,close,exit_group	Validate the manifest and catalog; never execute the legacy recipe strings.
+tools/gs-canon/gs_verify_all_plan.gs:118	qap_map_step	(state:int,i:int,t:int,list:int,nr:int)->int	buf	Resolve one mapped gate ID; LOCAL_CANDIDATE also requires explicit direct-v1 recipe.
+tools/gs-canon/gs_verify_all_plan.gs:128	qap_mapping	(c:int,p:int,ready:int)->int	buf	Validate mapped gate list with nonempty exact existing IDs.
+tools/gs-canon/gs_verify_all_plan.gs:134	qap_local	(t:int,r:int,c:int)->int	buf	Classify a local-ready row without implying execution or approved full release.
+tools/gs-canon/gs_verify_all_plan.gs:148	qap_contract_step	(total:int,i:int,t:int,c:int)->int	buf	Validate each required obligation and aggregate local eligibility.
+tools/gs-canon/gs_verify_all_plan.gs:153	qap_write	(p:int,n:int)->int	write,buf	Write a complete field or fail the receipt.
+tools/gs-canon/gs_verify_all_plan.gs:155	qap_emit_fields	(err:int,col:int,t:int,r:int)->int	write,buf	Print all exact contract fields in order.
+tools/gs-canon/gs_verify_all_plan.gs:159	qap_emit_row	(err:int,i:int,t:int)->int	write,buf	Write an ordered obligation record with mapping and evidence metadata.
+tools/gs-canon/gs_verify_all_plan.gs:164	qap_count	(p:int,v:int)->int	buf,write	Encode two decimal digits for a count <=16; omits leading zero.
+tools/gs-canon/gs_verify_all_plan.gs:168	qap_summary	(s:int,ready:int)->int	write,buf	Print report status without claiming any test executed.
+tools/gs-canon/gs_verify_all_plan.gs:175	qap_invalid	()->int	write,exit_group	Explicit invalid input status, distinct from valid but unresolved plan.
+tools/gs-canon/gs_verify_all_plan.gs:178	main	(x:int)->int	mmap,fs_ro,read,write,close,exit_group	Validate the manifest and catalog; never execute the legacy recipe strings.
 tools/gs-canon/gs_verify_bin_common.gs:5	load_file	(path_buf:int, out_buf:int, cap:int) -> int	openat, read, close	[gs_verify_bin_common] load file (path_buf, out_buf, cap) -> int.
 tools/gs-canon/gs_verify_bin_common.gs:13	find_seq_step	(acc:int, i:int, buf:int, pat:int, plen:int) -> int	-	[gs_verify_bin_common] find seq step (acc, i, buf, pat, plen) -> int.
 tools/gs-canon/gs_verify_bin_common.gs:18	find_seq	(buf:int, blen:int, pat:int, plen:int) -> int	-	[gs_verify_bin_common] find seq (buf, blen, pat, plen) -> int.
@@ -28836,83 +28836,83 @@ tools/gs-ci/gs_canon_path_and_import_gate.gs:62	argv_copy_step	(i:int, k:int, id
 tools/gs-ci/gs_canon_path_and_import_gate.gs:67	argv_copy	(idx:int, dst:int) -> int	buf	Copies NUL-terminated CLI argument idx into dst and returns its length.
 tools/gs-ci/gs_canon_path_and_import_gate.gs:70	eq_mem_step	(st:int, k:int, a:int, b:int, n:int) -> int	buf	Fold step that checks byte equality across slices a and b.
 tools/gs-ci/gs_canon_path_and_import_gate.gs:72	eq_mem	(a:int, b:int, n:int) -> int	buf	Returns nonzero when the n-byte buffers a and b are identical.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:75	w27_cpi_find_sub_step	(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Fold step that tests for needle ndl at haystack offset pos.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:80	w27_cpi_find_sub	(hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Returns the offset of needle ndl inside haystack hay or -1 if absent.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:86	w27_cpi_copy_step	(i:int, k:int, dst:int, src:int, n:int) -> int	buf	Fold step that copies one byte from src to dst.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:89	w27_cpi_copy_bytes	(dst:int, src:int, n:int) -> int	buf	Copies n bytes from src into dst.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:92	fmt_u64_rev	(acc:int, k:int, tmp:int) -> int	buf	Fold step that extracts decimal digits in reverse order into tmp.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:100	rev_copy_step	(i:int, k:int, dst:int, tmp:int, n:int) -> int	buf	Fold step that copies reversed decimal digits into dst in forward order.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:104	w27_cpi_write_u64	(fd:int, v:int, tmp:int, out:int) -> int	write, buf	Formats unsigned integer v in decimal and writes it to descriptor fd.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:112	w27_cpi_file_exists	(p:int) -> int	openat, close	Returns nonzero when path p can be opened read-only.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:117	w27_cpi_last_slash_step	(acc:int, k:int, p:int, n:int) -> int	buf	Fold step that tracks the index of the last '/' separator in path p.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:123	check_import_exists	(mem:int, imp_len:int) -> int	openat, close, buf	Resolves a parsed import path relative to the source directory and verifies it exists.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:138	init_needles	(mem:int) -> int	buf	Initializes string needle literals used for import and path scanning in arena mem.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:184	w27_cpi_skip_ws_step	(i:int, k:int, s:int, n:int) -> int	buf	Fold step that advances past leading ASCII whitespace characters.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:186	w27_cpi_skip_ws	(s:int, n:int) -> int	buf	Returns the index of the first non-whitespace byte in s[0..n].
-tools/gs-ci/gs_canon_path_and_import_gate.gs:189	w27_cpi_find_q_step	(i:int, k:int, s:int, n:int) -> int	buf	Fold step that searches for a closing double-quote character.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:191	find_q	(s:int, n:int) -> int	buf	Returns the index of the first double-quote in s[0..n] or -1 if absent.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:196	w27_cpi_scan_line	(mem:int, ls:int, llen:int, check_fs:int) -> int	openat, close, buf	Validates one source line for canonical import and path rules.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:213	emit_issue	(mem:int, rc:int) -> int	write, buf	Prints a structured path/import gate violation message for code rc.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:226	w27_cpi_scan_byte_step	(i:int, k:int, mem:int) -> int	openat, write, close, buf	Fold step that splits a source buffer into lines and scans each one.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:242	scan_one_file	(mem:int, file_len:int) -> int	openat, read, write, close, buf	Loads and scans a single .gs file for canonical path and import violations.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:256	list_byte_step	(i:int, k:int, mem:int) -> int	openat, read, write, close, buf	Fold step that splits a file-list buffer into paths and scans each file.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:273	emit_db_issue	(mem:int, kind:int, tok:int, tlen:int) -> int	openat, write, close, buf	Prints a structured direct-build gate violation for token tok.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:286	file_has_fn_main	(mem:int, path:int) -> int	openat, read, close, buf	Returns nonzero when the .gs source file at path declares a main function.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:295	check_db_shadow	(mem:int, src_ptr:int, src_len:int) -> int	openat, read, close, buf	Checks whether a direct-build target is shadowed by an existing source file.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:319	check_db_token	(mem:int, tok:int, tlen:int) -> int	openat, read, write, close, buf	Validates a single direct-build target token against filesystem and main checks.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:355	db_tok_step	(i:int, k:int, mem:int) -> int	openat, read, write, close, buf	Fold step that scans tokens on a direct-build manifest line.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:370	scan_db_line	(mem:int, ls:int, llen:int, check_fs:int) -> int	openat, read, write, close, buf	Scans one line of a direct-build manifest for policy compliance.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:386	db_line_step	(i:int, k:int, mem:int) -> int	openat, read, write, close, buf	Fold step that iterates over lines of a direct-build manifest buffer.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:401	w27_cpi_do_selftest	(mem:int) -> int	openat, read, write, close, buf	Runs internal self-tests covering path, import, and direct-build gate checks.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:454	sb_put_seed	(dst:int, off:int) -> int	buf	Writes the seed ELF filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:458	sb_put_seed_sha	(dst:int, off:int) -> int	buf	Writes the seed SHA-256 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:462	sb_put_sums	(dst:int, off:int) -> int	buf	Writes the SHA256SUMS filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:466	sb_put_s0	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S0 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:470	sb_put_s1	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S1 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:474	sb_put_s2	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S2 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:478	sb_put_s3	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S3 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:482	sb_put_s4	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S4 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:486	sb_put_s5	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S5 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:490	sb_put_s6	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S6 filename literal into dst at offset off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:494	sb_file_nonempty	(p:int, tmp:int) -> int	openat, read, close, buf	Returns nonzero when file path p exists and is non-empty.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:502	sb_check_dir	(mem:int, dir_len:int) -> int	openat, read, close, buf	Verifies that all required seed-bundle files exist and are non-empty in the directory.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:528	do_check_seed_bundle	(mem:int) -> int	openat, read, write, close, buf	Executes the --check-seed-bundle CLI subcommand and returns 0 on PASS.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:558	pf_u32	(x:int) -> int	buf	Masks integer x to an unsigned 32-bit value.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:560	pf_rotr	(x:int, n:int) -> int	buf	Rotates 32-bit integer x right by n bits.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:565	pf_r32	(p:int, off:int) -> int	buf	Reads a little-endian 32-bit integer at p+off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:568	pf_w32	(p:int, off:int, v:int) -> int	buf	Writes a little-endian 32-bit integer v at p+off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:573	pf_r32_be	(p:int, off:int) -> int	buf	Reads a big-endian 32-bit integer at p+off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:577	pf_w64_le	(p:int, off:int, v:int) -> int	buf	Writes a little-endian 64-bit integer v at p+off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:581	pf_init_k	(kbase:int) -> int	buf	Initializes the 64 SHA-256 round constants at kbase.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:649	pf_init_h	(mem:int) -> int	buf	Initializes the 8 SHA-256 initial hash state words in arena mem.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:658	pf_w_load_step	(i:int, k:int, w:int, blk:int) -> int	buf	Fold step that loads one big-endian 32-bit message schedule word from blk.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:664	pf_w_exp_step	(i:int, k:int, w:int) -> int	buf	Fold step that expands one SHA-256 message schedule word W[16..63].
-tools/gs-ci/gs_canon_path_and_import_gate.gs:675	pf_copy_u32x8_step	(i:int, k:int, dst:int, src:int) -> int	buf	Fold step that copies one 32-bit word of an 8-word SHA-256 state vector.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:679	pf_round_step	(i:int, k:int, mem:int) -> int	buf	Executes one SHA-256 compression round i on working state in mem.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:703	pf_add_h_step	(i:int, k:int, h:int, v:int) -> int	buf	Fold step that adds working variable v into SHA-256 hash accumulator word i.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:707	pf_compress	(mem:int, blk:int) -> int	buf	Compresses one 64-byte message block blk into the SHA-256 state in mem.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:719	pf_zero_step	(i:int, k:int, p:int, off:int) -> int	buf	Fold step that zeroes one byte in the SHA-256 padding tail buffer.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:723	pf_write_be64	(p:int, off:int, v:int) -> int	buf	Writes a big-endian 64-bit integer v at p+off.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:730	pf_hex_digit	(n:int) -> int	buf	Converts a 4-bit nibble n to its lowercase hex ASCII character.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:734	pf_emit_hex_step	(i:int, k:int, h:int, out:int) -> int	buf	Fold step that formats one SHA-256 state word as 8 hex characters.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:744	pf_finalize_buf	(mem:int, tail:int, tlen:int, total:int) -> int	buf	Applies SHA-256 padding and length encoding to the remaining tail buffer.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:761	pf_chunk_step	(bidx:int, k:int, mem:int, nblocks:int) -> int	buf	Fold step that compresses one 64-byte block from the read chunk buffer.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:767	pf_sha_fd_loop	(fd:int, k:int, mem:int) -> int	openat, read, close, buf	Streams descriptor fd in chunks through the SHA-256 compressor.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:786	pf_sha256_file	(mem:int, path:int) -> int	openat, read, close, buf	Computes the lowercase hex SHA-256 digest of file path into arena mem.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:796	pf_check_hex_step	(i:int, k:int, p:int) -> int	buf	Fold step that checks whether byte i of p is a lowercase hex digit.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:800	pf_read_exp_sha	(mem:int, sha_path:int) -> int	openat, read, close, buf	Reads the expected 64-hex SHA-256 digest from sha_path into arena mem.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:809	pf_check_elf_magic	(p:int, tmp:int) -> int	openat, read, close, buf	Returns nonzero when file p starts with the 4-byte ELF magic header.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:817	pf_w_exit_norm	(ws:int) -> int	buf	Extracts the normalized exit code from a wait4 status word ws.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:822	pf_run_det_compile	(mem:int, seed_path:int, src_path:int, out_path:int) -> int	fork, execve, wait4, exit, buf	Runs seed_path --det-compile src_path out_path and verifies exit code 0.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:843	do_preflip_seed_bundle	(mem:int) -> int	openat, read, write, close, fork, execve, wait4, exit, buf	Verifies SHA-256, ELF magic, and deterministic rebuild checks before seed-bundle flip.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:894	db2_find_tab_step	(pos:int, k:int, s:int, n:int) -> int	buf	Fold step that searches for a tab delimiter in slice s[0..n].
-tools/gs-ci/gs_canon_path_and_import_gate.gs:898	db2_find_tab	(s:int, n:int) -> int	buf	Returns the index of the first tab byte in s[0..n] or -1 if absent.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:903	db2_dup_step	(i:int, k:int, mem:int, cnt:int, ls:int, tlen:int) -> int	buf	Fold step that checks for duplicate direct-build target keys.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:911	db2_scan_line	(mem:int, ls:int, llen:int, loff:int, track_dup:int) -> int	buf	Validates one line of the direct-build table for format and uniqueness.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:944	db2_line_step	(i:int, k:int, mem:int) -> int	write, buf	Fold step that scans each line of the direct-build table buffer.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:967	do_check_direct_build	(mem:int) -> int	openat, read, write, close, buf	Executes the --check-direct-build CLI subcommand against the given table.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:991	do_check_db	(mem:int) -> int	openat, read, write, close, buf, exit_group	Executes the legacy --check-db validation subcommand.
-tools/gs-ci/gs_canon_path_and_import_gate.gs:1020	main	() -> int	openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group	Allocates arena memory and dispatches gs_canon_path_and_import_gate CLI modes.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:75	w27_cpi_find_sub_step	(pos:int, k:int, hay:int, ndl:int, lens:int) -> int	buf	Fold step that tests for needle ndl at haystack offset pos.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:82	w27_cpi_find_sub	(hay:int, hlen:int, ndl:int, nlen:int) -> int	buf	Returns the offset of needle ndl inside haystack hay or -1 if absent.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:88	w27_cpi_copy_step	(i:int, k:int, dst:int, src:int, n:int) -> int	buf	Fold step that copies one byte from src to dst.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:91	w27_cpi_copy_bytes	(dst:int, src:int, n:int) -> int	buf	Copies n bytes from src into dst.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:94	fmt_u64_rev	(acc:int, k:int, tmp:int) -> int	buf	Fold step that extracts decimal digits in reverse order into tmp.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:102	rev_copy_step	(i:int, k:int, dst:int, tmp:int, n:int) -> int	buf	Fold step that copies reversed decimal digits into dst in forward order.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:106	w27_cpi_write_u64	(fd:int, v:int, tmp:int, out:int) -> int	write, buf	Formats unsigned integer v in decimal and writes it to descriptor fd.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:114	w27_cpi_file_exists	(p:int) -> int	openat, close	Returns nonzero when path p can be opened read-only.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:119	w27_cpi_last_slash_step	(acc:int, k:int, p:int, n:int) -> int	buf	Fold step that tracks the index of the last '/' separator in path p.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:125	check_import_exists	(mem:int, imp_len:int) -> int	openat, close, buf	Resolves a parsed import path relative to the source directory and verifies it exists.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:140	init_needles	(mem:int) -> int	buf	Initializes string needle literals used for import and path scanning in arena mem.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:186	w27_cpi_skip_ws_step	(i:int, k:int, s:int, n:int) -> int	buf	Fold step that advances past leading ASCII whitespace characters.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:188	w27_cpi_skip_ws	(s:int, n:int) -> int	buf	Returns the index of the first non-whitespace byte in s[0..n].
+tools/gs-ci/gs_canon_path_and_import_gate.gs:191	w27_cpi_find_q_step	(i:int, k:int, s:int, n:int) -> int	buf	Fold step that searches for a closing double-quote character.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:193	find_q	(s:int, n:int) -> int	buf	Returns the index of the first double-quote in s[0..n] or -1 if absent.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:198	w27_cpi_scan_line	(mem:int, ls:int, llen:int, check_fs:int) -> int	openat, close, buf	Validates one source line for canonical import and path rules.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:215	emit_issue	(mem:int, rc:int) -> int	write, buf	Prints a structured path/import gate violation message for code rc.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:228	w27_cpi_scan_byte_step	(i:int, k:int, mem:int) -> int	openat, write, close, buf	Fold step that splits a source buffer into lines and scans each one.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:244	scan_one_file	(mem:int, file_len:int) -> int	openat, read, write, close, buf	Loads and scans a single .gs file for canonical path and import violations.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:258	list_byte_step	(i:int, k:int, mem:int) -> int	openat, read, write, close, buf	Fold step that splits a file-list buffer into paths and scans each file.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:275	emit_db_issue	(mem:int, kind:int, tok:int, tlen:int) -> int	openat, write, close, buf	Prints a structured direct-build gate violation for token tok.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:288	file_has_fn_main	(mem:int, path:int) -> int	openat, read, close, buf	Returns nonzero when the .gs source file at path declares a main function.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:297	check_db_shadow	(mem:int, src_ptr:int, src_len:int) -> int	openat, read, close, buf	Checks whether a direct-build target is shadowed by an existing source file.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:321	check_db_token	(mem:int, tok:int, tlen:int) -> int	openat, read, write, close, buf	Validates a single direct-build target token against filesystem and main checks.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:357	db_tok_step	(i:int, k:int, mem:int) -> int	openat, read, write, close, buf	Fold step that scans tokens on a direct-build manifest line.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:372	scan_db_line	(mem:int, ls:int, llen:int, check_fs:int) -> int	openat, read, write, close, buf	Scans one line of a direct-build manifest for policy compliance.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:388	db_line_step	(i:int, k:int, mem:int) -> int	openat, read, write, close, buf	Fold step that iterates over lines of a direct-build manifest buffer.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:403	w27_cpi_do_selftest	(mem:int) -> int	openat, read, write, close, buf	Runs internal self-tests covering path, import, and direct-build gate checks.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:456	sb_put_seed	(dst:int, off:int) -> int	buf	Writes the seed ELF filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:460	sb_put_seed_sha	(dst:int, off:int) -> int	buf	Writes the seed SHA-256 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:464	sb_put_sums	(dst:int, off:int) -> int	buf	Writes the SHA256SUMS filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:468	sb_put_s0	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S0 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:472	sb_put_s1	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S1 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:476	sb_put_s2	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S2 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:480	sb_put_s3	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S3 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:484	sb_put_s4	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S4 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:488	sb_put_s5	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S5 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:492	sb_put_s6	(dst:int, off:int) -> int	buf	Writes seed-bundle stage S6 filename literal into dst at offset off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:496	sb_file_nonempty	(p:int, tmp:int) -> int	openat, read, close, buf	Returns nonzero when file path p exists and is non-empty.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:504	sb_check_dir	(mem:int, dir_len:int) -> int	openat, read, close, buf	Verifies that all required seed-bundle files exist and are non-empty in the directory.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:530	do_check_seed_bundle	(mem:int) -> int	openat, read, write, close, buf	Executes the --check-seed-bundle CLI subcommand and returns 0 on PASS.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:560	pf_u32	(x:int) -> int	buf	Masks integer x to an unsigned 32-bit value.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:562	pf_rotr	(x:int, n:int) -> int	buf	Rotates 32-bit integer x right by n bits.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:567	pf_r32	(p:int, off:int) -> int	buf	Reads a little-endian 32-bit integer at p+off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:570	pf_w32	(p:int, off:int, v:int) -> int	buf	Writes a little-endian 32-bit integer v at p+off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:575	pf_r32_be	(p:int, off:int) -> int	buf	Reads a big-endian 32-bit integer at p+off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:579	pf_w64_le	(p:int, off:int, v:int) -> int	buf	Writes a little-endian 64-bit integer v at p+off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:583	pf_init_k	(kbase:int) -> int	buf	Initializes the 64 SHA-256 round constants at kbase.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:651	pf_init_h	(mem:int) -> int	buf	Initializes the 8 SHA-256 initial hash state words in arena mem.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:660	pf_w_load_step	(i:int, k:int, w:int, blk:int) -> int	buf	Fold step that loads one big-endian 32-bit message schedule word from blk.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:666	pf_w_exp_step	(i:int, k:int, w:int) -> int	buf	Fold step that expands one SHA-256 message schedule word W[16..63].
+tools/gs-ci/gs_canon_path_and_import_gate.gs:677	pf_copy_u32x8_step	(i:int, k:int, dst:int, src:int) -> int	buf	Fold step that copies one 32-bit word of an 8-word SHA-256 state vector.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:681	pf_round_step	(i:int, k:int, mem:int) -> int	buf	Executes one SHA-256 compression round i on working state in mem.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:705	pf_add_h_step	(i:int, k:int, h:int, v:int) -> int	buf	Fold step that adds working variable v into SHA-256 hash accumulator word i.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:709	pf_compress	(mem:int, blk:int) -> int	buf	Compresses one 64-byte message block blk into the SHA-256 state in mem.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:721	pf_zero_step	(i:int, k:int, p:int, off:int) -> int	buf	Fold step that zeroes one byte in the SHA-256 padding tail buffer.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:725	pf_write_be64	(p:int, off:int, v:int) -> int	buf	Writes a big-endian 64-bit integer v at p+off.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:732	pf_hex_digit	(n:int) -> int	buf	Converts a 4-bit nibble n to its lowercase hex ASCII character.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:736	pf_emit_hex_step	(i:int, k:int, h:int, out:int) -> int	buf	Fold step that formats one SHA-256 state word as 8 hex characters.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:746	pf_finalize_buf	(mem:int, tail:int, tlen:int, total:int) -> int	buf	Applies SHA-256 padding and length encoding to the remaining tail buffer.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:763	pf_chunk_step	(bidx:int, k:int, mem:int, nblocks:int) -> int	buf	Fold step that compresses one 64-byte block from the read chunk buffer.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:769	pf_sha_fd_loop	(fd:int, k:int, mem:int) -> int	openat, read, close, buf	Streams descriptor fd in chunks through the SHA-256 compressor.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:788	pf_sha256_file	(mem:int, path:int) -> int	openat, read, close, buf	Computes the lowercase hex SHA-256 digest of file path into arena mem.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:798	pf_check_hex_step	(i:int, k:int, p:int) -> int	buf	Fold step that checks whether byte i of p is a lowercase hex digit.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:802	pf_read_exp_sha	(mem:int, sha_path:int) -> int	openat, read, close, buf	Reads the expected 64-hex SHA-256 digest from sha_path into arena mem.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:811	pf_check_elf_magic	(p:int, tmp:int) -> int	openat, read, close, buf	Returns nonzero when file p starts with the 4-byte ELF magic header.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:819	pf_w_exit_norm	(ws:int) -> int	buf	Extracts the normalized exit code from a wait4 status word ws.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:824	pf_run_det_compile	(mem:int, seed_path:int, src_path:int, out_path:int) -> int	fork, execve, wait4, exit, buf	Runs seed_path --det-compile src_path out_path and verifies exit code 0.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:845	do_preflip_seed_bundle	(mem:int) -> int	openat, read, write, close, fork, execve, wait4, exit, buf	Verifies SHA-256, ELF magic, and deterministic rebuild checks before seed-bundle flip.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:896	db2_find_tab_step	(pos:int, k:int, s:int, n:int) -> int	buf	Fold step that searches for a tab delimiter in slice s[0..n].
+tools/gs-ci/gs_canon_path_and_import_gate.gs:900	db2_find_tab	(s:int, n:int) -> int	buf	Returns the index of the first tab byte in s[0..n] or -1 if absent.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:905	db2_dup_step	(i:int, k:int, mem:int, ls:int, ct:int) -> int	buf	Fold step that checks for duplicate direct-build target keys.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:915	db2_scan_line	(mem:int, ls:int, llen:int, loff:int, track_dup:int) -> int	buf	Validates one line of the direct-build table for format and uniqueness.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:948	db2_line_step	(i:int, k:int, mem:int) -> int	write, buf	Fold step that scans each line of the direct-build table buffer.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:971	do_check_direct_build	(mem:int) -> int	openat, read, write, close, buf	Executes the --check-direct-build CLI subcommand against the given table.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:995	do_check_db	(mem:int) -> int	openat, read, write, close, buf, exit_group	Executes the legacy --check-db validation subcommand.
+tools/gs-ci/gs_canon_path_and_import_gate.gs:1024	main	() -> int	openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group	Allocates arena memory and dispatches gs_canon_path_and_import_gate CLI modes.
 tools/gs-ci/gs_checks_tsv_guard.gs:10	cg_ub	(b:int, o:int) -> int	buf	Read unsigned byte from buffer at the given offset.
 tools/gs-ci/gs_checks_tsv_guard.gs:12	cg_sb	(b:int, o:int, v:int) -> int	buf	Write low 8 bits of value v to buffer at the given offset.
 tools/gs-ci/gs_checks_tsv_guard.gs:15	cg_eq_step	(acc:int, i:int, st:int) -> int	buf	Loop step helper accumulating eq state.

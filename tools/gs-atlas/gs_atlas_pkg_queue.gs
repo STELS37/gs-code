@@ -176,9 +176,11 @@ effect(mmap) fn pq_find_tab(rbuf:int, off:int, end:int) -> int =
    st & 4294967295);
 
 /// Step scanning TSV lines for first-column match with idp[0..idn).
-effect(mmap) fn pq_find_step(st:int, i:int, rbuf:int, n:int, idp:int, idn:int) -> int =
+effect(mmap) fn pq_find_step(st:int, i:int, rbuf:int, n:int) -> int =
   let off = buf_u64(st, 0) in
   let found = buf_u64(st, 8) in
+  let idp = buf_u64(st, 40) in
+  let idn = buf_u64(st, 48) in
   (found >= 0 || off >= n) ? st :
   (let eol = pq_line_end(rbuf, n, off) in
    let nxt = eol < n ? eol + 1 : n in
@@ -195,14 +197,18 @@ effect(mmap) fn pq_find_id(rbuf:int, n:int, idp:int, idn:int, st:int) -> int =
   let z0 = buf_set_u64(st, 0, 0) in
   let z1 = buf_set_u64(st, 8, 0 - 1) in
   let z2 = buf_set_u64(st, 16, 0) in
-  let z3 = iterate(pq_find_step, 4096, st + ((z0 + z1 + z2) & 0), rbuf, n, idp, idn) in
+  let zp = buf_set_u64(st, 40, idp) in
+  let zn = buf_set_u64(st, 48, idn) in
+  let z3 = iterate(pq_find_step, 4096, st + ((z0 + z1 + z2 + zp + zn) & 0), rbuf, n) in
   buf_u64(st, 8) >= 0 ? (1 + (z3 & 0)) : 0;
 
 /// Step copying all lines except those whose first column matches idp[0..idn).
-effect(mmap) fn pq_drop_step(st:int, i:int, rbuf:int, wbuf:int, idp:int, idn:int) -> int =
+effect(mmap) fn pq_drop_step(st:int, i:int, rbuf:int, wbuf:int) -> int =
   let off = buf_u64(st, 0) in
   let n = buf_u64(st, 24) in
   let wo = buf_u64(st, 32) in
+  let idp = buf_u64(st, 40) in
+  let idn = buf_u64(st, 48) in
   off >= n ? st :
   (let eol = pq_line_end(rbuf, n, off) in
    let nxt = eol < n ? eol + 1 : n in
@@ -220,7 +226,9 @@ effect(mmap) fn pq_copy_without_id(rbuf:int, n:int, wbuf:int, idp:int, idn:int, 
   let z0 = buf_set_u64(st, 0, 0) in
   let z1 = buf_set_u64(st, 24, n) in
   let z2 = buf_set_u64(st, 32, 0) in
-  let z3 = iterate(pq_drop_step, 4096, st + ((z0 + z1 + z2) & 0), rbuf, wbuf, idp, idn) in
+  let zp = buf_set_u64(st, 40, idp) in
+  let zn = buf_set_u64(st, 48, idn) in
+  let z3 = iterate(pq_drop_step, 4096, st + ((z0 + z1 + z2 + zp + zn) & 0), rbuf, wbuf) in
   buf_u64(st, 32) + (z3 & 0);
 
 /// Write "." NUL-terminated at dst[off..].

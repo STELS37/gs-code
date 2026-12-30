@@ -115,7 +115,8 @@ effect(mmap) fn qap_find_token(found:int,i:int,t:int,p:int,n:int)->int=
 effect(mmap) fn qap_duplicate(hit:int,i:int,list:int,p:int,n:int)->int=
   hit==1?1:(i==0||buf_byte(list,i-1)==44)&&qap_eqn(list+i,n,p,n)==1&&buf_byte(list,i+n)==44?1:0;
 /// Resolve one mapped gate ID; LOCAL_CANDIDATE also requires explicit direct-v1 recipe.
-effect(mmap) fn qap_map_step(state:int,i:int,t:int,list:int,n:int,ready:int)->int=
+effect(mmap) fn qap_map_step(state:int,i:int,t:int,list:int,nr:int)->int=
+  let n=nr&4294967295 in let ready=nr>>32 in
   state<0?state:let pos=state&65535 in let count=state>>16 in
   pos>=n?state:
   let p=list+pos in let rem=n-pos in let e=bslice_find_byte(p,0,rem,64) in
@@ -128,7 +129,7 @@ effect(mmap) fn qap_mapping(c:int,p:int,ready:int)->int=
   qap_eq_const(p,45,0,1)==1?(ready==1?0:1):
   let n=bslice_cstr_len(p,4096) in
   n<=0||n>=4096?0:
-  let st=iterate(qap_map_step,n,0,c,p,n,ready) in st>=0&&(st&65535)==n?1:0;
+  let st=iterate(qap_map_step,n,0,c,p,(ready<<32)|(n&4294967295)) in st>=0&&(st&65535)==n?1:0;
 /// Classify a local-ready row without implying execution or approved full release.
 effect(mmap) fn qap_local(t:int,r:int,c:int)->int=
   let cov=qap_field(t,r,4) in let mapping=qap_field(t,r,5) in let evidence=qap_field(t,r,6) in
