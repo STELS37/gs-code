@@ -99,7 +99,7 @@ effect(mmap) fn brg_scan_step(st:int, i:int, src:int, n:int) -> int =
   let lsw = brg_u64(st, 24) in
   let esc = brg_u64(st, 32) in
   (c == 10) ? (
-    let _u = brg_s64(st, 8, 0) + brg_s64(st, 16, 0) + brg_s64(st, 24, 0) + brg_s64(st, 32, 0) in
+    let _u = brg_s64(st, 8, 0) + (ins == 0 ? brg_s64(st, 24, 0) : 0) + brg_s64(st, 32, 0) in
     st + (_u & 0)
   ) :
   (cmt != 0) ? st :
