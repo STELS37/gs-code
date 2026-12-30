@@ -24952,6 +24952,45 @@ tools/gs-atlas/gs_host_edge_scan.gs:637	hes_nl_step	(b: int, j: int) -> int	buf	
 tools/gs-atlas/gs_host_edge_scan.gs:644	hes_impact_line	(b: int, i: int) -> int	buf, write	Scan one JSONL line in --impact mode and write matching lines to stdout.
 tools/gs-atlas/gs_host_edge_scan.gs:665	hes_run_impact	(b: int) -> int	buf, openat, read, write, close	Execute --impact <edges_jsonl> <needle> blast-radius query mode.
 tools/gs-atlas/gs_host_edge_scan.gs:682	main	() -> int	mmap, openat, read, write, close, fs_ro	Entrypoint: dispatch opt-in --host-wrappers, --verify, --impact, or zero-probe ok.
+tools/gs-atlas/gs_lang_lint_advisor.gs:2	rd_u8	(b: int, off: int) -> int	buf	Return unsigned byte at arena[off].
+tools/gs-atlas/gs_lang_lint_advisor.gs:8	wr_u8_z	(b: int, off: int, val: int) -> int	buf	OR byte val into zeroed arena[off].
+tools/gs-atlas/gs_lang_lint_advisor.gs:15	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[2097152 + cur], cursor at 1200.
+tools/gs-atlas/gs_lang_lint_advisor.gs:22	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[1208].
+tools/gs-atlas/gs_lang_lint_advisor.gs:26	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to stdout buffer.
+tools/gs-atlas/gs_lang_lint_advisor.gs:31	dec_push	(b: int, _i: int) -> int	buf	Push decimal digit onto scratch stack at arena[1224..1383].
+tools/gs-atlas/gs_lang_lint_advisor.gs:41	dec_pop	(b: int, _i: int) -> int	buf	Pop decimal digit from scratch stack into stdout buffer.
+tools/gs-atlas/gs_lang_lint_advisor.gs:47	out_dec	(b: int, val: int) -> int	buf	Emit non-negative integer val as ASCII base-10.
+tools/gs-atlas/gs_lang_lint_advisor.gs:55	argv_step	(b: int, i: int) -> int	buf	Copy byte i of cli_argv(arena[1400]) to arena[arena[1408] + i].
+tools/gs-atlas/gs_lang_lint_advisor.gs:64	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn].
+tools/gs-atlas/gs_lang_lint_advisor.gs:72	emit_diag_head	(b: int, line: int) -> int	buf	Emit one diagnostic line with code prefix and 1-based line number.
+tools/gs-atlas/gs_lang_lint_advisor.gs:76	emit_main_no_eff	(b: int, line: int) -> int	buf	Emit DIAG MAIN_NO_EFFECT line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:82	emit_fn_gt6	(b: int, line: int) -> int	buf	Emit DIAG FN_GT6 line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:88	emit_iter_gt6	(b: int, line: int) -> int	buf	Emit DIAG ITER_GT6 line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:94	emit_doc_missing	(b: int, line: int) -> int	buf	Emit DIAG DOC_MISSING line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:100	emit_doc_split	(b: int, line: int) -> int	buf	Emit DIAG DOC_SPLIT line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:106	emit_silent_err	(b: int, line: int) -> int	buf	Emit DIAG SILENT_ERR line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:112	m_doc	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with triple-slash doc comment.
+tools/gs-atlas/gs_lang_lint_advisor.gs:116	m_eff	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with effect(.
+tools/gs-atlas/gs_lang_lint_advisor.gs:120	m_fn	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with fn .
+tools/gs-atlas/gs_lang_lint_advisor.gs:124	m_pub_fn	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with pub fn .
+tools/gs-atlas/gs_lang_lint_advisor.gs:128	m_main	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with fn main().
+tools/gs-atlas/gs_lang_lint_advisor.gs:132	m_iter	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with iterate(.
+tools/gs-atlas/gs_lang_lint_advisor.gs:136	m_ret1	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with return 1.
+tools/gs-atlas/gs_lang_lint_advisor.gs:140	m_ret2	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with return 2.
+tools/gs-atlas/gs_lang_lint_advisor.gs:144	m_sysw	(b: int, p: int) -> int	buf	Return 1 if arena[p..] starts with sys_write(.
+tools/gs-atlas/gs_lang_lint_advisor.gs:149	find_nl_step	(b: int, _i: int) -> int	buf	Advance line end cursor at slot 1612 until newline or EOF.
+tools/gs-atlas/gs_lang_lint_advisor.gs:156	skip_ws_step	(b: int, _i: int) -> int	buf	Advance first-non-space cursor at slot 1620 over spaces and tabs.
+tools/gs-atlas/gs_lang_lint_advisor.gs:164	count_args_step	(b: int, i: int) -> int	buf	Count comma-separated args inside parens starting at slot 1636.
+tools/gs-atlas/gs_lang_lint_advisor.gs:177	count_paren_args	(b: int, p: int) -> int	buf	Count args of paren list starting at '(' at arena[p]; returns arg count.
+tools/gs-atlas/gs_lang_lint_advisor.gs:187	find_lp_step	(b: int, _i: int) -> int	buf	Find '(' starting from slot 1628 within current line.
+tools/gs-atlas/gs_lang_lint_advisor.gs:194	scan_inline_step	(b: int, _i: int) -> int	buf	Advance cursor 1668 across current line to check inline patterns.
+tools/gs-atlas/gs_lang_lint_advisor.gs:212	bump_finding	(b: int, off: int) -> int	buf	Increment finding counter at slot off and total findings at 1596.
+tools/gs-atlas/gs_lang_lint_advisor.gs:218	find_fn_after_eff	(b: int, p: int) -> int	buf	Check if fn keyword appears on the same line starting at p after effect(...).
+tools/gs-atlas/gs_lang_lint_advisor.gs:228	skip_to_rparen_step	(b: int, _i: int) -> int	buf	Advance slot 1628 past matching ')' of effect(...).
+tools/gs-atlas/gs_lang_lint_advisor.gs:239	process_line	(b: int, fns: int, le: int, line: int) -> int	buf	Inspect one line for effect/fn/doc/main/iterate/return defects.
+tools/gs-atlas/gs_lang_lint_advisor.gs:268	scan_line_step	(b: int, _i: int) -> int	buf	Advance line-by-line scan over arena[1472..1480).
+tools/gs-atlas/gs_lang_lint_advisor.gs:286	finish_lint	(b: int) -> int	buf, write	Emit summary line and return 0 if findings==0 else 1.
+tools/gs-atlas/gs_lang_lint_advisor.gs:311	main	() -> int	mmap, openat, read, write, close	Entrypoint: gs_lang_lint_advisor <file.gs>.
 tools/gs-atlas/gs_migration_frontier.gs:10	rd_u8	(b: int, off: int) -> int	buf	Read one byte from arena offset off.
 tools/gs-atlas/gs_migration_frontier.gs:14	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena offset off (preserving neighbors).
 tools/gs-atlas/gs_migration_frontier.gs:24	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[16384 + cur] (cap 65000).
