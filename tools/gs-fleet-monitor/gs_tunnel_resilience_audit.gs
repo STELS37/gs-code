@@ -1191,7 +1191,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64) fn ug_exec_phase_a(u
   let np = ug_scan_proj(ug, proj) in
   np < 0 ? (
     emit == 1 ? (
-      66 + (sys_write(2, "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: ensure /srv/projects or <check-root>/srv/projects exists\n", 151) & 0)
+      66 + (sys_write(2, "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: pass --projects-root or set GS_PROJECTS_ROOT\n", 139) & 0)
     ) : 66
   ) : (
     let nw = ug_scan_wants(ug, etcp) in

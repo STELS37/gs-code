@@ -42,26 +42,26 @@ effect(mmap) fn pgt_has_shkc(b:int, n:int) -> int =
   let limit = n < 25 ? 0 : (n - 24) in
   iterate(pgt_shkc_step, limit, 0, b) < 0 ? 1 : 0;
 
-/// Checks that /root/.ssh/mcp_fleet_ed25519 opens with O_NOFOLLOW and is non-empty.
-effect(openat, read, close) fn pgt_check_key(tmp:int) -> int =
-  let fd = sys_openat(0 - 100, "/root/.ssh/mcp_fleet_ed25519\0", 131072, 0) in
+/// Checks that an explicit SSH key path opens with O_NOFOLLOW and is non-empty.
+effect(openat, read, close) fn pgt_check_key(tmp:int, path:int) -> int =
+  let fd = path > 0 ? sys_openat(0 - 100, path, 131072, 0) : (0 - 1) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, tmp, 16) in
     let _c = sys_close(fd) in
     (n > 0 ? 0 : 1) + (_c & 0)
   );
 
-/// Checks that /root/.ssh/known_hosts opens with O_NOFOLLOW and is non-empty.
-effect(openat, read, close) fn pgt_check_kh(tmp:int) -> int =
-  let fd = sys_openat(0 - 100, "/root/.ssh/known_hosts\0", 131072, 0) in
+/// Checks that an explicit known_hosts path opens with O_NOFOLLOW and is non-empty.
+effect(openat, read, close) fn pgt_check_kh(tmp:int, path:int) -> int =
+  let fd = path > 0 ? sys_openat(0 - 100, path, 131072, 0) : (0 - 1) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, tmp, 16) in
     let _c = sys_close(fd) in
     (n > 0 ? 0 : 1) + (_c & 0)
   );
 
-/// Verifies unit fd and optional SSH key/known_hosts files.
-effect(openat, read, close, mmap, write, exit_group) fn pgt_check_fd(fd:int, check_ssh:int, buf:int) -> int =
+/// Verifies unit fd and optional explicit SSH key/known_hosts paths.
+effect(openat, read, close, mmap, write, exit_group) fn pgt_check_fd(fd:int, check_ssh:int, buf:int, key_p:int, kh_p:int) -> int =
   fd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_ssgc_pg16_tunnel_guard\",\"salt\":138101,\"state\":\"IO_ERR\"}\n", 81) in
     sys_exit(2 + (w & 0))
@@ -69,8 +69,8 @@ effect(openat, read, close, mmap, write, exit_group) fn pgt_check_fd(fd:int, che
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
     let ok_u = (n >= 46 && pgt_has_fwd(buf, n) == 1 && pgt_has_shkc(buf, n) == 1) ? 0 : 1 in
-    let ok_k = (ok_u == 0 && check_ssh == 1) ? pgt_check_key(buf) : ok_u in
-    let ok_all = (ok_k == 0 && check_ssh == 1) ? pgt_check_kh(buf) : ok_k in
+    let ok_k = (ok_u == 0 && check_ssh == 1) ? pgt_check_key(buf, key_p) : ok_u in
+    let ok_all = (ok_k == 0 && check_ssh == 1) ? pgt_check_kh(buf, kh_p) : ok_k in
     ok_all == 0 ? (
       let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_ssgc_pg16_tunnel_guard\",\"salt\":138101,\"state\":\"PRECHECK_OK\"}\n", 85) in
       sys_exit(0 + ((w + _c) & 0))
@@ -106,8 +106,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? pgt_selftest(buf) :
-  argc == 1 ? pgt_check_fd(sys_openat(0 - 100, "/etc/systemd/system/ssgc-mail-pg16-backup-tunnel.service\0", 131072, 0), 1, buf) :
-  argc == 2 ? pgt_check_fd(sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), 0, buf) : (
+  argc == 2 ? pgt_check_fd(sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), 0, buf, 0, 0) :
+  argc == 4 ? pgt_check_fd(sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), 1, buf, cli_argv_ptr(2), cli_argv_ptr(3)) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_ssgc_pg16_tunnel_guard\",\"salt\":138101,\"state\":\"ARGS_ERR\"}\n", 83) in
     sys_exit(2 + (w & 0))
   );

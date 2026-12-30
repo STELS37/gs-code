@@ -1552,7 +1552,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_do_pn_au
     dfd < 0 ? (let w = sys_write(2, "PROJECT_NAMESPACE_OPEN_FAILED\n", 30) in 79 + (w & 0)) : (
       let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in let cfg = mem + 350160 in
       let _c = buf_set_u64(cfg,0,mem+352000)+buf_set_u64(cfg,8,0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(ts,0))+buf_set_u64(cfg,32,dfd) in
-      let _bs = iterate(fg_pn_batch_step, 16, 0, cfg + ((_ct + _z + _c) & 0)) in let _cl = sys_close(dfd) in let ob = mem + 351200 in let _p0 = sys_write(1, "PROJECT_NAMESPACE_GS_AUDIT=OK root=/srv/projects keep=", 54) in
+      let _bs = iterate(fg_pn_batch_step, 16, 0, cfg + ((_ct + _z + _c) & 0)) in let _cl = sys_close(dfd) in let ob = mem + 351200 in let _p0 = sys_write(1, "PROJECT_NAMESPACE_GS_AUDIT=OK root=<GS_PROJECTS_ROOT> keep=", 59) in
       let l1 = fg_wr_dec_f(ob, 0, buf_u64(mem, 351000), mem + 350128) in let _p1 = sys_write(1, ob + ((_bs + _cl + _p0) & 0), l1) in
       let _p2 = sys_write(1, " quarantine_candidates=", 23) in let l2 = fg_wr_dec_f(ob, 0, buf_u64(mem, 351008), mem + 350128) in
       let _p3 = sys_write(1, ob + ((_p1 + _p2) & 0), l2) in let w = sys_write(1, " wt_move=0 review=0\n", 20 + (_p3 & 0)) in

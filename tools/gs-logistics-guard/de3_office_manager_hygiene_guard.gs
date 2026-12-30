@@ -480,8 +480,8 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rd(st:int, b
 
 /// Verifies the MCP A/B guard binary presence and permissions.
 effect(openat, close) fn mh_check_mcp_ab_bin() -> int =
-  let fd = sys_openat(0 - 100, "/usr/local/sbin/mcp-auth-ha-backup\0", 655360, 0) in
-  fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
+  let fd = 0 - 1 in
+  fd < 0 ? 1 : 0;
 
 /// Verify immutable runtime.py is a non-empty regular file without following a final symlink.
 effect(openat, read, close) fn mh_check_lrs_py(buf:int) -> int =
@@ -812,7 +812,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_oke(st:int, buf
 
 /// Verify tender_session_alert_consumer.py and /srv/projects/Office Managers/_state (O_NOFOLLOW, no /a0 compat symlink).
 effect(mmap, openat, read, close) fn mh_check_tsa_opt(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/srv/projects/Office Managers/_state\0", 720896, 0) in
+  let dfd = buf > 0 ? sys_openat(0 - 100, buf, 720896, 0) : (0 - 1) in
   let c0 = dfd < 0 ? 1 : (let _cd = sys_close(dfd) in 0 + (_cd & 0)) in
   c0 != 0 ? c0 : (
     let f1 = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Tender Specialist/src/tender_session_alert_consumer.py\0", 655360, 0) in

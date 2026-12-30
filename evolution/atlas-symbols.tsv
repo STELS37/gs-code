@@ -36256,9 +36256,9 @@ tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:28	pgt_fwd_step	(acc:int,
 tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:32	pgt_shkc_step	(acc:int, _k:int, b:int) -> int	buf	Single scan step for StrictHostKeyChecking=yes marker: -1=found, >=0=next offset.
 tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:36	pgt_has_fwd	(b:int, n:int) -> int	buf	Scans [0..n) for port forward marker.
 tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:41	pgt_has_shkc	(b:int, n:int) -> int	buf	Scans [0..n) for StrictHostKeyChecking=yes marker.
-tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:46	pgt_check_key	(tmp:int) -> int	openat, read, close	Checks that /root/.ssh/mcp_fleet_ed25519 opens with O_NOFOLLOW and is non-empty.
-tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:55	pgt_check_kh	(tmp:int) -> int	openat, read, close	Checks that /root/.ssh/known_hosts opens with O_NOFOLLOW and is non-empty.
-tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:64	pgt_check_fd	(fd:int, check_ssh:int, buf:int) -> int	openat, read, close, buf, write, exit_group	Verifies unit fd and optional SSH key/known_hosts files.
+tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:46	pgt_check_key	(tmp:int, path:int) -> int	openat, read, close	Checks that an explicit SSH key path opens with O_NOFOLLOW and is non-empty.
+tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:55	pgt_check_kh	(tmp:int, path:int) -> int	openat, read, close	Checks that an explicit known_hosts path opens with O_NOFOLLOW and is non-empty.
+tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:64	pgt_check_fd	(fd:int, check_ssh:int, buf:int, key_p:int, kh_p:int) -> int	openat, read, close, buf, write, exit_group	Verifies unit fd and optional explicit SSH key/known_hosts paths.
 tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:84	pgt_selftest	(buf:int) -> int	buf, write, exit_group	Runs built-in self-tests for forward and StrictHostKeyChecking matchers.
 tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs:104	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point dispatching ssgc-mail-pg16-backup-tunnel guard or selftest.
 tools/gs-logistics-guard/de3_tender_session_alert_guard.gs:13	tsa_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
