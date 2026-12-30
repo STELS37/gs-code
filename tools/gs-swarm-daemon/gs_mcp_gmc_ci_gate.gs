@@ -1,3 +1,9 @@
+// Module: tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs
+// Role: Pure-GS zero-libc unified CI gate for slot50 (gmc.elf) and gsd1-persist (gs_mcp_stdio.elf).
+// Returns: Exit code 0 on passing mode assertions; rc=2 on missing/unknown mode, rc=1 on assertion failure.
+// Effects: Spawns target ELF (arg2 overrides .gs-cache/cas/<bin>) and allocates anonymous mmap buffers.
+// Safety: Fail-closed mode validation with explicit rc=2/rc=1 exit paths and bounded slice I/O.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 // tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs — Pure-GS zero-libc CI gate
 // Unified entrypoint for:

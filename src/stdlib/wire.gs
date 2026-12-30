@@ -1,3 +1,9 @@
+// Module: src/stdlib/wire.gs
+// Role: Pure-GS byte-oriented wire encoding primitives over packed little-endian u32 word buffers.
+// Returns: Status code (1 complete, 2 malformed, 3 output capacity, 4 geometry) and 8-word header slots.
+// Effects: Pure in-memory reads/writes over caller-owned ints capacity; zero I/O, zero libc.
+// Safety: Failure always publishes count=0; no host strings and strict caller-owned capacity bounds.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Byte-oriented wire encodings. Input and output use packed little-endian
 // u32 words, not host strings. Header: status, byte start, byte count,
 // pending, accumulator, padding state, reserved, reserved.

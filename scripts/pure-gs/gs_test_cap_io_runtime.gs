@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_test_cap_io_runtime.gs
+// Role: Pure-GS zero-libc test harness for capability-based I/O runtime (imports std/slice.gs).
+// Returns: Exit code 0 on passing cap-IO runtime assertions; non-zero via cior_fail_msg on mismatch.
+// Effects: Declares proc, fs_ro, fs_rw, and mmap effects for fd/runtime test execution; zero libc.
+// Safety: Bounded destination capacity in cior_read_all_fd and explicit substring/assertion checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 /// W22 gs test cap io runtime 061ca0 find sub (hay, hlen, ndl, nlen, st) -> int.

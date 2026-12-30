@@ -1,3 +1,9 @@
+// Module: selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs
+// Role: Pure-GS zero-libc replacement for parity_3775_runner.c (imports std/arena.gs, std/slice.gs).
+// Returns: Exit code 0 on passing parity-3775 checks; non-zero on mismatch or runner failure.
+// Effects: Standalone CLI execution (--cli --no-isolate --regions 0 --scalars 0); zero libc.
+// Safety: Unsigned 8-bit byte masking (& 255) and explicit arena/slice buffer bounds checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/arena.gs"
 import "std/slice.gs";
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/parity-3775/parity_3775_runner.c

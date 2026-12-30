@@ -1,3 +1,9 @@
+// Module: tools/gs-atlas/gs_fed_transport.gs
+// Role: Standalone pure-GS zero-libc content-addressed bundle transport helper (TCP, zero SSH keys).
+// Returns: Exit code 0 on verified transfer/resume; fail-closed RC=1 on bad token or 1-byte tamper.
+// Effects: Single 1 MiB anonymous sys_mmap_rw arena; streams AEAD-framed chunks over TCP (FD_DELTA=0).
+// Safety: RFC 8439 ChaCha20-Poly1305 AEAD, per-chunk SHA-256 + whole-bundle digest, ephemeral token auth.
+// Invariants: DET=2/2 zero-libc ELF64 (zero brk), fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // tools/gs-atlas/gs_fed_transport.gs
 // DE3-FED-TRANSPORT-225400 (salt 225400..225409)
 // Standalone pure-GS zero-libc content-addressed bundle transport helper.

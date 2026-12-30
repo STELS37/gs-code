@@ -1,3 +1,9 @@
+// Module: selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs
+// Role: Phase 2.5aw..bk TLS 1.3 Extension Gate (g48..g61: 280/280 fail-closed checks).
+// Returns: Region result (--regions 1 --scalars 0); s[0]=all_ok(1), s[1]=passed(280), s[3]=fail(0).
+// Effects: Pure in-memory extension verification over caller-supplied region geometry; zero libc.
+// Safety: Split out to respect S1/S2/S3 single-file inventory caps; fail-closed across g48..g61.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh/bi/bj/bk TLS 1.3 Extension Gate (g48..g61: 280/280 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1208/1208 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)

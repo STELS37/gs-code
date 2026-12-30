@@ -1,3 +1,9 @@
+// Module: tools/gs-gso-linker/gs_chunk_cache_common.gs
+// Role: Shared pure-GS zero-libc chunk cache helpers for gs-gso-linker (imports std/slice.gs, std/sha256.gs).
+// Returns: Integer byte/status values and SHA-256 cache-key helpers from caller-owned buffers.
+// Effects: Declares mmap effect for buffer byte reads/writes (buf_byte); zero libc.
+// Safety: Unsigned 8-bit masking (& 255) and bounded slice/hash helper calls across cache entries.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 
 import "std/slice.gs";
 import "std/sha256.gs";

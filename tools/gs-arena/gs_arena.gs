@@ -1,3 +1,9 @@
+// Module: tools/gs-arena/gs_arena.gs
+// Role: Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh (imports std/slice.gs).
+// Returns: Exit code 0 on passing arena command execution; non-zero on invalid args or arena error.
+// Effects: Standalone CLI (--cli --no-isolate --regions 0 --scalars 0) operating on arena buffers.
+// Safety: Unsigned 8-bit masking (& 255) in wb_pack8 and bounded slice-backed buffer writes.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 // Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh

@@ -1,3 +1,9 @@
+// Module: src/pure-gs/gs_bindings_gse4_policy.gs
+// Role: Pure-GS zero-libc policy core for bindings/gse4 HTTP JSON and Unix-socket clients.
+// Returns: Integer policy-gate exit/status code (0 on pass; non-zero on client policy violation).
+// Effects: Declares write and mmap effects; emits diagnostics via sys_write using std/slice.gs; zero libc.
+// Safety: Bounded slice-backed string output and explicit write-length tracking across checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for bindings/gse4/gse4_http_json_client.mjs and gse4_unix_sock_client.mjs
 /// Writes/updates w22 gs bindings gse4 policy 496afb fx write (3 args) -> int.

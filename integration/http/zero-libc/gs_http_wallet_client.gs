@@ -1,3 +1,9 @@
+// Module: integration/http/zero-libc/gs_http_wallet_client.gs
+// Role: Pure-GS zero-libc port of gs_http_wallet_client.c (--selftest, --eval-json, --probe).
+// Returns: Exit code 0 on passing selftest/eval/probe; non-zero on HTTP/JSON or timeout error.
+// Effects: Declares mmap effect; probes 127.0.0.1 <port> <path> [timeout_ms] over loopback; zero libc.
+// Safety: Bounded little-endian u32 serialization, loopback-only target probe, explicit timeout bound.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs";
 
 // Pure-GS zero-libc port of integration/http/zero-libc/gs_http_wallet_client.c

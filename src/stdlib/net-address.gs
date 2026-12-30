@@ -1,3 +1,9 @@
+// Module: src/stdlib/net-address.gs
+// Role: Pure-GS numeric network address parser/formatter (composes with stdlib/wire.gs).
+// Returns: Updated ints buffer with status (1 complete, 2 invalid address, 3 capacity, 4 geometry).
+// Effects: Pure in-memory operations using scratch words 4..31 and output starting at byte 128; zero libc.
+// Safety: Zeroes header/scratch words on init and sets count=0 on failure (fail-closed status).
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Numeric network addresses, composed with stdlib/wire.gs.
 // Header words: status, output byte start, output byte count, family.
 // Status: 1 complete, 2 invalid address, 3 capacity, 4 argument geometry.

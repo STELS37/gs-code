@@ -1,3 +1,9 @@
+// Module: integration/pkg-cli-gs/pkg-work.gs
+// Role: Consolidated pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29).
+// Returns: Exit code 0 on valid package-work command completion; non-zero on validation/fs error.
+// Effects: Uses open_nf, open_dir, getdents64, and fstat helpers via pkg_cli_common.gs and std/slice.gs.
+// Safety: Bounded directory/file descriptor traversal with fail-closed validation on package state.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 import "integration/pkg-cli-gs/pkg_cli_common.gs"
 // Consolidated domain module: integration/pkg-cli-gs/pkg-work.gs

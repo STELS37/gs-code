@@ -1,3 +1,9 @@
+// Module: tools/gs-ci/ci_preflight_exists_gate.gs
+// Role: Unified pure-GS zero-libc CI gate for file existence/size checks and 8 WASM checks (modes 0..7).
+// Returns: Exit code 0 on PASS; rc=2 on fail-closed, invalid argument, mismatch, or trap.
+// Effects: Declares mmap effect; inspects files via std/arena.gs (replaces test -s and node WASM checks).
+// Safety: Explicit mode dispatch (validate/slic1/slic2/gse4/chain/crc32c/siphash24/chacha20) and u8 masking.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/arena.gs"
 // tools/gs-ci/ci_preflight_exists_gate.gs — Unified pure-GS zero-libc CI gate:
 //   Default mode: <file>...            (replaces `test -s <file> [&& ...]`)

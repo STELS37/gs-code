@@ -1,3 +1,9 @@
+// Module: integration/native-mcp-zero-libc/gs_mcp_stdio.gs
+// Role: Pure-GS zero-libc replacement for gs_mcp_stdio.c (imports std/slice, std/arena, std/codec_json).
+// Returns: Exit code 0 on clean stdio JSON-RPC session exit; non-zero on protocol or I/O error.
+// Effects: Declares openat/read/write effects for directory/fd access (pool_bytes=3643, chunks=152).
+// Safety: Zero recursion, zero DCE, bounded read lengths, O_DIRECTORY-scoped dir opens.
+// Invariants: DET=true INTERP=0 DYN_SEC=0 NEEDED=0, fn params <= 6, iterate() nargs <= 6; comment-only.
 import "std/slice.gs"
 // Pure-GS zero-libc gs_mcp_stdio.gs (replaces gs_mcp_stdio.c)
 // Zero recursion, zero DCE, DET=true, INTERP=0 DYN_SEC=0 NEEDED=0.

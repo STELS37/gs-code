@@ -1,3 +1,9 @@
+// Module: integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs
+// Role: Pure-GS zero-libc integration gate for integration/pkg-cli-gs/gs_pkg_cli.elf.
+// Returns: Exit code 0 when work anchor/inspect/propose/review/compose checks pass; non-zero on failure.
+// Effects: Declares mmap effect (1 MiB sys_mmap_rw); reuses shared_sha256_pure.gs and std/slice.gs.
+// Safety: Fail-closed symlink, tamper, missing, stale-anchor, dotdot, lock-TTL, and DAG-cycle checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 import "std/slice.gs"
 
