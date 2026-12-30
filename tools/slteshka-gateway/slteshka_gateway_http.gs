@@ -1502,7 +1502,7 @@ let _ea = ep >= 0 ? gh_ep_ctl(ep, 1, lfd, 1, 128, mem + 66560) : (0 - 1) in
 (lr != 0 || ep < 0 || _ea < 0) ? (
 let _ce = ep >= 0 ? sys_close(ep) : 0 in
 let _cl = lfd >= 0 ? sys_close(lfd) : 0 in
-let _w = sys_write(2, "GW_HTTP_BIND_FAIL\n", 18) in
+let _w = sys_write(2, "ERR: GW_HTTP_BIND_FAIL\n", 23) in
 2 + ((_ce + _cl + _w) & 0)
 ) : (
 let _s0 =

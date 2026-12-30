@@ -666,7 +666,7 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_run_server(mem:int, port
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in let lr = br == 0 ? sys_listen(lfd, 128) : (0 - 1) in
   let efd = lr == 0 ? sys_epoll_create1(524288) : (0 - 1) in let ea = efd >= 0 ? mh_epoll_add(efd, lfd, 1, lfd, ev) : (0 - 1) in
   ea != 0 ?
-    (let _w = sys_write(2, "MCP_HOT_BIND_FAIL\n", 18) in 2 + (_w & 0)) :
+    (let _w = sys_write(2, "ERR: MCP_HOT_BIND_FAIL\n", 23) in 2 + (_w & 0)) :
   (let _c0 = buf_set_u64(sctx, 0, lfd) in
    let _c1 = buf_set_u64(sctx, 8, mem) in let _c2 = buf_set_u64(sctx, 16, root) in let _c3 = buf_set_u64(sctx, 24, rlen) in let _c4 = buf_set_u64(sctx, 32, efd) in
    let _c5 = buf_set_u64(sctx, 40, 0) in let _c6 = buf_set_u64(sctx, 48, max_req) in let nloop = max_req > 0 ? (max_req * 4 + 64) : 1000000000 in

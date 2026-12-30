@@ -287,7 +287,7 @@ fn od_serve(mem:int, port:int, max_req:int) -> int =
   let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
   let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
-  lr != 0 ? (let _w = sys_write(2, "ONEC_HTTP_BIND_FAIL\n", 20) in 2 + (_w & 0)) : (
+  lr != 0 ? (let _w = sys_write(2, "ERR: ONEC_HTTP_BIND_FAIL\n", 25) in 2 + (_w & 0)) : (
     let _s = buf_set_u64(sctx, 0, lfd) + buf_set_u64(sctx, 8, mem) + buf_set_u64(sctx, 16, 0) in
     let _wr = sys_write(1, "ONEC_HTTP_READY\n", 16) in
     let _ac = iterate(od_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
@@ -329,6 +329,6 @@ fn main() -> int =
     let rc = od_serve(mem, od_parse_arg(cli_argv_ptr(1)), od_parse_arg(cli_argv_ptr(2))) in
     sys_exit(rc)
   ) : (
-    let _w = sys_write(2, "USAGE: daemon --selftest | <port> <max_req>\n", 44) in
+    let _w = sys_write(2, "Usage: daemon --selftest | <port> <max_req>\n", 44) in
     sys_exit(2 + (_w & 0))
   );

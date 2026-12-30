@@ -926,7 +926,7 @@ effect(mmap, write) fn sw_selftest(b:int) -> int =
     let w = sys_write(1, "SERVERGUARD_WITNESS_SELFTEST=PASS\n", 34) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(2, "SERVERGUARD_WITNESS_SELFTEST=FAIL\n", 34) in
+    let w = sys_write(2, "ERR: SERVERGUARD_WITNESS_SELFTEST=FAIL\n", 39) in
     sys_exit(1 + (w & 0))
   );
 

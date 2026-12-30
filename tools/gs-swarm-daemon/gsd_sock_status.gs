@@ -179,7 +179,7 @@ fn main() -> int =
     (wa0 == 0 && wa1 == (0 - 1)) ? (
       let w = sys_write(1, "GSD_SOCK_STATUS_SELFTEST=PASS\n", 30) in sys_exit(0 + (w & 0))
     ) : (
-      let w = sys_write(2, "GSD_SOCK_STATUS_SELFTEST=FAIL\n", 30) in sys_exit(1 + (w & 0))
+      let w = sys_write(2, "ERR: GSD_SOCK_STATUS_SELFTEST=FAIL\n", 35) in sys_exit(1 + (w & 0))
     )
   ) : (
   let slen = ac >= 2 ? gs_copy_cstr(ctx, sa + 2, cli_argv_ptr(1)) : gs_write_default_sock(sa + 2) in
