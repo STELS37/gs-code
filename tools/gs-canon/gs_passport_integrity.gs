@@ -622,33 +622,112 @@ effect(openat, write, fsync, close, rename, unlink, mkdir, mmap) fn sc_save(b:in
   let _aw = atomic_write_buf(b, b + 3604544 + (_ip & 0), 3342336, 262176) in
   (_mk + _aw) & 0;
 
+
+/// gs_passport_integrity: fast check and record JSON key at b+pos [effect(mmap)] (b, pos, le) -> int =.
+effect(mmap) fn sk_match_at(b:int, pos:int, le:int) -> int =
+  let c1 = pos + 1 < le ? buf_byte(b, pos + 1) : 0 in
+  c1 == 100 ? (
+    (pos + 14 <= le && rd_u64_le(b, pos) == 8100131176265901090 && rd_u32_le(b, pos + 8) == 1852795252 && (rd_u32_le(b, pos + 12) & 65535) == 14882) ? st_set(b, 3637392, pos + 14) : 0
+  ) :
+  c1 == 99 ? (
+    (pos + 10 <= le && rd_u64_le(b, pos) == 8392569456348324642 && (rd_u32_le(b, pos + 8) & 65535) == 14882) ? st_set(b, 3637400, pos + 10) : 0
+  ) :
+  c1 == 112 ? (
+    (pos + 10 <= le && rd_u64_le(b, pos) == 4189037547380371490 && (rd_u32_le(b, pos + 8) & 65535) == 8795) ? st_set(b, 3637408, pos + 10) : 0
+  ) :
+  c1 == 115 ? (
+    (pos + 15 <= le && rd_u64_le(b, pos) == 6874009749498589986 && rd_u32_le(b, pos + 8) == 1702132066 && (rd_u32_le(b, pos + 12) & 16777215) == 3809907) ? st_set(b, 3637416, pos + 15) :
+    (pos + 17 <= le && rd_u64_le(b, pos) == 6874009749498589986 && rd_u64_le(b, pos + 8) == 4188970205514393715 && buf_byte(b, pos + 16) == 34) ? st_set(b, 3637424, pos + 17) : 0
+  ) : 0;
+
+/// gs_passport_integrity: SWAR check 1 byte for quote then match key [effect(mmap)] (b, pos, le) -> int =.
+effect(mmap) fn sk_try_byte(b:int, pos:int, le:int) -> int =
+  (pos < le && buf_byte(b, pos) == 34) ? sk_match_at(b, pos, le) : 0;
+
+/// gs_passport_integrity: single-pass SWAR 8-byte key scanner step [effect(mmap)] (acc, wi, b) -> int =.
+effect(mmap) fn sk_word_step(acc:int, wi:int, b:int) -> int =
+  let ls = st_get(b, 3637376) in
+  let le = st_get(b, 3637384) in
+  let p = ls + wi * 8 in
+  let w = rd_u64_le(b, p) in
+  let x = w ^ 2459565876494606882 in
+  let has_q = ((x - 72340172838076673) & (0 - 1 - x) & 9259542123273814144) in
+  has_q == 0 ? acc :
+  let _r0 = sk_try_byte(b, p, le) in
+  let _r1 = sk_try_byte(b, p + 1, le) in
+  let _r2 = sk_try_byte(b, p + 2, le) in
+  let _r3 = sk_try_byte(b, p + 3, le) in
+  let _r4 = sk_try_byte(b, p + 4, le) in
+  let _r5 = sk_try_byte(b, p + 5, le) in
+  let _r6 = sk_try_byte(b, p + 6, le) in
+  let _r7 = sk_try_byte(b, p + 7, le) in
+  acc + ((_r0 + _r1 + _r2 + _r3 + _r4 + _r5 + _r6 + _r7) & 0);
+
+/// gs_passport_integrity: single-pass SWAR scan for all JSON keys in line [effect(mmap)] (b, ls, le) -> int =.
+effect(mmap) fn scan_line_keys(b:int, ls:int, le:int) -> int =
+  let _a0 = st_set(b, 3637376, ls) in
+  let _a1 = st_set(b, 3637384, le) in
+  let _a2 = st_set(b, 3637392, 0) in
+  let _a3 = st_set(b, 3637400, 0) in
+  let _a4 = st_set(b, 3637408, 0) in
+  let _a5 = st_set(b, 3637416, 0) in
+  let _a6 = st_set(b, 3637424, 0) in
+  let nwords = (le - ls + 7) / 8 in
+  let _sc = iterate(sk_word_step, nwords, 0, b) in
+  (_a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _sc) & 0;
+
+/// gs_passport_integrity: fused ctx h1+h2 hash step [effect(mmap)] (h1, i, b) -> int =.
+effect(mmap) fn ctx_h12_step(h1:int, i:int, b:int) -> int =
+  let c = buf_byte(b, st_get(b, 6112) + i) in
+  let h2 = rd_u64_le(b, 3637432) in
+  let _w2 = wr_u64_le(b, 3637432, ((h2 * 257 + c + 17) & 4611686018427387903)) in
+  ((h1 * 131 + c + 1) & 4611686018427387903) + (_w2 & 0);
+
+/// gs_passport_integrity: record ctx hash dup using pre-found ctx value start and len [effect(mmap)] (b, ctx_p, le, vlen) -> int =.
+effect(mmap) fn record_ctx_hash_dup_fast(b:int, ctx_p:int, le:int, vlen:int) -> int =
+  (ctx_p <= 0 || vlen <= 0) ? 0 :
+  let _sh2i = wr_u64_le(b, 3637432, 2166136261) in
+  let h1 = iterate(ctx_h12_step, vlen, 1469598103, b) in
+  let h2 = rd_u64_le(b, 3637432) in
+  let _sh1 = wr_u64_le(b, 2097152, h1 == 0 ? 1 : h1) in
+  let _sh2 = wr_u64_le(b, 2097160, h2 == 0 ? 1 : h2) in
+  let res = iterate(ctx_ht_probe_step, 32, 2, b) in
+  (res == 1 ? 1 : 0) + ((_sh2i + _sh1 + _sh2) & 0);
+
 /// gs_passport_integrity: verify one line [effect(openat, read, close, getdents64, write, mmap)] (b, ls, le) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, ls:int, le:int) -> int =
   (le <= ls) ? 0 :
   let _ne = st_inc(b, 5952) in
-  let _hd = line_desc_min(b, ls, le, 35) == 1 ? st_inc(b, 5972) : 0 in
-  let _hc = line_ctx_min(b, ls, le, 35) == 1 ? st_inc(b, 6024) : 0 in
-  let _dc = record_ctx_hash_dup(b, ls, le) == 1 ? st_inc(b, 6028) : 0 in
+  let _sk = scan_line_keys(b, ls, le) in
+  let desc_p = st_get(b, 3637392) in
+  let ctx_p = st_get(b, 3637400) in
+  let parts_p = st_get(b, 3637408) in
+  let sb_p = st_get(b, 3637416) in
+  let sha_p = st_get(b, 3637424) in
+  let _hd = (desc_p > 0 && field_val_len(b, desc_p, le) >= 35) ? st_inc(b, 5972) : 0 in
+  let ctx_vlen = ctx_p > 0 ? field_val_len(b, ctx_p, le) : (0 - 1) in
+  let _hc = ctx_vlen >= 35 ? st_inc(b, 6024) : 0 in
+  let _dc = (ctx_vlen > 0 && record_ctx_hash_dup_fast(b, ctx_p, le, ctx_vlen) == 1) ? st_inc(b, 6028) : 0 in
   let okp = extract_path(b, ls, le) in
   let plen = st_get(b, 5976) in
   (okp == 0 || path_safe(b, plen) == 0) ? (
     let _m = st_inc(b, 5964) in
     let _w = sys_write(2, "PASSPORT_MISSING\n", 17) in
-    1 + ((_ne + _m + _w) & 0)
+    1 + ((_ne + _sk + _m + _w) & 0)
   ) :
   let fd = sys_openat(0 - 100, b + 4352, 131072, 0) in
   fd < 0 ? (
     let _m = st_inc(b, 5964) in
     let _w = sys_write(2, "PASSPORT_MISSING ", 17) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
-    1 + ((_ne + _m + _w) & 0)
+    1 + ((_ne + _sk + _m + _w) & 0)
   ) :
   let fst = sys_fstat(fd, b + 4096) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
   let _cl0 = sys_close(fd) in
   let is_dir = (fst == 0 && (mode / 4096) % 16 == 4) ? 1 : 0 in
   let is_reg = (fst == 0 && (mode / 4096) % 16 == 8) ? 1 : 0 in
-  let is_mp = (is_dir == 1 || path_is_mp(b, plen) == 1 || line_has_multi_parts(b, ls, le) == 1) ? 1 : 0 in
-  let _eb = extract_source_bytes(b, ls, le) in
+  let is_mp = (is_dir == 1 || path_is_mp(b, plen) == 1 || (parts_p > 0 && line_has_multi_parts(b, parts_p - 10, le) == 1)) ? 1 : 0 in
+  let _eb = sb_p > 0 ? extract_source_bytes(b, sb_p - 15, le) : (st_set(b, 6016, 0) & 0) in
   let has_eb = st_get(b, 6016) in
   let exp_b = st_get(b, 6012) in
   is_mp == 1 ? (
@@ -662,7 +741,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     ) : ((_cm + _cl0 + _eb) & 0)
   ) : (
     is_reg == 0 ? 0 :
-    let _es = extract_source_sha(b, ls, le) in
+    let _es = sha_p > 0 ? extract_source_sha(b, sha_p - 17, le) : (st_set(b, 6020, 0) & 0) in
     let has_es = st_get(b, 6020) in
     (has_eb == 0 || has_es == 0) ? 0 :
     let _cs = st_inc(b, 5956) in
@@ -710,11 +789,19 @@ effect(mmap) fn field_val_len(b:int, p:int, le:int) -> int =
   let q2 = (q1 < le && (buf_byte(b, q1) == 32 || buf_byte(b, q1) == 9)) ? (q1 + 1) : q1 in
   (q2 + 1 >= le || buf_byte(b, q2) != 34) ? (0 - 1) :
   let vs = q2 + 1 in
+  let rem = le - vs in
+  let cap = rem > 4096 ? 4096 : rem in
+  let w1 = cap > 256 ? 256 : cap in
   let _s0 = st_set(b, 6112, vs) in
   let _s1 = st_set(b, 6116, le) in
   let _s2 = st_set(b, 6120, 0) in
-  let ve = iterate(find_qend_step, 4096, 0 - 1, b) in
-  ve >= vs ? (ve - vs) + ((_s0 + _s1 + _s2) & 0) : (0 - 1) + ((_s0 + _s1 + _s2) & 0);
+  let ve1 = iterate(find_qend_step, w1, 0 - 1, b) in
+  let ve = (ve1 != (0 - 1) || cap <= 256) ? ve1 : (
+    let _s3 = st_set(b, 6112, vs + 256) in
+    iterate(find_qend_step, cap - 256, 0 - 1, b) + (_s3 & 0)
+  ) in
+  let _sr = st_set(b, 6112, vs) in
+  ve >= vs ? (ve - vs) + ((_s0 + _s1 + _s2 + _sr) & 0) : (0 - 1) + ((_s0 + _s1 + _s2 + _sr) & 0);
 
 /// gs_passport_integrity: line has description of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
 effect(mmap) fn line_desc_min(b:int, ls:int, le:int, min_len:int) -> int =
