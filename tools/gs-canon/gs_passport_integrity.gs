@@ -527,14 +527,21 @@ effect(openat, read, close, mmap) fn sc_load(b:int, mono_sz:int) -> int =
     let _cl = sys_close(fd) in
     got == 262176 ? 1 + (_cl & 0) : 0 + (_cl & 0)
   ) in
-  let hdr_ok = (ok_rd == 1
-    && rd_u64_le(b, 3342336) == 3544406931631264583
+  let magic_ok = (ok_rd == 1 && rd_u64_le(b, 3342336) == 3544406931631264583) ? 1 : 0 in
+  let hdr_ok = (magic_ok == 1
     && rd_u64_le(b, 3342336 + 8) == mono_sz
     && rd_u64_le(b, 3342336 + 16) == mh1
     && rd_u64_le(b, 3342336 + 24) == mh2) ? 1 : 0 in
-  hdr_ok == 1 ? (
+  magic_ok == 1 ? (
     let _sl = st_set(b, 3604516, 1) in
-    1 + ((_z0 + _z1 + _z2 + _sl) & 0)
+    let _uh = hdr_ok == 1 ? 0 : (
+      let _wh1 = wr_u64_le(b, 3342336 + 8, mono_sz) in
+      let _wh2 = wr_u64_le(b, 3342336 + 16, mh1) in
+      let _wh3 = wr_u64_le(b, 3342336 + 24, mh2) in
+      let _dm = st_inc(b, 3604524) in
+      (_wh1 + _wh2 + _wh3 + _dm) & 0
+    ) in
+    hdr_ok + ((_z0 + _z1 + _z2 + _sl + _uh) & 0)
   ) : (
     let _zr = iterate(sc_zero_step, 32772, 0, b) in
     let _wh0 = wr_u64_le(b, 3342336, 3544406931631264583) in
@@ -866,7 +873,8 @@ effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mma
   let _s7 = sys_write(1, " dup_ctx=", 9) in
   let _w8 = write_u64(b, dup_ctx) in
   let _nl = sys_write(1, "\n", 1) in
-  pass == 1 ? (let _scs = sc_save(b) in 0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _nl + _sce + _scl + _sc + _scd + _scs + _z5 + _z6 + _z7 + _z8 + _z9 + _z10) & 0)) : (1 + ((_sce + _scl + _sc + _scd) & 0));
+  let need_save = (st_get(b, 3604516) == 0 || st_get(b, 3604524) > 0) ? 1 : 0 in
+  pass == 1 ? (let _scs = need_save == 1 ? sc_save(b) : 0 in 0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _nl + _sce + _scl + _sc + _scd + _scs + _z5 + _z6 + _z7 + _z8 + _z9 + _z10) & 0)) : (1 + ((_sce + _scl + _sc + _scd) & 0));
 
 /// gs_passport_integrity: copy lit step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_lit_step(acc:int, i:int, b:int) -> int =
@@ -1344,14 +1352,21 @@ effect(openat, read, close, mmap) fn sc_load_shard(b:int) -> int =
     let _cl = sys_close(fd) in
     got == 262176 ? 1 + (_cl & 0) : 0 + (_cl & 0)
   ) in
-  let hdr_ok = (ok_rd == 1
-    && rd_u64_le(b, 3342336) == 3544424523817308999
+  let magic_ok = (ok_rd == 1 && rd_u64_le(b, 3342336) == 3544424523817308999) ? 1 : 0 in
+  let hdr_ok = (magic_ok == 1
     && rd_u64_le(b, 3342336 + 8) == tot_sz
     && rd_u64_le(b, 3342336 + 16) == mh1
     && rd_u64_le(b, 3342336 + 24) == mh2) ? 1 : 0 in
-  hdr_ok == 1 ? (
+  magic_ok == 1 ? (
     let _sl = st_set(b, 3604516, 1) in
-    1 + ((_z0 + _z1 + _z2 + _i1 + _i2 + _i3 + _sl) & 0)
+    let _uh = hdr_ok == 1 ? 0 : (
+      let _wh1 = wr_u64_le(b, 3342336 + 8, tot_sz) in
+      let _wh2 = wr_u64_le(b, 3342336 + 16, mh1) in
+      let _wh3 = wr_u64_le(b, 3342336 + 24, mh2) in
+      let _dm = st_inc(b, 3604524) in
+      (_wh1 + _wh2 + _wh3 + _dm) & 0
+    ) in
+    hdr_ok + ((_z0 + _z1 + _z2 + _i1 + _i2 + _i3 + _sl + _uh) & 0)
   ) : (
     let _zr = iterate(sc_zero_step, 32772, 0, b) in
     let _wh0 = wr_u64_le(b, 3342336, 3544424523817308999) in
@@ -1410,7 +1425,8 @@ effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mma
   let _s8 = sys_write(1, " shard_mismatch=", 16) in
   let _w9 = write_u64(b, sm) in
   let _nl = sys_write(1, "\n", 1) in
-  pass == 1 ? (let _scs = sc_save(b) in 0 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _z6 + _z7 + _z8 + _z9 + _dp + _dl + _sce + _scl + _scd + _scs + _h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _s8 + _w9 + _nl) & 0)) : (1 + ((_sce + _scl + _scd) & 0));
+  let need_save = (st_get(b, 3604516) == 0 || st_get(b, 3604524) > 0) ? 1 : 0 in
+  pass == 1 ? (let _scs = need_save == 1 ? sc_save(b) : 0 in 0 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _z6 + _z7 + _z8 + _z9 + _dp + _dl + _sce + _scl + _scd + _scs + _h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _s8 + _w9 + _nl) & 0)) : (1 + ((_sce + _scl + _scd) & 0));
 
 /// gs_passport_integrity: append byte range b+src..src+n into rewrite buffer b+2162688 [effect(mmap)] (b, src, n) -> int =.
 effect(mmap) fn rw_append_step(acc:int, i:int, b:int) -> int =
