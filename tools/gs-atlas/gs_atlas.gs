@@ -4871,11 +4871,124 @@ effect(mmap) fn ga_z_contract_step(st:int, i:int, fbuf:int) -> int =
     st + ((hit + u) & 0)
   );
 
+/// Write NUL-terminated path "/usr/local/bin/gs-atlas-bin-cache" into sb.
+effect(mmap) fn ga_bc_bin_path(sb:int) -> int =
+  let w0 = buf_set_u64(sb, 0, 7165064483209180463) in
+  let w1 = buf_set_u64(sb, 8, 7435282908709874785) in
+  let w2 = buf_set_u64(sb, 16, 3275068472465370483) in
+  let w3 = buf_set_u64(sb, 24, 7521962881230727522) in
+  let w4 = buf_set_byte(sb, 32, 101) in
+  let w5 = buf_set_byte(sb, 33, 0) in
+  sb + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+
+/// Write NUL-terminated "lookup" argument into a1.
+effect(mmap) fn ga_bc_arg_lookup(a1:int) -> int =
+  let w0 = buf_set_u64(a1, 0, 1802465132) in
+  let w1 = buf_set_byte(a1, 4, 117) in
+  let w2 = buf_set_byte(a1, 5, 112) in
+  let w3 = buf_set_byte(a1, 6, 0) in
+  a1 + ((w0 + w1 + w2 + w3) & 0);
+
+/// Write NUL-terminated path ".gs-cache/atlas-symbols.gsbi" into a2.
+effect(mmap) fn ga_bc_gsbi_path(a2:int) -> int =
+  let w0 = buf_set_u64(a2, 0, 7521962881231054638) in
+  let w1 = buf_set_u64(a2, 8, 3275068472465370981) in
+  let w2 = buf_set_u64(a2, 16, 3347138173714921843) in
+  let w3 = buf_set_u64(a2, 24, 1768059751) in
+  let w4 = buf_set_byte(a2, 28, 0) in
+  a2 + ((w0 + w1 + w2 + w3 + w4) & 0);
+
+/// Format one TSV row returned by gs-atlas-bin-cache lookup into contract output buffer.
+effect(mmap) fn ga_bc_fmt_step(st:int, i:int, raw:int) -> int =
+  let pos = buf_u64(st, 0) in let flen = buf_u64(st, 8) in
+  (pos >= flen || buf_u64(st, 32) >= 5) ? st : (
+    let sc = buf_u64(st, 56) in
+    let nl = ga_z_find_nl(raw, pos, flen, sc) in
+    let le = nl < 0 ? flen : nl in
+    let npos = nl < 0 ? flen : (nl + 1) in
+    let hit = (le <= pos || buf_byte(raw, pos) == 35) ? 0 : (
+      let t1 = ga_find_ch(raw, pos, le, 9, sc) in
+      t1 < 0 ? 0 : (
+        let t2 = ga_find_ch(raw, t1 + 1, le, 9, sc) in
+        t2 < 0 ? 0 : (
+          let t3 = ga_find_ch(raw, t2 + 1, le, 9, sc) in
+          let t4 = t3 < 0 ? (0 - 1) : ga_find_ch(raw, t3 + 1, le, 9, sc) in
+          let obuf = buf_u64(st, 40) in let olp = buf_u64(st, 48) in
+          let ua = ga_append_b(obuf, olp, 32000, 67) + ga_append_b(obuf, olp, 32000, 79) + ga_append_b(obuf, olp, 32000, 78) + ga_append_b(obuf, olp, 32000, 84) + ga_append_b(obuf, olp, 32000, 82) + ga_append_b(obuf, olp, 32000, 65) + ga_append_b(obuf, olp, 32000, 67) + ga_append_b(obuf, olp, 32000, 84) + ga_append_b(obuf, olp, 32000, 32) +
+                   ga_append(obuf, olp, 32000, raw + pos, t1 - pos) +
+                   ga_append_b(obuf, olp, 32000, 32) +
+                   ga_append(obuf, olp, 32000, raw + t1 + 1, t2 - (t1 + 1)) +
+                   ga_append_b(obuf, olp, 32000, 32) +
+                   (t3 >= 0 ? ga_append(obuf, olp, 32000, raw + t2 + 1, t3 - (t2 + 1)) : 0) +
+                   ga_append_b(obuf, olp, 32000, 32) + ga_append_b(obuf, olp, 32000, 101) + ga_append_b(obuf, olp, 32000, 102) + ga_append_b(obuf, olp, 32000, 102) + ga_append_b(obuf, olp, 32000, 101) + ga_append_b(obuf, olp, 32000, 99) + ga_append_b(obuf, olp, 32000, 116) + ga_append_b(obuf, olp, 32000, 61) +
+                   (t3 >= 0 && t4 >= 0 ? ga_append(obuf, olp, 32000, raw + t3 + 1, t4 - (t3 + 1)) : ga_append_b(obuf, olp, 32000, 45)) +
+                   ga_append_b(obuf, olp, 32000, 10) + ga_append_b(obuf, olp, 32000, 100) + ga_append_b(obuf, olp, 32000, 111) + ga_append_b(obuf, olp, 32000, 99) + ga_append_b(obuf, olp, 32000, 58) + ga_append_b(obuf, olp, 32000, 32) +
+                   (t4 >= 0 ? ga_append(obuf, olp, 32000, raw + t4 + 1, le - (t4 + 1)) : ga_append_b(obuf, olp, 32000, 45)) +
+                   ga_append_b(obuf, olp, 32000, 10) +
+                   ga_put64(st, 32, buf_u64(st, 32) + 1) in
+          1 + (ua & 0)
+        )
+      )
+    ) in
+    let u = ga_put64(st, 0, npos) in
+    st + ((hit + u) & 0)
+  );
+
+/// Optional fast path for `gs-atlas contract`: invoke gs-atlas-bin-cache when present; return 1 on hit else 0.
+effect(mmap, fs_ro, read, write, close) fn ga_bc_contract_try(mem:int, q:int, qlen:int) -> int =
+  let gsc = mem + 53248 in
+  let sb = ga_bc_bin_path(gsc + 512) in
+  let a1 = ga_bc_arg_lookup(gsc + 640) in
+  let a2 = ga_bc_gsbi_path(gsc + 704) in
+  let bfd = sys_openat(0 - 100, sb, 131072, 0) in
+  bfd < 0 ? 0 : (
+    let bcl = sys_close(bfd) in
+    let cfd = sys_openat(0 - 100, a2, 131072, 0) in
+    cfd < 0 ? (0 + (bcl & 0)) : (
+      let ccl = sys_close(cfd) in
+      let fds = gsc in
+      let pr = sys_pipe2(fds, 0) in
+      pr < 0 ? (0 + ((bcl + ccl) & 0)) : (
+        let rfd = buf_byte(fds, 0) | (buf_byte(fds, 1) << 8) | (buf_byte(fds, 2) << 16) | (buf_byte(fds, 3) << 24) in
+        let wfd = buf_byte(fds, 4) | (buf_byte(fds, 5) << 8) | (buf_byte(fds, 6) << 16) | (buf_byte(fds, 7) << 24) in
+        let pid = sys_fork() in
+        pid < 0 ? (let c0 = sys_close(rfd) + sys_close(wfd) in 0 + ((bcl + ccl + c0) & 0)) :
+        pid == 0 ? (
+          let d0 = sys_dup2(wfd, 1) in let d1 = sys_close(rfd) + sys_close(wfd) in
+          let av = gsc + 64 in let ep = gsc + 128 in
+          let u0 = ga_put64(av, 0, sb) + ga_put64(av, 8, a1) + ga_put64(av, 16, a2) + ga_put64(av, 24, q) + ga_put64(av, 32, 0) + ga_put64(ep, 0, 0) in
+          let ex = sys_execve(sb, av, ep + ((d0 + d1 + u0) & 0)) in
+          sys_exit(127 + (ex & 0))
+        ) : (
+          let cw = sys_close(wfd) in
+          let raw = mem + 1048576 in let sc = mem + 49600 in
+          let nr = ga_og_read_all(rfd, raw, 32000, sc) in
+          let cr = sys_close(rfd) in
+          let stp = gsc + 16 in let w = sys_wait4(pid, stp, 0, 0) in
+          let wst = buf_byte(stp, 0) | (buf_byte(stp, 1) << 8) | (buf_byte(stp, 2) << 16) | (buf_byte(stp, 3) << 24) in
+          let exc = (wst & 127) == 0 ? ((wst >> 8) & 255) : 127 in
+          (w < 0 || exc != 0 || nr <= 0) ? (0 + ((bcl + ccl + cw + cr) & 0)) : (
+            let st = mem + 8192 in let obuf = mem + 16384 in let olp = mem + 49152 in
+            let uz = ga_put64(olp, 0, 0) + ga_put64(st, 0, 0) + ga_put64(st, 8, nr) +
+                     ga_put64(st, 16, q) + ga_put64(st, 24, qlen) + ga_put64(st, 32, 0) +
+                     ga_put64(st, 40, obuf) + ga_put64(st, 48, olp) + ga_put64(st, 56, sc) in
+            let r = iterate(ga_bc_fmt_step, 16, st + ((uz + bcl + ccl + cw + cr) & 0), raw) in
+            buf_u64(r, 32) == 0 ? 0 : (
+              let ww = sys_write(1, obuf, buf_u64(olp, 0)) in
+              1 + (ww & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
 /// Execute `gs-atlas contract <symbol>` returning compact signature, effect, and doc.
 effect(mmap, fs_ro, read, write, close) fn ga_do_contract(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "Usage: gs-atlas contract <symbol>\n", 34) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
+      ga_bc_contract_try(mem, q, qlen) == 1 ? 0 : (
       let fd = ga_z_open_symbols(mem) in
       fd < 0 ? (
         let w = (let _edc_m75 = "CONTRACT=FAIL\n  WHAT: Missing atlas-symbols.tsv.\n  WHY:  contract requires evolution/atlas-symbols.tsv.\n  FIX:  Run gs-atlas sync.\n" in sys_write(2, _edc_m75, 131)) in
@@ -4897,6 +5010,7 @@ effect(mmap, fs_ro, read, write, close) fn ga_do_contract(ac:int, mem:int) -> in
           let w = sys_write(1, obuf, buf_u64(olp, 0)) in
           0 + (w & 0)
         )
+      )
       )
     )
   );
