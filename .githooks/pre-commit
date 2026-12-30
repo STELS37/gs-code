@@ -10,6 +10,30 @@ fi
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
 CACHE_DIR="${GS_HOOK_CACHE_DIR:-/tmp/gs-hook-cache}"
+# Opt-in fail-closed L508 O32 emit gate / Build-CAS wrapper (default OFF)
+if [ "${GS_L508_CACHE:-0}" = "1" ] && [ "${_GS_L508_INNER:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ]; then
+  _l508_tool="${GS_L508_CACHE_TOOL:-/tmp/gs_l508_cache.py}"
+  _l508_backend="${GS_O32_BACKEND_BIN:-/usr/local/libexec/gs/gs_o32_backend.elf}"
+  _l508_dir="${GS_L508_CACHE_DIR:-$CACHE_DIR/l508}"
+  if [ -f "$_l508_tool" ] && command -v python3 >/dev/null 2>&1; then
+    if [ ! -f "$_l508_backend" ]; then
+      echo "L508_CACHE_FAIL_CLOSED: missing backend binary $_l508_backend" >&2
+      exit 1
+    fi
+    _l508_files="$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null | grep '\.gs$' || true)"
+    if [ -n "$_l508_files" ]; then
+      if [ "${GS_BUILD_CAS:-0}" = "1" ] && [ -f "${GS_BUILD_CAS_TOOL:-/tmp/gs_build_cas.py}" ]; then
+        mkdir -p "${GS_BUILD_CAS_DIR:-$CACHE_DIR/cas}" 2>/dev/null || true
+      fi
+      # shellcheck disable=SC2086
+      _GS_L508_INNER=1 exec python3 "$_l508_tool" \
+        --cache-dir "$_l508_dir" \
+        --backend-bin "$_l508_backend" \
+        --files $_l508_files \
+        -- "$0" "$@"
+    fi
+  fi
+fi
 mkdir -p "$CACHE_DIR" 2>/dev/null || true
 _GS_HOOK_MEMO="$(mktemp -d "${CACHE_DIR}/.memo_XXXXXX" 2>/dev/null || true)"
 [ -n "$_GS_HOOK_MEMO" ] && trap 'rm -rf "$_GS_HOOK_MEMO"' EXIT INT TERM
