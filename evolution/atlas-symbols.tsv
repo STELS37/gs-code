@@ -37673,6 +37673,86 @@ tools/gs-release/gs_passport_resync.gs:623	pr_is_help	(s:int) -> int	-	Check whe
 tools/gs-release/gs_passport_resync.gs:630	pr_join_repo_passport	(b:int, plen:int, rlen:int) -> int	buf	Join repo prefix b+8048 (rlen) and relative passport b+5376 (plen) into b+5376.
 tools/gs-release/gs_passport_resync.gs:640	pr_arg_step	(plen:int, i:int, b:int) -> int	buf	Parse CLI args step: supports --check, --apply, --cache, --passport, --repo, --lock, --lock-held, --help/-h.
 tools/gs-release/gs_passport_resync.gs:679	main	(argc_dummy:int) -> int	openat, read, close, write, fsync, rename, unlink, mmap, exit_group	Main entrypoint: --check (default) or --apply with full CLI compatibility.
+tools/gs-release/gs_precommit_preflight.gs:10	pf_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off].
+tools/gs-release/gs_precommit_preflight.gs:14	pf_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
+tools/gs-release/gs_precommit_preflight.gs:23	pf_put64	(b: int, off: int, v: int) -> int	buf	Write one 64-bit word at arena[off] and return arena base.
+tools/gs-release/gs_precommit_preflight.gs:27	pf_argv_step	(b: int, i: int) -> int	buf	Copy one byte of cli_argv(idx) into arena[dst+i], stopping at NUL.
+tools/gs-release/gs_precommit_preflight.gs:41	pf_copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn), returning length.
+tools/gs-release/gs_precommit_preflight.gs:51	pf_copy_step	(b: int, i: int) -> int	buf	Copy one byte from arena[src+i] to arena[dst+i].
+tools/gs-release/gs_precommit_preflight.gs:55	pf_copy_mem	(b: int, src: int, dst: int, n: int) -> int	buf	Copy n bytes from arena[src..src+n) to arena[dst..dst+n).
+tools/gs-release/gs_precommit_preflight.gs:62	pf_slen_step	(b: int, i: int) -> int	buf	Measure NUL-terminated string length step.
+tools/gs-release/gs_precommit_preflight.gs:70	pf_slen	(b: int, off: int, maxn: int) -> int	buf	Return length of NUL-terminated string at arena[off].
+tools/gs-release/gs_precommit_preflight.gs:78	pf_eq_step	(b: int, i: int) -> int	buf	Byte equality step between arena[a+i] and arena[b+i].
+tools/gs-release/gs_precommit_preflight.gs:84	pf_streq	(b: int, off1: int, off2: int) -> int	buf	Return 1 if NUL-terminated strings at arena[off1] and arena[off2] are equal.
+tools/gs-release/gs_precommit_preflight.gs:95	pf_atoi_step	(b: int, i: int) -> int	buf	Parse decimal ASCII digit step.
+tools/gs-release/gs_precommit_preflight.gs:101	pf_parse_u64	(b: int, off: int) -> int	buf	Parse decimal uint at arena[off], returning -1 if empty or non-digit.
+tools/gs-release/gs_precommit_preflight.gs:111	pf_itoa_rev	(b: int, i: int) -> int	buf	Format unsigned integer reverse digit step.
+tools/gs-release/gs_precommit_preflight.gs:120	pf_itoa_flip	(b: int, i: int) -> int	buf	Reverse formatted digits into dst.
+tools/gs-release/gs_precommit_preflight.gs:125	pf_itoa	(b: int, val: int, dst: int) -> int	buf	Format unsigned integer val into NUL-terminated string at arena[dst], returning length.
+tools/gs-release/gs_precommit_preflight.gs:138	pf_write_cstr	(b: int, fd: int, off: int) -> int	buf, write	Write NUL-terminated string at arena[off] to fd.
+tools/gs-release/gs_precommit_preflight.gs:143	pf_join	(b: int, dir_off: int, rel_off: int, dst: int) -> int	buf	Join dir/rel into arena[dst], returning length.
+tools/gs-release/gs_precommit_preflight.gs:153	pf_exists	(b: int, off: int) -> int	buf, fs_ro, close	Return 1 if path at arena[off] is readable via openat(O_RDONLY).
+tools/gs-release/gs_precommit_preflight.gs:158	pf_now_sec	(b: int) -> int	buf, clock_gettime	Monotonic clock seconds via sys_clock_gettime(CLOCK_MONOTONIC=1).
+tools/gs-release/gs_precommit_preflight.gs:163	pf_sleep_50ms	(b: int) -> int	buf, nanosleep	Sleep 50ms via sys_nanosleep.
+tools/gs-release/gs_precommit_preflight.gs:169	pf_wexit	(st: int) -> int	buf	Extract child exit code from Linux wait4 wstatus word.
+tools/gs-release/gs_precommit_preflight.gs:174	pf_spawn	(b: int, bin_off: int, ap_off: int, ep_off: int, cap: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	If cap!=0, capture stdout into arena[8192..8703] and store byte count at arena[480].
+tools/gs-release/gs_precommit_preflight.gs:200	pf_str_git	(b: int, off: int) -> int	buf	Write static NUL-terminated string '/usr/bin/git' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:204	pf_str_rev_parse	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'rev-parse' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:208	pf_str_show_top	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--show-toplevel' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:212	pf_str_lock_path	(b: int, off: int) -> int	buf	Write static NUL-terminated string '/var/lock/gs-atlas-live.lock' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:218	pf_str_cas_pi	(b: int, off: int) -> int	buf	Write static NUL-terminated string '.gs-cache/cas/gs_passport_integrity.elf' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:225	pf_str_sys_pi	(b: int, off: int) -> int	buf	Write static NUL-terminated string '/usr/local/libexec/gs/gs_passport_integrity.elf' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:233	pf_str_pj	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'apps/pure-gs/gs.projects.jsonl' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:239	pf_str_cas_atlas	(b: int, off: int) -> int	buf	Write static NUL-terminated string '.gs-cache/cas/gs_atlas.elf' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:245	pf_str_sys_atlas	(b: int, off: int) -> int	buf	Write static NUL-terminated string '/usr/local/libexec/gs/gs_atlas.elf' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:252	pf_str_bin_atlas	(b: int, off: int) -> int	buf	Write static NUL-terminated string '/usr/local/bin/gs-atlas' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:257	pf_str_sync	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'sync' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:260	pf_str_check	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'check' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:263	pf_str_rm_guard	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--roadmap-convergence-guard' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:269	pf_str_sg	(b: int, off: int) -> int	buf	Write static NUL-terminated string '.gs-cache/cas/gs_schema_gate.elf' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:276	pf_str_manifest	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'std/manifest.tsv' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:281	pf_str_stages_sha	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'bootstrap/stages/SHA256SUMS' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:287	pf_str_rm_tsv	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'evolution/atlas-roadmap.tsv' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:293	pf_str_boot_txt	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'evolution/atlas-boot.txt' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:299	pf_str_hook	(b: int, off: int) -> int	buf	Write static NUL-terminated string '.githooks/pre-commit' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:304	pf_str_env_hook	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'GS_ALLOW_PERIPHERAL_STD=1' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:310	pf_str_env_path_bin	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'PATH=/usr/bin:/bin' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:315	pf_str_env_path_empty	(b: int, off: int) -> int	buf	Write static NUL-terminated string 'PATH=' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:318	pf_str_m_sync	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--sync-only' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:322	pf_str_m_pi	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--passport-check' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:327	pf_str_m_hook	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--run-hook' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:331	pf_str_m_lw	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--lock-wait' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:335	pf_str_m_help	(b: int, off: int) -> int	buf	Write static NUL-terminated string '--help' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:338	pf_str_m_h	(b: int, off: int) -> int	buf	Write static NUL-terminated string '-h' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:341	pf_str_dash_c	(b: int, off: int) -> int	buf	Write static NUL-terminated string '-C' into arena[off].
+tools/gs-release/gs_precommit_preflight.gs:344	pf_emit_usage	(b: int) -> int	buf, write	Write 'Usage: gs-precommit-preflight [--sync-only|--passport-check|--run-hook] [--lock-wait <sec>]\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:359	pf_emit_unknown_pfx	(b: int) -> int	buf, write	Write 'PREFLIGHT_FAIL: unknown arg: ' to fd 2.
+tools/gs-release/gs_precommit_preflight.gs:366	pf_emit_nl_err	(b: int) -> int	buf, write	Write '\n' to fd 2.
+tools/gs-release/gs_precommit_preflight.gs:370	pf_emit_nl	(b: int) -> int	buf, write	Write '\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:374	pf_emit_lw_pfx	(b: int) -> int	buf, write	Write 'PREFLIGHT_LOCK_WAIT_SEC=' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:380	pf_emit_lw_max	(b: int) -> int	buf, write	Write ' MAX=' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:384	pf_emit_lw_path	(b: int) -> int	buf, write	Write ' PATH=/var/lock/gs-atlas-live.lock' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:392	pf_emit_lw_abs	(b: int) -> int	buf, write	Write ' (absent)\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:397	pf_emit_pi_bin	(b: int) -> int	buf, write	Write 'PREFLIGHT_PASSPORT_BIN=' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:403	pf_emit_pi_ok	(b: int) -> int	buf, write	Write 'PREFLIGHT_PASSPORT_CHECK=OK\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:410	pf_emit_pi_fail	(b: int) -> int	buf, write	Write 'PREFLIGHT_PASSPORT_FAIL: missing gs_passport_integrity.elf\n' to fd 2.
+tools/gs-release/gs_precommit_preflight.gs:421	pf_emit_at_bin	(b: int) -> int	buf, write	Write 'PREFLIGHT_ATLAS_BIN=' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:427	pf_emit_at_fail	(b: int) -> int	buf, write	Write 'PREFLIGHT_FAIL: no gs_atlas binary\n' to fd 2.
+tools/gs-release/gs_precommit_preflight.gs:435	pf_emit_at_sync	(b: int) -> int	buf, write	Write 'PREFLIGHT_ATLAS_SYNC=OK\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:441	pf_emit_at_chk	(b: int) -> int	buf, write	Write 'PREFLIGHT_ATLAS_CHECK=OK\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:448	pf_emit_sg_ok	(b: int) -> int	buf, write	Write 'PREFLIGHT_SCHEMA_GATE=OK\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:455	pf_emit_rm_ok	(b: int) -> int	buf, write	Write 'PREFLIGHT_ROADMAP_GUARD=OK\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:462	pf_emit_hk_ok	(b: int) -> int	buf, write	Write 'PREFLIGHT_HOOK=OK\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:468	pf_emit_pass	(b: int) -> int	buf, write	Write 'PREFLIGHT_STATUS=PASS\n' to fd 1.
+tools/gs-release/gs_precommit_preflight.gs:474	pf_seed_strings	(b: int) -> int	buf	Seed all static strings into arena[1024..1860).
+tools/gs-release/gs_precommit_preflight.gs:508	pf_parse_step	(b: int, i: int) -> int	buf	has_lock_wait in arena[440], lock_wait_sec in arena[448].
+tools/gs-release/gs_precommit_preflight.gs:531	pf_lock_step	(b: int, i: int) -> int	buf, fs_ro, close, clock_gettime, nanosleep	Poll flock(LOCK_EX|LOCK_NB) step until acquired (arena[472]=1) or deadline (arena[472]=2).
+tools/gs-release/gs_precommit_preflight.gs:542	pf_do_lock_wait	(b: int, max_sec: int) -> int	buf, fs_ro, close, write, clock_gettime, nanosleep	Handle --lock-wait <sec> using native flock + CLOCK_MONOTONIC.
+tools/gs-release/gs_precommit_preflight.gs:573	pf_find_root	(b: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Resolve git repo root via /usr/bin/git rev-parse --show-toplevel into arena[8192].
+tools/gs-release/gs_precommit_preflight.gs:586	pf_run_passport_check	(b: int) -> int	proc, buf, fs_ro, pipe2, fork, dup2, close, execve, read, write, wait4, exit_group	Run --passport-check against ROOT/.gs-cache/cas/gs_passport_integrity.elf or /usr/local/libexec/gs/gs_passport_integrity.elf.
+tools/gs-release/gs_precommit_preflight.gs:609	pf_run_atlas_cmd	(b: int, bin_off: int, arg_off: int, is_wrap: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Run atlas subcommand (arg_off) with minimal envp (PATH= or PATH=/usr/bin:/bin for wrapper).
+tools/gs-release/gs_precommit_preflight.gs:620	pf_run_preflight	(b: int, mode: int) -> int	proc, buf, fs_ro, pipe2, fork, dup2, close, execve, read, write, wait4, exit_group	Run full preflight / --sync-only / --run-hook pipeline.
+tools/gs-release/gs_precommit_preflight.gs:670	main	() -> int	proc, mmap, fs_ro, pipe2, fork, dup2, close, execve, read, write, wait4, clock_gettime, nanosleep, exit_group	Main entrypoint for gs-precommit-preflight pure-GS replacement.
 tools/gs-release/gs_preflight_fpcheck.gs:8	w1_put64	(buf:int, off:int, v:int) -> int	buf	Store 64-bit little-endian value v at buf+off.
 tools/gs-release/gs_preflight_fpcheck.gs:16	w1_strlen_step	(acc:int, i:int, p:int) -> int	buf	Step function measuring NUL-terminated string length up to cap.
 tools/gs-release/gs_preflight_fpcheck.gs:20	w1_strlen	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p, bounded by cap.
