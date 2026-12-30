@@ -176,3 +176,14 @@ std/uuid	std/codec_varint.gs	data	1	std/hex	Legacy ABI-v1 consumer module identi
 std/varint	std/codec_varint.gs	encoding	1	std/bits	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_varint.gs	tier1
 std/websocket	std/http_core.gs	net	1	std/http	Legacy ABI-v1 consumer module identity retained after consolidation in std/http_core.gs	tier1
 std/xml_tok	std/codec_config.gs	data	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_config.gs	tier1
+std/semver_range_wire	std/semver_range_wire.gs	core	1	-	Strict SemVer 2.0.0 parsing, precedence comparison, and bounded range matching (svw1_*) for release/toolchain pinning	tier2
+std/atlas_ref_index_wire	std/atlas_ref_index_wire.gs	tooling	1	-	Pure-GS zero-libc deterministic ARI1 roadmap/file reference index and dangling-ref validator for gs-atlas pre-sync checks	tier2
+std/manifest-verify-wire	std/manifest_verify_wire.gs	data	1	-	Deterministic zero-libc TSV/manifest schema and duplicate-ID validator (mvw1_*)	tier2
+std/release-bundle-hdr-wire	std/release_bundle_hdr_wire.gs	wire	1	-	Deterministic 32-byte RBH1 release bundle header codec and CRC-32 validator (rbh1_*)	tier2
+std/tar_ustar_wire	std/tar_ustar_wire.gs	codec	1	-	POSIX ustar header codec, checksum validator, and bounded scanner	tier2
+std/pkg-index-wire	std/pkg_index_wire.gs	wire	1	-	Deterministic zero-libc PKI1 local package index codec, CRC-32 validator, and semver range lookup (pki1_*)	tier2
+std/preflight_gate_wire	std/preflight_gate_wire.gs	core	1	-	Unified pure-GS zero-libc pre-flight gate checker (fn/iterate arity <= 6, /// docs, TSV cols/dups)	tier2
+std/dep-graph-topo-wire	std/dep_graph_topo_wire.gs	graph	1	-	Deterministic zero-libc bounded Kahn topological sort and cycle detector (dgt1_*)	tier2
+std/cli_flags_canon_wire	std/cli_flags_canon_wire.gs	cli	1	-	Deterministic bounded CLI flag/option classifier and canonicalizer	tier2
+std/test_runner_plan_wire	std/test_runner_plan_wire.gs	core	1	-	Deterministic pure-GS zero-libc test-shard assignment, tag/path filter, and parallel wave batching planner	tier2
+std/diagnostic-fmt-wire	std/diagnostic_fmt_wire.gs	diag	1	-	Deterministic zero-libc DFM1 diagnostic record codec, validator, and formatter (dfm1_*)	tier2
