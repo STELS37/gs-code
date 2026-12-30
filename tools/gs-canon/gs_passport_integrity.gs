@@ -413,6 +413,208 @@ effect(openat, close, mmap) fn path_is_dir(b:int, path_ptr:int) -> int =
   fst != 0 ? ((0 - 1) + (_cl & 0)) : (((mode / 4096) % 16 == 4) ? 1 : 0) + (_cl & 0);
 
 
+
+/// gs_passport_integrity: folded 64-bit hash h1 word step [effect(mmap)] (h, i, b) -> int =.
+effect(mmap) fn sc_h1_wstep(h:int, i:int, b:int) -> int =
+  let base = rd_u64_le(b, 3604528) in
+  let w = rd_u64_le(b, base + i * 8) in
+  (((h + w) * 1099511628211 + 1) & 4611686018427387903);
+
+/// gs_passport_integrity: folded 64-bit hash h2 word step [effect(mmap)] (h, i, b) -> int =.
+effect(mmap) fn sc_h2_wstep(h:int, i:int, b:int) -> int =
+  let base = rd_u64_le(b, 3604528) in
+  let w = rd_u64_le(b, base + i * 8) in
+  (((h + w) * 6364136223846793005 + 17) & 4611686018427387903);
+
+/// gs_passport_integrity: folded 64-bit hash tail step [effect(mmap)] (h, i, b) -> int =.
+effect(mmap) fn sc_h_tstep(h:int, i:int, b:int) -> int =
+  let base = rd_u64_le(b, 3604528) in
+  let c = buf_byte(b, base + i) in
+  ((h * 131 + c + 1) & 4611686018427387903);
+
+/// gs_passport_integrity: compute 64-bit hash h1 over b+off len n (8-byte stride) [effect(mmap)] (b, off, n) -> int =.
+effect(mmap) fn sc_hash1(b:int, off:int, n:int) -> int =
+  let _s = wr_u64_le(b, 3604528, off) in
+  let words = n / 8 in
+  let h0 = iterate(sc_h1_wstep, words, 1469598103 + (_s & 0), b) in
+  let tail = n - words * 8 in
+  tail == 0 ? h0 :
+  let _s2 = wr_u64_le(b, 3604528, off + words * 8) in
+  iterate(sc_h_tstep, tail, h0 + (_s2 & 0), b);
+
+/// gs_passport_integrity: compute 64-bit hash h2 over b+off len n (8-byte stride) [effect(mmap)] (b, off, n) -> int =.
+effect(mmap) fn sc_hash2(b:int, off:int, n:int) -> int =
+  let _s = wr_u64_le(b, 3604528, off) in
+  let words = n / 8 in
+  let h0 = iterate(sc_h2_wstep, words, 2166136261 + (_s & 0), b) in
+  let tail = n - words * 8 in
+  tail == 0 ? h0 :
+  let _s2 = wr_u64_le(b, 3604528, off + words * 8) in
+  iterate(sc_h_tstep, tail, h0 + (_s2 & 0), b);
+
+/// gs_passport_integrity: hash expected 64-byte hex sha at b+4864 [effect(mmap)] (h, i, b) -> int =.
+effect(mmap) fn sc_sha_h_step(h:int, i:int, b:int) -> int =
+  let c = buf_byte(b, 4864 + i) in
+  ((h * 131 + c + 3) & 4611686018427387903);
+
+/// gs_passport_integrity: zero one 8-byte word in stat cache buffer [effect(mmap)] (acc, i, b) -> int =.
+effect(mmap) fn sc_zero_step(acc:int, i:int, b:int) -> int =
+  let _w = wr_u64_le(b, 3342336 + i * 8, 0) in
+  acc + (_w & 0);
+
+/// gs_passport_integrity: initialize stat cache path ".gs-cache/gs_pi_stat_cache.bin" [effect(mmap)] (b) -> int =.
+effect(mmap) fn sc_init_path(b:int) -> int =
+  let _b0 = buf_set_byte(b, 3604544, 46) in
+  let _b1 = buf_set_byte(b, 3604545, 103) in
+  let _b2 = buf_set_byte(b, 3604546, 115) in
+  let _b3 = buf_set_byte(b, 3604547, 45) in
+  let _b4 = buf_set_byte(b, 3604548, 99) in
+  let _b5 = buf_set_byte(b, 3604549, 97) in
+  let _b6 = buf_set_byte(b, 3604550, 99) in
+  let _b7 = buf_set_byte(b, 3604551, 104) in
+  let _b8 = buf_set_byte(b, 3604552, 101) in
+  let _b9 = buf_set_byte(b, 3604553, 47) in
+  let _b10 = buf_set_byte(b, 3604554, 103) in
+  let _b11 = buf_set_byte(b, 3604555, 115) in
+  let _b12 = buf_set_byte(b, 3604556, 95) in
+  let _b13 = buf_set_byte(b, 3604557, 112) in
+  let _b14 = buf_set_byte(b, 3604558, 105) in
+  let _b15 = buf_set_byte(b, 3604559, 95) in
+  let _b16 = buf_set_byte(b, 3604560, 115) in
+  let _b17 = buf_set_byte(b, 3604561, 116) in
+  let _b18 = buf_set_byte(b, 3604562, 97) in
+  let _b19 = buf_set_byte(b, 3604563, 116) in
+  let _b20 = buf_set_byte(b, 3604564, 95) in
+  let _b21 = buf_set_byte(b, 3604565, 99) in
+  let _b22 = buf_set_byte(b, 3604566, 97) in
+  let _b23 = buf_set_byte(b, 3604567, 99) in
+  let _b24 = buf_set_byte(b, 3604568, 104) in
+  let _b25 = buf_set_byte(b, 3604569, 101) in
+  let _b26 = buf_set_byte(b, 3604570, 46) in
+  let _b27 = buf_set_byte(b, 3604571, 98) in
+  let _b28 = buf_set_byte(b, 3604572, 105) in
+  let _b29 = buf_set_byte(b, 3604573, 110) in
+  let _bz = buf_set_byte(b, 3604574, 0) in
+  (_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _bz) & 0;
+
+/// gs_passport_integrity: initialize stat cache dir ".gs-cache" [effect(mmap)] (b) -> int =.
+effect(mmap) fn sc_init_dir(b:int) -> int =
+  let _b0 = buf_set_byte(b, 3604584, 46) in
+  let _b1 = buf_set_byte(b, 3604585, 103) in
+  let _b2 = buf_set_byte(b, 3604586, 115) in
+  let _b3 = buf_set_byte(b, 3604587, 45) in
+  let _b4 = buf_set_byte(b, 3604588, 99) in
+  let _b5 = buf_set_byte(b, 3604589, 97) in
+  let _b6 = buf_set_byte(b, 3604590, 99) in
+  let _b7 = buf_set_byte(b, 3604591, 104) in
+  let _b8 = buf_set_byte(b, 3604592, 101) in
+  let _bz = buf_set_byte(b, 3604593, 0) in
+  (_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _bz) & 0;
+
+/// gs_passport_integrity: load stat cache if magic and mono hashes match [effect(openat, read, close, mmap)] (b, mono_sz) -> int =.
+effect(openat, read, close, mmap) fn sc_load(b:int, mono_sz:int) -> int =
+  let _ip = sc_init_path(b) in
+  let mh1 = sc_hash1(b, 73728, mono_sz) in
+  let mh2 = sc_hash2(b, 73728, mono_sz) in
+  let _z0 = st_set(b, 3604516, 0) in
+  let _z1 = st_set(b, 3604520, 0) in
+  let _z2 = st_set(b, 3604524, 0) in
+  let fd = sys_openat(0 - 100, b + 3604544 + (_ip & 0), 131072, 0) in
+  let ok_rd = fd < 0 ? 0 : (
+    let fst = sys_fstat(fd, b + 4096) in
+    let csz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
+    let got = csz == 262176 ? sys_read(fd, b + 3342336, 262176) : (0 - 1) in
+    let _cl = sys_close(fd) in
+    got == 262176 ? 1 + (_cl & 0) : 0 + (_cl & 0)
+  ) in
+  let hdr_ok = (ok_rd == 1
+    && rd_u64_le(b, 3342336) == 3544406931631264583
+    && rd_u64_le(b, 3342336 + 8) == mono_sz
+    && rd_u64_le(b, 3342336 + 16) == mh1
+    && rd_u64_le(b, 3342336 + 24) == mh2) ? 1 : 0 in
+  hdr_ok == 1 ? (
+    let _sl = st_set(b, 3604516, 1) in
+    1 + ((_z0 + _z1 + _z2 + _sl) & 0)
+  ) : (
+    let _zr = iterate(sc_zero_step, 32772, 0, b) in
+    let _wh0 = wr_u64_le(b, 3342336, 3544406931631264583) in
+    let _wh1 = wr_u64_le(b, 3342336 + 8, mono_sz) in
+    let _wh2 = wr_u64_le(b, 3342336 + 16, mh1) in
+    let _wh3 = wr_u64_le(b, 3342336 + 24, mh2) in
+    0 + ((_z0 + _z1 + _z2 + _zr + _wh0 + _wh1 + _wh2 + _wh3) & 0)
+  );
+
+/// gs_passport_integrity: probe stat cache slot (0=hit, 1=empty, 2=cont) [effect(mmap)] (st, i, b) -> int =.
+effect(mmap) fn sc_lp_step(st:int, i:int, b:int) -> int =
+  st != 2 ? st :
+  let ph1 = rd_u64_le(b, 3604528) in
+  let ph2 = rd_u64_le(b, 3604536) in
+  let off = 3342336 + 32 + ((ph1 + i) & 4095) * 64 in
+  let e1 = rd_u64_le(b, off) in
+  let e2 = rd_u64_le(b, off + 8) in
+  (e1 == 0 && e2 == 0) ? 1 :
+  (e1 == ph1 && e2 == ph2
+    && rd_u64_le(b, off + 16) == rd_u64_le(b, 4096 + 8)
+    && rd_u64_le(b, off + 24) == rd_u64_le(b, 4096 + 48)
+    && rd_u64_le(b, off + 32) == rd_u64_le(b, 4096 + 88)
+    && rd_u64_le(b, off + 40) == rd_u64_le(b, 4096 + 96)
+    && rd_u64_le(b, off + 48) == rd_u64_le(b, 3604592)
+    && rd_u64_le(b, off + 56) == rd_u64_le(b, 3604600)) ? 0 : 2;
+
+/// gs_passport_integrity: check stat cache with 16-slot linear probing (1=hit, 0=miss) [effect(mmap)] (b, plen, exp_b) -> int =.
+effect(mmap) fn sc_lookup(b:int, plen:int, exp_b:int) -> int =
+  (st_get(b, 3604512) != 1 || st_get(b, 3604516) != 1) ? 0 :
+  let ph1 = sc_hash1(b, 4352, plen) in
+  let ph2 = sc_hash2(b, 4352, plen) in
+  let sh_h = iterate(sc_sha_h_step, 64, 1469598103, b) in
+  let _s1 = wr_u64_le(b, 3604528, ph1 == 0 ? 1 : ph1) in
+  let _s2 = wr_u64_le(b, 3604536, ph2 == 0 ? 1 : ph2) in
+  let _s3 = wr_u64_le(b, 3604592, exp_b) in
+  let _s4 = wr_u64_le(b, 3604600, sh_h) in
+  let res = iterate(sc_lp_step, 16, 2, b) in
+  (res == 0 ? 1 : 0) + ((_s1 + _s2 + _s3 + _s4) & 0);
+
+/// gs_passport_integrity: insert/update stat cache slot via 16-slot linear probing [effect(mmap)] (done, i, b) -> int =.
+effect(mmap) fn sc_st_step(done:int, i:int, b:int) -> int =
+  done == 1 ? 1 :
+  let ph1 = rd_u64_le(b, 3604528) in
+  let ph2 = rd_u64_le(b, 3604536) in
+  let off = 3342336 + 32 + ((ph1 + i) & 4095) * 64 in
+  let e1 = rd_u64_le(b, off) in
+  let e2 = rd_u64_le(b, off + 8) in
+  ((e1 == 0 && e2 == 0) || (e1 == ph1 && e2 == ph2)) ? (
+    let _w0 = wr_u64_le(b, off, ph1) in
+    let _w1 = wr_u64_le(b, off + 8, ph2) in
+    let _w2 = wr_u64_le(b, off + 16, rd_u64_le(b, 4096 + 8)) in
+    let _w3 = wr_u64_le(b, off + 24, rd_u64_le(b, 4096 + 48)) in
+    let _w4 = wr_u64_le(b, off + 32, rd_u64_le(b, 4096 + 88)) in
+    let _w5 = wr_u64_le(b, off + 40, rd_u64_le(b, 4096 + 96)) in
+    let _w6 = wr_u64_le(b, off + 48, rd_u64_le(b, 3604592)) in
+    let _w7 = wr_u64_le(b, off + 56, rd_u64_le(b, 3604600)) in
+    1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0)
+  ) : 0;
+
+/// gs_passport_integrity: record verified file metadata in stat cache [effect(mmap)] (b, plen, exp_b) -> int =.
+effect(mmap) fn sc_store(b:int, plen:int, exp_b:int) -> int =
+  st_get(b, 3604512) != 1 ? 0 :
+  let ph1 = sc_hash1(b, 4352, plen) in
+  let ph2 = sc_hash2(b, 4352, plen) in
+  let sh_h = iterate(sc_sha_h_step, 64, 1469598103, b) in
+  let _s1 = wr_u64_le(b, 3604528, ph1 == 0 ? 1 : ph1) in
+  let _s2 = wr_u64_le(b, 3604536, ph2 == 0 ? 1 : ph2) in
+  let _s3 = wr_u64_le(b, 3604592, exp_b) in
+  let _s4 = wr_u64_le(b, 3604600, sh_h) in
+  let _st = iterate(sc_st_step, 16, 0, b) in
+  (_s1 + _s2 + _s3 + _s4 + _st) & 0;
+
+/// gs_passport_integrity: persist stat cache atomically on verified PASS [effect(openat, write, fsync, close, rename, unlink, mkdir, mmap)] (b) -> int =.
+effect(openat, write, fsync, close, rename, unlink, mkdir, mmap) fn sc_save(b:int) -> int =
+  let _ip = sc_init_path(b) in
+  let _id = sc_init_dir(b) in
+  let _mk = sys_mkdir(b + 3604584 + (_id & 0), 448) in
+  let _aw = atomic_write_buf(b, b + 3604544 + (_ip & 0), 3342336, 262176) in
+  (_mk + _aw) & 0;
+
 /// gs_passport_integrity: verify one line [effect(openat, read, close, getdents64, write, mmap)] (b, ls, le) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, ls:int, le:int) -> int =
   (le <= ls) ? 0 :
@@ -457,16 +659,21 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     let has_es = st_get(b, 6020) in
     (has_eb == 0 || has_es == 0) ? 0 :
     let _cs = st_inc(b, 5956) in
-    let ab = hash_single_file(b, b + 4352) in
-    let hex_ok = ab >= 0 ? iterate(eq_hex64_step, 64, 1, b) : 0 in
+    let sc_hit = sc_lookup(b, plen, exp_b) in
+    let _shc = sc_hit == 1 ? st_inc(b, 3604520) : st_inc(b, 3604524) in
+    let ab = sc_hit == 1 ? exp_b : hash_single_file(b, b + 4352) in
+    let hex_ok = sc_hit == 1 ? 1 : (ab >= 0 ? iterate(eq_hex64_step, 64, 1, b) : 0) in
     let exp_sh = st_get(b, 3211268) in
     let sh_bad = (exp_sh < 256 && shard_of_path(b, plen) != exp_sh) ? 1 : 0 in
     let _sm = sh_bad == 1 ? (st_inc(b, 3211264) + sys_write(2, "PASSPORT_SHARD_MISMATCH ", 24) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1)) : 0 in
     (ab < 0 || ab != exp_b || hex_ok == 0) ? (
       let _d = st_inc(b, 5968) in
       let _w = sys_write(2, "PASSPORT_DRIFT ", 15) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
-      1 + ((_cs + _d + _w + _cl0 + _eb + _es + _sm) & 0)
-    ) : (sh_bad + ((_cs + _cl0 + _eb + _es + _sm) & 0))
+      1 + ((_cs + _shc + _d + _w + _cl0 + _eb + _es + _sm) & 0)
+    ) : (
+      let _st = (sc_hit == 0 && sh_bad == 0) ? sc_store(b, plen, exp_b) : 0 in
+      sh_bad + ((_cs + _shc + _st + _cl0 + _eb + _es + _sm) & 0)
+    )
   );
 
 
@@ -536,14 +743,36 @@ effect(mmap) fn ctx_h2_step(h:int, i:int, b:int) -> int =
   let c = buf_byte(b, st_get(b, 6112) + i) in
   ((h * 257 + c + 17) & 4611686018427387903);
 
-/// gs_passport_integrity: context seen linear scan step [effect(mmap)] (found, i, b) -> int =.
-effect(mmap) fn ctx_seen_step(found:int, i:int, b:int) -> int =
-  found == 1 ? 1 :
-  i >= st_get(b, 6136) ? 0 :
-  let off = 2097168 + i * 16 in
-  (rd_u64_le(b, off) == rd_u64_le(b, 2097152) && rd_u64_le(b, off + 8) == rd_u64_le(b, 2097160)) ? 1 : 0;
+/// gs_passport_integrity: zero one 16-byte slot in O(1) ctx hash table [effect(mmap)] (acc, i, b) -> int =.
+effect(mmap) fn ctx_ht_zero_step(acc:int, i:int, b:int) -> int =
+  let _w0 = wr_u64_le(b, 3604608 + i * 16, 0) in
+  let _w1 = wr_u64_le(b, 3604608 + i * 16 + 8, 0) in
+  acc + ((_w0 + _w1) & 0);
 
-/// gs_passport_integrity: record context hash and return 1 if duplicate [effect(mmap)] (b, ls, le) -> int =.
+/// gs_passport_integrity: clear O(1) ctx hash table [effect(mmap)] (b) -> int =.
+effect(mmap) fn ctx_ht_clear(b:int) -> int =
+  let _z = iterate(ctx_ht_zero_step, 2048, 0, b) in
+  let _c = st_set(b, 6136, 0) in
+  (_z + _c) & 0;
+
+/// gs_passport_integrity: probe/insert O(1) ctx hash table (0=new, 1=dup) [effect(mmap)] (st, i, b) -> int =.
+effect(mmap) fn ctx_ht_probe_step(st:int, i:int, b:int) -> int =
+  st != 2 ? st :
+  let h1 = rd_u64_le(b, 2097152) in
+  let h2 = rd_u64_le(b, 2097160) in
+  let slot = (h1 + i) & 2047 in
+  let off = 3604608 + slot * 16 in
+  let e1 = rd_u64_le(b, off) in
+  let e2 = rd_u64_le(b, off + 8) in
+  (e1 == h1 && e2 == h2) ? 1 :
+  (e1 == 0 && e2 == 0) ? (
+    let _w0 = wr_u64_le(b, off, h1) in
+    let _w1 = wr_u64_le(b, off + 8, h2) in
+    let _wc = st_inc(b, 6136) in
+    0 + ((_w0 + _w1 + _wc) & 0)
+  ) : 2;
+
+/// gs_passport_integrity: record context hash in O(1) hash table and return 1 if duplicate [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn record_ctx_hash_dup(b:int, ls:int, le:int) -> int =
   let _w = bslice_pack8(b, 72032, 8392569456348324642, 8) + bslice_pack8(b, 72040, 14882, 2) in
   let idx = find_lit(b, ls, le, b + 72032, 10) in
@@ -551,19 +780,12 @@ effect(mmap) fn record_ctx_hash_dup(b:int, ls:int, le:int) -> int =
   let vlen = field_val_len(b, idx + 10, le) in
   vlen <= 0 ? 0 + (_w & 0) :
   let _sl = st_set(b, 6140, vlen) in
-  let h1 = iterate(ctx_h1_step, 4096, 1469598103, b) in
-  let h2 = iterate(ctx_h2_step, 4096, 2166136261, b) in
-  let _sh1 = wr_u64_le(b, 2097152, h1) in
-  let _sh2 = wr_u64_le(b, 2097160, h2) in
-  let cnt = st_get(b, 6136) in
-  let seen = iterate(ctx_seen_step, 2048, 0, b) in
-  seen == 1 ? 1 + ((_w + _sl + _sh1 + _sh2) & 0) :
-  cnt >= 2048 ? 0 + ((_w + _sl + _sh1 + _sh2) & 0) :
-  let off = 2097168 + cnt * 16 in
-  let _w1 = wr_u64_le(b, off, h1) in
-  let _w2 = wr_u64_le(b, off + 8, h2) in
-  let _wc = st_set(b, 6136, cnt + 1) in
-  0 + ((_w + _sl + _sh1 + _sh2 + _w1 + _w2 + _wc) & 0);
+  let h1 = iterate(ctx_h1_step, vlen, 1469598103, b) in
+  let h2 = iterate(ctx_h2_step, vlen, 2166136261, b) in
+  let _sh1 = wr_u64_le(b, 2097152, h1 == 0 ? 1 : h1) in
+  let _sh2 = wr_u64_le(b, 2097160, h2 == 0 ? 1 : h2) in
+  let res = iterate(ctx_ht_probe_step, 32, 2, b) in
+  (res == 1 ? 1 : 0) + ((_w + _sl + _sh1 + _sh2) & 0);
 
 /// gs_passport_integrity: scan line step [effect(openat, read, close, getdents64, write, mmap)] (acc, iter, b) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, iter:int, b:int) -> int =
@@ -582,8 +804,8 @@ effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, 
 fn passport_passes(n:int, m:int, d:int, desc_n:int, ctx_n:int, dup_ctx:int) -> int =
   (n > 0 && m == 0 && d == 0 && desc_n == n && ctx_n == n && dup_ctx == 0) ? 1 : 0;
 
-/// gs_passport_integrity: run verify passport [effect(openat, read, close, getdents64, write, mmap)] (b, path) -> int =.
-effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:int, path:int) -> int =
+/// gs_passport_integrity: run verify passport [effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap)] (b, path) -> int =.
+effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap) fn run_verify_passport(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (
     let _w = sys_write(2, "PASSPORT_OPEN_FAIL\n", 19) in
@@ -606,13 +828,16 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let _z5 = st_set(b, 5972, 0) in
   let _z6 = st_set(b, 6024, 0) in
   let _z7 = st_set(b, 6028, 0) in
-  let _z8 = st_set(b, 6136, 0) in
+  let _z8 = ctx_ht_clear(b) in
   let _z9 = st_set(b, 3211264, 0) in
   let _z10 = st_set(b, 3211268, 256) in
   let _sp = st_set(b, 6092, 0) in
   let _st = st_set(b, 6096, got) in
   let _sd = st_set(b, 6100, 0) in
+  let _sce = st_set(b, 3604512, 1) in
+  let _scl = sc_load(b, got) in
   let _sc = iterate(scan_line_step, 4096, 0, b) in
+  let _scd = st_set(b, 3604512, 0) in
   let n = st_get(b, 5952) in
   let cs = st_get(b, 5956) in
   let cm = st_get(b, 5960) in
@@ -641,7 +866,7 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let _s7 = sys_write(1, " dup_ctx=", 9) in
   let _w8 = write_u64(b, dup_ctx) in
   let _nl = sys_write(1, "\n", 1) in
-  pass == 1 ? (0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _nl + _sc + _z5 + _z6 + _z7 + _z8 + _z9 + _z10) & 0)) : 1;
+  pass == 1 ? (let _scs = sc_save(b) in 0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _nl + _sce + _scl + _sc + _scd + _scs + _z5 + _z6 + _z7 + _z8 + _z9 + _z10) & 0)) : (1 + ((_sce + _scl + _sc + _scd) & 0));
 
 /// gs_passport_integrity: copy lit step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_lit_step(acc:int, i:int, b:int) -> int =
@@ -690,7 +915,7 @@ effect(write, mmap) fn run_selftest(b:int) -> int =
   let _t10_1 = buf_set_byte(b, 73925, 97) + buf_set_byte(b, 73926, 34) in
   let t10b = line_ctx_min(b, 73880, 73927, 35) in
   let t10 = (t10a == 0 && t10b == 1) ? 1 : 0 in
-  let _t11_0 = st_set(b, 6136, 0) in
+  let _t11_0 = ctx_ht_clear(b) in
   let t11a = record_ctx_hash_dup(b, 73880, 73927) in
   let t11b = record_ctx_hash_dup(b, 73880, 73927) in
   let _t11_1 = buf_set_byte(b, 73925, 98) in
@@ -908,7 +1133,7 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
   ) :
   let _z0 = st_set(b, 7936, 0) in
   let _z1 = st_set(b, 8016, 0) in
-  let _z2 = st_set(b, 6136, 0) in
+  let _z2 = ctx_ht_clear(b) in
   let _z3 = st_set(b, 7992, 0) in
   let _z4 = st_set(b, 7996, 0) in
   let _z5 = st_set(b, 8000, got) in
@@ -1083,7 +1308,7 @@ effect(openat, read, close, getdents64, write, mmap) fn run_shard_verify(b:int, 
   let _z5 = st_set(b, 5972, 0) in
   let _z6 = st_set(b, 6024, 0) in
   let _z7 = st_set(b, 6028, 0) in
-  let _z8 = st_set(b, 6136, 0) in
+  let _z8 = ctx_ht_clear(b) in
   let _z9 = st_set(b, 3211264, 0) in
   let _dp = wr_u64_le(b, 3211328, dir_ptr) in
   let _dl = st_set(b, 3211336, cstr_len(b, dir_ptr, 510)) in
@@ -1265,8 +1490,8 @@ effect(openat, read, write, fsync, close, rename, unlink, mmap) fn run_resync(b:
   let _nl = sys_write(1, "\n", 1) in
   0 + ((_cl + _f0 + _o0 + _p0 + _t0 + _d0 + _sc + _h + _wp + _sb + _wb + _sh + _ws + _nl) & 0);
 
-/// gs_passport_integrity: auto-dispatch directory (shard verify) vs file (mono verify) [effect(openat, read, close, getdents64, write, mmap)] (b, path) -> int =.
-effect(openat, read, close, getdents64, write, mmap) fn run_verify_auto(b:int, path:int) -> int =
+/// gs_passport_integrity: auto-dispatch directory (shard verify) vs file (mono verify) [effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap)] (b, path) -> int =.
+effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap) fn run_verify_auto(b:int, path:int) -> int =
   path_is_dir(b, path) == 1 ? run_shard_verify(b, path) : run_verify_passport(b, path);
 
 /// gs_passport_integrity: match arg "--shard-migrate" (p) -> int =.
@@ -1333,7 +1558,7 @@ effect(openat, read, close, write, fsync, rename, unlinkat, mmap) fn run_sync_by
 /// gs_passport_integrity: main [effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group)] (argc_dummy) -> int =.
 effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let ac = cli_argc() in
-  let b = sys_mmap_rw(3342336) in
+  let b = sys_mmap_rw(3641344) in
   b <= 0 ? sys_exit(202) :
   let _is = init_strs(b) in
   ac == 1 ? sys_exit(run_verify_auto(b, b + 6320 + (_is & 0))) :
