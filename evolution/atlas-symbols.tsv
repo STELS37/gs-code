@@ -23159,6 +23159,148 @@ tools/gs-canon/gs_aarch64_backend_parity.gs:394	mp_path_c4_wasm	(p:int) -> int	b
 tools/gs-canon/gs_aarch64_backend_parity.gs:404	mp_write_file	(path:int, buf:int, n:int) -> int	openat,write,fsync,close	gs_aarch64_backend_parity: mp write file [effect(openat,write,fsync,close)] (path, buf, n) -> int =.
 tools/gs-canon/gs_aarch64_backend_parity.gs:414	mp_print_ok	(out:int) -> int	buf,write	gs_aarch64_backend_parity: mp print ok [effect(mmap,write)] (out) -> int =.
 tools/gs-canon/gs_aarch64_backend_parity.gs:423	main	(argc:int) -> int	mmap,openat,write,fsync,close,exit_group	gs_aarch64_backend_parity: main [effect(mmap,openat,write,fsync,close,exit_group)] (argc) -> int =.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:8	pov_lit	(a:int,b:int,c:int,d:int)->int	mmap	Return a fresh constant byte buffer.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:12	pov_cp_step	(d:int,i:int,s:int)->int	buf	Copy an exact observed byte into disjoint private output.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:14	pov_read_step	(n:int,i:int,fd:int,b:int,cap:int,st:int)->int	read,buf	Bounded actual file capture; only explicit EOF is complete.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:20	pov_read	(p:int,b:int,cap:int,st:int)->int	openat,read,close,buf	Read private known path, disallow leaf symlink, reject over-bound or incomplete data.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:27	pov_wait_step	(e:int,i:int,pid:int,ctx:int)->int	buf,wait4,nanosleep	Preserve raw independent wait observation; no scalar sentinel pretending normal rc.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:32	pov_child	(bin:int,out:int,err:int,ar:int,aw:int,ctx:int,av:int)->int	openat,close,dup2,write,execve,exit_group,mmap	Execute only the reviewed fixed artifact selected by the private pilot main.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:42	pov_execv	(bin:int,av:int,op:int,ep:int,ctx:int)->int	openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep	Observe launch ack and raw wait of one owned reviewed child with a bounded deadline.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:63	pov_exec	(bin:int,arg1:int,arg2:int,op:int,ep:int,ctx:int)->int	openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep	Construct a reviewed fixed check/runtime argv, never external supplied arguments.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:67	pov_capture	(op:int,ep:int,ctx:int,t:int,off:int,so:int,se:int)->int	openat,read,close,buf	Capture independently observed child bytes and six-word terminal header.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:79	pov_action	(bin:int,a1:int,a2:int,op:int,ep:int,ctx:int,t:int,off:int,so:int,se:int)->int	openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep	Observe one reviewed fixed check/runtime child.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:82	pov_build_action	(bin:int,av:int,op:int,ep:int,ctx:int,t:int,off:int,so:int,se:int)->int	openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep	Observe one privately constructed fixed compiler argv, with complete separate streams.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:85	pov_bind	(r:int,id:int,a:int,na:int,b:int,nb:int,p:int,np:int,t:int,nt:int,so:int,no:int,expected:int,obs:int,h:int)->int	buf	Bind actual independently observed bytes/normal return to expected context and GSAR1 receipt.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:94	pov_emit	(path:int,p:int,n:int)->int	openat,write,close	Publish one validated pilot evidence file exclusively inside the private test fixture.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:99	pov_recipe_match	(id:int,c:int,h:int,s:int,which:int)->int	buf	Independently match fixed recipe ID and exact compiled-in certificate digest.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:104	pov_recipe_step	(found:int,i:int,id:int,c:int,h:int,s:int)->int	buf	Match one of seven exact compiled-in reviewed certificates; duplicate match rejects.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:107	pov_recipe	(id:int,c:int,h:int,s:int)->int	buf	Only the reviewed finite recipe set may select a native artifact observation.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:109	pov_build_flags	(p:int)->int	buf	Materialize exactly the reviewed static compiler tokens.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:119	pov_dep_arg	(n:int,i:int,av:int,recipe:int,flags:int)->int	buf	Append one exact compiled-in ordered dependency, never a catalog command.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:122	pov_build_argv	(av:int,seed:int,out:int,recipe:int,flags:int)->int	buf	Build one reviewed compiler argv using only fixed source and ordered deps.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:130	pov_absent	(path:int)->int	openat,close	Require fresh absent output; no symlink or existing file acceptance.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:133	pov_build_one	(seed:int,out:int,recipe:int,av:int,flags:int,op:int,ep:int,ctx:int,t:int,off:int,so:int,se:int)->int	openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep,fs_rw	Run one reviewed independent fresh native compiler child and record actual evidence.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:139	q7_lit	(st:int,i:int)->int	-	Fixed private literal slot, length stored separately at +120.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:141	q7_lit_0	(st:int)->int	buf	Materialize one reviewed local literal GIT.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:145	q7_lit_1	(st:int)->int	buf	Materialize one reviewed local literal DIFF.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:148	q7_lit_2	(st:int)->int	buf	Materialize one reviewed local literal CACHED.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:152	q7_lit_3	(st:int)->int	buf	Materialize one reviewed local literal NAMES.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:156	q7_lit_4	(st:int)->int	buf	Materialize one reviewed local literal NUL.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:159	q7_lit_5	(st:int)->int	buf	Materialize one reviewed local literal NOEXT.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:163	q7_lit_6	(st:int)->int	buf	Materialize one reviewed local literal NOTEXT.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:167	q7_lit_7	(st:int)->int	buf	Materialize one reviewed local literal LS.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:171	q7_lit_8	(st:int)->int	buf	Materialize one reviewed local literal STAGE.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:174	q7_lit_9	(st:int)->int	buf	Materialize one reviewed local literal CAT.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:178	q7_lit_10	(st:int)->int	buf	Materialize one reviewed local literal BLOB.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:181	q7_lit_11	(st:int)->int	buf	Materialize one reviewed local literal HASHOBJ.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:185	q7_lit_12	(st:int)->int	buf	Materialize one reviewed local literal NOFILTER.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:189	q7_lit_13	(st:int)->int	buf	Materialize one reviewed local literal SHA1.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:194	q7_lit_14	(st:int)->int	buf	Materialize one reviewed local literal INDEX.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:198	q7_lit_15	(st:int)->int	buf	Materialize one reviewed local literal INDEXCOPY.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:202	q7_lit_16	(st:int)->int	buf	Materialize one reviewed local literal INDEXPREFIX.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:207	q7_lit_17	(st:int)->int	buf	Materialize one reviewed local literal SUMTAIL.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:212	q7_lit_18	(st:int)->int	buf	Materialize one reviewed local literal PLANBIN.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:217	q7_lit_19	(st:int)->int	buf	Materialize one reviewed local literal BINDBIN.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:221	q7_lit_20	(st:int)->int	buf	Materialize one reviewed local literal PLANMODE.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:224	q7_lit_21	(st:int)->int	buf	Materialize one reviewed local literal REQMODE.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:228	q7_lit_22	(st:int)->int	buf	Materialize one reviewed local literal BINDMODE.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:231	q7_lit_23	(st:int)->int	buf	Materialize one reviewed local literal FMT.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:234	q7_lit_24	(st:int)->int	buf	Materialize one reviewed local literal LEDGER.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:238	q7_lit_25	(st:int)->int	buf	Materialize one reviewed local literal LEDGERHEAD.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:245	q7_lit_26	(st:int)->int	buf	Materialize one reviewed local literal REQHEAD.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:251	q7_lit_27	(st:int)->int	buf	Materialize one reviewed local literal PATH.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:254	q7_lit_28	(st:int)->int	buf	Materialize one reviewed local literal MODE644.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:257	q7_lit_29	(st:int)->int	buf	Materialize one reviewed local literal MODE755.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:260	q7_lit_30	(st:int)->int	buf	Materialize one reviewed local literal ELFCHECK.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:264	q7_lit_31	(st:int)->int	buf	Materialize one reviewed local literal SEED.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:270	q7_lit_32	(st:int)->int	buf	Materialize one reviewed local literal AGG.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:276	q7_lit_33	(st:int)->int	buf	Materialize one reviewed local literal MARKER.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:287	q7_lit_34	(st:int)->int	buf	Materialize one reviewed local literal ALLOW0.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:293	q7_lit_35	(st:int)->int	buf	Materialize one reviewed local literal ALLOW1.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:300	q7_lit_36	(st:int)->int	buf	Materialize one reviewed local literal ALLOW2.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:306	q7_lit_37	(st:int)->int	buf	Materialize one reviewed local literal ALLOW3.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:313	q7_lit_38	(st:int)->int	buf	Materialize one reviewed local literal ALLOW4.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:322	q7_lit_39	(st:int)->int	buf	Materialize one reviewed local literal ALLOW5.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:331	q7_lit_40	(st:int)->int	buf	Materialize one reviewed local literal ALLOW6.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:340	q7_lit_41	(st:int)->int	buf	Materialize one reviewed local literal ALLOW7.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:349	q7_lit_42	(st:int)->int	buf	Materialize one reviewed local literal ALLOW8.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:359	q7_lit_43	(st:int)->int	buf	Materialize one reviewed local literal ALLOW9.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:369	q7_lit_44	(st:int)->int	buf	Materialize one reviewed local literal ALLOW10.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:373	q7_lit_45	(st:int)->int	buf	Materialize one reviewed local literal ALLOW11.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:378	q7_lit_46	(st:int)->int	buf	Materialize one reviewed local literal ALLOW12.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:383	q7_lit_47	(st:int)->int	buf	Materialize one reviewed local literal ALLOW13.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:390	q7_lit_48	(st:int)->int	buf	Materialize one reviewed local literal ALLOW14.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:398	q7_lit_49	(st:int)->int	buf	Materialize one reviewed local literal ALLOW15.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:403	q7_lit_50	(st:int)->int	buf	Materialize one reviewed local literal ALLOW16.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:408	q7_lit_51	(st:int)->int	buf	Materialize one reviewed local literal ALLOW17.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:413	q7_lit_52	(st:int)->int	buf	Materialize one reviewed local literal ALLOW18.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:418	q7_lit_53	(st:int)->int	buf	Materialize one reviewed local literal ALLOW19.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:422	q7_lit_54	(st:int)->int	buf	Materialize one reviewed local literal ALLOW20.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:427	q7_lit_55	(st:int)->int	buf	Materialize one reviewed local literal ALLOW21.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:431	q7_lit_56	(st:int)->int	buf	Materialize one reviewed local literal ALLOW22.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:436	q7_lit_57	(st:int)->int	buf	Materialize one reviewed local literal ALLOW23.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:444	q7_lit_58	(st:int)->int	buf	Materialize one reviewed local literal ALLOW24.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:452	q7_lit_59	(st:int)->int	buf	Materialize one reviewed local literal ALLOW25.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:460	q7_lit_60	(st:int)->int	buf	Materialize one reviewed local literal ALLOW26.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:468	q7_lit_61	(st:int)->int	buf	Materialize one reviewed local literal ALLOW27.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:475	q7_lit_62	(st:int)->int	buf	Materialize one reviewed local literal ALLOW28.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:484	q7_lit_63	(st:int)->int	buf	Materialize one reviewed local literal PIN0.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:495	q7_lit_64	(st:int)->int	buf	Materialize one reviewed local literal PIN1.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:506	q7_lit_65	(st:int)->int	buf	Materialize one reviewed local literal PIN2.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:517	q7_lit_66	(st:int)->int	buf	Materialize one reviewed local literal PIN3.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:528	q7_lit_67	(st:int)->int	buf	Materialize one reviewed local literal PIN4.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:539	q7_lit_68	(st:int)->int	buf	Materialize one reviewed local literal PIN5.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:550	q7_lit_69	(st:int)->int	buf	Materialize one reviewed local literal PIN6.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:561	q7_lit_70	(st:int)->int	buf	Materialize one reviewed local literal PIN7.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:572	q7_lit_71	(st:int)->int	buf	Materialize one reviewed local literal PIN8.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:583	q7_lit_72	(st:int)->int	buf	Materialize one reviewed local literal PIN9.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:594	q7_lit_73	(st:int)->int	buf	Materialize one reviewed local literal PIN10.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:605	q7_lit_74	(st:int)->int	buf	Materialize one reviewed local literal PIN11.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:616	q7_lits_0	(st:int)->int	buf	Materialize a bounded reviewed literal block.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:618	q7_lits_1	(st:int)->int	buf	Materialize a bounded reviewed literal block.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:620	q7_lits_2	(st:int)->int	buf	Materialize a bounded reviewed literal block.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:622	q7_lits_3	(st:int)->int	buf	Materialize a bounded reviewed literal block.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:624	q7_lits_4	(st:int)->int	buf	Materialize a bounded reviewed literal block.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:626	q7_lits	(st:int)->int	buf	Materialize the exact closed literal inventory.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:632	q7_p	(st:int,k:int)->int	buf	Read a private record word.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:634	q7_s	(st:int,k:int,v:int)->int	buf	Store one private record word.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:636	q7_cap	(i:int)->int	-	Determine the closed private workspace capacities.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:640	q7_allocate	(ok:int,i:int,st:int)->int	mmap	Allocate all disjoint bounded observation buffers.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:643	q7_path	(group:int,slot:int)->int	mmap	Materialize only a numeric role path within the existing fresh private fixture root.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:649	q7_out	(group:int,slot:int)->int	mmap	Fixed stdout output path for an observed closed local child action.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:652	q7_watch	(st:int,bin:int,group:int,slot:int,dest:int,cap:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Persist the actual independent six-word raw completion record, never a supplied status.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:664	q7_pin_step	(ok:int,i:int,st:int)->int	buf,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Verify exact closed approved compiler generation and the two compiled identity tools.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:669	q7_allow_step	(found:int,i:int,st:int,p:int,n:int)->int	buf	Match one of the exact known authored input paths, never an arbitrary path.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:673	q7_allow	(st:int,p:int,n:int)->int	buf	Reject anything outside the finite reviewed path union before object lookup.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:675	q7_diff	(st:int,slot:int,dest:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Independently observe actual staged NUL changed paths with fixed read-only Git arguments.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:682	q7_stage	(st:int,slot:int,dest:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Independently observe actual raw stage-list bytes with fixed read-only Git arguments.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:688	q7_change_step	(start:int,i:int,st:int)->int	buf	Convert only the actual NUL-delimited known stage path list into planner argv.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:694	q7_clear_seen	(a:int,i:int,p:int)->int	buf	Clear one scratch seen word for deterministic repeated validation.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:696	q7_plan	(st:int,slot:int,dest:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Observe the exact current affected plan through the pinned actual native planner.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:704	q7_nibble	(c:int)->int	-	Decode one lowercase hexadecimal digit, rejecting all others.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:706	q7_trailer_step	(ok:int,i:int,raw:int,hex:int)->int	buf	Validate actual raw index trailer against independently observed SHA-1 digest.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:710	q7_index	(st:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Snapshot real live index bytes, independently verify its checksum with fixed local hash action.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:720	q7_metadata	(st:int)->int	buf,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Load complete actual fixed registry and seed bytes for the native context binder.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:728	q7_x	(st:int,boundlen:int)->int	buf	Internal actual observation context, no external receipt or status bytes accepted.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:741	q7_early_step	(ok:int,i:int,st:int)->int	buf	Match only exact compiled-in selected row/registry identities before any staged object read.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:754	q7_early	(st:int)->int	buf	Require the entire selected plan to be known before requesting any staged object.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:758	q7_binder	(st:int,mode:int,slot:int,dest:int,cap:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Actual fixed native request/bind action with true raw index and exact observed stage and plan files.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:765	q7_oid_step	(ok:int,i:int,p:int)->int	buf	Validate a fixed-length exact lowercase object identifier.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:768	q7_object	(st:int,row:int,oid:int,want:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Fixed Git subcommands only; hash-object is read-only and never --write.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:780	q7_decimal_step	(a:int,i:int,p:int)->int	buf	Parse the actual native binder request header and verify raw index digest.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:783	q7_request_header	(st:int,p:int,n:int)->int	mmap	Exact first request line from the actual observed native binder.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:791	q7_request_row	(st:int,p:int,n:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Exact approved PATH, mode, OID and observed SHA row before any object read.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:805	q7_request_step	(start:int,i:int,st:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Scan only complete LF request lines. No externally supplied request or receipt input.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:809	q7_ledger	(st:int)->int	buf,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Construct fresh stage blob ledger using actual observed Git object bytes and independent object hash.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:818	q7_bound_match	(st:int)->int	buf,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Independently verify every digest of the actually observed native bound output against captured bytes.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:829	q7_same_index	(st:int)->int	buf,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Verify live raw index still equals the independently captured exact stage snapshot.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:833	q7_precheck	(st:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Check the actual selected context still matches current stage list before any recipe build.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:838	q7_pair	(st:int,group:int,recipe:int,pa:int,pb:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Execute both fresh native compiler children for one ordinal, independent of other ordinals.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:848	q7_gate	(st:int,ord:int,id:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Observe one closed selected ordinal using actual independent fresh A/B and exact output.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:878	q7_gate_step	(ok:int,i:int,st:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Sequentially observe each exact selected ordinal and stop on first incomplete or failed gate.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:881	q7_postcheck	(st:int)->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	Re-observe actual staged identity, full plan, binder and toolchain after all gate observations.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:890	q7_emit_final	(st:int,count:int)->int	buf,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	GSF7OBS1: 256 byte header and ordered actual GSAR1 records; no external receipt intake.
+tools/gs-canon/gs_affected_fixed_selected_verify.gs:901	main	()->int	mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep,fs_rw	No external receipt, argv recipe, catalog shell, network or generic release authority.
 tools/gs-canon/gs_affected_plan.gs:10	pr_g	(st:int,k:int)->int	buf	Planner scalar metadata above shared catalog arena.
 tools/gs-canon/gs_affected_plan.gs:12	pr_s	(st:int,k:int,v:int)->int	buf	Set one planner scalar.
 tools/gs-canon/gs_affected_plan.gs:14	pr_flag	(st:int,i:int)->int	-	Selection flag per exact catalog row.
