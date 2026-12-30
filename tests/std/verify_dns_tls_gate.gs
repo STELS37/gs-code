@@ -84,8 +84,8 @@ fn chk_x509() -> int =
            (x509_der_tlv_ok(48, 4, 256, 259) != 0 ? 1 : 0) in
   let c3 = (x509_san_wildcard_ok(1, 1, 2, 11) == 1 ? 1 : 0) +
            (x509_san_wildcard_ok(1, 1, 1, 11) == 0 ? 1 : 0) +
-           (x509_tbs_check(2, 16, 1700000000, 1800000000, 294, 1, 48, 4, 298) == 0 ? 1 : 0) +
-           (x509_tbs_check(1, 16, 1700000000, 1800000000, 294, 1, 48, 4, 298) != 0 ? 1 : 0) in
+           (x509_tbs_check(5, 16, 1700000000, 1800000000, 294, (48 << 40) | (4 << 32) | 298) == 0 ? 1 : 0) +
+           (x509_tbs_check(3, 16, 1700000000, 1800000000, 294, (48 << 40) | (4 << 32) | 298) != 0 ? 1 : 0) in
   c1 + c2 + c3;
 
 /// Run X.509 DER header length C-parity assertions.
@@ -176,10 +176,10 @@ fn chk_dns_adv_tcp_edns_san() -> int =
            (std_dns_tcp_fallback_pair_ok(33280, 64, 65, 33152, 1) == 0 ? 1 : 0) in
   let c2 = (std_dns_tcp_fallback_pair_ok(33280, 64, 66, 33664, 1) == 0 ? 1 : 0) +
            (std_dns_tcp_fallback_pair_ok(33280, 64, 66, 33154, 1) == 0 ? 1 : 0) +
-           (std_dns_edns0_strict_ok(41, 4096, 32768, 0, 10, 1, 0) == 1 ? 1 : 0) +
-           (std_dns_edns0_strict_ok(41, 4096, 0, 0, 10, 2, 0) == 0 ? 1 : 0) in
-  let c3 = (std_dns_edns0_strict_ok(41, 4096, 0, 0, 10, 1, 3) == 0 ? 1 : 0) +
-           (std_dns_edns0_strict_ok(41, 4096, 65536, 0, 10, 1, 0) == 0 ? 1 : 0) +
+           (std_dns_edns0_strict_ok(41, 4096, 32768, 0, 10, 1) == 1 ? 1 : 0) +
+           (std_dns_edns0_strict_ok(41, 4096, 0, 0, 10, 2) == 0 ? 1 : 0) in
+  let c3 = (std_dns_edns0_strict_ok(41, 4096, 0, 0, 10, 196609) == 0 ? 1 : 0) +
+           (std_dns_edns0_strict_ok(41, 4096, 65536, 0, 10, 1) == 0 ? 1 : 0) +
            (std_dns_edns0_do_bit(32768) == 1 && std_dns_edns0_do_bit(0) == 0 ? 1 : 0) +
            (std_dns_cname_chain_ok(7, 8, 0) == 1 && std_dns_cname_chain_ok(8, 8, 0) == 0 ? 1 : 0) in
   let c4 = (std_dns_cname_chain_ok(0, 9, 0) == 0 ? 1 : 0) +
@@ -203,8 +203,8 @@ fn chk_x509_chain_san_dns_txid() -> int =
            (x509_san_wildcard_strict_ok(1, 1, 0, 1, 3) == 0 ? 1 : 0) +
            (x509_san_wildcard_strict_ok(1, 0, 1, 1, 3) == 0 ? 1 : 0) in
   let c4 = (x509_ascii_lower_byte(65) == 97 && x509_ascii_lower_byte(97) == 97 ? 1 : 0) +
-           (std_dns_tcp_fallback_txid_pair_ok(4660, 4660, 33280, 64, 66, 33152, 1) == 1 ? 1 : 0) +
-           (std_dns_tcp_fallback_txid_pair_ok(4660, 4661, 33280, 64, 66, 33152, 1) == 0 ? 1 : 0) +
+           (std_dns_tcp_fallback_txid_pair_ok(305402420, 33280, 64, 66, 33152, 1) == 1 ? 1 : 0) +
+           (std_dns_tcp_fallback_txid_pair_ok(305467956, 33280, 64, 66, 33152, 1) == 0 ? 1 : 0) +
            (std_dns_ptr_loop_guard(40, 65, 0, 32, 64) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
