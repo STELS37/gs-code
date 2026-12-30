@@ -37345,6 +37345,57 @@ tools/gs-release/gs_ff_promote_verify.gs:163	pv_em_fmt	(b: int) -> int	buf, writ
 tools/gs-release/gs_ff_promote_verify.gs:171	pv_em_sha	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_sha.
 tools/gs-release/gs_ff_promote_verify.gs:181	pv_check_sums_line	(b: int, nr: int) -> int	buf, write	Validate first SHA256SUMS line format (64 hex + two spaces or space+'*' + path).
 tools/gs-release/gs_ff_promote_verify.gs:191	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify backup SHA256SUMS, SHA match, and dirty-count parity.
+tools/gs-release/gs_preflight_fpcheck.gs:8	w1_put64	(buf:int, off:int, v:int) -> int	buf	Store 64-bit little-endian value v at buf+off.
+tools/gs-release/gs_preflight_fpcheck.gs:16	w1_strlen_step	(acc:int, i:int, p:int) -> int	buf	Step function measuring NUL-terminated string length up to cap.
+tools/gs-release/gs_preflight_fpcheck.gs:20	w1_strlen	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p, bounded by cap.
+tools/gs-release/gs_preflight_fpcheck.gs:25	w1_eq_step	(ok:int, i:int, st:int) -> int	buf	Step function checking exact byte equality between two slices stored in st[0], st[8].
+tools/gs-release/gs_preflight_fpcheck.gs:29	w1_eq	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Return 1 if byte slices (p1, l1) and (p2, l2) are identical, else 0.
+tools/gs-release/gs_preflight_fpcheck.gs:38	w1_starts	(p1:int, l1:int, p2:int, l2:int, sc:int) -> int	buf	Return 1 if slice (p1, l1) starts with prefix (p2, l2).
+tools/gs-release/gs_preflight_fpcheck.gs:42	w1_cpy_step	(acc:int, i:int, st:int) -> int	buf	Step function copying bytes from st[0] to st[8].
+tools/gs-release/gs_preflight_fpcheck.gs:46	w1_memcpy	(dst:int, src:int, n:int, sc:int) -> int	buf	Copy n bytes from src into dst and return 0.
+tools/gs-release/gs_preflight_fpcheck.gs:53	w1_find_step	(found:int, pos:int, st:int) -> int	buf	Check whether slice (hay, hlen) contains needle (ndl, nlen) starting at pos.
+tools/gs-release/gs_preflight_fpcheck.gs:61	w1_contains	(hay:int, hlen:int, ndl:int, nlen:int, sc:int) -> int	buf	Return 1 if haystack (hay, hlen) contains needle (ndl, nlen).
+tools/gs-release/gs_preflight_fpcheck.gs:69	w1_trim_step	(n:int, idx:int, buf:int) -> int	buf	Strip trailing CR/LF/space/tab bytes from slice (buf, len).
+tools/gs-release/gs_preflight_fpcheck.gs:76	w1_trim_end	(buf:int, n:int) -> int	buf	Return trimmed length of buffer without trailing whitespace.
+tools/gs-release/gs_preflight_fpcheck.gs:80	w1_rd32	(buf:int, off:int) -> int	buf	Read 32-bit little-endian integer from buf+off.
+tools/gs-release/gs_preflight_fpcheck.gs:85	w1_s_devnull	(p:int) -> int	buf	Write NUL-terminated "/dev/null" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:91	w1_s_fpcheck	(p:int) -> int	buf	Write NUL-terminated "fp-check" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:97	w1_s_preflight	(p:int) -> int	buf	Write NUL-terminated "preflight" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:103	w1_s_strict	(p:int) -> int	buf	Write NUL-terminated "--strict" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:109	w1_s_root_eq	(p:int) -> int	buf	Write NUL-terminated "--root=" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:115	w1_s_live	(p:int) -> int	buf	Write NUL-terminated "/opt/gs-code-live" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:123	w1_s_cbin	(p:int) -> int	buf	Write NUL-terminated "/usr/local/libexec/gs/gs_selfhost_fp_cache.elf" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:136	w1_s_seed	(p:int) -> int	buf	Write NUL-terminated "/usr/local/bin/gs-seed" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:145	w1_s_fpflag	(p:int) -> int	buf	Write NUL-terminated "--fixed-point" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:152	w1_s_hit	(p:int) -> int	buf	Write NUL-terminated "FP_CACHE_HIT" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:159	w1_s_cold	(p:int) -> int	buf	Write NUL-terminated "FP_CACHE_COLD_WRITTEN" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:167	w1_s_fail	(p:int) -> int	buf	Write NUL-terminated "FP_CACHE_FAIL" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:174	w1_s_zdep	(p:int) -> int	buf	Write NUL-terminated "ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:187	w1_s_krel	(p:int) -> int	buf	Write NUL-terminated "/.gs-cache/selfhost-fp.key" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:197	w1_s_prel	(p:int) -> int	buf	Write NUL-terminated "/.gs-cache/selfhost-fp.key.prev" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:203	w1_s_ppflag	(p:int) -> int	buf	Write NUL-terminated "--passport-check" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:209	w1_s_syncflag	(p:int) -> int	buf	Write NUL-terminated "--sync-only" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:215	w1_s_sync	(p:int) -> int	buf	Write NUL-terminated "sync" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:220	w1_s_check	(p:int) -> int	buf	Write NUL-terminated "check" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:225	w1_s_rmg	(p:int) -> int	buf	Write NUL-terminated "--roadmap-convergence-guard" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:232	w1_s_atlas	(p:int) -> int	buf	Write NUL-terminated "/usr/local/libexec/gs/gs_atlas.elf" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:239	w1_s_pi	(p:int) -> int	buf	Write NUL-terminated "/usr/local/libexec/gs/gs_passport_integrity.elf" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:247	w1_s_proj	(p:int) -> int	buf	Write NUL-terminated "apps/pure-gs/gs.projects.jsonl" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:254	w1_s_rmtsv	(p:int) -> int	buf	Write NUL-terminated "evolution/atlas-roadmap.tsv" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:261	w1_s_boot	(p:int) -> int	buf	Write NUL-terminated "evolution/atlas-boot.txt" at p and return p.
+tools/gs-release/gs_preflight_fpcheck.gs:267	w1_exists	(path:int) -> int	buf, fs_ro, close	Check if path is readable via O_RDONLY|O_NOFOLLOW (131072).
+tools/gs-release/gs_preflight_fpcheck.gs:272	w1_drain_step	(tot:int, iter:int, st:int) -> int	buf, read	Loop step reading stdout bytes from pipe fd stored in st[0] into buf at st[8] up to cap st[16].
+tools/gs-release/gs_preflight_fpcheck.gs:282	w1_run_cap	(path:int, av:int, outbuf:int, cap:int, sc:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Returns (exit_code << 32) | out_len.
+tools/gs-release/gs_preflight_fpcheck.gs:315	w1_run_inh	(path:int, av:int, sc:int) -> int	buf, proc, exit_group	Run executable at path with argv array and empty envp, inheriting stdout/stderr.
+tools/gs-release/gs_preflight_fpcheck.gs:330	w1_join2	(dst:int, a:int, b:int, sc:int) -> int	buf	Join prefix a and suffix b NUL-terminated into dst. Returns 0.
+tools/gs-release/gs_preflight_fpcheck.gs:338	w1_fp_arg_step	(acc:int, i:int, st:int) -> int	buf	Step scanning fp-check argv starting at index st[0].
+tools/gs-release/gs_preflight_fpcheck.gs:352	w1_verify_fp	(mem:int) -> int	buf, fs_ro, read, write, close, proc, exit_group	Run gs-seed --fixed-point and check for ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5.
+tools/gs-release/gs_preflight_fpcheck.gs:365	w1_fp_self_heal	(mem:int, cbin:int, cav:int, root:int) -> int	buf, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_group	Execute atomic self-heal refresh for stale selfhost-fp.key.
+tools/gs-release/gs_preflight_fpcheck.gs:398	w1_cmd_fp_check	(mem:int, ac:int, start:int) -> int	buf, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_group	Pure zero-libc implementation of /usr/local/bin/gs-selfhost-fp-check.
+tools/gs-release/gs_preflight_fpcheck.gs:445	w1_pf_passport	(mem:int) -> int	buf, fs_ro, write, close, proc, exit_group	Pure zero-libc passport check matching gs-precommit-preflight --passport-check.
+tools/gs-release/gs_preflight_fpcheck.gs:458	w1_pf_atlas_cmd	(mem:int, abin:int, arg:int) -> int	buf, write, proc, exit_group	Run gs_atlas.elf with a single subcommand arg under empty env.
+tools/gs-release/gs_preflight_fpcheck.gs:464	w1_cmd_preflight	(mem:int, ac:int, start:int) -> int	buf, fs_ro, write, close, proc, exit_group	Pure zero-libc implementation of /usr/local/bin/gs-precommit-preflight core modes.
+tools/gs-release/gs_preflight_fpcheck.gs:497	main	() -> int	mmap, fs_ro, fs_rw, read, write, close, rename, unlinkat, proc, exit_group	Entrypoint dispatching fp-check or preflight subcommand (defaults to usage exit 2).
 tools/gs-release/gs_release_manifest_gen.gs:13	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
 tools/gs-release/gs_release_manifest_gen.gs:17	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64, returning b.
 tools/gs-release/gs_release_manifest_gen.gs:23	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i], recording len in slot 1048.
