@@ -16,6 +16,8 @@ effect(read)   fn w27_iccl_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd,
 /// Close open file descriptor fd.
 effect(close)  fn w27_iccl_fx_close(fd:int) -> int = sys_close(fd);
 /// Fork a child process and return pid or 0.
+effect(proc)
+fn w27_iccl_fx_fork() -> int = sys_fork();
 /// Replace process image with executable at path p.
 effect(proc)   fn w27_iccl_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 /// Wait for child process pid and store status in st.
@@ -50,8 +52,8 @@ fn mask_all_ok(c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
         | (c4 == 1 ? 8 : 0) | (c5 == 1 ? 16 : 0) | (c6 == 1 ? 32 : 0) in
   m == 63 ? 1 : 0;
 
-effect(openat, read, close)
 /// Opens path_off and verifies it starts with the 4-byte ELF magic header.
+effect(openat, read, close)
 fn check_elf_magic(b:int, path_off:int) -> int =
   let fd = bslice_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
@@ -61,8 +63,8 @@ fn check_elf_magic(b:int, path_off:int) -> int =
      && (buf_u64(b, 1024) & 4294967295) == 1179403647) ? 1 : 0
   );
 
-effect(openat, read, close)
 /// Checks that manifest file path_off exists and is non-empty.
+effect(openat, read, close)
 fn check_manifest_nonempty(b:int, path_off:int) -> int =
   let fd = bslice_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
@@ -71,15 +73,15 @@ fn check_manifest_nonempty(b:int, path_off:int) -> int =
     (nr >= 32 && cl == 0) ? 1 : 0
   );
 
-effect(close, proc, exit_group, mmap)
 /// Spawns pure-GS ELF path_off with --selftest and returns its exit code.
+effect(close, proc, exit_group, mmap)
 fn spawn_selftest(b:int, path_off:int) -> int =
   let z0 = (let _bsw19 = buf_set_u64(b, 512, b + path_off) in b) in
   let z1 = z0 != 999999999 ? (let _bsw20 = buf_set_u64(b, 520, b + 8512) in b) : 0 in
   let z2 = z1 != 999999999 ? (let _bsw21 = buf_set_u64(b, 528, 0) in b) : 0 in
   let z3 = z2 != 999999999 ? (let _bsw22 = buf_set_u64(b, 560, 0) in b) : 0 in
   let z4 = z3 != 999999999 ? (let _bsw23 = buf_set_u64(b, 576, 0) in b) : 0 in
-  let pid = z4 != 999999999 ? k_fx_fork() : (0 - 1) in
+  let pid = z4 != 999999999 ? w27_iccl_fx_fork() : (0 - 1) in
   pid < 0 ? 0 : (
     pid == 0 ? (
       let d0 = w27_iccl_fx_close(0) in
@@ -94,14 +96,14 @@ fn spawn_selftest(b:int, path_off:int) -> int =
     )
   );
 
-effect(openat, read, close, proc, exit_group, mmap)
 /// Verifies ELF magic and selftest execution for a single core binary.
+effect(openat, read, close, proc, exit_group, mmap)
 fn verify_one_core(b:int, path_off:int) -> int =
   let e = check_elf_magic(b, path_off) in
   e == 0 ? 0 : spawn_selftest(b, path_off);
 
-effect(write)
 /// Runs the gate self-test suite and reports pass status.
+effect(write)
 fn w23_integration_c_closure_gate_d45e95_cmd_selftest(b:int) -> int =
   let t1 = mask_all_ok(1, 1, 1, 1, 1, 1) == 1 ? 1 : 0 in
   let t2 = mask_all_ok(1, 1, 1, 1, 1, 0) == 0 ? 1 : 0 in
@@ -112,8 +114,8 @@ fn w23_integration_c_closure_gate_d45e95_cmd_selftest(b:int) -> int =
     _w >= 0 ? 0 : 1
   ) : 1;
 
-effect(openat, read, write, close, proc, exit_group, mmap)
 /// Runs full Integration C closure verification across all core binaries.
+effect(openat, read, write, close, proc, exit_group, mmap)
 fn cmd_verify_all(b:int) -> int =
   let m1 = check_manifest_nonempty(b, 8944) in
   let m2 = check_manifest_nonempty(b, 9008) in
@@ -133,8 +135,8 @@ fn cmd_verify_all(b:int) -> int =
     _w >= 0 ? 1 : 1
   );
 
-effect(openat, read, write, close, proc, exit_group)
 /// Runs negative tamper verification checks expecting fail-closed rejection.
+effect(openat, read, write, close, proc, exit_group)
 fn cmd_tamper_test(b:int) -> int =
   let bad = check_elf_magic(b, 9136) in
   bad == 0 ? (
@@ -145,14 +147,14 @@ fn cmd_tamper_test(b:int) -> int =
     _w >= 0 ? 1 : 1
   );
 
-effect(write)
 /// Writes CLI usage help text to stdout.
+effect(write)
 fn wr_usage(b:int) -> int =
   let _w = sys_write(2, b + 8432, 72) in
   _w >= 0 ? 2 : 2;
 
-effect(openat, read, write, close, proc, exit_group, mmap)
 /// Dispatches Integration C closure gate CLI subcommands.
+effect(openat, read, write, close, proc, exit_group, mmap)
 fn w23_integration_c_closure_gate_d45e95_dispatch(b:int, argc:int) -> int =
   argc != 2 ? wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in
@@ -163,8 +165,8 @@ fn w23_integration_c_closure_gate_d45e95_dispatch(b:int, argc:int) -> int =
     r2 >= 0 ? r2 : wr_usage(b)
   );
 
-effect(mmap, openat, read, write, close, proc, exit_group)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, openat, read, write, close, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w23_integration_c_closure_gate_d45e95_init_strings(b) in

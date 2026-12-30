@@ -47,13 +47,13 @@ fn copy_ptr_to_b(b:int, dst:int, ptr:int, len:int) -> int =
 
 
 // Output helpers
-effect(write)
 /// W22 gs xray map 2dc03c wr slice (fd, b, off, len) -> int.
+effect(write)
 fn w22_gs_xray_map_2dc03c_wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
-effect(write, mmap)
 /// W22 gs xray map 2dc03c wr cstr (fd, p) -> int.
+effect(write, mmap)
 fn w22_gs_xray_map_2dc03c_wr_cstr(fd:int, p:int) -> int =
   let n = bslice_cstr_len(p, 65536) in
   n <= 0 ? 0 : sys_write(fd, p, n);
@@ -71,8 +71,8 @@ fn w21_2dc03c_fmt_u_rev_step(acc:int, k:int, b:int) -> int =
   let n = bslice_get_u32_le(b, 416) in
   buf_set_byte(b, 1056 + k, buf_byte(b, 1024 + (n - 1 - k)));
 
-effect(write, mmap)
 /// Write uint (fd, b, v) -> int.
+effect(write, mmap)
 fn wr_uint(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
   let u0 = bslice_put_u32_le(b, 412, v) in
@@ -81,8 +81,8 @@ fn wr_uint(fd:int, b:int, v:int) -> int =
   let r = iterate(w21_2dc03c_fmt_u_rev_step, n + u1 * 0, 0, b) in
   sys_write(fd, b + 1056 + r * 0, n);
 
-effect(write, mmap)
 /// W22 gs xray map 2dc03c wr jesc step (acc, k, b) -> int.
+effect(write, mmap)
 fn w22_gs_xray_map_2dc03c_wr_jesc_step(acc:int, k:int, b:int) -> int =
   let off = bslice_get_u32_le(b, 440) in
   let fd = bslice_get_u32_le(b, 444) in
@@ -92,8 +92,8 @@ fn w22_gs_xray_map_2dc03c_wr_jesc_step(acc:int, k:int, b:int) -> int =
   c == 9 ? (let w = sys_write(fd, " ", 1) in acc + w) :
   (let w = sys_write(fd, b + off + k, 1) in acc + w);
 
-effect(write, mmap)
 /// W22 gs xray map 2dc03c wr jesc (fd, b, off, len) -> int.
+effect(write, mmap)
 fn w22_gs_xray_map_2dc03c_wr_jesc(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = bslice_put_u32_le(b, 440, off) in
@@ -589,8 +589,8 @@ fn w22_gs_xray_map_2dc03c_parse_file_step(acc:int, k:int, b:int) -> int =
   let nxt = nl < 0 ? sz : (nl - base + 1) in
   nxt + pr * 0;
 
-effect(openat, read, close, mmap)
 /// W21 2dc03c parse file (b, fp) -> int.
+effect(openat, read, close, mmap)
 fn w21_2dc03c_parse_file(b:int, fp:int) -> int =
   let fd = sys_openat(0 - 100, fp, 655360, 0) in
   fd < 0 ? 0 :
@@ -882,8 +882,8 @@ fn bfs_dn_pop(acc:int, k:int, b:int) -> int =
   iterate(bfs_dn_push, bslice_get_u32_le(b, 312) + (u0 + u1) * 0, 0, b);
 
 // Output helpers for callers/callees/csv
-effect(write, mmap)
 /// Emit callers step (acc, e, b) -> int.
+effect(write, mmap)
 fn emit_callers_step(acc:int, e:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 428) in
   bslice_get_u16_le(b, 147456 + e * 2) != fi ? acc :
@@ -893,8 +893,8 @@ fn emit_callers_step(acc:int, e:int, b:int) -> int =
   let w = w22_gs_xray_map_2dc03c_wr_slice(1, b, bslice_get_u32_le(b, ca), bslice_get_u32_le(b, ca + 4)) in
   acc + 1 + (sep + w) * 0;
 
-effect(write, mmap)
 /// Emit callees step (acc, e, b) -> int.
+effect(write, mmap)
 fn emit_callees_step(acc:int, e:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 428) in
   bslice_get_u16_le(b, 131072 + e * 2) != fi ? acc :
@@ -904,8 +904,8 @@ fn emit_callees_step(acc:int, e:int, b:int) -> int =
   let w = w22_gs_xray_map_2dc03c_wr_slice(1, b, bslice_get_u32_le(b, ca), bslice_get_u32_le(b, ca + 4)) in
   acc + 1 + (sep + w) * 0;
 
-effect(write, mmap)
 /// Emit jcallers step (acc, e, b) -> int.
+effect(write, mmap)
 fn emit_jcallers_step(acc:int, e:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 428) in
   bslice_get_u16_le(b, 147456 + e * 2) != fi ? acc :
@@ -917,8 +917,8 @@ fn emit_jcallers_step(acc:int, e:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   acc + 1 + (sep + q0 + w + q1) * 0;
 
-effect(write, mmap)
 /// Emit jcallees step (acc, e, b) -> int.
+effect(write, mmap)
 fn emit_jcallees_step(acc:int, e:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 428) in
   bslice_get_u16_le(b, 131072 + e * 2) != fi ? acc :
@@ -930,8 +930,8 @@ fn emit_jcallees_step(acc:int, e:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   acc + 1 + (sep + q0 + w + q1) * 0;
 
-effect(write, mmap)
 /// Emit jcsv step (acc, k, b) -> int.
+effect(write, mmap)
 fn emit_jcsv_step(acc:int, k:int, b:int) -> int =
   let done = acc / 4194304 in
   let pos = acc % 4194304 in
@@ -947,8 +947,8 @@ fn emit_jcsv_step(acc:int, k:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   (cm < 0 ? endp : cm + 1) + (sep + u0 + q0 + w + q1) * 0;
 
-effect(write, mmap)
 /// Emit jcsv (b, off, len) -> int.
+effect(write, mmap)
 fn emit_jcsv(b:int, off:int, len:int) -> int =
   let o = sys_write(1, "[", 1) in
   let u0 = bslice_put_u32_le(b, 424, 0) in
@@ -957,8 +957,8 @@ fn emit_jcsv(b:int, off:int, len:int) -> int =
   let c = sys_write(1, "]", 1) in
   o + m * 0 + c;
 
-effect(write, mmap)
 /// Emit jorder step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_jorder_step(acc:int, i:int, b:int) -> int =
   let arr_base = bslice_get_u32_le(b, 448) in
   let fi = bslice_get_u32_le(b, arr_base + i * 4) in
@@ -969,8 +969,8 @@ fn emit_jorder_step(acc:int, i:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   acc + sep + q0 + w + q1;
 
-effect(write, mmap)
 /// Emit order step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_order_step(acc:int, i:int, b:int) -> int =
   let arr_base = bslice_get_u32_le(b, 448) in
   let fi = bslice_get_u32_le(b, arr_base + i * 4) in
@@ -980,8 +980,8 @@ fn emit_order_step(acc:int, i:int, b:int) -> int =
   acc + sep + w;
 
 // Map text emitters
-effect(write, mmap)
 /// Emit map blk step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_map_blk_step(acc:int, i:int, b:int) -> int =
   let kind = bslice_get_u32_le(b, 480) in
   let ba = blk_addr(kind, i) in
@@ -992,8 +992,8 @@ fn emit_map_blk_step(acc:int, i:int, b:int) -> int =
   let s2 = kind == 0 ? sys_write(1, "\n", 1) : sys_write(1, " }\n", 3) in
   acc + s0 + w0 + s1 + w1 + s2;
 
-effect(write, mmap)
 /// Emit map law txt step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_map_law_txt_step(acc:int, i:int, b:int) -> int =
   let ba = blk_addr(4, i) in
   let la = law_addr(i) in
@@ -1020,8 +1020,8 @@ fn count_callers_step(acc:int, e:int, b:int) -> int =
 fn count_callees_step(acc:int, e:int, b:int) -> int =
   bslice_get_u16_le(b, 131072 + e * 2) == bslice_get_u32_le(b, 428) ? (acc + 1) : acc;
 
-effect(write, mmap)
 /// Emit map fn txt step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_map_fn_txt_step(acc:int, i:int, b:int) -> int =
   let fa = w22_gs_xray_map_2dc03c_fn_addr(i) in
   let p0 = sys_write(1, "  fn ", 5) in
@@ -1041,8 +1041,8 @@ fn emit_map_fn_txt_step(acc:int, i:int, b:int) -> int =
   acc + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
 
 // Map JSON emitters
-effect(write, mmap)
 /// Emit jblk step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_jblk_step(acc:int, i:int, b:int) -> int =
   let kind = bslice_get_u32_le(b, 480) in
   let ba = blk_addr(kind, i) in
@@ -1054,8 +1054,8 @@ fn emit_jblk_step(acc:int, i:int, b:int) -> int =
   let p4 = sys_write(1, "\"}", 2) in
   acc + sep + p0 + p1 + p2 + p3 + p4;
 
-effect(write, mmap)
 /// Emit jlaw step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_jlaw_step(acc:int, i:int, b:int) -> int =
   let ba = blk_addr(4, i) in
   let la = law_addr(i) in
@@ -1068,8 +1068,8 @@ fn emit_jlaw_step(acc:int, i:int, b:int) -> int =
   let p5 = sys_write(1, "\",\"witnesses\":", 14) + wr_uint(1, b, bslice_get_u32_le(b, la + 32)) + sys_write(1, "}", 1) in
   acc + sep + p0 + p1 + p2 + p3 + p4 + p5;
 
-effect(write, mmap)
 /// Emit jfn step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_jfn_step(acc:int, i:int, b:int) -> int =
   let fa = w22_gs_xray_map_2dc03c_fn_addr(i) in
   let u = bslice_put_u32_le(b, 428, i) in
@@ -1083,8 +1083,8 @@ fn emit_jfn_step(acc:int, i:int, b:int) -> int =
   acc + sep + p0 + p1 + p2 + p3 + p4 + p5;
 
 // Impact law collector (checks if binds fn is in bfs_vis_up @ 199168)
-effect(write, mmap)
 /// Emit imp law txt step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_imp_law_txt_step(acc:int, i:int, b:int) -> int =
   let la = law_addr(i) in
   let bno = bslice_get_u32_le(b, la) in
@@ -1103,8 +1103,8 @@ fn emit_imp_law_txt_step(acc:int, i:int, b:int) -> int =
   let p5 = sys_write(1, " (witnesses=", 12) + wr_uint(1, b, bslice_get_u32_le(b, la + 32)) + sys_write(1, ")\n", 2) in
   acc + p0 + p1 + p2 + p3 + p4 + p5;
 
-effect(write, mmap)
 /// Emit imp law csv step (acc, i, b) -> int.
+effect(write, mmap)
 fn emit_imp_law_csv_step(acc:int, i:int, b:int) -> int =
   let la = law_addr(i) in
   let bno = bslice_get_u32_le(b, la) in
@@ -1127,8 +1127,8 @@ fn count_imp_laws_step(acc:int, i:int, b:int) -> int =
   let fi = bnl > 0 ? w21_2dc03c_find_fn(b, bno, bnl) : (0 - 1) in
   (fi >= 0 && buf_byte(b, 199168 + fi) == 1) ? (acc + 1) : acc;
 
-effect(write, exit_group, mmap)
 /// Emit impact (b) -> int.
+effect(write, exit_group, mmap)
 fn emit_impact(b:int) -> int =
   let to = bslice_get_u32_le(b, 392) in
   let tl = bslice_get_u32_le(b, 396) in
@@ -1200,8 +1200,8 @@ fn emit_impact(b:int) -> int =
     sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9) * 0)
   );
 
-effect(write, exit_group, mmap)
 /// Emit map (b) -> int.
+effect(write, exit_group, mmap)
 fn emit_map(b:int) -> int =
   let j = bslice_get_u32_le(b, 260) in
   let en = bslice_get_u32_le(b, 400) in
@@ -1233,22 +1233,22 @@ fn emit_map(b:int) -> int =
     sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7) * 0)
   );
 
-effect(openat, read, close, mmap)
 /// Parse files step (acc, k, b) -> int.
+effect(openat, read, close, mmap)
 fn parse_files_step(acc:int, k:int, b:int) -> int =
   let fp = cli_argv_ptr(5 + k) in
   w21_2dc03c_parse_file(b, fp);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Run xray (b, argc, is_imp) -> int.
+effect(openat, read, write, close, mmap, exit_group)
 fn run_xray(b:int, argc:int, is_imp:int) -> int =
   let pf = iterate(parse_files_step, argc - 5, 0, b) in
   let pl = parse_laws(b + pf * 0) in
   let cg = build_call_graph(b + pl * 0) in
   is_imp == 1 ? emit_impact(b + cg * 0) : emit_map(b + cg * 0);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for gs_xray_map.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let argc = cli_argc() + x * 0 in
   argc < 6 ? (let e = sys_write(2, "GS_XRAY_ERROR: bad args\n", 24) in sys_exit(2 + e * 0)) :

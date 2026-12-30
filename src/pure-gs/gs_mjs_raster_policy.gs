@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native-{raster-geometry,raster-pixels,linear}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn mrast_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn mrast_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mrast_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -63,8 +63,8 @@ effect(fs_rw, mmap) fn rast_selftest(b:int) -> int =
   (gcd_val(b, 0, 5) == 5 ? 1 : 0) +
   (gcd_val(b, 100, 25) == 25 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the geometry coordinate policy check.
+effect(write, mmap)
 fn run_geo(b:int) -> int =
   let v = bslice_cli_parse_nn(b, 2) in
   v < 0 ? mrast_emit_str(b, 4256, 15, 2)
@@ -72,8 +72,8 @@ fn run_geo(b:int) -> int =
           ? mrast_emit_str(b, 4160, 23, 0)
           : mrast_emit_str(b, 4208, 23, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the pixel budget policy check.
+effect(write, mmap)
 fn run_pix(b:int) -> int =
   let s = bslice_cli_parse_nn(b, 2) in
   let c = bslice_cli_parse_nn(b, 3) in
@@ -84,8 +84,8 @@ fn run_pix(b:int) -> int =
       ? mrast_emit_str(b, 4160, 23, 0)
       : mrast_emit_str(b, 4208, 23, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the line rasterization GCD policy check.
+effect(write, mmap)
 fn run_lin(b:int) -> int =
   let a = bslice_cli_parse_nn(b, 2) in
   let c = bslice_cli_parse_nn(b, 3) in
@@ -95,8 +95,8 @@ fn run_lin(b:int) -> int =
       ? mrast_emit_str(b, 4160, 23, 0)
       : mrast_emit_str(b, 4208, 23, 1));
 
-effect(write, mmap)
 /// Dispatches raster policy CLI subcommands from argv.
+effect(write, mmap)
 fn mrast_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mrast_emit_str(b, 4256, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4288) == 1
@@ -110,8 +110,8 @@ fn mrast_dispatch(b:int, ac:int) -> int =
             : mrast_emit_str(b, 4256, 15, 2))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mrast_init_strings(b) in

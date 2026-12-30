@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native-{codegen,language,machine-linux-frontend,machine-linux}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn mcomp_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn mcomp_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mcomp_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -51,8 +51,8 @@ fn cl_selftest() -> int =
   (codegen_trace_ok(10, 0) == 1 ? 1 : 0) +
   (codegen_trace_ok(10, 11) == 0 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the ELF header policy check.
+effect(write, mmap)
 fn run_elf(b:int) -> int =
   let a = bslice_cli_parse_nn(b, 2) in
   let c = bslice_cli_parse_nn(b, 3) in
@@ -64,8 +64,8 @@ fn run_elf(b:int) -> int =
       ? mcomp_emit_str(b, 4168, 31, 0)
       : mcomp_emit_str(b, 4208, 31, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the frontend mode policy check.
+effect(write, mmap)
 fn run_fr(b:int) -> int =
   let m = bslice_cli_parse_nn(b, 2) in
   let iso = bslice_cli_parse_nn(b, 3) in
@@ -75,8 +75,8 @@ fn run_fr(b:int) -> int =
       ? mcomp_emit_str(b, 4168, 31, 0)
       : mcomp_emit_str(b, 4208, 31, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the codegen trace policy check.
+effect(write, mmap)
 fn run_cg(b:int) -> int =
   let br = bslice_cli_parse_nn(b, 2) in
   let rf = bslice_cli_parse_nn(b, 3) in
@@ -86,8 +86,8 @@ fn run_cg(b:int) -> int =
       ? mcomp_emit_str(b, 4168, 31, 0)
       : mcomp_emit_str(b, 4208, 31, 1));
 
-effect(write, mmap)
 /// Dispatches Linux compiler policy CLI subcommands from argv.
+effect(write, mmap)
 fn mcomp_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mcomp_emit_str(b, 4248, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4280) == 1
@@ -101,8 +101,8 @@ fn mcomp_dispatch(b:int, ac:int) -> int =
             : mcomp_emit_str(b, 4248, 15, 2))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mcomp_init_strings(b) in

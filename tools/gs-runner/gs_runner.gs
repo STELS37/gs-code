@@ -104,8 +104,8 @@ fn put_lit_pf_s2(d:int) -> int =
 /// Run prebuild if present (st) -> int.
 effect(openat, read, close, write, fork, execve, wait4, exit_group)
 /// Runs the CAS prebuild step for ci/direct-build.tsv when the expected output marker is absent.
-effect(fs_ro, fs_rw, proc, mmap)
 /// gs_runner: run prebuild if present (st) -> int.
+effect(fs_ro, fs_rw, proc, mmap)
 fn run_prebuild_if_present(st:int) -> int =
   let p_out = put_lit_pf_out2(st + 32832) in
   let f_pf = sys_openat(0 - 100, p_out, 655360, 0) in
@@ -132,8 +132,8 @@ fn is_default_exec_tsv(p:int) -> int =
 /// Run tsv cli (st, path, prof_ptr) -> int.
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 /// Validates the optional profile argument, ensures CAS directories, and executes tasks from a TSV manifest.
-effect(fs_ro, fs_rw, proc, mmap)
 /// gs_runner: run tsv cli (st, path, prof_ptr) -> int.
+effect(fs_ro, fs_rw, proc, mmap)
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr != 0 && (pl <= 0 || pl >= 64)) ? 2 :
@@ -194,8 +194,8 @@ fn fill_expect_argv_step(acc:int, idx:int, st:int) -> int =
   let u = bslice_put_u64_le_ret(st, 16384 + idx * 8, cli_argv_ptr(idx + 3)) in
   acc + (u & 0);
 
-effect(read)
 /// [gs-runner] Reads child pipe output into 64 KiB buffer until EOF.
+effect(read)
 fn read_all_64k_step(got:int, idx:int, ctx:int) -> int =
   bslice_get_u32_le(ctx, 40) != 0 ? got :
   got >= 65536 ? got :
@@ -204,8 +204,8 @@ fn read_all_64k_step(got:int, idx:int, ctx:int) -> int =
   let n = sys_read(fd, buf + got, 65536 - got) in
   n <= 0 ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (n > 65536 - got ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (got + n));
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 /// [gs-runner] Executes child with empty envp (zero /bin/sh) and verifies marker in stdout/stderr.
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 fn run_expect_exec_cli(st:int, argc:int) -> int =
   argc < 4 ? 201 :
   let marker = cli_argv_ptr(2) in
@@ -272,8 +272,8 @@ fn sg_is_dot_or_dotdot(p:int, nlen:int) -> int =
 fn sg_copy_bytes(ar:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
-effect(fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Returns 1 if run_direct_argv scratch [off, off+584) is disjoint from base_argv [256, 784).
+effect(fork, execve, wait4, exit_group, mmap)
 fn sg_scratch_disjoint(off:int) -> int =
   (off >= 784 || off + 584 <= 256) ? 1 : 0;
 /// [gs-runner] Flushes accumulated batch of .gs paths via direct execve (zero /bin/sh).
@@ -296,8 +296,8 @@ fn sg_flush_batch(ar:int) -> int =
   let u5 = rc != 0 ? bslice_put_u32_le_ret(u4, 24, rc) : u4 in
   rc + (u5 & 0);
 
-effect(fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Appends one discovered .gs file path to batch buffer and flushes at 64 items.
+effect(fork, execve, wait4, exit_group, mmap)
 fn sg_emit_gs_file(ar:int, pdir:int, dlen:int, name:int, nlen:int) -> int =
   let need = dlen + 1 + nlen + 1 in
   need > 256 ? bslice_put_u32_le_ret(ar, 24, 202) :
@@ -337,8 +337,8 @@ fn sg_push_dir(ar:int, pdir:int, dlen:int, name:int, nlen:int, depth:int) -> int
   let u1 = bslice_put_u32_le_ret(u0, 36, qtail + 1) in
   (u1 & 0);
 
-effect(fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Parses one linux_dirent64 entry, skipping symlinks and recursing/batching .gs files.
+effect(fork, execve, wait4, exit_group, mmap)
 fn sg_dent_step(pos:int, idx:int, ar:int) -> int =
   bslice_get_u32_le(ar, 24) != 0 ? pos :
   let nread = bslice_get_u32_le(ar, 40) in
@@ -357,8 +357,8 @@ fn sg_dent_step(pos:int, idx:int, ar:int) -> int =
             (dtype == 8 && sg_is_gs_ext(name, nlen) == 1) ? sg_emit_gs_file(ar, pdir, dlen, name, nlen) : 0 in
   (pos + reclen) + (act & 0);
 
-effect(getdents64, fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Reads directory entries via getdents64 loop until EOF or fail-closed error.
+effect(getdents64, fork, execve, wait4, exit_group, mmap)
 fn sg_read_dir_step(done:int, idx:int, ar:int) -> int =
   done != 0 ? done :
   bslice_get_u32_le(ar, 24) != 0 ? 1 :
@@ -370,8 +370,8 @@ fn sg_read_dir_step(done:int, idx:int, ar:int) -> int =
   let p = iterate(sg_dent_step, 4096, 0, u0) in
   (bslice_get_u32_le(ar, 24) != 0 ? 1 : 0) + (p & 0);
 
-effect(openat, getdents64, close, fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Pops and scans one directory from BFS queue using O_NOFOLLOW|O_DIRECTORY|O_CLOEXEC.
+effect(openat, getdents64, close, fork, execve, wait4, exit_group, mmap)
 fn sg_walk_dir_step(acc:int, idx:int, ar:int) -> int =
   bslice_get_u32_le(ar, 24) != 0 ? acc :
   let qhead = bslice_get_u32_le(ar, 32) in
@@ -406,8 +406,8 @@ fn sg_enqueue_root_step(acc:int, idx:int, ar:int) -> int =
   let u1 = bslice_put_u32_le_ret(u0, 36, qtail + 1) in
   (u1 & 0);
 
-effect(openat, getdents64, close, fork, execve, wait4, exit_group, mmap)
 /// [gs-runner] Runs fail-closed native recursive getdents64 scan + batched execve (zero /bin/sh).
+effect(openat, getdents64, close, fork, execve, wait4, exit_group, mmap)
 fn run_scan_gs_cli(argc:int) -> int =
   argc < 5 ? 201 :
   let bin = cli_argv_ptr(2) in
@@ -543,8 +543,8 @@ fn pb_join_path(ar:int, dst:int, base:int, blen:int, suf:int, slen:int) -> int =
   let c2 = wr_b(dst, blen + slen + (c1 & 0), 0) in
   (blen + slen) + (c2 & 0);
 
-effect(openat, write, close)
 /// [gs-runner] Writes a small file payload with O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC.
+effect(openat, write, close)
 fn pb_write_file(path:int, data:int, dlen:int) -> int =
   let fd = sys_openat(0 - 100, path, 655937, 420) in
   fd < 0 ? fd :
@@ -552,8 +552,8 @@ fn pb_write_file(path:int, data:int, dlen:int) -> int =
   let cl = sys_close(fd + (nw & 0)) in
   (nw == dlen ? 0 : (0 - 1)) + (cl & 0);
 
-effect(openat, getdents64, unlinkat, close)
 /// [gs-runner] Removes one directory entry during BFS temp cleanup, deferring subdirs to stack.
+effect(openat, getdents64, unlinkat, close)
 fn pb_rm_dent_step(pos:int, idx:int, ar:int) -> int =
   let nread = bslice_get_u32_le(ar, 40) in
   pos >= nread ? pos :
@@ -583,8 +583,8 @@ fn pb_rm_dent_step(pos:int, idx:int, ar:int) -> int =
   ) : sys_unlinkat(0 - 100, child + (c1 & 0) + (c3 & 0), 0) in
   (pos + reclen) + (act & 0);
 
-effect(openat, getdents64, unlinkat, close)
 /// [gs-runner] Reads one directory chunk during recursive temp-tree cleanup.
+effect(openat, getdents64, unlinkat, close)
 fn pb_rm_read_step(done:int, idx:int, ar:int) -> int =
   done != 0 ? done :
   let fd = bslice_get_u32_le(ar, 44) in
@@ -594,8 +594,8 @@ fn pb_rm_read_step(done:int, idx:int, ar:int) -> int =
   let p = iterate(pb_rm_dent_step, 4096, 0, u0) in
   (p & 0);
 
-effect(openat, getdents64, unlinkat, close)
 /// [gs-runner] Visits one directory in BFS queue to unlink regular files and queue child dirs.
+effect(openat, getdents64, unlinkat, close)
 fn pb_rm_walk_step(acc:int, idx:int, ar:int) -> int =
   let qhead = bslice_get_u32_le(ar, 32) in
   let qtail = bslice_get_u32_le(ar, 36) in
@@ -612,8 +612,8 @@ fn pb_rm_walk_step(acc:int, idx:int, ar:int) -> int =
   let cl = sys_close(fd + (r & 0)) in
   acc + (cl & 0);
 
-effect(unlinkat)
 /// [gs-runner] Removes queued directories in reverse BFS order (deepest first).
+effect(unlinkat)
 fn pb_rm_rmdir_step(acc:int, idx:int, ar:int) -> int =
   let qtail = bslice_get_u32_le(ar, 36) in
   idx >= qtail ? acc :
@@ -622,8 +622,8 @@ fn pb_rm_rmdir_step(acc:int, idx:int, ar:int) -> int =
   let rc = sys_unlinkat(0 - 100, pdir, 512) in
   acc + (rc & 0);
 
-effect(openat, getdents64, unlinkat, close)
 /// [gs-runner] Recursively removes a temporary directory tree with bounded BFS queue (zero /bin/sh).
+effect(openat, getdents64, unlinkat, close)
 fn pb_rm_tree(ar:int, root:int) -> int =
   let rlen = cstr_len_bounded(root, 256) in
   (rlen <= 1 || rlen >= 256) ? (0 - 1) :
@@ -635,8 +635,8 @@ fn pb_rm_tree(ar:int, root:int) -> int =
   let r2 = iterate(pb_rm_rmdir_step, 512, 0, u1 + (r1 & 0)) in
   (r2 & 0);
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 /// [gs-runner] Executes bin with argv and empty envp, checks exit code and optional substring marker.
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 fn pb_exec_check(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) -> int =
   let z1 = bslice_put_u64_le_ret(st, 576, 0) in
   let pout = z1 + 512 in
@@ -676,8 +676,8 @@ fn pb_exec_check(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) ->
 fn pb_set_arg(av:int, idx:int, ptr:int) -> int =
   bslice_put_u64_le_ret(av, idx * 8, ptr);
 
-effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 /// [gs-runner] Runs full zero-shell symstore-gsd-pack-bridge E2E suite in temp dir with guaranteed cleanup.
+effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 fn run_pack_bridge_e2e_cli(st:int, argc:int) -> int =
   argc != 7 ? 201 :
   let dag = cli_argv_ptr(2) in
@@ -928,8 +928,8 @@ fn rre_zero_u64_step(dst:int, i:int, _u:int) -> int =
 fn rre_eq_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (ub(buf_u64(cfg, 0), i) == ub(buf_u64(cfg, 8), i) ? 1 : 0);
 
-effect(openat, read, close)
 /// [gs-runner] Reads entire file up to cap bytes into buf; returns byte count or -1.
+effect(openat, read, close)
 fn rre_read_all(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
@@ -938,8 +938,8 @@ fn rre_read_all(path:int, buf:int, cap:int) -> int =
     n + (c & 0)
   );
 
-effect(pipe2, fork, dup2, close, execve, wait4, exit_group, read)
 /// [gs-runner] Runs child with argv and envp, optional stdin/stdout file redirects; returns exit code.
+effect(pipe2, fork, dup2, close, execve, wait4, exit_group, read)
 fn rre_run_io(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? 254 : (
@@ -967,8 +967,8 @@ fn rre_run_io(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) ->
     )
   );
 
-effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 /// [gs-runner] Runs zero-shell region-result-effect-regression test with guaranteed cleanup.
+effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 fn run_rre_selftest_cli(st:int, argc:int) -> int =
   argc != 4 ? 201 :
   let seed = cli_argv_ptr(2) in
@@ -1206,8 +1206,8 @@ fn aib_word8(ctx:int) -> int =
 fn aib_swar_step(ctx:int, _i:int, _u:int) -> int =
   aib_word8(ctx);
 
-effect(read)
 /// [gs-runner] Streams one 64 KiB chunk of a TSV file through 8B-guaranteed register-packed SWAR aib_swar_step.
+effect(read)
 fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
   buf_u64(ctx, 80) != 0 || buf_u64(ctx, 88) != 0 ? ctx :
   let n = sys_read(fd, buf_u64(ctx, 0), 65536) in
@@ -1216,8 +1216,8 @@ fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
   let _r = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 8, n), 96, 0) in
   iterate(aib_swar_step, (n + 7) / 8, _r, 0);
 
-effect(openat, read, close)
 /// [gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
+effect(openat, read, close)
 fn aib_check_tsv(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 1 : (
@@ -1236,8 +1236,8 @@ fn aib_check_tsv(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes
     r == 0 ? (0 + (_cl & 0)) : (r + 10 + (_cl & 0))
   );
 
-effect(openat, read, write, close, mmap)
 /// [gs-runner] Runs gs-atlas-index-bounds-guard on atlas-symbols.tsv and optional atlas-callers.tsv.
+effect(openat, read, write, close, mmap)
 fn run_aib_guard_cli(ar_unused:int) -> int =
   let ar = sys_mmap_rw(262144) in
   ar < 0 ? 202 : (
@@ -1273,8 +1273,8 @@ fn run_aib_guard_cli(ar_unused:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mkdirat, getdents64, unlinkat, mmap)
 /// [gs-runner] Runs positive and negative self-tests for --atlas-index-bounds-guard.
+effect(openat, read, write, close, mkdirat, getdents64, unlinkat, mmap)
 fn run_aib_selftest_cli(argc:int) -> int =
   argc != 3 ? 201 :
   let tdir = cli_argv_ptr(2) in

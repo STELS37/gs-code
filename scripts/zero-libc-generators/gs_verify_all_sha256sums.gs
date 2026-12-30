@@ -27,8 +27,8 @@ import "std/hash_io.gs"
 /// Convert uppercase ASCII hex digit to lowercase.
 fn to_lower_hex(c:int) -> int = (c >= 65 && c <= 70) ? (c + 32) : c;
 /// Return 1 if byte is a valid ASCII hexadecimal digit.
-effect(mmap)
 /// Increment a 64-bit little-endian counter stored in buffer.
+effect(mmap)
 fn inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
@@ -66,8 +66,8 @@ fn w21_d7e827_is_skip_dir(p:int) -> int =
 fn w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(p:int) -> int =
   (buf_u64(p, 0) == 6148317518395164755 && buf_u64(p, 3) == 23447451930604850) ? 1 : 0;
 
-effect(mmap)
 /// Push directory path onto the DFS traversal stack buffer.
+effect(mmap)
 fn w21_d7e827_push_stack(b:int, path:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -79,8 +79,8 @@ fn w21_d7e827_push_stack(b:int, path:int) -> int =
   let _s = wr_u64_le(b, 8448, sp + 1) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
-effect(mmap)
 /// Pop next directory path from the DFS stack into current buffer.
+effect(mmap)
 fn w21_d7e827_pop_stack_to_cur(b:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp <= 0 ? (0 - 1) :
@@ -92,8 +92,8 @@ fn w21_d7e827_pop_stack_to_cur(b:int) -> int =
   let _s = wr_u64_le(b, 8448, nsp) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
-effect(openat, read, close, mmap)
 /// Iteration step feeding one read chunk into streaming SHA-256.
+effect(openat, read, close, mmap)
 fn w21_d7e827_stream_hash_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8520) in
   let rem = rd_u64_le(b, 8528) in
@@ -105,8 +105,8 @@ fn w21_d7e827_stream_hash_step(acc:int, i:int, b:int) -> int =
   let _r = wr_u64_le(b, 8528, rem - n) in
   acc + ((_u + _r) & 0);
 
-effect(openat, read, close, mmap)
 /// Compute streaming SHA-256 digest for the file at path.
+effect(openat, read, close, mmap)
 fn w21_d7e827_hash_file_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -124,8 +124,8 @@ fn w21_d7e827_hash_file_path(b:int, path:int) -> int =
   let _fn = rem == 0 ? s256_final_hex(b + (_cl & 0)) : 0 in
   (rem == 0 && _cl == 0 && (_st + _fn) >= 0) ? 0 : (0 - 1);
 
-effect(write, mmap)
 /// Emit failure diagnostic message with offending path or detail.
+effect(write, mmap)
 fn emit_fail_detail(b:int, detail:int) -> int =
   let _f = inc_u64(b, 8472) in
   let _0 = sys_write(1, "FAIL ", 5) in
@@ -135,8 +135,8 @@ fn emit_fail_detail(b:int, detail:int) -> int =
   let _4 = sys_write(1, "\n", 1) in
   (_f + _0 + _1 + _2 + _3 + _4) >= 0 ? 0 : 1;
 
-effect(write, mmap)
 /// Emit failure status line with the given error label code.
+effect(write, mmap)
 fn emit_fail_str(b:int, code:int) -> int =
   let _f = inc_u64(b, 8472) in
   let _0 = sys_write(1, "FAIL ", 5) in
@@ -148,8 +148,8 @@ fn emit_fail_str(b:int, code:int) -> int =
            sys_write(1, " join_overflow\n", 15) in
   (_f + _0 + _1 + _2) >= 0 ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Iteration step reading bytes from a SHA256SUMS manifest file.
+effect(openat, read, close, mmap)
 fn read_sum_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8520) in
   let got = rd_u64_le(b, 8504) in
@@ -163,8 +163,8 @@ fn read_sum_step(acc:int, i:int, b:int) -> int =
 fn w21_d7e827_find_nl_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 10 ? i : (0 - 1));
 
-effect(openat, read, write, close, mmap)
 /// Parse and verify a single hash-and-path line from SHA256SUMS.
+effect(openat, read, write, close, mmap)
 fn verify_one_line(b:int, start:int, len:int) -> int =
   let base = b + 1048576 + start in
   let llen = (len > 0 && buf_byte(base, len - 1) == 13) ? (len - 1) : len in
@@ -189,8 +189,8 @@ fn verify_one_line(b:int, start:int, len:int) -> int =
   let _fl = ok == 1 ? 0 : emit_fail_detail(b, b + 10752) in
   (_ce + _cr + _zr + _en + _fl) >= 0 ? 0 : 1;
 
-effect(openat, read, write, close, mmap)
 /// Iteration step iterating lines inside a SHA256SUMS manifest.
+effect(openat, read, write, close, mmap)
 fn sum_line_step(acc:int, i:int, b:int) -> int =
   let slen = rd_u64_le(b, 8504) in
   let pos = rd_u64_le(b, 8512) in
@@ -204,8 +204,8 @@ fn sum_line_step(acc:int, i:int, b:int) -> int =
   let _vl = verify_one_line(b, pos, llen) in
   acc + ((_np + _vl) & 0);
 
-effect(openat, read, write, close, mmap)
 /// Open and verify every entry inside one SHA256SUMS manifest file.
+effect(openat, read, write, close, mmap)
 fn verify_manifest(b:int, mpath:int) -> int =
   let ml = bslice_cstr_len(mpath, 65536) in
   let _cp = bslice_copy_n(b + 9728, 0, mpath, 0, ml) in
@@ -222,8 +222,8 @@ fn verify_manifest(b:int, mpath:int) -> int =
   let _lp = iterate(sum_line_step, 4096, _rd + _cl + _p0, b + ((_rd + _cl + _p0) & 0)) in
   _lp >= 0 ? 0 : 1;
 
-effect(openat, read, write, close, mmap)
 /// Process one dirent64 record as subdirectory or SHA256SUMS file.
+effect(openat, read, write, close, mmap)
 fn handle_dent_entry(b:int, name:int, dtype:int) -> int =
   w21_d7e827_is_skip_dir(name) == 1 ? 0 :
   let jl = bslice_path_join_trim(b + 9216, b + 8704, name) in
@@ -231,8 +231,8 @@ fn handle_dent_entry(b:int, name:int, dtype:int) -> int =
   dtype == 4 ? w21_d7e827_push_stack(b, b + 9216) :
   ((dtype == 8 || dtype == 0) && w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(name) == 1) ? verify_manifest(b, b + 9216) : 0;
 
-effect(openat, read, write, close, mmap)
 /// Iteration step parsing a dirent64 record from directory chunk.
+effect(openat, read, write, close, mmap)
 fn w21_d7e827_dent_step(acc:int, i:int, b:int) -> int =
   let nread = rd_u64_le(b, 8480) in
   let off = rd_u64_le(b, 8488) in
@@ -245,8 +245,8 @@ fn w21_d7e827_dent_step(acc:int, i:int, b:int) -> int =
   let _h = handle_dent_entry(b, ent + 19, dtype) in
   acc + ((_no + _h) & 0);
 
-effect(openat, getdents64, read, write, close, mmap)
 /// Iteration step draining one getdents64 chunk from directory fd.
+effect(openat, getdents64, read, write, close, mmap)
 fn drain_chunk_step(acc:int, i:int, b:int) -> int =
   let dfd = rd_u64_le(b, 8496) in
   dfd < 0 ? acc :
@@ -257,8 +257,8 @@ fn drain_chunk_step(acc:int, i:int, b:int) -> int =
   let _d = iterate(w21_d7e827_dent_step, 1024, 0, b) in
   acc + ((_nr + _of + _d) & 0);
 
-effect(openat, getdents64, read, write, close, mmap)
 /// Scan popped directory path for nested dirs and SHA256SUMS files.
+effect(openat, getdents64, read, write, close, mmap)
 fn scan_one_popped(b:int) -> int =
   let _p = w21_d7e827_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
@@ -270,13 +270,13 @@ fn scan_one_popped(b:int) -> int =
   let _cl = rem >= 0 ? sys_close(rem) : 0 in
   (_fd + _dr + _cl) >= 0 ? 0 : 1;
 
-effect(openat, getdents64, read, write, close, mmap)
 /// Single DFS step popping and scanning one directory.
+effect(openat, getdents64, read, write, close, mmap)
 fn w21_d7e827_dfs_step(acc:int, i:int, b:int) -> int =
   rd_u64_le(b, 8448) == 0 ? acc : acc + scan_one_popped(b);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Validate a single CLI-supplied ELF64 binary for zero-libc layout.
+effect(openat, read, write, close, mmap, exit_group)
 fn w21_d7e827_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -312,8 +312,8 @@ fn w21_d7e827_do_check_elf(b:int, path:int) -> int =
      sys_exit((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) >= 0 ? 0 : 1)) :
     sys_exit(1);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print SHA-256 digest for a CLI-specified file.
+effect(openat, read, write, close, mmap, exit_group)
 fn w21_d7e827_do_sha256(b:int, path:int) -> int =
   let rc = w21_d7e827_hash_file_path(b, path) in
   rc != 0 ? sys_exit(1) :
@@ -323,8 +323,8 @@ fn w21_d7e827_do_sha256(b:int, path:int) -> int =
   let _3 = sys_write(1, "\n", 1) in
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Emit manifest verification totals and pass/fail status line.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w21_d7e827_emit_summary(b:int) -> int =
   let m = rd_u64_le(b, 8456) in
   let e = rd_u64_le(b, 8464) in
@@ -347,8 +347,8 @@ fn eq_dir_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 100 &&
    buf_byte(a, 3) == 105 && buf_byte(a, 4) == 114 && buf_byte(a, 5) == 0) ? 1 : 0;
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Iteration step pushing CLI-specified root directories onto DFS stack.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn push_dirs_step(acc:int, i:int, b:int) -> int =
   let argc = cli_argc() in
   let idx = 1 + i * 2 in
@@ -359,14 +359,14 @@ fn push_dirs_step(acc:int, i:int, b:int) -> int =
     (let _p = w21_d7e827_push_stack(b, v) in _p >= 0 ? acc + 1 : (0 - 1)) :
     (0 - 1);
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Run DFS traversal over queued directories until stack empties.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_dfs(b:int) -> int =
   let _r = iterate(w21_d7e827_dfs_step, 4096, 0, b) in
   w21_d7e827_emit_summary(b + (_r & 0));
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Entry point dispatching ELF check, SHA-256 CLI, or manifest audit.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(3145728) in
   b <= 0 ? sys_exit(1) :

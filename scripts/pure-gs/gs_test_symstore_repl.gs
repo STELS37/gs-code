@@ -1,11 +1,11 @@
 import "std/slice.gs"
 
-effect(mmap)
 /// Copies n bytes from src to dst using staging scratch buffer tmp.
+effect(mmap)
 fn w21_d61411_mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   bslice_copy_n(dst, 0, src, 0, n) + (tmp & 0);
-effect(mmap)
 /// Returns 1 if n bytes at pointers a and b match using scratch buffer tmp.
+effect(mmap)
 fn w21_d61411_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   bslice_eq_n(a, 0, b, 0, n, tmp);
 
@@ -212,8 +212,8 @@ fn cas_get(ctx:int, store:int, sym:int, fl_opt:int) -> int =
   let u = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 458) + buf_set_u64(argv, 16, store) + buf_set_u64(argv, 24, sym) + buf_set_u64(argv, 32, fl_opt) + buf_set_u64(argv, 40, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, buf_u64(ctx, 152)) in
   bslice_run_ctx_full(ctx + u * 0);
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entrypoint running the symbol store replication verification harness.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(524288) in
   let pool = mem + 0 in

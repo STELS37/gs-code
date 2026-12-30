@@ -190,8 +190,8 @@ fn onec_selftest() -> int =
   i1 + i2 + i3 + i4 +
   e1 + e2 + e3 + e4;
 
-effect(write, exit_group)
 /// Entry point for slteshka_onec_core CLI.
+effect(write, exit_group)
 fn main() -> int =
   let rc = onec_selftest() in
   rc == 0 ? (

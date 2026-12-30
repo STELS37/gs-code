@@ -21,8 +21,8 @@ effect(mmap) fn b_u64le(p:int, off:int, v:int) -> int =
 fn wasm_linmem_ok(addr:int, width:int, cap:int) -> int =
   ((addr >= 0) && (width > 0) && (addr <= cap) && (width <= (cap - addr))) ? 1 : 0;
 
-effect(mmap)
 /// Parses one WebAssembly section header during module scan.
+effect(mmap)
 fn wasm_sec_step(mod:int, mlen:int, st:int) -> int =
   (buf_u64(st, 16) != 0) ? 0 :
   let pos = buf_u64(st, 0) in
@@ -43,8 +43,8 @@ fn wasm_sec_step(mod:int, mlen:int, st:int) -> int =
     (fcnt >= 1 && blen > 0 && boff + blen <= mlen) ? b_u64le(st, 16, 1) : b_u64le(st, 16, 4)
   ) : b_u64le(st, 0, nxt);
 
-effect(mmap)
 /// Locates the code section body inside a Wasm module buffer.
+effect(mmap)
 fn wasm_find_code_body(mod:int, mlen:int, st:int) -> int =
   (mlen < 8 || b_r8(mod, 0) != 0 || b_r8(mod, 1) != 97 || b_r8(mod, 2) != 115 ||
    b_r8(mod, 3) != 109 || b_r32le(mod, 4) != 1) ? -1 :
@@ -55,8 +55,8 @@ fn wasm_find_code_body(mod:int, mlen:int, st:int) -> int =
   let _s6 = wasm_sec_step(mod, mlen, st) in let _s7 = wasm_sec_step(mod, mlen, st) in
   (buf_u64(st, 16) != 1) ? -1 : buf_u64(st, 8);
 
-effect(mmap)
 /// Loads the 58-byte Wasm32 micro-fixture module into memory.
+effect(mmap)
 fn load_w32_mf_58(m:int) -> int =
   let _m0 = b_u8(m, 0, 0) in
   let _m1 = b_u8(m + (_m0 & 0), 1, 97) in
@@ -118,8 +118,8 @@ fn load_w32_mf_58(m:int) -> int =
   let _m57 = b_u8(m + (_m56 & 0), 57, 11) in
   58 + (_m57 & 0);
 
-effect(mmap)
 /// Loads the full Wasm32 test module into memory.
+effect(mmap)
 fn load_w32_full_module(m:int) -> int =
   let _0 = b_u32le(m, 0, 1836278016) in
   let _4 = b_u32le(m, 4, 1) in
@@ -149,41 +149,41 @@ fn load_w32_full_module(m:int) -> int =
 //   [0]=pc, [8]=sp, [16]=done(0=run,1=ok,2=badop,3=oob), [24]=loop_pc, [32]=brk_pc,
 //   [40]=l0, [48]=l1, [56]=l2, [64..191]=value stack (16 slots),
 //   [192]=csp, [200..263]=call return PCs (8 frames), [264..327]=saved l0 per frame
-effect(mmap)
 /// Advances one byte while skipping to a Wasm delimiter opcode.
+effect(mmap)
 fn w32_skip_step(code:int, clen:int, pos:int, stop_else:int) -> int =
   (pos < 0 || pos >= clen) ? pos :
   let op = b_r8(code, pos) in
   ((op == 11) || (stop_else == 1 && op == 5)) ? (pos + 1) :
   ((op == 65 || op == 32 || op == 33 || op == 4 || op == 3 || op == 2 || op == 12 || op == 13 || op == 16) ? (pos + 2) :
    ((op == 40 || op == 54 || op == 17) ? (pos + 3) : (pos + 1)));
-effect(mmap)
 /// Returns 1 if opcode is a block/control terminator byte.
+effect(mmap)
 fn w32_is_stop(code:int, pos:int, nxt:int, stop_else:int) -> int =
   ((nxt - pos) == 1 && (b_r8(code, pos) == 11 || (stop_else == 1 && b_r8(code, pos) == 5))) ? 1 : 0;
-effect(mmap)
 /// Skips forward to the matching Wasm control opcode.
+effect(mmap)
 fn w32_skip_to(code:int, clen:int, pos:int, stop_else:int) -> int =
   let p0 = w32_skip_step(code, clen, pos, stop_else) in
   let p1 = (p0 > pos && w32_is_stop(code, pos, p0, stop_else) == 0) ? w32_skip_step(code, clen, p0, stop_else) : p0 in
   let p2 = (p1 > p0 && w32_is_stop(code, p0, p1, stop_else) == 0) ? w32_skip_step(code, clen, p1, stop_else) : p1 in
   (p2 > p1 && w32_is_stop(code, p1, p2, stop_else) == 0) ? w32_skip_step(code, clen, p2, stop_else) : p2;
-effect(mmap)
 /// Executes a binary integer comparison opcode in the Wasm VM.
+effect(mmap)
 fn vm_cmp_bin(st:int, pc:int, sp:int, kind:int) -> int =
   let a = buf_u64(st, 64 + (sp - 2) * 8) in
   let b = buf_u64(st, 64 + (sp - 1) * 8) in
   let r = (kind == 0) ? ((a == b) ? 1 : 0) : ((kind == 1) ? ((a < b) ? 1 : 0) : ((a >= b) ? 1 : 0)) in
   let _p = b_u64le(st, 64 + (sp - 2) * 8, r) in
   let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1);
-effect(mmap)
 /// Executes structured control-flow 'if' opcode handling.
+effect(mmap)
 fn vm_if_op(code:int, code_len:int, st:int, pc:int, sp:int) -> int =
   let cond = buf_u64(st, 64 + (sp - 1) * 8) in
   let _s = b_u64le(st, 8, sp - 1) in
   b_u64le(st, 0, (cond != 0) ? (pc + 2) : w32_skip_to(code, code_len, pc + 2, 1));
-effect(mmap)
 /// Dispatches a Wasm call_indirect instruction via function table.
+effect(mmap)
 fn vm_call_indirect(st:int, pc:int, sp:int, tbl:int) -> int =
   let eidx = buf_u64(st, 64 + (sp - 1) * 8) in
   (eidx < 0 || eidx >= 4) ? b_u64le(st, 16, 5) :
@@ -196,8 +196,8 @@ fn vm_call_indirect(st:int, pc:int, sp:int, tbl:int) -> int =
   let _nc = b_u64le(st, 192, csp + 1) in
   let _nl0 = b_u64le(st, 40, arg) in
   b_u64le(st, 0, buf_u64(tbl, eidx * 8));
-effect(mmap)
 /// Runs the call_indirect dispatch verification test.
+effect(mmap)
 fn run_call_indirect_test(ar:int, st:int, lm:int, tbl:int) -> int =
   // fn0 @ 0: local.get 0; i32.const 1; i32.add; end  (x+1)
   let _f0 = b_u8(ar, 0, 32) in let _f1 = b_u8(ar, 1, 0) in
@@ -227,8 +227,8 @@ fn run_call_indirect_test(ar:int, st:int, lm:int, tbl:int) -> int =
   let _r2 = vm_run16(ar, 25, st, lm, 256) in
   (buf_u64(st, 16) != 5) ? 39 : 0;
 
-effect(mmap)
 /// Executes extended/secondary Wasm VM opcodes.
+effect(mmap)
 fn vm_step_ext(code:int, code_len:int, st:int, op:int, pc:int, sp:int) -> int =
   (op == 70) ? vm_cmp_bin(st, pc, sp, 0) :
   (op == 72) ? vm_cmp_bin(st, pc, sp, 1) :
@@ -238,8 +238,8 @@ fn vm_step_ext(code:int, code_len:int, st:int, op:int, pc:int, sp:int) -> int =
   (op == 17) ? vm_call_indirect(st, pc, sp, code + 9216) :
   b_u64le(st, 16, 2);
 
-effect(mmap)
 /// Executes a single instruction step in the Wasm VM interpreter.
+effect(mmap)
 fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
   (buf_u64(st, 16) != 0) ? 0 :
   let pc = buf_u64(st, 0) in
@@ -376,8 +376,8 @@ effect(mmap) fn vm_run1024(c:int, l:int, s:int, m:int, mc:int) -> int =
   let _0 = vm_run256(c, l, s, m, mc) in let _1 = vm_run256(c, l, s, m, mc) in
   let _2 = vm_run256(c, l, s, m, mc) in vm_run256(c, l, s, m, mc);
 
-effect(mmap)
 /// Executes the Wasm summation test and returns the result.
+effect(mmap)
 fn wasm_exec_sum(code:int, clen:int, st:int, lm:int, lmc:int, n:int) -> int =
   let _0 = b_u64le(st, 0, 0) in let _1 = b_u64le(st, 8, 0) in
   let _2 = b_u64le(st, 16, 0) in let _3 = b_u64le(st, 192, 0) in
@@ -387,8 +387,8 @@ fn wasm_exec_sum(code:int, clen:int, st:int, lm:int, lmc:int, n:int) -> int =
   let _r2 = vm_run1024(code, clen, st, lm, lmc) in
   (buf_u64(st, 16) != 1) ? -1 : buf_u64(st, 64);
 
-effect(mmap,write)
 /// Emulates the WASI fd_write syscall for VM test output.
+effect(mmap,write)
 fn wasi_fd_write(lm:int, lmc:int, fd:int, iov:int, nwritten_off:int) -> int =
   (fd != 1 || wasm_linmem_ok(iov, 8, lmc) == 0 || wasm_linmem_ok(nwritten_off, 4, lmc) == 0) ? -1 :
   let base = b_r32le(lm, iov) in
@@ -397,8 +397,8 @@ fn wasi_fd_write(lm:int, lmc:int, fd:int, iov:int, nwritten_off:int) -> int =
   let nw = sys_write(1, lm + base, len) in
   let _s = b_u32le(lm, nwritten_off, nw) in nw;
 
-effect(mmap)
 /// Runs Wasm conditional branch and comparison tests.
+effect(mmap)
 fn run_if_cmp_tests(ar:int, st:int, lm:int) -> int =
   let _if0 = b_u8(ar, 0, 32) in let _if1 = b_u8(ar, 1, 0) in
   let _if2 = b_u8(ar, 2, 65) in let _if3 = b_u8(ar, 3, 10) in
@@ -433,8 +433,8 @@ fn run_if_cmp_tests(ar:int, st:int, lm:int) -> int =
   let _gr0 = vm_run16(ar, 6, st, lm, 256) in
   (buf_u64(st, 16) != 1 || buf_u64(st, 64) != 1) ? 37 : 0;
 
-effect(mmap)
 /// Runs Wasm call recursion depth limit tests.
+effect(mmap)
 fn run_rec_depth_tests(ar:int, st:int, lm:int) -> int =
   // gcd(48, 18) = 6 via loop/br_if/end + i32.rem_s (2 args l0,l1)
   let _g0 = b_u8(ar, 0, 3) in let _g1 = b_u8(ar, 1, 64) in
@@ -488,8 +488,8 @@ fn run_rec_depth_tests(ar:int, st:int, lm:int) -> int =
   let _r2 = vm_run64(ar, 5, st, lm, 256) in
   (buf_u64(st, 16) != 3 || buf_u64(st, 192) != 8) ? 42 : 0;
 
-effect(mmap,write,exit_group)
 /// Entry point for stage3_multiarch_e2e test harness.
+effect(mmap,write,exit_group)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(16384) in
   (mem <= 0) ? sys_exit(10) :

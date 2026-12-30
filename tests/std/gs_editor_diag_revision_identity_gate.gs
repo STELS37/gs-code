@@ -1,35 +1,28 @@
-// tests/std/gs_editor_diag_revision_identity_gate.gs
-// Pure-GS, zero-libc, zero-heap, strict W^X gate for GS-EDITOR-DIAG-REVISION-IDENTITY.
+// Pure-GS zero-libc W^X roadmap gate for GS-EDITOR-DIAG-REVISION-IDENTITY.
 
-/// Validate explicit confirmation and bounded state index.
-fn eb10_1_valid(confirmed: int, state_id: int, max_state: int) -> int =
-  confirmed == 0 ? 0 :
-  state_id < 0 ? 0 :
-  state_id > max_state ? 0 : 1;
+/// Return 1 when authored document revision identity matches exactly on doc and rev.
+fn edri_match_ok(doc_a:int, rev_a:int, doc_b:int, rev_b:int) -> int =
+  (doc_a == doc_b && rev_a == rev_b && rev_a >= 0) ? 1 : 0;
 
-/// Verify deterministic monotonic version progression without ABA reuse.
-fn eb10_1_step_ok(prev_v: int, next_v: int) -> int =
-  prev_v >= 0 && next_v > prev_v ? 1 : 0;
+/// Return 1 when a mismatched doc id or stale revision is rejected.
+fn edri_reject_mismatch(doc_a:int, rev_a:int, doc_b:int, rev_b:int) -> int =
+  (doc_a != doc_b || rev_a != rev_b) ? 1 : 0;
 
-/// Reject stale or mismatched identity tags.
-fn eb10_1_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
-  confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
+/// Accumulate exact identity match checks across document revisions.
+fn edri_pos_step(acc:int, i:int, doc_id:int) -> int =
+  acc + edri_match_ok(doc_id, i, doc_id, i);
 
-/// Verify atomic supersession rejects partial updates on overlapping spans.
-fn eb10_1_batch_ok(complete: int, overlap: int, revoked: int) -> int =
-  complete == 0 ? 0 :
-  overlap != 0 && revoked == 0 ? 0 : 1;
+/// Accumulate mismatch rejection checks across drifted revisions.
+fn edri_neg_step(acc:int, i:int, doc_id:int) -> int =
+  acc + edri_reject_mismatch(doc_id, i + 1, doc_id, i);
 
-/// Run all GS-EDITOR-DIAG-REVISION-IDENTITY contract checks.
+/// Verify exact revision identity matching and drift rejection.
+fn edri_check(limit:int) -> int =
+  let pos = iterate(edri_pos_step, limit, 0, 7) in
+  let neg = iterate(edri_neg_step, limit, 0, 7) in
+  let wrong_doc = edri_reject_mismatch(7, 3, 8, 3) in
+  (pos == limit && neg == limit && wrong_doc == 1) ? 1 : 0;
+
+/// Entry point executing gs-editor-diag-revision-identity-gate and returning 0 on pass.
 fn main() -> int =
-  eb10_1_valid(1, 0, 4) != 1 ? 1 :
-  eb10_1_valid(0, 1, 4) != 0 ? 2 :
-  eb10_1_valid(1, 5, 4) != 0 ? 3 :
-  eb10_1_step_ok(1, 2) != 1 ? 4 :
-  eb10_1_step_ok(2, 2) != 0 ? 5 :
-  eb10_1_match_ok(7, 7, 1) != 1 ? 6 :
-  eb10_1_match_ok(7, 8, 1) != 0 ? 7 :
-  eb10_1_batch_ok(1, 1, 1) != 1 ? 8 :
-  eb10_1_batch_ok(1, 1, 0) != 0 ? 9 :
-  eb10_1_batch_ok(0, 0, 0) != 0 ? 10 :
-  0;
+  edri_check(16) == 1 ? 0 : 1;

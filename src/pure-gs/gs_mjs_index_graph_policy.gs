@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/{graph,native-path,native-ordered-page,native-index-search,native-module-index}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn midx_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn midx_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = midx_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -58,8 +58,8 @@ fn idx_selftest() -> int =
   (mod_index_ok(10, 20, 5) == 1 ? 1 : 0) +
   (mod_index_ok(10, 21, 5) == 0 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the path arity policy check.
+effect(write, mmap)
 fn run_path(b:int) -> int =
   let k = bslice_cli_parse_nn(b, 2) in
   let e = bslice_cli_parse_nn(b, 3) in
@@ -69,8 +69,8 @@ fn run_path(b:int) -> int =
       ? midx_emit_str(b, 4160, 28, 0)
       : midx_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the ordered page policy check.
+effect(write, mmap)
 fn run_page(b:int) -> int =
   let s = bslice_cli_parse_nn(b, 2) in
   let st = bslice_cli_parse_nn(b, 3) in
@@ -82,8 +82,8 @@ fn run_page(b:int) -> int =
       ? midx_emit_str(b, 4160, 28, 0)
       : midx_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the index window policy check.
+effect(write, mmap)
 fn run_win(b:int) -> int =
   let c = bslice_cli_parse_nn(b, 2) in
   let eb = bslice_cli_parse_nn(b, 3) in
@@ -94,8 +94,8 @@ fn run_win(b:int) -> int =
       ? midx_emit_str(b, 4160, 28, 0)
       : midx_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the modular index policy check.
+effect(write, mmap)
 fn run_mod(b:int) -> int =
   let n = bslice_cli_parse_nn(b, 2) in
   let c = bslice_cli_parse_nn(b, 3) in
@@ -106,8 +106,8 @@ fn run_mod(b:int) -> int =
       ? midx_emit_str(b, 4160, 28, 0)
       : midx_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Dispatches index graph policy CLI subcommands from argv.
+effect(write, mmap)
 fn midx_dispatch(b:int, ac:int) -> int =
   ac < 2 ? midx_emit_str(b, 4256, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4288) == 1
@@ -123,8 +123,8 @@ fn midx_dispatch(b:int, ac:int) -> int =
               : midx_emit_str(b, 4256, 15, 2)))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = midx_init_strings(b) in

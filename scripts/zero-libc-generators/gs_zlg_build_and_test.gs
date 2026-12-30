@@ -12,18 +12,18 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   --verify-sources <tsv_path>    : verify every non-empty line is a readable non-empty source file
 //   --verify-sha256-eq <path> <h>  : fail closed (rc=1) if SHA-256(<path>) != <h>
 
-effect(mmap)
 /// Read little-endian 16-bit unsigned value from buffer at offset.
+effect(mmap)
 fn zlg_rd_u16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
-effect(mmap)
 /// Read little-endian 32-bit unsigned value from buffer at offset.
+effect(mmap)
 fn zlg_rd_u32(b:int, o:int) -> int =
   buf_u64(b, o) & 4294967295;
 
 
-effect(mmap)
 /// Iteration step validating one ELF64 program header entry.
+effect(mmap)
 fn zlg_phdr_step(bad:int, idx:int, b:int) -> int =
   bad != 0 ? bad :
   let e_phoff = buf_u64(b, 32) in
@@ -31,8 +31,8 @@ fn zlg_phdr_step(bad:int, idx:int, b:int) -> int =
   let pt = zlg_rd_u32(b, e_phoff + (idx * e_phent)) in
   (pt == 2 || pt == 3) ? pt : 0;
 
-effect(mmap)
 /// Verify ELF64 magic, static layout, and absence of PT_INTERP/DYNAMIC.
+effect(mmap)
 fn zlg_check_elf64_buf(b:int, n:int) -> int =
   n < 64 ? 1 :
   (buf_byte(b, 0) != 127 || buf_byte(b, 1) != 69 || buf_byte(b, 2) != 76 || buf_byte(b, 3) != 70) ? 2 :
@@ -44,59 +44,59 @@ fn zlg_check_elf64_buf(b:int, n:int) -> int =
   (e_phent < 56 || e_phnum <= 0 || e_phoff + (e_phnum * e_phent) > n) ? 5 :
   iterate(zlg_phdr_step, e_phnum, 0, b);
 
-effect(mmap)
 /// Iteration step finding first NUL byte in a C string.
+effect(mmap)
 fn zlg_cstr_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
 
-effect(mmap)
 /// Bounded length of NUL-terminated string, or -1 if absent in lim.
+effect(mmap)
 fn zlg_cstr_len(p:int, lim:int) -> int =
   iterate(zlg_cstr_step, lim, 0 - 1, p);
 
-effect(mmap)
 /// Return 1 if CLI argument matches the ELF check flag.
+effect(mmap)
 fn zlg_eq_elf_flag(p:int) -> int =
   zlg_cstr_len(p, 20) == 13 &&
   buf_u64(p, 0) == 3272818841408974125 &&
   buf_u64(p, 6) == 14696512322088299 ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if CLI argument matches the self-test flag.
+effect(mmap)
 fn zlg_eq_selftest_flag(p:int) -> int =
   zlg_cstr_len(p, 20) == 11 &&
   buf_u64(p, 0) == 8371459898096168237 &&
   buf_u64(p, 4) == 32777976876459628 ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if CLI argument matches the SHA-256 flag.
+effect(mmap)
 fn zlg_eq_sha_flag(p:int) -> int =
   zlg_cstr_len(p, 12) == 8 &&
   buf_u64(p, 0) == 3906083645759368493 ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if CLI argument matches the manifest verification flag.
+effect(mmap)
 fn zlg_eq_manifest_flag(p:int) -> int =
   zlg_cstr_len(p, 24) == 17 &&
   buf_u64(p, 0) == 8747795266263199021 &&
   buf_u64(p, 8) == 8315164890018966829 &&
   buf_byte(p, 16) == 116 ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if CLI argument matches the SHA-256 equality flag.
+effect(mmap)
 fn zlg_eq_sha_eq_flag(p:int) -> int =
   zlg_cstr_len(p, 24) == 18 &&
   buf_u64(p, 0) == 8747795266263199021 &&
   buf_u64(p, 8) == 3257849870948004653 &&
   buf_u64(p, 11) == 31917917225693793 ? 1 : 0;
 
-effect(mmap)
 /// Iteration step zeroing one byte slot in buffer.
+effect(mmap)
 fn zlg_zero_step(b:int, i:int, u:int) -> int =
   let w0 = buf_set_byte(b, i, 0) in b + (w0 & 0);
 
-effect(mmap)
 /// Run built-in ELF header and flag verification self-tests.
+effect(mmap)
 fn zlg_run_selftest(b:int) -> int =
   let c0 = iterate(zlg_zero_step, 128, b, 0) in
   let p0 = buf_set_byte(b, 0, 127) in
@@ -115,8 +115,8 @@ fn zlg_run_selftest(b:int) -> int =
   let neg = zlg_check_elf64_buf(b + (q0 & 0), 128) in
   (pos == 0 && neg == 3) ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Open file at path and validate it as a zero-libc ELF64 binary.
+effect(openat, read, close, mmap)
 fn zlg_check_elf_path(b:int, p:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 10 :
@@ -124,8 +124,8 @@ fn zlg_check_elf_path(b:int, p:int) -> int =
   let c0 = sys_close(fd) in
   zlg_check_elf64_buf(b + 8192 + (c0 & 0), n);
 
-effect(openat, read, close, mmap)
 /// Iteration step feeding one read chunk into SHA-256 context.
+effect(openat, read, close, mmap)
 fn zlg_sha_step(done:int, step:int, b:int) -> int =
   done != 0 ? done :
   let fd = zlg_rd_u32(b, 4096) in
@@ -134,8 +134,8 @@ fn zlg_sha_step(done:int, step:int, b:int) -> int =
   let u0 = s256_update(b, b + 8192, n) in
   (u0 & 0);
 
-effect(openat, read, close, mmap)
 /// Compute SHA-256 digest of file at path into scratch buffer.
+effect(openat, read, close, mmap)
 fn zlg_compute_sha(b:int, p:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
@@ -150,8 +150,8 @@ fn zlg_compute_sha(b:int, p:int) -> int =
   let c0 = sys_close(fd) in
   ((f0 + c0) & 0);
 
-effect(openat, read, write, close, mmap)
 /// Compute and print SHA-256 hex digest for the given file path.
+effect(openat, read, write, close, mmap)
 fn zlg_sha_path(b:int, p:int) -> int =
   let rc = zlg_compute_sha(b, p) in
   rc != 0 ? 1 :
@@ -159,21 +159,21 @@ fn zlg_sha_path(b:int, p:int) -> int =
   let wr = sys_write(1, b + 240 + (nl & 0), 65) in
   wr == 65 ? 0 : 1;
 
-effect(mmap)
 /// Iteration step comparing one byte pair of two hex64 strings.
+effect(mmap)
 fn zlg_eq_hex64_step(bad:int, i:int, b:int) -> int =
   bad != 0 ? bad :
   buf_byte(b + 240, i) == buf_byte(b + 4128, i) ? 0 : 1;
 
-effect(mmap)
 /// Iteration step copying one byte of a hex digest string.
+effect(mmap)
 fn zlg_copy_hex_step(dst:int, i:int, src:int) -> int =
   let ch = buf_byte(src, i) in
   let w0 = buf_set_byte(dst, i, ch) in
   dst + (w0 & 0);
 
-effect(openat, read, close, mmap)
 /// Verify file SHA-256 digest equals expected 64-char hex string.
+effect(openat, read, close, mmap)
 fn zlg_verify_sha_eq(b:int, p:int, exp_p:int) -> int =
   let rc = zlg_compute_sha(b, p) in
   rc != 0 ? 1 :
@@ -182,8 +182,8 @@ fn zlg_verify_sha_eq(b:int, p:int, exp_p:int) -> int =
   let nul = buf_byte(exp_p, 64) in
   (bad == 0 && nul == 0) ? 0 : 1;
 
-effect(openat, close, mmap)
 /// Verify target directory path exists and is accessible.
+effect(openat, close, mmap)
 fn zlg_check_dir(p:int) -> int =
   // O_RDONLY | O_DIRECTORY = 0x10000 = 65536
   let fd = sys_openat(0 - 100, p, 720896, 0) in
@@ -191,16 +191,16 @@ fn zlg_check_dir(p:int) -> int =
   let c0 = sys_close(fd) in
   (c0 & 0);
 
-effect(mmap)
 /// Iteration step locating the next newline byte in buffer.
+effect(mmap)
 fn zlg_find_nl_step(st:int, i:int, p:int) -> int =
   let done = (st >> 16) & 1 in
   done == 1 ? st :
   let ch = buf_byte(p, i) in
   (ch == 10 || ch == 13 || ch == 0) ? (i | (1 << 16)) : (i + 1);
 
-effect(openat, close, mmap)
 /// Iteration step validating one entry line in the manifest file.
+effect(openat, close, mmap)
 fn zlg_manifest_step(st:int, idx:int, b:int) -> int =
   let total = zlg_rd_u32(b, 4096) in
   let failed = (st >> 32) & 1 in
@@ -219,8 +219,8 @@ fn zlg_manifest_step(st:int, idx:int, b:int) -> int =
   drc != 0 ? (nxt | (cnt << 16) | (1 << 32)) :
   (nxt | ((cnt + 1) << 16));
 
-effect(openat, read, close, mmap)
 /// Verify all SHA-256 entries listed in the specified manifest file.
+effect(openat, read, close, mmap)
 fn zlg_verify_manifest(b:int, p:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
@@ -239,15 +239,15 @@ fn zlg_verify_manifest(b:int, p:int) -> int =
   (failed == 0 && cnt > 0) ? 0 : 1;
 
 
-effect(mmap)
 /// Return 1 if CLI argument matches the sources check flag.
+effect(mmap)
 fn zlg_eq_sources_flag(p:int) -> int =
   zlg_cstr_len(p, 24) == 16 &&
   buf_u64(p, 0) == 8747795266263199021 &&
   buf_u64(p, 8) == 8315161630257148717 ? 1 : 0;
 
-effect(openat, read, close, mmap)
 /// Verify file at path exists and contains at least one byte.
+effect(openat, read, close, mmap)
 fn zlg_check_nonempty_file(p:int, scratch:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
@@ -255,8 +255,8 @@ fn zlg_check_nonempty_file(p:int, scratch:int) -> int =
   let c0 = sys_close(fd) in
   (n > 0 && (c0 & 0) == 0) ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Iteration step validating one listed source file path.
+effect(openat, read, close, mmap)
 fn zlg_sources_step(st:int, idx:int, b:int) -> int =
   let total = zlg_rd_u32(b, 4096) in
   let failed = (st >> 32) & 1 in
@@ -275,8 +275,8 @@ fn zlg_sources_step(st:int, idx:int, b:int) -> int =
   frc != 0 ? (nxt | (cnt << 16) | (1 << 32)) :
   (nxt | ((cnt + 1) << 16));
 
-effect(openat, read, close, mmap)
 /// Verify all source files listed in the sources manifest are non-empty.
+effect(openat, read, close, mmap)
 fn zlg_verify_sources(b:int, p:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 1 :
@@ -294,8 +294,8 @@ fn zlg_verify_sources(b:int, p:int) -> int =
   let cnt = (res >> 16) & 65535 in
   (failed == 0 && cnt > 0) ? 0 : 1;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point dispatching ELF, SHA, manifest, sources, or self-test.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   b <= 0 ? sys_exit(2) :

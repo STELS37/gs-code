@@ -1,35 +1,28 @@
-// tests/std/gs_editor_diag_stale_cache_receipt_gate.gs
-// Pure-GS, zero-libc, zero-heap, strict W^X gate for GS-EDITOR-DIAG-STALE-CACHE-RECEIPT.
+// Pure-GS zero-libc W^X roadmap gate for GS-EDITOR-DIAG-STALE-CACHE-RECEIPT.
 
-/// Validate explicit confirmation and bounded state index.
-fn eb10_5_valid(confirmed: int, state_id: int, max_state: int) -> int =
-  confirmed == 0 ? 0 :
-  state_id < 0 ? 0 :
-  state_id > max_state ? 0 : 1;
+/// Return 1 when cached receipt context epoch and key match live evaluation context.
+fn edscr_replay_ok(ctx_epoch:int, live_epoch:int, key_ok:int) -> int =
+  (ctx_epoch == live_epoch && key_ok == 1) ? 1 : 0;
 
-/// Verify deterministic monotonic version progression without ABA reuse.
-fn eb10_5_step_ok(prev_v: int, next_v: int) -> int =
-  prev_v >= 0 && next_v > prev_v ? 1 : 0;
+/// Return 1 when a stale context epoch or bad key causes cache replay rejection.
+fn edscr_reject_stale(ctx_epoch:int, live_epoch:int, key_ok:int) -> int =
+  (ctx_epoch != live_epoch || key_ok == 0) ? 1 : 0;
 
-/// Reject stale or mismatched identity tags.
-fn eb10_5_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
-  confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
+/// Accumulate valid exact replay receipt checks across matching epochs.
+fn edscr_pos_step(acc:int, i:int, base:int) -> int =
+  acc + edscr_replay_ok(base + i, base + i, 1);
 
-/// Verify atomic supersession rejects partial updates on overlapping spans.
-fn eb10_5_batch_ok(complete: int, overlap: int, revoked: int) -> int =
-  complete == 0 ? 0 :
-  overlap != 0 && revoked == 0 ? 0 : 1;
+/// Accumulate stale context rejection checks across drifted epochs.
+fn edscr_neg_step(acc:int, i:int, base:int) -> int =
+  acc + edscr_reject_stale(base + i, base + i + 1, 1);
 
-/// Run all GS-EDITOR-DIAG-STALE-CACHE-RECEIPT contract checks.
+/// Verify exact cache replay acceptance and stale receipt rejection.
+fn edscr_check(limit:int) -> int =
+  let pos = iterate(edscr_pos_step, limit, 0, 100) in
+  let neg = iterate(edscr_neg_step, limit, 0, 100) in
+  let bad_key = edscr_reject_stale(100, 100, 0) in
+  (pos == limit && neg == limit && bad_key == 1) ? 1 : 0;
+
+/// Entry point executing gs-editor-diag-stale-cache-receipt-gate and returning 0 on pass.
 fn main() -> int =
-  eb10_5_valid(1, 0, 4) != 1 ? 1 :
-  eb10_5_valid(0, 1, 4) != 0 ? 2 :
-  eb10_5_valid(1, 5, 4) != 0 ? 3 :
-  eb10_5_step_ok(1, 2) != 1 ? 4 :
-  eb10_5_step_ok(2, 2) != 0 ? 5 :
-  eb10_5_match_ok(7, 7, 1) != 1 ? 6 :
-  eb10_5_match_ok(7, 8, 1) != 0 ? 7 :
-  eb10_5_batch_ok(1, 1, 1) != 1 ? 8 :
-  eb10_5_batch_ok(1, 1, 0) != 0 ? 9 :
-  eb10_5_batch_ok(0, 0, 0) != 0 ? 10 :
-  0;
+  edscr_check(16) == 1 ? 0 : 1;

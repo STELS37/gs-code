@@ -155,15 +155,15 @@ effect(mmap) fn s256f_memcopy(dst:int, src:int, n:int) -> int =
 /// [sha256 fast stream] s256f arena bytes. Returns: int (required caller arena size in bytes).
 fn s256f_arena_bytes() -> int = 1280;
 
-effect(mmap)
 /// [sha256 fast stream] s256f arena init. Params: (arena). Returns: int (initialized arena pointer).
+effect(mmap)
 fn s256f_arena_init(arena:int) -> int =
   let k = s256f_init_kbuf_at(arena + 672) in
   let v = buf_set_u64(arena + 1184, 0, arena + 160) + buf_set_u64(arena + 1184, 8, k) in
   arena + (v & 0);
 
-effect(mmap)
 /// [sha256 fast stream] s256f digest buf arena. Params: (arena, data, len, out32). Returns: int (0 on ok).
+effect(mmap)
 fn s256f_digest_buf_arena(arena:int, data:int, len:int, out32:int) -> int =
   let ctx = arena in
   let wk = arena + 1184 in

@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/{native-proof,native-raster,native-record-buffer,snapshot}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn mprsn_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn mprsn_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mprsn_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -51,8 +51,8 @@ fn pr_selftest() -> int =
   (record_proof_ok(16, 1, 0) == 0 ? 1 : 0) +
   (record_proof_ok(16, 0, 0) == 0 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the raster quantization policy check.
+effect(write, mmap)
 fn run_rast(b:int) -> int =
   let q = bslice_cli_parse_nn(b, 2) in
   let t = bslice_cli_parse_nn(b, 3) in
@@ -63,8 +63,8 @@ fn run_rast(b:int) -> int =
       ? mprsn_emit_str(b, 4168, 34, 0)
       : mprsn_emit_str(b, 4208, 34, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the snapshot key index policy check.
+effect(write, mmap)
 fn run_snap(b:int) -> int =
   let i = bslice_cli_parse_nn(b, 2) in
   let l = bslice_cli_parse_nn(b, 3) in
@@ -74,8 +74,8 @@ fn run_snap(b:int) -> int =
       ? mprsn_emit_str(b, 4168, 34, 0)
       : mprsn_emit_str(b, 4208, 34, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the record proof policy check.
+effect(write, mmap)
 fn run_rec(b:int) -> int =
   let f = bslice_cli_parse_nn(b, 2) in
   let t = bslice_cli_parse_nn(b, 3) in
@@ -86,8 +86,8 @@ fn run_rec(b:int) -> int =
       ? mprsn_emit_str(b, 4168, 34, 0)
       : mprsn_emit_str(b, 4208, 34, 1));
 
-effect(write, mmap)
 /// Dispatches proof/raster/snapshot policy CLI subcommands from argv.
+effect(write, mmap)
 fn mprsn_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mprsn_emit_str(b, 4248, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4280) == 1
@@ -101,8 +101,8 @@ fn mprsn_dispatch(b:int, ac:int) -> int =
             : mprsn_emit_str(b, 4248, 15, 2))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mprsn_init_strings(b) in

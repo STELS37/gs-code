@@ -9,8 +9,8 @@
 /// Perform arg argc live (effect: mmap).
 effect(mmap) fn arg_argc_live() -> int = cli_argc();
 
-effect(mmap)
 /// [cli text util] arg off s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_off_s(tbl:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 8) != 4294967295 ? 0 :
     let off = k_get_u32_le(scr, 0) in
@@ -23,8 +23,8 @@ fn arg_off_s(tbl:int, i:int, scr:int) -> int =
     c == 0 ? k_put_u32_le(scr, 4, cur + 1 + (_o & 0)) : (_o & 0) in
   tbl + (_u & 0);
 
-effect(mmap)
 /// [cli text util] arg off at. Params: (tbl, end, idx, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_off_at(tbl:int, end:int, idx:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
   let _1 = k_put_u32_le(scr, 4, 0) in
@@ -35,8 +35,8 @@ fn arg_off_at(tbl:int, end:int, idx:int, scr:int) -> int =
   let f = k_get_u32_le(scr, 8 + (_it & 0)) in
   f == 4294967295 ? (0 - 1) : f;
 
-effect(mmap)
 /// [cli text util] arg has s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_has_s(tbl:int, i:int, scr:int) -> int =
   let _u = i == 0 || k_get_u32_le(scr, 20) == 1 ? 0 :
     let aoff = arg_off_at(tbl, k_get_u32_le(scr, 24), i, scr + 40) in
@@ -44,9 +44,9 @@ fn arg_has_s(tbl:int, i:int, scr:int) -> int =
     k_cstr_eq(tbl, aoff, k_get_u64_le(scr, 28), 0, 128, scr + 40) == 1 ? k_put_u32_le(scr, 20, 1) : 0 in
   tbl + (_u & 0);
 
-effect(mmap)
 /// [cli text util] arg has. Params: (tbl, end, argc, flag, scr). Returns: int (negative/non-zero signals contract error).
 /// Match complete NUL-terminated option strings after the program-name slot (index 0).
+effect(mmap)
 fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 0) in
   let _1 = k_put_u32_le(scr, 24, end) in
@@ -55,8 +55,8 @@ fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   let _it = iterate(arg_has_s, argc, tbl, scr + ((_0+_1+_2) & 0)) in
   k_get_u32_le(scr, 20 + (_it & 0));
 
-effect(mmap)
 /// [cli text util] arg pref s. Params: (tbl_aoff, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_pref_s(tbl_aoff:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
     let fc = kb(k_get_u64_le(scr, 8), i) in
@@ -67,8 +67,8 @@ fn arg_pref_s(tbl_aoff:int, i:int, scr:int) -> int =
     kb(tbl_aoff, i) != fc ? k_put_u32_le(scr, 0, 2) : 0 in
   tbl_aoff + (_u & 0);
 
-effect(mmap)
 /// [cli text util] arg pref match. Params: (tbl, aoff, flag, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_pref_match(tbl:int, aoff:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
   let _1 = k_put_u32_le(scr, 4, 0) in
@@ -76,8 +76,8 @@ fn arg_pref_match(tbl:int, aoff:int, flag:int, scr:int) -> int =
   let _it = iterate(arg_pref_s, 128, tbl + aoff, scr + ((_0+_1+_2) & 0)) in
   k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? (aoff + k_get_u32_le(scr, 4)) : (0 - 1);
 
-effect(mmap)
 /// [cli text util] arg val s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_val_s(tbl:int, i:int, scr:int) -> int =
   let _u = i == 0 || k_get_u32_le(scr, 20) != 4294967295 ? 0 :
     let end = k_get_u32_le(scr, 24) in
@@ -93,8 +93,8 @@ fn arg_val_s(tbl:int, i:int, scr:int) -> int =
     0 in
   tbl + (_u & 0);
 
-effect(mmap)
 /// [cli text util] arg str. Params: (tbl, end, argc, flag, default_ptr, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 4294967295) in
   let _1 = k_put_u32_le(scr, 24, end) in
@@ -105,8 +105,8 @@ fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> in
   let off = k_get_u32_le(scr, 20 + (_it & 0)) in
   off == 4294967295 ? default_ptr : (tbl + off);
 
-effect(mmap)
 /// [cli text util] arg i64. Params: (tbl, end, argc, flag, default_val, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> int =
   let p = arg_str(tbl, end, argc, flag, 0, scr) in
   p == 0 ? default_val :

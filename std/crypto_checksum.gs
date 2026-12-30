@@ -137,8 +137,8 @@ fn std_crc32_step_poly(crc:int, b:int, poly:int) -> int =
   let c1 = std_crc32_step_bit_poly(std_crc32_step_bit_poly(std_crc32_step_bit_poly(std_crc32_step_bit_poly(c0, poly), poly), poly), poly) in
   std_crc32_step_bit_poly(std_crc32_step_bit_poly(std_crc32_step_bit_poly(std_crc32_step_bit_poly(c1, poly), poly), poly), poly) & 4294967295;
 
-effect(mmap)
 /// [crypto checksum] std crc32c s8 put u32. Params: (b, o, v). Returns: int (0; aligned 8-byte window, never reads past 8192 B boundary).
+effect(mmap)
 fn std_crc32c_s8_put_u32(b:int, o:int, v:int) -> int =
   let ao = o & -8 in
   let cur = buf_u64(b, ao) in
@@ -147,14 +147,14 @@ fn std_crc32c_s8_put_u32(b:int, o:int, v:int) -> int =
     : ((cur & 4294967295) | ((v & 4294967295) << 32)) in
   buf_set_u64(b, ao, nv) & 0;
 
-effect(mmap)
 /// [crypto checksum] std crc32 s8 t0 poly s. Params: (tbl, i, poly). Returns: int (tbl; fills T0[0..255] for poly).
+effect(mmap)
 fn std_crc32_s8_t0_poly_s(tbl:int, i:int, poly:int) -> int =
   let vw = std_crc32c_s8_put_u32(tbl, i << 2, std_crc32_step_poly(0, i, poly)) in
   tbl + (vw & 0);
 
-effect(mmap)
 /// [crypto checksum] std crc32 s8 tn poly s. Params: (tbl, i, tp). Returns: int (tbl; fills T[t][0..255] from T[t-1]; tp = t | (poly << 8)).
+effect(mmap)
 fn std_crc32_s8_tn_poly_s(tbl:int, i:int, tp:int) -> int =
   let t = tp & 255 in
   let poly = (tp >> 8) & 4294967295 in
@@ -162,35 +162,35 @@ fn std_crc32_s8_tn_poly_s(tbl:int, i:int, tp:int) -> int =
   let vw = std_crc32c_s8_put_u32(tbl, (t << 10) + (i << 2), std_crc32_step_poly(prev, 0, poly)) in
   tbl + (vw & 0);
 
-effect(mmap)
 /// [crypto checksum] std crc32 s8 slice poly s. Params: (tbl, k, poly). Returns: int (tbl; builds slices T1..T7 without scratch buffer).
+effect(mmap)
 fn std_crc32_s8_slice_poly_s(tbl:int, k:int, poly:int) -> int =
   iterate(std_crc32_s8_tn_poly_s, 256, tbl, (k + 1) | ((poly & 4294967295) << 8));
 
-effect(mmap)
 /// [crypto checksum] std crc32 s8 init poly. Params: (tbl, poly). Returns: int (0; initializes 8192 B Slice-by-8 table for poly with zero scratch buffer).
+effect(mmap)
 fn std_crc32_s8_init_poly(tbl:int, poly:int) -> int =
   let p = poly & 4294967295 in
   let t0 = iterate(std_crc32_s8_t0_poly_s, 256, tbl, p) in
   iterate(std_crc32_s8_slice_poly_s, 7, t0, p) & 0;
 
-effect(mmap)
 /// [crypto checksum] std crc32c s8 init. Params: (tbl). Returns: int (0; initializes 8192 B Castagnoli Slice-by-8 table via std_crc32_s8_init_poly).
+effect(mmap)
 fn std_crc32c_s8_init(tbl:int) -> int =
   std_crc32_s8_init_poly(tbl, 2197175160);
 
-effect(mmap)
 /// [crypto checksum] std crc32 ieee s8 init. Params: (tbl, ctx). Returns: int (0; initializes 8192 B IEEE 802.3 Slice-by-8 table; ctx ignored for ABI compat).
+effect(mmap)
 fn std_crc32_ieee_s8_init(tbl:int, ctx:int) -> int =
   std_crc32_s8_init_poly(tbl, 3988292384) + (ctx & 0);
 
-effect(mmap)
 /// [crypto checksum] std crc32 ieee s8 b s. Params: (crc, i, ptr). Returns: int (IEEE 802.3 byte tail update).
+effect(mmap)
 fn std_crc32_ieee_s8_b_s(crc:int, i:int, ptr:int) -> int =
   std_crc32_step_poly(crc, buf_byte(ptr, i) & 255, 3988292384);
 
-effect(mmap)
 /// [crypto checksum] std crc32 ieee s8 buf. Params: (tbl, ctx, ptr, len). Returns: int (u32 IEEE 802.3 CRC-32; reuses shared Slice-by-8 qword loop).
+effect(mmap)
 fn std_crc32_ieee_s8_buf(tbl:int, ctx:int, ptr:int, len:int) -> int =
   let nq = len <= 0 ? 0 : (len >> 3) in
   let _0 = buf_set_u64(ctx, 0, tbl) in
@@ -203,16 +203,16 @@ fn std_crc32_ieee_s8_buf(tbl:int, ctx:int, ptr:int, len:int) -> int =
   let c2 = rem > 0 ? iterate(std_crc32_s8_tbl0_b_s, rem, c1, ctx + (_2 & 0)) : c1 in
   (c2 ^ 4294967295) & 4294967295;
 
-effect(mmap)
 /// [crypto checksum] std crc32 s8 tbl0 b s. Params: (crc, i, ctx). Returns: int (table-0 tail byte update shared by CRC-32C & IEEE 802.3).
+effect(mmap)
 fn std_crc32_s8_tbl0_b_s(crc:int, i:int, ctx:int) -> int =
   let tbl = buf_u64(ctx, 0) in
   let ptr = buf_u64(ctx, 8) in
   let idx = ((crc ^ (buf_byte(ptr, i) & 255)) & 255) << 2 in
   (((crc >> 8) & 16777215) ^ (buf_u64(tbl, idx) & 4294967295)) & 4294967295;
 
-effect(mmap)
 /// [crypto checksum] std crc32c s8 q s. Params: (crc, i, ctx). Returns: int (Slice-by-8 update over 8-byte word i).
+effect(mmap)
 fn std_crc32c_s8_q_s(crc:int, i:int, ctx:int) -> int =
   let tbl = buf_u64(ctx, 0) in
   let ptr = buf_u64(ctx, 8) in
@@ -229,8 +229,8 @@ fn std_crc32c_s8_q_s(crc:int, i:int, ctx:int) -> int =
   let r0 = buf_u64(tbl, ((w >> 56) & 255) << 2) in
   (r7 ^ r6 ^ r5 ^ r4 ^ r3 ^ r2 ^ r1 ^ r0) & 4294967295;
 
-effect(mmap)
 /// [crypto checksum] std crc32c s8 b s. Params: (crc, i, ptr). Returns: int (byte tail update).
+effect(mmap)
 fn std_crc32c_s8_b_s(crc:int, i:int, ptr:int) -> int =
   std_crc32c_step_u32(crc, buf_byte(ptr, i) & 255);
 

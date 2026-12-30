@@ -30,12 +30,12 @@ fn wr_u64_le(base:int, off:int, v:int) -> int =
   (lo + hi) & 0;
 
 
-effect(fs_ro, write)
 /// gs_verify_phase1_and_ui: sys open trunc (path) -> int = sys_openat(0 - 100, path, 131649, 420);.
+effect(fs_ro, write)
 fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 131649, 420);
 
-effect(openat, write, close)
 /// gs_verify_phase1_and_ui: write file buf (path, buf, len) -> int =.
+effect(openat, write, close)
 fn write_file_buf(path:int, buf:int, len:int) -> int =
   let fd = sys_open_trunc(path) in
   fd < 0 ? (0 - 1) :
@@ -43,16 +43,16 @@ fn write_file_buf(path:int, buf:int, len:int) -> int =
   let c = sys_close(fd) in
   (w < 0 || c < 0) ? (0 - 1) : 0;
 
-effect(mem)
 /// gs_verify_phase1_and_ui: copy it (acc, i, st) -> int =.
+effect(mem)
 fn copy_it(acc:int, i:int, st:int) -> int =
   let dst = rd_u64_le(st, 32) in
   let src = rd_u64_le(st, 40) in
   acc + (wr_b(dst, i, ub(src, i)) & 0);
 
 
-effect(mmap)
 /// gs_verify_phase1_and_ui: buf eq (st, buf1, buf2, len) -> int =.
+effect(mmap)
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
   bslice_eq_n(buf1, 0, buf2, 0, len, st);
 
@@ -501,8 +501,8 @@ fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   pool_end(p);
 
 // Compile src -> out_p with --det-compile --no-isolate --regions 0 --scalars 0 (and optional --cli)
-effect(fork, execve, wait4, exit_group, mem, proc)
 /// gs_verify_phase1_and_ui: run det compile (st, comp, src, out_p, ...) -> int =.
+effect(fork, execve, wait4, exit_group, mem, proc)
 fn run_det_compile(st:int, comp:int, src:int, out_p:int, use_cli:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
@@ -530,8 +530,8 @@ fn run_det_compile(st:int, comp:int, src:int, out_p:int, use_cli:int) -> int =
 
 // Run ELF with stdin bytes from `in_buf` (`in_len`), capturing stdout into `out_buf` (max 64 bytes).
 // Returns process exit code (>= 0) or negative on spawn error. Writes stdout len to st+66568.
-effect(fork, openat, read, write, close, dup2, execve, wait4, unlink, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 /// gs_verify_phase1_and_ui: run elf io (st, elf_p, in_buf, in_len, ...) -> int =.
+effect(fork, openat, read, write, close, dup2, execve, wait4, unlink, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_buf:int) -> int =
   let mypid = sys_getpid() in
   let inp = s_tmp_io(st, mypid, 0) in
@@ -566,8 +566,8 @@ fn run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_buf:int) -> int =
   );
 
 // Verify DET=2/2 + zero-libc for (src_p, use_cli). Leaves ELF at path `e1` and unlinks `e2`.
-effect(fork, openat, read, write, close, unlink, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 /// gs_verify_phase1_and_ui: det build check (st, comp, src_p, e1, ...) -> int =.
+effect(fork, openat, read, write, close, unlink, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn det_build_check(st:int, comp:int, src_p:int, e1:int, e2:int, use_cli:int) -> int =
   let c1 = run_det_compile(st, comp, src_p, e1, use_cli) in
   c1 != 0 ? 1 :
@@ -581,8 +581,8 @@ fn det_build_check(st:int, comp:int, src_p:int, e1:int, e2:int, use_cli:int) -> 
   (check_zero_libc_elf(st, st + 1600000, l1) != 1 ? 5 : 0));
 
 // Replace exact anchor in src_buf[0..slen] with repl_cstr, write to mut_gs, compile, run with i64(0), verify val==exp_val
-effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, fs_ro, fs_rw, proc)
 /// gs_verify_phase1_and_ui: run one neg (st, anchor, repl, exp_val) -> int =.
+effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, fs_ro, fs_rw, proc)
 fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   let pid = rd_u64_le(st, 256) in
   let comp = rd_u64_le(st, 264) in
@@ -611,8 +611,8 @@ fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   (rc != 0 || out_len != 8 || val != exp_val) ? (4 + (cl & 0)) : 0;
 
 // --- Gate 1: test-phase1-ir-cli ---
-effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 /// gs_verify_phase1_and_ui: run phase1 ir cli (st) -> int =.
+effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn run_phase1_ir_cli(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() + (rst & 0) in
@@ -663,8 +663,8 @@ fn run_phase1_ir_cli(st:int) -> int =
   (print_str(s_p1_ok(st)) & 0);
 
 // --- Gate 2: verify-session-loop-all-contexts (Context 3: interactive_apps + manifest) ---
-effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 /// gs_verify_phase1_and_ui: run session loop (st) -> int =.
+effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn run_session_loop(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() + (rst & 0) in
@@ -742,8 +742,8 @@ fn parse_mode() -> int =
   let c0 = ub(a1, 0) in
   c0 == 112 ? 1 : (c0 == 115 ? 2 : 0); // "phase1-ir-cli" -> 1, "session-loop" -> 2
 
-effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)
 /// gs_verify_phase1_and_ui: fail (st, code) -> int =.
+effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)
 fn fail(st:int, code:int) -> int =
   let a = print_err(s_fail_p(st)) in
   let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in

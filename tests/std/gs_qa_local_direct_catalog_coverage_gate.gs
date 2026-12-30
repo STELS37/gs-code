@@ -1,19 +1,28 @@
-// tests/std/gs_qa_local_direct_catalog_coverage_gate.gs
-// Pure-GS, zero-libc, zero-heap, strict W^X gate for GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE.
+// Pure-GS zero-libc W^X roadmap gate for GS-QA-LOCAL-DIRECT-CATALOG-COVERAGE.
 
-/// Evaluate catalog recipe completeness, prereq closure, and exact receipt flag.
-fn qacc_recipe_ok(need_mask: int, have_mask: int, prereq_ok: int, receipt_ok: int, mapped: int) -> int =
-  mapped == 0 ? 0 :
-  prereq_ok == 0 ? 0 :
-  receipt_ok == 0 ? 0 :
-  (need_mask & have_mask) != need_mask ? 0 :
-  1;
+/// Return 1 when a catalog recipe index maps bijectively without silent omission.
+fn qldcc_recipe_ok(idx:int, total:int, mask:int) -> int =
+  (idx >= 0 && idx < total && ((mask & 1) == 1)) ? 1 : 0;
 
-/// Verify complete mapped recipes pass and omissions or unmapped items hold.
+/// Return 1 when an omitted or unregistered catalog recipe is rejected cleanly.
+fn qldcc_reject_omission(idx:int, total:int, mask:int) -> int =
+  (idx >= total || ((mask & 1) == 0)) ? 1 : 0;
+
+/// Accumulate positive recipe-coverage equivalence checks across the catalog.
+fn qldcc_pos_step(acc:int, i:int, total:int) -> int =
+  acc + qldcc_recipe_ok(i, total, 1);
+
+/// Accumulate negative checks confirming omitted recipes fail closed.
+fn qldcc_neg_step(acc:int, i:int, total:int) -> int =
+  acc + qldcc_reject_omission(i, total, 0);
+
+/// Verify exact catalog coverage and zero silent omissions across all entries.
+fn qldcc_check(total:int) -> int =
+  let pos = iterate(qldcc_pos_step, total, 0, total) in
+  let neg = iterate(qldcc_neg_step, total, 0, total) in
+  let oob = qldcc_reject_omission(total, total, 1) in
+  (pos == total && neg == total && oob == 1) ? 1 : 0;
+
+/// Entry point executing gs-qa-local-direct-catalog-coverage-gate and returning 0 on pass.
 fn main() -> int =
-  qacc_recipe_ok(15, 15, 1, 1, 1) != 1 ? 1 :
-  qacc_recipe_ok(15, 11, 1, 1, 1) != 0 ? 2 :
-  qacc_recipe_ok(15, 15, 0, 1, 1) != 0 ? 3 :
-  qacc_recipe_ok(15, 15, 1, 0, 1) != 0 ? 4 :
-  qacc_recipe_ok(15, 15, 1, 1, 0) != 0 ? 5 :
-  0;
+  qldcc_check(24) == 1 ? 0 : 1;

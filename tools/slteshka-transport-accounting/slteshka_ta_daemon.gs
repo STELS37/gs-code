@@ -409,8 +409,8 @@ effect(mmap) fn ta_decide(req:int, rlen:int, mem:int) -> int =
     )
   );
 
-effect(net_tcp, read, write, close, mmap)
 /// Helper function ta_handle_conn handling handle conn.
+effect(net_tcp, read, write, close, mmap)
 fn ta_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 38912 in
@@ -420,8 +420,8 @@ fn ta_handle_conn(cfd:int, mem:int) -> int =
   let _sr = ta_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
 
-effect(net_tcp, read, write, close, mmap)
 /// Execute one iteration step for accept.
+effect(net_tcp, read, write, close, mmap)
 fn ta_accept_step(acc:int, i:int, sctx:int) -> int =
   buf_u64(sctx, 16) != 0 ? acc : (
     let lfd = buf_u64(sctx, 0) in
@@ -437,8 +437,8 @@ fn ta_accept_step(acc:int, i:int, sctx:int) -> int =
     )
   );
 
-effect(net_tcp, read, write, close, mmap, proc)
 /// Helper function ta_serve handling serve.
+effect(net_tcp, read, write, close, mmap, proc)
 fn ta_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -494,8 +494,8 @@ effect(mmap) fn ta_is_selftest(p:int) -> int =
   (ta_ub(p, 0) == 45 && ta_ub(p, 1) == 45 && ta_ub(p, 2) == 115 && ta_ub(p, 3) == 101 &&
    ta_ub(p, 4) == 108 && ta_ub(p, 5) == 102 && ta_ub(p, 10) == 0) ? 1 : 0;
 
-effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 /// Entry point for slteshka_ta_daemon.
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in

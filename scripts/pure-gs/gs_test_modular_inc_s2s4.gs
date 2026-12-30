@@ -366,8 +366,8 @@ fn mis_init_g_9(p:int) -> int = mis_init_w_144(p) + mis_init_w_145(p) + mis_init
 fn mis_init_t_0(p:int) -> int = mis_init_g_0(p) + mis_init_g_1(p) + mis_init_g_2(p) + mis_init_g_3(p) + mis_init_g_4(p) + mis_init_g_5(p) + mis_init_g_6(p) + mis_init_g_7(p) + mis_init_g_8(p) + mis_init_g_9(p);
 /// Mis init pool (p) -> int.
 fn mis_init_pool(p:int) -> int = mis_init_t_0(p);
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entry point for gs_test_modular_inc_s2s4.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let pool = mem + 0 in

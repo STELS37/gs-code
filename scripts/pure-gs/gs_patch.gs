@@ -168,8 +168,8 @@ effect(mmap) fn init_g_4(p:int) -> int = init_w_64(p) + init_w_65(p) + init_w_66
 effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p) + init_g_4(p);
 /// Populate the embedded gs-patch payload pool buffer.
 effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Run deterministic patch CLI.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in

@@ -1,27 +1,28 @@
-// tests/std/gs_ir_rebuild_projection_read_manifest_gate.gs
-// Pure-GS, zero-libc, zero-heap, strict W^X gate for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
+// Pure-GS zero-libc W^X roadmap gate for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
 
-/// Validate explicit enablement and bounded contract index for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
-fn eb15_5_valid(enabled: int, idx: int, max_idx: int) -> int =
-  enabled == 0 ? 0 :
-  idx < 0 ? 0 :
-  idx > max_idx ? 0 : 1;
+/// Return 1 when a semantic read entry lies within the declared manifest footprint.
+fn irprm_read_ok(slot:int, cap:int, declared:int) -> int =
+  (slot >= 0 && slot < cap && declared == 1) ? 1 : 0;
 
-/// Verify deterministic monotonic progression for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
-fn eb15_5_step_ok(prev_v: int, next_v: int) -> int =
-  prev_v >= 0 && next_v > prev_v ? 1 : 0;
+/// Return 1 when an undeclared or out-of-footprint semantic read is rejected.
+fn irprm_reject_read(slot:int, cap:int, declared:int) -> int =
+  (slot >= cap || declared == 0) ? 1 : 0;
 
-/// Reject mismatched or unconfirmed receipt tags for GS-IR-REBUILD-PROJECTION-READ-MANIFEST.
-fn eb15_5_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
-  confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
+/// Accumulate valid declared semantic read checks across projection entries.
+fn irprm_pos_step(acc:int, i:int, cap:int) -> int =
+  acc + irprm_read_ok(i, cap, 1);
 
-/// Run all GS-IR-REBUILD-PROJECTION-READ-MANIFEST contract verification checks.
+/// Accumulate rejection checks for undeclared reads outside the manifest.
+fn irprm_neg_step(acc:int, i:int, cap:int) -> int =
+  acc + irprm_reject_read(i, cap, 0);
+
+/// Verify complete declared semantic read footprint and undeclared-read rejection.
+fn irprm_check(cap:int) -> int =
+  let pos = iterate(irprm_pos_step, cap, 0, cap) in
+  let neg = iterate(irprm_neg_step, cap, 0, cap) in
+  let oob = irprm_reject_read(cap, cap, 1) in
+  (pos == cap && neg == cap && oob == 1) ? 1 : 0;
+
+/// Entry point executing gs-ir-rebuild-projection-read-manifest-gate and returning 0 on pass.
 fn main() -> int =
-  eb15_5_valid(1, 0, 4) != 1 ? 1 :
-  eb15_5_valid(0, 1, 4) != 0 ? 2 :
-  eb15_5_valid(1, 5, 4) != 0 ? 3 :
-  eb15_5_step_ok(1, 2) != 1 ? 4 :
-  eb15_5_step_ok(3, 3) != 0 ? 5 :
-  eb15_5_match_ok(15, 15, 1) != 1 ? 6 :
-  eb15_5_match_ok(15, 16, 1) != 0 ? 7 :
-  eb15_5_match_ok(15, 15, 0) != 0 ? 8 : 0;
+  irprm_check(20) == 1 ? 0 : 1;

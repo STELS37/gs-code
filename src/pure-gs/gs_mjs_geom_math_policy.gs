@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native-{vector,affine,layout,motion,curve,material}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn mgeom_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn mgeom_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mgeom_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -58,8 +58,8 @@ fn geom_selftest() -> int =
   (curve_flat_ok(248, 2) == 1 ? 1 : 0) +
   (curve_flat_ok(10, 0) == 0 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the grid layout policy check.
+effect(write, mmap)
 fn mgeom_run_grid(b:int) -> int =
   let c = bslice_cli_parse_nn(b, 2) in
   let mw = bslice_cli_parse_nn(b, 3) in
@@ -72,8 +72,8 @@ fn mgeom_run_grid(b:int) -> int =
       ? mgeom_emit_str(b, 4160, 26, 0)
       : mgeom_emit_str(b, 4208, 26, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the material clamp policy check.
+effect(write, mmap)
 fn run_mat(b:int) -> int =
   let op = bslice_cli_parse_nn(b, 2) in
   let gx = bslice_cli_parse_nn(b, 3) in
@@ -84,8 +84,8 @@ fn run_mat(b:int) -> int =
       ? mgeom_emit_str(b, 4160, 26, 0)
       : mgeom_emit_str(b, 4208, 26, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the curve flatness policy check.
+effect(write, mmap)
 fn run_cur(b:int) -> int =
   let df = bslice_cli_parse_nn(b, 2) in
   let dn = bslice_cli_parse_nn(b, 3) in
@@ -95,8 +95,8 @@ fn run_cur(b:int) -> int =
       ? mgeom_emit_str(b, 4160, 26, 0)
       : mgeom_emit_str(b, 4208, 26, 1));
 
-effect(write, mmap)
 /// Dispatches geometry math policy CLI subcommands from argv.
+effect(write, mmap)
 fn mgeom_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mgeom_emit_str(b, 4256, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4288) == 1
@@ -110,8 +110,8 @@ fn mgeom_dispatch(b:int, ac:int) -> int =
             : mgeom_emit_str(b, 4256, 15, 2))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mgeom_init_strings(b) in

@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/{native-semantics,zero-dep-schema}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn msem_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn msem_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = msem_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -51,8 +51,8 @@ fn sem_selftest() -> int =
   (lazy_select(1, 0) == 1 ? 1 : 0) +
   (lazy_select(2, 0) == (0 - 1) ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the clause validity policy check.
+effect(write, mmap)
 fn run_cl(b:int) -> int =
   let t = bslice_cli_parse_nn(b, 2) in
   t < 0 ? msem_emit_str(b, 4256, 15, 2)
@@ -60,8 +60,8 @@ fn run_cl(b:int) -> int =
           ? msem_emit_str(b, 4160, 33, 0)
           : msem_emit_str(b, 4208, 33, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the schema bounds policy check.
+effect(write, mmap)
 fn run_sch(b:int) -> int =
   let v = bslice_cli_parse_nn(b, 2) in
   let lo = bslice_cli_parse_nn(b, 3) in
@@ -72,8 +72,8 @@ fn run_sch(b:int) -> int =
       ? msem_emit_str(b, 4160, 33, 0)
       : msem_emit_str(b, 4208, 33, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the lazy select policy check.
+effect(write, mmap)
 fn run_lazy(b:int) -> int =
   let op = bslice_cli_parse_nn(b, 2) in
   let cond = bslice_cli_parse_nn(b, 3) in
@@ -84,8 +84,8 @@ fn run_lazy(b:int) -> int =
       ? msem_emit_str(b, 4160, 33, 0)
       : msem_emit_str(b, 4208, 33, 1));
 
-effect(write, mmap)
 /// Dispatches semantics/schema policy CLI subcommands from argv.
+effect(write, mmap)
 fn msem_dispatch(b:int, ac:int) -> int =
   ac < 2 ? msem_emit_str(b, 4256, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4288) == 1
@@ -99,8 +99,8 @@ fn msem_dispatch(b:int, ac:int) -> int =
             : msem_emit_str(b, 4256, 15, 2))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = msem_init_strings(b) in

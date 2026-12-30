@@ -896,22 +896,22 @@ fn b_put_i64(buf:int, cap:int, pos_p:int, v:int, scr:int) -> int =
    b_put(buf, cap, pos_p, dst + (_cf & 0), r, scr + 256));
 
 // I/O write_all & nwrc18_read_file_nofollow
-effect(write, mmap)
 /// Native WP-repair helper: write all step.
+effect(write, mmap)
 fn nwrc18_write_all_step(st:int, _i:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let off = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let tot = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
    (off >= tot) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
    (let w = nwr_fx_write(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, off + w)));
-effect(write, mmap)
 /// Native WP-repair helper: w all.
+effect(write, mmap)
 fn nwrc18_w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(nwrc18_write_all_step, 1024, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
 
-effect(read, mmap)
 /// Low-level little-endian buffer accessor: step.
+effect(read, mmap)
 fn w22_gs_native_wp_repair_core_pure_11c496_read_all_step(st:int, _i:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let tot = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
@@ -919,8 +919,8 @@ fn w22_gs_native_wp_repair_core_pure_11c496_read_all_step(st:int, _i:int) -> int
    (let r = nwr_fx_read(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) + tot, 65536 - tot) in
     (r < 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) :
     ((r == 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, tot + r))));
-effect(openat, fstat, read, close, mmap)
 /// Native WP-repair helper: read file nofollow.
+effect(openat, fstat, read, close, mmap)
 fn nwrc18_read_file_nofollow(path:int, buf:int, st_buf:int, len_out:int, scr:int) -> int =
   let fd = nwr_fx_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) :
@@ -3038,8 +3038,8 @@ fn st_find_guard_step(st:int, _k:int) -> int =
 fn st_has_active_guard(g:int, lit:int, ll:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(st_find_guard_step, 65, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, lit), 32, ll)), 0) == 1) ? 1 : 0;
 
-effect(write, fs_ro, mmap)
 /// Run built-in WP-repair self-test checks and verify expected guard mutations.
+effect(write, fs_ro, mmap)
 fn nwr_run_selftest(g:int) -> int =
   let os = g_out_src(g) in
   let l1 = run_wp_repair(g, (nwrc_g_sp(g) + 1144), 95, 1, 1, os) in
@@ -3091,8 +3091,8 @@ fn emit_pru_step(st:int, _k:int) -> int =
    let _cb = nwrc_out_putc(g + (_f3 & 0), 125) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_cb & 0));
 
-effect(write, fs_ro, mmap)
 /// Emit the structured JSON summary of injected and pruned guards.
+effect(write, fs_ro, mmap)
 fn emit_json_output(g:int, nbytes:int, rlen:int, elapsed_us:int) -> int =
   let hdata = (rlen > 0) ? g_out_src(g) : g_src_in(g) in
   let hlen = (rlen > 0) ? rlen : nbytes in
@@ -3205,8 +3205,8 @@ fn init_g_b(g:int, mem:int) -> int =
   let _g39 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 312, mem + 1536160) in
   0 + ((_g20 + _g21 + _g22 + _g23 + _g24 + _g25 + _g26 + _g27 + _g28 + _g29 + _g30 + _g31 + _g32 + _g33 + _g34 + _g35 + _g36 + _g37 + _g38 + _g39) & 0);
 
-effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
 /// Native WP-repair core CLI entrypoint initializing buffers, parsing flags, and running repair/selftest.
+effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
 fn main() -> int =
   let mem = nwr_fx_mmap(2097152) in
   let g = mem + 1530112 in

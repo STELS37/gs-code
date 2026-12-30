@@ -34,8 +34,8 @@ fn is_wb(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) ||
    c == 95 || c == 36) ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Iteration step feeding one read chunk into streaming SHA-256.
+effect(openat, read, close, mmap)
 fn w21_0ab9d6_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = rd_u64_le(b, 8544) in
   rem <= 0 ? 1 :
@@ -47,8 +47,8 @@ fn w21_0ab9d6_stream_hash_step(acc:int, i:int, b:int) -> int =
   let _r = wr_u64_le(b, 8544, rem - got) in
   (_u + _r) & 0;
 
-effect(openat, read, close, mmap)
 /// Compute streaming SHA-256 digest of file at path.
+effect(openat, read, close, mmap)
 fn w21_0ab9d6_hash_file_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -68,8 +68,8 @@ fn w21_0ab9d6_hash_file_path(b:int, path:int) -> int =
 
 
 
-effect(mmap)
 /// Push directory path onto the DFS traversal stack buffer.
+effect(mmap)
 fn w21_0ab9d6_push_stack(b:int, p:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -81,15 +81,15 @@ fn w21_0ab9d6_push_stack(b:int, p:int) -> int =
   let _s = wr_u64_le(b, 8448, sp + 1) in
   (_c + _z + _s) & 0;
 
-effect(mmap)
 /// Return 1 if directory entry name should be skipped during DFS.
+effect(mmap)
 fn is_skip_entry(name:int) -> int =
   let c0 = buf_byte(name, 0) in
   c0 == 46 ? 1 :
   (c0 == 110 && buf_u64(name, 1) == 8459008515651232879 && buf_u64(name, 5) == 32481138822115181) ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if filename has a JavaScript source extension.
+effect(mmap)
 fn is_js_file(name:int) -> int =
   let n = bslice_cstr_len(name, 65536) in
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 109 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
@@ -97,16 +97,16 @@ fn is_js_file(name:int) -> int =
   (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 103 && buf_byte(name, n - 1) == 115) ? 1 : 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Iteration step checking whether specifier uses relative/URL prefix.
+effect(mmap, fs_ro, fs_rw)
 fn is_ext_spec_step(acc:int, i:int, b:int) -> int =
   let s0 = acc & 16777215 in
   let ok = (acc >> 32) & 1 in
   ok == 0 ? acc :
   (is_spec_char(buf_byte(b, 1048576 + s0 + i)) == 1 ? acc : s0);
 
-effect(mmap, fs_ro, fs_rw)
 /// Return 1 if import specifier references an external package.
+effect(mmap, fs_ro, fs_rw)
 fn is_external_spec(b:int, s0:int, slen:int) -> int =
   slen <= 0 ? 0 :
   let c0 = buf_byte(b, 1048576 + s0) in
@@ -120,8 +120,8 @@ fn is_external_spec(b:int, s0:int, slen:int) -> int =
   let r = iterate(is_ext_spec_step, slen, s0 | (1 << 32), b) in
   (r >> 32) & 1;
 
-effect(mmap)
 /// Return 1 if dynamic import specifier is explicitly allowlisted.
+effect(mmap)
 fn is_allowed_opt_dyn(b:int, s0:int, slen:int) -> int =
   let p = 1048576 + s0 in
   (slen == 9 && buf_byte(b, p) == 122 && buf_u64(b, p + 1) == 8243124901069925683) ? 1 :
@@ -130,8 +130,8 @@ fn is_allowed_opt_dyn(b:int, s0:int, slen:int) -> int =
   (slen == 6 && buf_byte(b, p) == 118 && buf_byte(b, p + 1) == 115 && buf_byte(b, p + 2) == 99 &&
    buf_byte(b, p + 3) == 111 && buf_byte(b, p + 4) == 100 && buf_byte(b, p + 5) == 101) ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if dynamic import specifier is ignored by audit policy.
+effect(mmap)
 fn is_ignored_dyn(b:int, s0:int, slen:int) -> int =
   let p = 1048576 + s0 in
   (slen == 4 && buf_byte(b, p) == 115 && buf_byte(b, p + 1) == 112 && buf_byte(b, p + 2) == 101 && buf_byte(b, p + 3) == 99) ? 1 :
@@ -140,8 +140,8 @@ fn is_ignored_dyn(b:int, s0:int, slen:int) -> int =
    buf_byte(b, p + 3) == 116 && buf_byte(b, p + 4) == 117 && buf_byte(b, p + 5) == 114 &&
    buf_byte(b, p + 6) == 101) ? 1 : 0;
 
-effect(mmap)
 /// Match dynamic import call prefix at offset and return its length.
+effect(mmap)
 fn match_dyn_pfx_len(b:int, p:int, lim:int) -> int =
   let c0 = buf_byte(b, p) in
   (c0 == 105 && p + 7 <= lim && buf_byte(b, p + 1) == 109 && buf_byte(b, p + 2) == 112 &&
@@ -159,16 +159,16 @@ fn match_dyn_pfx_len(b:int, p:int, lim:int) -> int =
    buf_u64(b, p) == 7599104626246513759 &&
    buf_u64(b, p + 3) == 2910858531432392018) ? 11 : 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Iteration step advancing cursor past horizontal whitespace.
+effect(mmap, fs_ro, fs_rw)
 fn skip_sp_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 32) & 16777215 in
   p >= lim ? acc :
   (bslice_is_hws(buf_byte(b, 1048576 + p)) == 1 ? ((p + 1) | (lim << 32)) : acc);
 
-effect(mmap)
 /// Iteration step locating closing quote of a string literal.
+effect(mmap)
 fn find_q_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 24) & 16777215 in
@@ -176,8 +176,8 @@ fn find_q_step(acc:int, i:int, b:int) -> int =
   p >= lim ? acc :
   (buf_byte(b, 1048576 + p) == q ? acc : ((p + 1) | (lim << 24) | (q << 48)));
 
-effect(mmap, fs_ro, fs_rw)
 /// Inspect a dynamic import call at offset for external specifiers.
+effect(mmap, fs_ro, fs_rw)
 fn check_dyn_at(b:int, pos:int, fl:int, pl:int) -> int =
   let p0 = pos + pl in
   let r0 = iterate(skip_sp_step, 16, p0 | (fl << 32), b) in
@@ -198,8 +198,8 @@ fn check_dyn_at(b:int, pos:int, fl:int, pl:int) -> int =
      let _w1 = is_allowed_opt_dyn(b, s0, slen) == 0 ? wr_u64_le(b, 8488, rd_u64_le(b, 8488) + 1) : 0 in
      (_w0 + _w1) & 0) : 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Inspect a static import or require line for external specifiers.
+effect(mmap, fs_ro, fs_rw)
 fn check_static_at(b:int, ls:int, fl:int) -> int =
   let r0 = iterate(skip_sp_step, 64, ls | (fl << 32), b) in
   let i = r0 & 16777215 in
@@ -239,8 +239,8 @@ fn check_static_at(b:int, ls:int, fl:int) -> int =
    (qe < fl && buf_byte(b, 1048576 + qe) == q && is_external_spec(b, s0, qe - s0) == 1) ?
      wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) : 0);
 
-effect(mmap, fs_ro, fs_rw)
 /// Iteration step locating the from specifier in an import statement.
+effect(mmap, fs_ro, fs_rw)
 fn static_from_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 24) & 16777215 in
@@ -254,8 +254,8 @@ fn static_from_step(acc:int, i:int, b:int) -> int =
     (p | (lim << 24) | (1 << 48) | (1 << 49)) :
     ((p + 1) | (lim << 24));
 
-effect(mmap, fs_ro, fs_rw)
 /// Iteration step scanning file bytes line by line for imports.
+effect(mmap, fs_ro, fs_rw)
 fn scan_byte_step(acc:int, i:int, b:int) -> int =
   let fl = (acc >> 8) & 16777215 in
   let base = (acc >> 32) & 16777215 in
@@ -272,8 +272,8 @@ fn scan_byte_step(acc:int, i:int, b:int) -> int =
   let nbol = ch == 10 ? 1 : 0 in
   (nbol + ((_st + _dy) & 0)) | (fl << 8) | (base << 32);
 
-effect(mmap)
 /// Iteration step scanning buffered file chunks for dependency hits.
+effect(mmap)
 fn scan_buf_chunks_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 8504) in
   let fl = rd_u64_le(b, 8496) in
@@ -285,8 +285,8 @@ fn scan_buf_chunks_step(acc:int, i:int, b:int) -> int =
   let _wp = wr_u64_le(b, 8504, pos + n) in
   (res & 1) + (_wp & 0);
 
-effect(openat, read, close, mmap)
 /// Iteration step reading source file bytes into scratch buffer.
+effect(openat, read, close, mmap)
 fn w21_0ab9d6_read_all_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 8504) in
   let sz = rd_u64_le(b, 8496) in
@@ -295,8 +295,8 @@ fn w21_0ab9d6_read_all_step(acc:int, i:int, b:int) -> int =
   let got = sys_read(fd, b + 1048576 + pos, sz - pos) in
   got <= 0 ? (0 - 1) : (got > sz - pos ? (0 - 1) : wr_u64_le(b, 8504, pos + got));
 
-effect(openat, read, close, mmap)
 /// Open, read, and scan one JS file for forbidden external imports.
+effect(openat, read, close, mmap)
 fn scan_file(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
@@ -318,16 +318,16 @@ fn scan_file(b:int, path:int) -> int =
   let _sc = iterate(scan_buf_chunks_step, nchunks, 1, b + ((_cl + _nf + _wfl + _wls) & 0)) in
   _sc & 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Iteration step advancing JSON cursor past whitespace and newlines.
+effect(mmap, fs_ro, fs_rw)
 fn skip_spnl_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 32) & 16777215 in
   p >= lim ? acc :
   (bslice_is_ws(buf_byte(b, 1048576 + p)) == 1 ? ((p + 1) | (lim << 32)) : acc);
 
-effect(mmap)
 /// Return 1 if a package.json dependency object has any entries.
+effect(mmap)
 fn check_pkg_obj_nonempty(b:int, j:int, fl:int) -> int =
   let r0 = iterate(skip_spnl_step, 64, j | (fl << 32), b) in
   let p0 = r0 & 16777215 in
@@ -339,8 +339,8 @@ fn check_pkg_obj_nonempty(b:int, j:int, fl:int) -> int =
   let p2 = r2 & 16777215 in
   (p2 < fl && buf_byte(b, 1048576 + p2) != 125) ? 1 : 0;
 
-effect(mmap)
 /// Check whether JSON key at offset names a dependency section.
+effect(mmap)
 fn match_pkg_key(b:int, p:int, fl:int) -> int =
   buf_byte(b, 1048576 + p) != 34 ? 0 :
   let b0 = 1048576 + p in
@@ -348,8 +348,8 @@ fn match_pkg_key(b:int, p:int, fl:int) -> int =
   (p + 17 < fl && buf_u64(b, b0 + 1) == 7954887897062466916 && buf_u64(b, b0 + 9) == 2482439322925426020) ? 17 :
   (p + 22 < fl && buf_u64(b, b0 + 1) == 7809644653626814575 && buf_u64(b, b0 + 9) == 7954874742130894148 && buf_u64(b, b0 + 14) == 2482439322925426020) ? 22 : 0;
 
-effect(mmap)
 /// Iteration step scanning package.json bytes for dependency keys.
+effect(mmap)
 fn pkg_scan_step(acc:int, i:int, b:int) -> int =
   let fl = acc & 16777215 in
   let kl = match_pkg_key(b, i, fl) in
@@ -359,8 +359,8 @@ fn pkg_scan_step(acc:int, i:int, b:int) -> int =
   let _w = wr_u64_le(b, 8464, rd_u64_le(b, 8464) + 1) in
   acc + (_w & 0);
 
-effect(openat, read, close, mmap)
 /// Verify package.json declares zero runtime or dev dependencies.
+effect(openat, read, close, mmap)
 fn audit_package_json(b:int, root:int) -> int =
   let _0 = buf_set_u64(b + 9232, 0, 3343191966503625072) & 0 in
   let _8 = bslice_put_u32_le(b + 9232, 8, 1852797802) in let _c = buf_set_byte(b + 9232, 12, 0) in
@@ -382,8 +382,8 @@ fn audit_package_json(b:int, root:int) -> int =
   let _ps = iterate(pkg_scan_step, pos, pos, b + (_cl & 0)) in
   _ps & 0;
 
-effect(openat, getdents64, read, close, mmap)
 /// Iteration step parsing a dirent64 record from directory chunk.
+effect(openat, getdents64, read, close, mmap)
 fn w21_0ab9d6_dent_step(acc:int, i:int, b:int) -> int =
   let nread = rd_u64_le(b, 8512) in
   let off = rd_u64_le(b, 8520) in
@@ -401,8 +401,8 @@ fn w21_0ab9d6_dent_step(acc:int, i:int, b:int) -> int =
   dtype == 8 ? (is_js_file(name) == 1 ? scan_file(b, b + 9232 + ((_no + _jn) & 0)) : 0) :
   (_no & 0);
 
-effect(openat, getdents64, read, close, mmap)
 /// Iteration step draining getdents64 chunks for one directory fd.
+effect(openat, getdents64, read, close, mmap)
 fn read_dir_loop_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8528) in
   let nread = sys_getdents64(fd, b + 16384, 16384) in
@@ -412,8 +412,8 @@ fn read_dir_loop_step(acc:int, i:int, b:int) -> int =
   let _ds = iterate(w21_0ab9d6_dent_step, 1024, 0, b + ((_wn + _wo) & 0)) in
   _ds & 0;
 
-effect(openat, getdents64, read, close, mmap)
 /// Single DFS step popping and scanning one directory.
+effect(openat, getdents64, read, close, mmap)
 fn w21_0ab9d6_dfs_step(acc:int, i:int, b:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp == 0 ? 1 :
@@ -430,8 +430,8 @@ fn w21_0ab9d6_dfs_step(acc:int, i:int, b:int) -> int =
   let _cl = sys_close(fd + (_lp & 0)) in
   _cl & 0;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print SHA-256 hex digest for CLI-supplied file path.
+effect(openat, read, write, close, mmap, exit_group)
 fn w21_0ab9d6_do_sha256(b:int, path:int) -> int =
   let rc = w21_0ab9d6_hash_file_path(b, path) in
   rc != 0 ? sys_exit(1) :
@@ -441,8 +441,8 @@ fn w21_0ab9d6_do_sha256(b:int, path:int) -> int =
   let _3 = sys_write(1, "\n", 1) in
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 
-effect(write, mmap, exit_group)
 /// Emit zero-dependency audit counters and pass/fail status line.
+effect(write, mmap, exit_group)
 fn w21_0ab9d6_emit_summary(b:int) -> int =
   let fs = rd_u64_le(b, 8456) in
   let pd = rd_u64_le(b, 8464) in
@@ -466,8 +466,8 @@ fn w21_0ab9d6_emit_summary(b:int) -> int =
   let _all = _0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c in
   sys_exit((_all >= 0 && ok == 1) ? 0 : (_all >= 0 ? 1 : 1));
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Push the five audited repository root subdirectories onto stack.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn push_5_dirs(b:int) -> int =
   let _s0 = bslice_put_u32_le(b + 9232, 0, 6517363) in
   let _j0 = bslice_path_join_raw(b + 8720, b + 9744, b + 9232 + ((_s0+0+0+0) & 0)) in
@@ -488,8 +488,8 @@ fn push_5_dirs(b:int) -> int =
   let _p4 = _j4 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j4 & 0)) : 0 in
   _p4 & 0;
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Run zero-dependency verification rooted at the specified path.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w21_0ab9d6_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
@@ -499,8 +499,8 @@ fn w21_0ab9d6_run_root(b:int, root:int) -> int =
   let _d = iterate(w21_0ab9d6_dfs_step, 4096, 0, b + (_p5 & 0)) in
   w21_0ab9d6_emit_summary(b + (_d & 0));
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Entry point dispatching SHA-256 CLI or zero-dependency verification.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(5242880) in
   b <= 0 ? sys_exit(1) :

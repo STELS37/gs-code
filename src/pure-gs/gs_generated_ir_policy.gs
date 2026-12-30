@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc exact scalar IR parity core for src/generated/native_{affine,layout,motion,vector}.py
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn genir_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn genir_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = genir_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -56,8 +56,8 @@ fn ir_selftest() -> int =
   (ir_clamp(150, 100) == 100 ? 1 : 0) +
   (ir_clamp(0, 100) == 0 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the affine IR policy check.
+effect(write, mmap)
 fn run_affine(b:int) -> int =
   let a2 = bslice_cli_parse_nn(b, 2) in
   let a3 = bslice_cli_parse_nn(b, 3) in
@@ -69,8 +69,8 @@ fn run_affine(b:int) -> int =
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_affine(a2, a3, a4, a5, a6) == a7 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the grid IR policy check.
+effect(write, mmap)
 fn genir_run_grid(b:int) -> int =
   let a2 = bslice_cli_parse_nn(b, 2) in
   let a3 = bslice_cli_parse_nn(b, 3) in
@@ -80,8 +80,8 @@ fn genir_run_grid(b:int) -> int =
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_grid(a2, a3, a4) == a5 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the smoothstep IR policy check.
+effect(write, mmap)
 fn run_smooth(b:int) -> int =
   let a2 = bslice_cli_parse_nn(b, 2) in
   let a3 = bslice_cli_parse_nn(b, 3) in
@@ -89,8 +89,8 @@ fn run_smooth(b:int) -> int =
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_smooth(a2) == a3 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the clamp IR policy check.
+effect(write, mmap)
 fn run_clamp(b:int) -> int =
   let a2 = bslice_cli_parse_nn(b, 2) in
   let a3 = bslice_cli_parse_nn(b, 3) in
@@ -99,8 +99,8 @@ fn run_clamp(b:int) -> int =
     ? genir_emit_str(b, 4256, 16, 2)
     : (ir_clamp(a2, a3) == a4 ? genir_emit_str(b, 4160, 28, 0) : genir_emit_str(b, 4192, 50, 1));
 
-effect(write, mmap)
 /// Dispatches generated IR policy CLI subcommands from argv.
+effect(write, mmap)
 fn genir_dispatch(b:int, ac:int) -> int =
   ac < 2 ? genir_emit_str(b, 4256, 16, 2) : (
     bslice_cli_eq_arg(b, 1, 4280) == 1
@@ -112,8 +112,8 @@ fn genir_dispatch(b:int, ac:int) -> int =
         genir_emit_str(b, 4256, 16, 2)))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = genir_init_strings(b) in

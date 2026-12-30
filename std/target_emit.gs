@@ -12,15 +12,15 @@ effect(mmap) fn temit_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Write unsigned byte into target emit buffer at offset.
 effect(mmap) fn temit_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
 /// [target emit] temit put16le. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_put16le(b:int, o:int, v:int) -> int =
   let _0 = temit_sb(b, o, v & 255) in
   let _1 = temit_sb(b, o + 1, (v >> 8) & 255) in
   (_0 + _1) & 0;
 
-effect(mmap)
 /// [target emit] temit put32le. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_put32le(b:int, o:int, v:int) -> int =
   let r = o & 7 in
   r <= 4 ? (
@@ -36,39 +36,39 @@ fn temit_put32le(b:int, o:int, v:int) -> int =
     (_0 + _1 + _2 + _3) & 0
   );
 
-effect(mmap)
 /// [target emit] temit put64le. Params: (b, o, lo, hi). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_put64le(b:int, o:int, lo:int, hi:int) -> int =
   buf_set_u64(b, o, (lo & 4294967295) | ((hi & 4294967295) << 32)) & 0;
 
-effect(mmap)
 /// [target emit] temit get16le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_get16le(b:int, o:int) -> int =
   temit_u8(b, o) + (temit_u8(b, o + 1) << 8);
 
-effect(mmap)
 /// [target emit] temit get32le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_get32le(b:int, o:int) -> int =
   let r = o & 7 in
   r <= 4 ? ((buf_u64(b, o & -8) >> (r << 3)) & 4294967295) :
   (temit_u8(b, o) | (temit_u8(b, o + 1) << 8) | (temit_u8(b, o + 2) << 16) | (temit_u8(b, o + 3) << 24));
 
-effect(mmap)
 /// [target emit] temit get64le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_get64le(b:int, o:int) -> int = buf_u64(b, o);
 
-effect(mmap)
 /// [target emit] temit zero s. Params: (acc, i, b). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_zero_s(acc:int, i:int, b:int) -> int =
   acc + (temit_sb(b, i, 0) & 0);
 
-effect(mmap)
 /// [target emit] temit zero. Params: (b, n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_zero(b:int, n:int) -> int =
   iterate(temit_zero_s, n, 0, b) & 0;
 
-effect(mmap)
 /// [target emit] temit elf64 hdr. Params: (buf, e_machine, filesz). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
   let _z = temit_zero(buf, 120) in
   let _m0 = temit_sb(buf + (_z & 0), 0, 127) in
@@ -100,8 +100,8 @@ fn temit_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
 // x86_64-linux-elf64 (162 B = 120 B hdr + 19 B _start + 23 B sum_to)
 // _start: mov edi,n; call sum_to(+9); mov edi,eax; mov eax,60; syscall
 // sum_to: push rbp; mov rbp,rsp; xor eax,eax; mov ecx,1; loop: cmp ecx,edi; jg +6; add eax,ecx; inc ecx; jmp -10; pop rbp; ret
-effect(mmap)
 /// [target emit] temit build x86 64 sum. Params: (buf, n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_build_x86_64_sum(buf:int, n:int) -> int =
   let _h = temit_elf64_hdr(buf, 62, 162) in
   let c = buf + 120 + (_h & 0) in
@@ -138,8 +138,8 @@ fn temit_build_x86_64_sum(buf:int, n:int) -> int =
   162 + (_w & 0);
 
 // aarch64-linux-elf64 (184 B = 120 B hdr + 16 B _start + 48 B sum_to)
-effect(mmap)
 /// [target emit] temit build aarch64 sum. Params: (buf, n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_build_aarch64_sum(buf:int, n:int) -> int =
   let _h = temit_elf64_hdr(buf, 183, 184) in
   let c = buf + 120 + (_h & 0) in
@@ -162,8 +162,8 @@ fn temit_build_aarch64_sum(buf:int, n:int) -> int =
   184 + (_f & 0);
 
 // wasm32-mvp (79 B): exports sum_to(i32)->i32 with block/loop/br_if
-effect(mmap)
 /// [target emit] temit build wasm32 sum. Params: (buf). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_build_wasm32_sum(buf:int) -> int =
   let _00 = temit_sb(buf, 0, 0) in
   let _01 = temit_sb(buf + (_00 & 0), 1, 97) in
@@ -244,8 +244,8 @@ fn temit_build_wasm32_sum(buf:int) -> int =
   79 + (_4e & 0);
 
 // Multi-function recursive fib_rec + arena/slice-backed arena_fill_and_sum
-effect(mmap)
 /// [target emit] temit build x86 64 afib. Params: (buf, n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_build_x86_64_afib(buf:int, n:int) -> int =
   let _h = temit_elf64_hdr(buf, 62, 256) in
   let c = buf + 120 + (_h & 0) in
@@ -285,8 +285,8 @@ fn temit_build_x86_64_afib(buf:int, n:int) -> int =
   let _p33 = temit_put32le(c + (_p32 & 0), 132, (0 - 1017291940)) in
   256 + (_p33 & 0);
 
-effect(mmap)
 /// [target emit] temit build aarch64 afib. Params: (buf, n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_build_aarch64_afib(buf:int, n:int) -> int =
   let _h = temit_elf64_hdr(buf, 183, 304) in
   let c = buf + 120 + (_h & 0) in
@@ -338,8 +338,8 @@ fn temit_build_aarch64_afib(buf:int, n:int) -> int =
   let _p45 = temit_put32le(c + (_p44 & 0), 180, (0 - 698416192)) in
   304 + (_p45 & 0);
 
-effect(mmap)
 /// [target emit] temit build wasm32 afib. Params: (buf). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_build_wasm32_afib(buf:int) -> int =
   let _p0 = temit_put32le(buf, 0, 1836278016) in
   let _p1 = temit_put32le(buf + (_p0 & 0), 4, 1) in
@@ -394,8 +394,8 @@ fn temit_build_wasm32_afib(buf:int) -> int =
   let _p50 = temit_sb(buf + (_p49 & 0), 197, 11) in
   198 + (_p50 & 0);
 
-effect(mmap)
 /// [target emit] temit verify elf64. Params: (buf, exp_machine, exp_filesz). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
   let m = (temit_u8(buf, 0) == 127 && temit_u8(buf, 1) == 69 &&
            temit_u8(buf, 2) == 76 && temit_u8(buf, 3) == 70 &&
@@ -407,8 +407,8 @@ fn temit_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
            temit_get64le(buf, 96) == exp_filesz && temit_get64le(buf, 104) == exp_filesz) ? 1 : 0 in
   (m == 1 && h == 1 && p == 1) ? 1 : 0;
 
-effect(openat,write,fsync,close)
 /// [target emit] temit write file. Params: (path, buf, n). Returns: int (negative/non-zero signals contract error).
+effect(openat,write,fsync,close)
 fn temit_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) :
@@ -418,8 +418,8 @@ fn temit_write_file(path:int, buf:int, n:int) -> int =
   (nw == n && fs == 0 && cl == 0) ? 0 : (0 - 2);
 
 // "/tmp/gs_emit_sum_" (17 bytes)
-effect(mmap)
 /// [target emit] temit put prefix. Params: (p). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_put_prefix(p:int) -> int =
   let _0 = temit_sb(p, 0, 47) in let _1 = temit_sb(p + (_0 & 0), 1, 116) in
   let _2 = temit_sb(p + (_1 & 0), 2, 109) in let _3 = temit_sb(p + (_2 & 0), 3, 112) in
@@ -432,8 +432,8 @@ fn temit_put_prefix(p:int) -> int =
   let _g = temit_sb(p + (_f & 0), 16, 95) in
   17 + (_g & 0);
 
-effect(mmap)
 /// [target emit] temit path x86. Params: (p, is_hi). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_path_x86(p:int, is_hi:int) -> int =
   let o = temit_put_prefix(p) in
   let _0 = temit_sb(p + (o & 0), 17, 120) in let _1 = temit_sb(p + (_0 & 0), 18, 56) in
@@ -447,8 +447,8 @@ fn temit_path_x86(p:int, is_hi:int) -> int =
   let _z = temit_sb(p + (_c & 0), 30, 0) in
   p + (_z & 0);
 
-effect(mmap)
 /// [target emit] temit path arm. Params: (p, is_hi). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_path_arm(p:int, is_hi:int) -> int =
   let o = temit_put_prefix(p) in
   let _0 = temit_sb(p + (o & 0), 17, 97) in let _1 = temit_sb(p + (_0 & 0), 18, 97) in
@@ -462,8 +462,8 @@ fn temit_path_arm(p:int, is_hi:int) -> int =
   let _z = temit_sb(p + (_d & 0), 31, 0) in
   p + (_z & 0);
 
-effect(mmap)
 /// [target emit] temit path wasm. Params: (p). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_path_wasm(p:int) -> int =
   let o = temit_put_prefix(p) in
   let _0 = temit_sb(p + (o & 0), 17, 119) in let _1 = temit_sb(p + (_0 & 0), 18, 97) in
@@ -475,8 +475,8 @@ fn temit_path_wasm(p:int) -> int =
   let _z = temit_sb(p + (_a & 0), 28, 0) in
   p + (_z & 0);
 
-effect(mmap,write)
 /// [target emit] temit print ok. Params: (out). Returns: int (negative/non-zero signals contract error).
+effect(mmap,write)
 fn temit_print_ok(out:int) -> int =
   // "K4_TARGET_EMIT=PASS\n" (20 bytes)
   let _0 = temit_sb(out, 0, 75) in let _1 = temit_sb(out + (_0 & 0), 1, 52) in
@@ -492,8 +492,8 @@ fn temit_print_ok(out:int) -> int =
   sys_write(1, out + (_j & 0), 20);
 
 // "/tmp/gs_emit_afib_" (18 bytes)
-effect(mmap)
 /// [target emit] temit put afib prefix. Params: (p). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_put_afib_prefix(p:int) -> int =
   let _0 = temit_sb(p, 0, 47) in let _1 = temit_sb(p + (_0 & 0), 1, 116) in
   let _2 = temit_sb(p + (_1 & 0), 2, 109) in let _3 = temit_sb(p + (_2 & 0), 3, 112) in
@@ -506,8 +506,8 @@ fn temit_put_afib_prefix(p:int) -> int =
   let _g = temit_sb(p + (_f & 0), 16, 98) in let _h = temit_sb(p + (_g & 0), 17, 95) in
   18 + (_h & 0);
 
-effect(mmap)
 /// [target emit] temit afib path x86. Params: (p, is_hi). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_afib_path_x86(p:int, is_hi:int) -> int =
   let o = temit_put_afib_prefix(p) in
   let _0 = temit_sb(p + (o & 0), 18, 120) in let _1 = temit_sb(p + (_0 & 0), 19, 56) in
@@ -521,8 +521,8 @@ fn temit_afib_path_x86(p:int, is_hi:int) -> int =
   let _z = temit_sb(p + (_c & 0), 31, 0) in
   p + (_z & 0);
 
-effect(mmap)
 /// [target emit] temit afib path arm. Params: (p, is_hi). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_afib_path_arm(p:int, is_hi:int) -> int =
   let o = temit_put_afib_prefix(p) in
   let _0 = temit_sb(p + (o & 0), 18, 97) in let _1 = temit_sb(p + (_0 & 0), 19, 97) in
@@ -536,8 +536,8 @@ fn temit_afib_path_arm(p:int, is_hi:int) -> int =
   let _z = temit_sb(p + (_d & 0), 32, 0) in
   p + (_z & 0);
 
-effect(mmap)
 /// [target emit] temit afib path wasm. Params: (p). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_afib_path_wasm(p:int) -> int =
   let o = temit_put_afib_prefix(p) in
   let _0 = temit_sb(p + (o & 0), 18, 119) in let _1 = temit_sb(p + (_0 & 0), 19, 97) in
@@ -549,8 +549,8 @@ fn temit_afib_path_wasm(p:int) -> int =
   let _z = temit_sb(p + (_a & 0), 29, 0) in
   p + (_z & 0);
 
-effect(mmap)
 /// [target emit] temit w32 stack depth ok. Params: (d, cap). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn temit_w32_stack_depth_ok(d:int, cap:int) -> int = ((d >= 0) && (d < cap)) ? 1 : 0;
 /// [target emit] temit w32 call. Params: (b, off, f). Returns: int (negative/non-zero signals contract error).
 fn temit_w32_call(b:int, off:int, f:int) -> int = let _0 = temit_sb(b, off, 16) in temit_sb(b + (_0 & 0), off + 1, f);
@@ -680,34 +680,34 @@ fn wasm_mvp_op_class(op:int) -> int =
 fn wasm_linmem_bounds_ok(a:int, w:int, m:int) -> int =
   ((a >= 0) && (w > 0) && (a <= m) && (w <= (m - a))) ? 1 : 0;
 
-effect(mmap)
 /// [target emit] x86_64 f64 add+trunc+ret (addsd xmm0,xmm1; cvttsd2si eax,xmm0; ret). Params: (buf, off). Returns: int (9 bytes).
+effect(mmap)
 fn temit_x86_f64_add_ret(buf:int, off:int) -> int =
   let _a = temit_put32le(buf, off, 3243773938) in
   let _b = temit_put32le(buf + (_a & 0), off + 4, 3224113138) in
   let _c = temit_sb(buf + (_b & 0), off + 8, 195) in 9;
-effect(mmap)
 /// [target emit] aarch64 f64 add+trunc+ret (fadd d0,d0,d1; fcvtzs w0,d0; ret). Params: (buf, off). Returns: int (12 bytes).
+effect(mmap)
 fn temit_a64_f64_add_ret(buf:int, off:int) -> int =
   let _a = temit_put32le(buf, off, 509683712) in
   let _b = temit_put32le(buf + (_a & 0), off + 4, 511180800) in
   let _c = temit_put32le(buf + (_b & 0), off + 8, 3596551104) in 12;
-effect(mmap)
 /// [target emit] wasm32 f64.const (0x44) + 8-byte IEEE-754 LE payload. Params: (buf, off, lo, hi). Returns: int (9 bytes).
+effect(mmap)
 fn temit_w32_f64_const(buf:int, off:int, lo:int, hi:int) -> int =
   let _o = temit_sb(buf, off, 68) in
   let _l = temit_put32le(buf + (_o & 0), off + 1, lo) in
   let _h = temit_put32le(buf + (_l & 0), off + 5, hi) in 9;
-effect(mmap)
 /// [target emit] wasm32 f64.add (0xA0). Params: (buf, off). Returns: int (1 byte).
+effect(mmap)
 fn temit_w32_f64_add(buf:int, off:int) -> int =
   let _o = temit_sb(buf, off, 160) in 1;
-effect(mmap)
 /// [target emit] wasm32 i32.trunc_f64_s (0xAA). Params: (buf, off). Returns: int (1 byte).
+effect(mmap)
 fn temit_w32_f64_trunc_i32_s(buf:int, off:int) -> int =
   let _o = temit_sb(buf, off, 170) in 1;
-effect(mmap)
 /// [target emit] f64 3-backend regression guard. Params: (buf). Returns: int (0=PASS, >0=exit code).
+effect(mmap)
 fn temit_check_f64_3way(buf:int) -> int =
   let lx = temit_x86_f64_add_ret(buf, 0) in
   let la = temit_a64_f64_add_ret(buf, 32) in

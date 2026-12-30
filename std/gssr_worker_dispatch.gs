@@ -26,16 +26,16 @@ fn gwd_magic_lo() -> int = 1381192519; // "GSSR" LE u32: 0x52535347
 fn gwd_magic_hi() -> int = 825241648;  // "0001" LE u32: 0x31303030
 
 // ctx: +0=ptr(u64), +8=off(u32)
-effect(mmap)
 /// [gssr worker dispatch] gwd hash step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn gwd_hash_step(acc:int, i:int, ctx:int) -> int =
   let p = k_get_u64_le(ctx, 0) in
   let off = k_get_u32_le(ctx, 8) in
   let b = kb(p, off + i) in
   ((acc ^ b) * 16777619) & 4294967295;
 
-effect(mmap)
 /// [gssr worker dispatch] gwd task hash. Params: (req_ptr, payload_len, ctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn gwd_task_hash(req_ptr:int, payload_len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, req_ptr) in
   let _1 = k_put_u32_le(ctx, 8, 8) in
@@ -61,8 +61,8 @@ fn gwd_encode_req(req_ptr:int, kind:int, budget_pair:int, payload_ptr:int, paylo
   let _7 = k_put_u32_le(req_ptr, 28, h) in
   (32 + payload_len) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _cp + _7) & 0);
 
-effect(mmap)
 /// [gssr worker dispatch] gwd write resp. Params: (resp_ptr, status, task_hash). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn gwd_write_resp(resp_ptr:int, status:int, task_hash:int) -> int =
   let _0 = buf_set_u64(resp_ptr, 0, 3544385890838336327) in
   let _1 = 0 in
@@ -70,8 +70,8 @@ fn gwd_write_resp(resp_ptr:int, status:int, task_hash:int) -> int =
   let _3 = k_put_u32_le(resp_ptr, 12, status == 0 ? task_hash : 0) in
   status + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap)
 /// [gssr worker dispatch] gwd dispatch. Params: (req_ptr, req_len, resp_ptr, max_timeout_ms, max_mem_kb, ctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn gwd_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_timeout_ms:int, max_mem_kb:int, ctx:int) -> int =
   req_len < 32 ? gwd_write_resp(resp_ptr, 5, 0) :
   buf_u64(req_ptr, 0) != 3544385890838336327 ? gwd_write_resp(resp_ptr, 1, 0) :
@@ -90,8 +90,8 @@ fn gwd_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_timeout_ms:int, max_
   stored_h != actual_h ? gwd_write_resp(resp_ptr, 6, 0) :
   gwd_write_resp(resp_ptr, 0, actual_h);
 
-effect(mmap, write, exit_group)
 /// [gssr worker dispatch] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
+effect(mmap, write, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

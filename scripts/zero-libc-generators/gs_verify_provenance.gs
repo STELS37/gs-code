@@ -20,15 +20,15 @@ import "std/hash_io.gs"
 fn w22_gs_verify_provenance_d2f87d_eq_hex64_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 240 + i) == buf_byte(b, 8960 + i)) ? 1 : 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Iteration step validating one hex digest character.
+effect(mmap, fs_ro, fs_rw)
 fn w22_gs_verify_provenance_d2f87d_check_hex_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, s256_get_u32(b, 9028) + i) in
   let _w = buf_set_byte(b, 8960 + i, c) in
   (acc == 1 && bslice_is_hex_lower(c) == 1 && _w >= 0) ? 1 : 0;
 
-effect(openat, read, close, mmap)
 /// Hash and verify one provenance manifest line against root_fd.
+effect(openat, read, close, mmap)
 fn w22_gs_verify_provenance_d2f87d_verify_one_entry(b:int, lstart:int, llen:int, root_fd:int) -> int =
   (llen < 67 || buf_byte(b, lstart + 64) != 32) ? 0 :
   let sp2 = buf_byte(b, lstart + 65) in
@@ -49,8 +49,8 @@ fn w22_gs_verify_provenance_d2f87d_verify_one_entry(b:int, lstart:int, llen:int,
   hok == 0 ? 0 :
   iterate(w22_gs_verify_provenance_d2f87d_eq_hex64_step, 64, 1, b);
 
-effect(openat, read, close, mmap)
 /// Iteration step scanning provenance manifest lines.
+effect(openat, read, close, mmap)
 fn w22_gs_verify_provenance_d2f87d_scan_line_step(acc:int, i:int, b:int) -> int =
   let sums_len = s256_get_u32(b, 9032) in
   let lstart = acc in
@@ -67,8 +67,8 @@ fn w22_gs_verify_provenance_d2f87d_scan_line_step(acc:int, i:int, b:int) -> int 
   let _f = (skip == 0 && vok == 0) ? s256_set_u32(b, 9044, s256_get_u32(b, 9044) + 1) : 0 in
   (i + 1) + ((_e + _p + _f) >= 0 ? 0 : 0);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Emit provenance entry pass/fail counts to stdout.
+effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_provenance_d2f87d_emit_result(entries:int, pass:int, fail:int) -> int =
   let ok = (entries > 0 && fail == 0 && pass == entries) ? 1 : 0 in
   let w0 = sys_write(1, "{\"ok\":", 6) in
@@ -82,8 +82,8 @@ fn w22_gs_verify_provenance_d2f87d_emit_result(entries:int, pass:int, fail:int) 
   let wok = (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) > 0 ? 1 : 0 in
   sys_exit((ok == 1 && wok == 1) ? 0 : (wok >= 0 ? 1 : 1));
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Verify all entries in provenance manifest file descriptor mfd.
+effect(openat, read, write, close, mmap, exit_group)
 fn run_verify_sums(root_fd:int, mfd:int, b:int) -> int =
   let fst = mfd >= 0 ? sys_fstat(mfd, b + 4096) : (0 - 1) in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
@@ -112,8 +112,8 @@ fn run_verify_sums(root_fd:int, mfd:int, b:int) -> int =
 fn is_flag_m(p:int) -> int =
   (buf_u64(p, 0) == 7306643368257072429 && buf_u64(p, 3) == 32777976645512801) ? 1 : 0;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Parse CLI flags and dispatch SHA-256 or provenance verification.
+effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 720896, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 655360, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
@@ -133,8 +133,8 @@ fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
   ) :
   bslice_exit_bad_args_json(0);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point allocating scratch buffer and verifying provenance.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   b <= 0 ? sys_exit(1) :

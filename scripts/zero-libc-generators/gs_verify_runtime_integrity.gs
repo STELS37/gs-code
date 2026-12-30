@@ -31,15 +31,15 @@ fn w21_a0ab8f_eq_hex64_step(acc:int, i:int, p:int) -> int =
 fn eq_hex64(b:int, exp_off:int) -> int =
   iterate(w21_a0ab8f_eq_hex64_step, 64, 1, b + exp_off);
 
-effect(mmap)
 /// Return 1 if filename ends with the given 3-byte suffix.
+effect(mmap)
 fn ends3(p:int, c0:int, c1:int, c2:int) -> int =
   let l = bslice_cstr_len(p, 512) in
   l < 3 ? 0 :
   (buf_byte(p, l - 3) == c0 && buf_byte(p, l - 2) == c1 && buf_byte(p, l - 1) == c2) ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if filename ends with the given 4-byte suffix.
+effect(mmap)
 fn ends4(p:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let l = bslice_cstr_len(p, 512) in
   l < 4 ? 0 :
@@ -51,8 +51,8 @@ fn w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step(acc:int, i:int, p:i
   (buf_byte(p, i) == 46 && buf_u64(p, i + 1) == 8460965594860118893 &&
    buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if filename matches a forbidden artifact pattern.
+effect(mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(p:int) -> int =
   ends3(p, 46, 106, 115) == 1 ? 1 :
   ends4(p, 46, 109, 106, 115) == 1 ? 1 :
@@ -63,18 +63,18 @@ fn w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(p:int) -> int =
   let l = bslice_cstr_len(p, 512) in
   l < 11 ? 0 : iterate(w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step, l - 10, 0, p);
 
-effect(mmap)
 /// Return 1 if filename ends with .elf extension.
+effect(mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext(p:int) -> int =
   ends4(p, 46, 101, 108, 102);
 
-effect(mmap)
 /// Increment a 64-bit little-endian counter stored in buffer.
+effect(mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
-effect(openat, read, close, mmap)
 /// Validate file at path as a static zero-libc ELF64 binary.
+effect(openat, read, close, mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fd1 = fd >= 0 ? fd : sys_openat(0 - 100, path, 524288, 0) in
@@ -96,8 +96,8 @@ fn w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b:int, path:int) -> i
   let ph = iterate(bslice_elf64_ph_count_step, phnum, 0, b) in
   ((ph & 65535) >= 1 && ((ph >> 16) & 65535) == 0 && ((ph >> 32) & 65535) == 0) ? 1 : 0;
 
-effect(openat, read, close, mmap)
 /// Iteration step feeding one read chunk into streaming SHA-256.
+effect(openat, read, close, mmap)
 fn w21_a0ab8f_stream_hash_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8528) in
   let rem = rd_u64_le(b, 8536) in
@@ -109,8 +109,8 @@ fn w21_a0ab8f_stream_hash_step(acc:int, i:int, b:int) -> int =
   let _r = wr_u64_le(b, 8536, rem - n) in
   acc + ((_u + _r) & 0);
 
-effect(openat, read, close, mmap)
 /// Compute streaming SHA-256 digest of file at path.
+effect(openat, read, close, mmap)
 fn w21_a0ab8f_hash_file_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -128,8 +128,8 @@ fn w21_a0ab8f_hash_file_path(b:int, path:int) -> int =
   let _fn = rem == 0 ? s256_final_hex(b + (_cl & 0)) : 0 in
   (rem == 0 && _cl == 0 && (_st + _fn) >= 0) ? 0 : (0 - 1);
 
-effect(openat, read, close, mmap)
 /// Verify integrity of a single runtime module file.
+effect(openat, read, close, mmap)
 fn check_rt_mod(b:int, name:int) -> int =
   let jl = bslice_path_join_trim(b + 9216, b + 8704, name) in
   jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
@@ -141,21 +141,21 @@ fn check_rt_mod(b:int, name:int) -> int =
   (fd >= 0 && fst == 0 && (mode / 4096) % 16 == 8 && sz > 0 && _cl == 0) ?
     w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8448) : w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480);
 
-effect(mmap)
 /// Write base runtime module filename prefix into buffer.
+effect(mmap)
 fn write_mod_name_0(p:int) -> int =
   let _0 = bslice_put_u32_le(p, 0, 1918858087) in let _4 = buf_set_byte(p, 4, 116) in let _5 = buf_set_byte(p, 5, 95) in
   (_0 + 0 + 0 + 0 + _4 + _5) >= 0 ? 0 : 1;
 
-effect(mmap)
 /// Write .s assembly suffix bytes at buffer offset.
+effect(mmap)
 fn write_dot_s(p:int, off:int) -> int =
   let _0 = buf_set_byte(p, off, 46) in let _1 = buf_set_byte(p, off + 1, 115) in
   let _2 = buf_set_byte(p, off + 2, 0) in
   (_0 + _1 + _2) >= 0 ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Verify presence and integrity of all expected runtime modules.
+effect(openat, read, close, mmap)
 fn check_all_rt_mods(b:int) -> int =
   let p = b + 9728 in
   let _pre = write_mod_name_0(p) in
@@ -175,13 +175,13 @@ fn check_all_rt_mods(b:int) -> int =
   let _r6 = check_rt_mod(b, p + (_r5 + _g0 + 0 + 0 + 0 + _g4 & 0)) in
   _r6 >= 0 ? 0 : 1;
 
-effect(mmap)
 /// Iteration step locating next newline byte in manifest buffer.
+effect(mmap)
 fn w21_a0ab8f_find_nl_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 10 ? i : (0 - 1));
 
-effect(openat, read, close, mmap)
 /// Parse and verify one SHA256SUMS manifest entry line.
+effect(openat, read, close, mmap)
 fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   let base = b + 32768 + start in
   let len1 = (len > 0 && buf_byte(base, len - 1) == 13) ? (len - 1) : len in
@@ -203,8 +203,8 @@ fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   let _fl = ok == 1 ? 0 : w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) in
   (_ce + _cf + _zf + _en + _fl) >= 0 ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Iteration step processing lines inside SHA256SUMS manifest.
+effect(openat, read, close, mmap)
 fn w21_a0ab8f_sums_line_step(acc:int, i:int, b:int) -> int =
   let ssz = rd_u64_le(b, 8488) in
   let pos = rd_u64_le(b, 8496) in
@@ -218,8 +218,8 @@ fn w21_a0ab8f_sums_line_step(acc:int, i:int, b:int) -> int =
   let _vl = verify_one_sum_line(b, pos, llen) in
   acc + ((_np + _vl) & 0);
 
-effect(openat, read, close, mmap)
 /// Iteration step reading bytes from SHA256SUMS manifest file.
+effect(openat, read, close, mmap)
 fn read_sums_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8528) in
   let got = rd_u64_le(b, 8488) in
@@ -229,16 +229,16 @@ fn read_sums_step(acc:int, i:int, b:int) -> int =
   n > 131071 - got ? wr_u64_le(b, 8528, 0 - 1) + sys_close(fd) :
   wr_u64_le(b, 8488, got + n);
 
-effect(mmap)
 /// Write SHA256SUMS manifest filename into buffer.
+effect(mmap)
 fn write_sha256sums_name(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 6148317518395164755) in
   let _8 = buf_set_byte(p, 8, 77) in let _9 = buf_set_byte(p, 9, 83) in
   let _z = buf_set_byte(p, 10, 0) in
   (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + _9 + _z) >= 0 ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Verify all SHA-256 entries listed in the runtime manifest.
+effect(openat, read, close, mmap)
 fn verify_sums(b:int) -> int =
   let _wn = write_sha256sums_name(b + 9728) in
   let jl = bslice_path_join_trim(b + 9216, b + 8704, b + 9728 + (_wn & 0)) in
@@ -258,8 +258,8 @@ fn verify_sums(b:int) -> int =
   let _z = ent == 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) : 0 in
   (_lp + _z) >= 0 ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Inspect one runtime directory entry for forbidden files or ELFs.
+effect(openat, read, close, mmap)
 fn handle_dent(b:int, name:int) -> int =
   bslice_is_dot_or_dotdot(name) == 1 ? 0 :
   w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(name) == 1 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8472) :
@@ -271,8 +271,8 @@ fn handle_dent(b:int, name:int) -> int =
   let _fl = ok == 1 ? 0 : w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) in
   (_ec + _fl) >= 0 ? 0 : 1;
 
-effect(openat, read, close, mmap)
 /// Iteration step parsing a dirent64 record from directory chunk.
+effect(openat, read, close, mmap)
 fn w21_a0ab8f_dent_step(acc:int, i:int, b:int) -> int =
   let nread = rd_u64_le(b, 8504) in
   let off = rd_u64_le(b, 8512) in
@@ -284,8 +284,8 @@ fn w21_a0ab8f_dent_step(acc:int, i:int, b:int) -> int =
   let _h = handle_dent(b, ent + 19) in
   acc + ((_no + _h) & 0);
 
-effect(openat, getdents64, read, close, mmap)
 /// Iteration step draining one getdents64 chunk from runtime dir.
+effect(openat, getdents64, read, close, mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
   let dfd = rd_u64_le(b, 8520) in
   dfd < 0 ? acc :
@@ -297,8 +297,8 @@ fn w22_gs_verify_runtime_integrity_a0ab8f_scan_dir_chunk_step(acc:int, i:int, b:
   let _d = iterate(w21_a0ab8f_dent_step, 1024, 0, b) in
   acc + ((_nr + _of + _d) & 0);
 
-effect(openat, getdents64, read, close, mmap)
 /// Scan runtime directory for forbidden files and valid ELFs.
+effect(openat, getdents64, read, close, mmap)
 fn scan_rt_dir(b:int) -> int =
   let dfd = sys_openat(0 - 100, b + 8704, 720896, 0) in
   dfd < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
@@ -308,8 +308,8 @@ fn scan_rt_dir(b:int) -> int =
   let _cl = rem >= 0 ? sys_close(rem) : 0 in
   (_dr + _cl) >= 0 ? 0 : 1;
 
-effect(mmap)
 /// Write relative runtime directory path into buffer.
+effect(mmap)
 fn write_rt_rel(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8391173024907027827) in
   let _8 = buf_set_u64(p, 8, 8315665150698156077) in
@@ -317,8 +317,8 @@ fn write_rt_rel(p:int) -> int =
   let _z = buf_set_byte(p, 24, 0) in
   (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _16 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _z) >= 0 ? 0 : 1;
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Run runtime integrity verification rooted at given path.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w21_a0ab8f_run_root(b:int, root:int) -> int =
   let _z0 = wr_u64_le(b, 8448, 0) in
   let _z1 = wr_u64_le(b, 8456, 0) in
@@ -354,8 +354,8 @@ fn w21_a0ab8f_run_root(b:int, root:int) -> int =
   let _fl_all = _z0 + _z1 + _z2 + _z3 + _z4 + _wr + _m + _s + _d + _fe + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 in
   sys_exit((_fl_all >= 0 && ok == 1) ? 0 : (_fl_all >= 0 ? 1 : 1));
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Validate single CLI-supplied ELF64 binary path.
+effect(openat, read, write, close, mmap, exit_group)
 fn w21_a0ab8f_do_check_elf(b:int, path:int) -> int =
   let ok = w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b, path) in
   let w = ok == 1
@@ -363,8 +363,8 @@ fn w21_a0ab8f_do_check_elf(b:int, path:int) -> int =
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((ok == 1 && w > 0) ? 0 : 1);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print SHA-256 hex digest for CLI file path.
+effect(openat, read, write, close, mmap, exit_group)
 fn w21_a0ab8f_do_sha256(b:int, path:int) -> int =
   let rc = w21_a0ab8f_hash_file_path(b, path) in
   rc != 0 ? sys_exit(1) :
@@ -372,14 +372,14 @@ fn w21_a0ab8f_do_sha256(b:int, path:int) -> int =
   let _w1 = sys_write(1, "\n", 1) in
   sys_exit((_w0 == 64 && _w1 == 1) ? 0 : 1);
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Emit invalid argument diagnostic and exit non-zero.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w21_a0ab8f_bad_args(x:int) -> int =
   let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
   sys_exit((w >= 0 && x >= 0) ? 2 : 2);
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Entry point dispatching ELF check, SHA-256, or runtime audit.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   b <= 0 ? sys_exit(1) :

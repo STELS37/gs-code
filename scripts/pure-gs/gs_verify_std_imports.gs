@@ -389,8 +389,8 @@ effect(mmap) fn init_g_10(p:int) -> int = init_w_160(p) + init_w_161(p) + init_w
 effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p) + init_g_4(p) + init_g_5(p) + init_g_6(p) + init_g_7(p) + init_g_8(p) + init_g_9(p) + init_g_10(p);
 /// Initialize the complete embedded constant pool in mapped buffer p.
 effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entrypoint verifying std/ import rules and module integrity.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(65536) in
   let ip = init_pool(mem) in

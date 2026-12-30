@@ -206,8 +206,8 @@ effect(mmap) fn sc_count_digits(b:int, start:int, lim:int) -> int =
   iterate(sc_count_digits_step, maxn, 0, b) + ((_a + _d) & 0);
 
 // Read entire file into b + dst_off (up to cap bytes). Returns bytes read or < 0.
-effect(mmap, fs_ro, read)
 /// gs_sync_contracts: sc read step (acc, i, b) -> int =.
+effect(mmap, fs_ro, read)
 fn sc_read_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   sc_get(b, 5256) != 0 ? acc :
@@ -223,8 +223,8 @@ fn sc_read_step(acc:int, i:int, b:int) -> int =
   r > chunk ? (let _d = sc_set(b, 5256, 1) in acc + (_d & 0)) :
   acc + r;
 
-effect(mmap, fs_ro, read)
 /// gs_sync_contracts: sc read file (b, path, dst_off, cap) -> int =.
+effect(mmap, fs_ro, read)
 fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -236,8 +236,8 @@ fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
   let _c = sys_close(fd) in
   n + ((_0 + _1 + _2 + _3 + _c) & 0);
 
-effect(mmap, fs_rw, write, read)
 /// gs_sync_contracts: sc write file all (path, buf, n, mode) -> int =.
+effect(mmap, fs_rw, write, read)
 fn sc_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) :
@@ -365,8 +365,8 @@ effect(mmap) fn sc_out_fixed_line(b:int) -> int =
   (_1 + _2) & 0;
 
 // Emit a drift diagnostic line to stdout
-effect(mmap, write)
 /// gs_sync_contracts: sc emit drift (b, lnum, plen, exp_b, ...) -> int =.
+effect(mmap, write)
 fn sc_emit_drift(b:int, lnum:int, plen:int, exp_b:int, act_b:int) -> int =
   let _w1 = sys_write(1, "PASSPORT_DRIFT:", 15) in
   let _w2 = sc_write_u64(b, lnum) in
@@ -379,8 +379,8 @@ fn sc_emit_drift(b:int, lnum:int, plen:int, exp_b:int, act_b:int) -> int =
   let _w9 = sys_write(1, "\n", 1) in
   (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9) & 0;
 
-effect(mmap, write)
 /// gs_sync_contracts: sc emit missing (b, lnum, plen) -> int =.
+effect(mmap, write)
 fn sc_emit_missing(b:int, lnum:int, plen:int) -> int =
   let _w1 = sys_write(1, "MISSING_PASSPORT_PATH:", 22) in
   let _w2 = sc_write_u64(b, lnum) in
@@ -391,8 +391,8 @@ fn sc_emit_missing(b:int, lnum:int, plen:int) -> int =
 
 // Stream-hash file at path into SHA-256 context at b, counting imports on first chunk.
 // Uses b+1056768 as 64 KiB chunk buffer, b+5248=fd, b+5256=done, b+5268=imports.
-effect(mmap, fs_ro, read)
 /// gs_sync_contracts: sc stream hash step (acc, i, b) -> int =.
+effect(mmap, fs_ro, read)
 fn sc_stream_hash_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   sc_get(b, 5256) != 0 ? acc :
@@ -404,8 +404,8 @@ fn sc_stream_hash_step(acc:int, i:int, b:int) -> int =
   let _u = s256_update(b, b + 1056768, r) in
   acc + r + ((_ic + _u) & 0);
 
-effect(mmap, fs_ro, read)
 /// gs_sync_contracts: sc stream hash file (b, path) -> int =.
+effect(mmap, fs_ro, read)
 fn sc_stream_hash_file(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -419,8 +419,8 @@ fn sc_stream_hash_file(b:int, path:int) -> int =
   tot + ((_i0 + _0 + _1 + _2 + _c + _f0) & 0);
 
 // Process a single line [ls, le) in b+8192..
-effect(mmap, fs_ro, read, write)
 /// gs_sync_contracts: sc process line (b, ls, le) -> int =.
+effect(mmap, fs_ro, read, write)
 fn sc_process_line(b:int, ls:int, le:int) -> int =
   let _ln = sc_inc(b, 5260) in
   let lnum = sc_get(b, 5260) in
@@ -476,8 +476,8 @@ fn sc_process_line(b:int, ls:int, le:int) -> int =
   );
 
 // Iterate across lines in passport buffer [8192, 8192 + pass_len)
-effect(mmap, fs_ro, read, write)
 /// gs_sync_contracts: sc walk step (pos, i, b) -> int =.
+effect(mmap, fs_ro, read, write)
 fn sc_walk_step(pos:int, i:int, b:int) -> int =
   let end = 8192 + sc_get(b, 5240) in
   pos >= end ? pos :
@@ -487,8 +487,8 @@ fn sc_walk_step(pos:int, i:int, b:int) -> int =
   le + (_p & 0);
 
 // Self-test: verify SHA-256("abc") = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
-effect(mmap, write)
 /// gs_sync_contracts: sc selftest (b) -> int =.
+effect(mmap, write)
 fn sc_selftest(b:int) -> int =
   let _0 = sc_sb(b, 1056768, 97) + sc_sb(b, 1056769, 98) + sc_sb(b, 1056770, 99) in
   let _1 = s256_init(b) in
@@ -507,8 +507,8 @@ fn sc_selftest(b:int) -> int =
     (_w == 32 ? 0 : 2) + ((_0 + _1 + _2 + _3 + _p) & 0)
   ) : 1;
 
-effect(mmap, write)
 /// gs_sync_contracts: sc print fixed (b) -> int =.
+effect(mmap, write)
 fn sc_print_fixed(b:int) -> int =
   let _w1 = sys_write(1, "GS_SYNC_CONTRACTS_FIXED fixed=", 30) in
   let _w2 = sc_write_u64(b, sc_get(b, 5244)) in
@@ -523,8 +523,8 @@ fn sc_print_fixed(b:int) -> int =
   let _wb = sys_write(1, "\n", 1) in
   (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa + _wb) & 0;
 
-effect(mmap, write)
 /// gs_sync_contracts: sc print summary (b, ok) -> int =.
+effect(mmap, write)
 fn sc_print_summary(b:int, ok:int) -> int =
   let _w0 = ok == 1 ? sys_write(1, "GS_SYNC_CONTRACTS=PASS", 22) : sys_write(1, "GS_SYNC_CONTRACTS=FAIL", 22) in
   let _w1 = sys_write(1, " entries=", 9) in
@@ -544,8 +544,8 @@ fn sc_print_summary(b:int, ok:int) -> int =
   let _wf = sys_write(1, "\n", 1) in
   (ok == 1 ? 0 : 1) + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa + _wb + _wc + _wd + _we + _wf) & 0);
 
-effect(mmap, fs_ro, fs_rw, read, write)
 /// gs_sync_contracts: sc run mode (b, is_fix, pass_path, chk_path) -> int =.
+effect(mmap, fs_ro, fs_rw, read, write)
 fn sc_run_mode(b:int, is_fix:int, pass_path:int, chk_path:int) -> int =
   let _fm = sc_set(b, 5228, is_fix) in
   let plen = sc_read_file(b, pass_path, 8192, 262144) in
@@ -575,8 +575,8 @@ effect(mmap) fn sc_is_fix(a:int) -> int =
 effect(mmap) fn sc_is_check(a:int) -> int =
   (buf_u64(a, 0) == 30227109702217005) ? 1 : 0;
 
-effect(mmap, fs_ro, fs_rw, read, write)
 /// gs_sync_contracts: sc run (b) -> int =.
+effect(mmap, fs_ro, fs_rw, read, write)
 fn sc_run(b:int) -> int =
   let _li = sc_init_lits(b) in
   let argc = cli_argc() in
@@ -589,8 +589,8 @@ fn sc_run(b:int) -> int =
   let chk_path = argc > (p_idx + 1) ? cli_argv_ptr(p_idx + 1) : (b + 4800) in
   sc_run_mode(b, is_fix, pass_path, chk_path) + (_li & 0);
 
-effect(mmap, fs_ro, fs_rw, read, write, exit_group)
 /// gs_sync_contracts: main (unused) -> int =.
+effect(mmap, fs_ro, fs_rw, read, write, exit_group)
 fn main(unused:int) -> int =
   let b = sys_mmap_rw(4194304) in
   sys_exit(b <= 0 ? 2 : sc_run(b));

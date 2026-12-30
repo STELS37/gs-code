@@ -12,9 +12,9 @@ effect(mmap) fn sa_loop0(sa:int) -> int =
   let p1 = wb(p, 0, 2) in
   let p2 = wb(p1, 4, 127) in
   wb(p2, 7, 1);
+/// Verify epoll TCP loopback.
 effect(mmap, proc)
 effect(mmap, net_tcp, read, write, close)
-/// Verify epoll TCP loopback.
 fn check_epoll_tcp(mem:int) -> int =
   let sa = sa_loop0(mem + 256) in
   let out_sa = mem + 320 in
@@ -52,8 +52,8 @@ fn check_epoll_tcp(mem:int) -> int =
   let c2 = sys_close(srv) in
   let c3 = sys_close(ep) in
   (c0 + c1 + c2 + c3) & 0;
-effect(mmap, proc, net_tcp, read, write, close, exit_group)
 /// Run gsd epoll/signal loopback test.
+effect(mmap, proc, net_tcp, read, write, close, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let s = bslice_check_sig_pipe(mem) in

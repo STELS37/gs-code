@@ -97,8 +97,8 @@ effect(mmap) fn gb_dispatch(in_buf:int, n:int, out_buf:int) -> int =
   ) : (0 - 12);
 
 // One persistent RPC roundtrip over already-connected (cli, acc) TCP sockets
-effect(mmap, net_tcp, read, write, clock_gettime)
 /// [gsd sock] gb one req. Params: (mem, i, fds). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, read, write, clock_gettime)
 fn gb_one_req(mem:int, i:int, fds:int) -> int =
   let cli = fds & 4294967295 in
   let acc = (fds >> 32) & 4294967295 in
@@ -437,8 +437,8 @@ effect(mmap, write) fn gl_emit_rtt_line(mem:int, rtt_us:int) -> int =
   let w3 = sys_write(1, dbuf + 20, 1) in
   (w1 + w2 + w3) & 0;
 
-effect(mmap, net_tcp, read, write, close, clock_gettime)
 /// [gsd sock] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
+effect(mmap, net_tcp, read, write, close, clock_gettime)
 fn gsd_sock_loopback_main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gl_init_sa(mem + (argc_dummy & 0)) in

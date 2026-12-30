@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // Pure-GS zero-libc policy core for src/native-{parser-graph,parser,source-view,primary-directory}.mjs
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn mpview_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Writes the literal slice b[off..off+len) to stdout and returns rc.
+effect(write)
 fn mpview_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = mpview_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -51,8 +51,8 @@ fn pv_selftest() -> int =
   (source_span_ok(10, 101, 100) == 0 ? 1 : 0) +
   (source_span_ok(5, 100, 100) == 1 ? 1 : 0);
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the grammar slot policy check.
+effect(write, mmap)
 fn run_gram(b:int) -> int =
   let r = bslice_cli_parse_nn(b, 2) in
   let d = bslice_cli_parse_nn(b, 3) in
@@ -62,8 +62,8 @@ fn run_gram(b:int) -> int =
       ? mpview_emit_str(b, 4168, 28, 0)
       : mpview_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the parser atom policy check.
+effect(write, mmap)
 fn run_atom(b:int) -> int =
   let h = bslice_cli_parse_nn(b, 2) in
   let p = bslice_cli_parse_nn(b, 3) in
@@ -74,8 +74,8 @@ fn run_atom(b:int) -> int =
       ? mpview_emit_str(b, 4168, 28, 0)
       : mpview_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Parses CLI arguments and runs the source span policy check.
+effect(write, mmap)
 fn run_span(b:int) -> int =
   let s = bslice_cli_parse_nn(b, 2) in
   let e = bslice_cli_parse_nn(b, 3) in
@@ -86,8 +86,8 @@ fn run_span(b:int) -> int =
       ? mpview_emit_str(b, 4168, 28, 0)
       : mpview_emit_str(b, 4208, 28, 1));
 
-effect(write, mmap)
 /// Dispatches parser view policy CLI subcommands from argv.
+effect(write, mmap)
 fn mpview_dispatch(b:int, ac:int) -> int =
   ac < 2 ? mpview_emit_str(b, 4248, 15, 2) : (
     bslice_cli_eq_arg(b, 1, 4280) == 1
@@ -101,8 +101,8 @@ fn mpview_dispatch(b:int, ac:int) -> int =
             : mpview_emit_str(b, 4248, 15, 2))))
   );
 
-effect(mmap, write)
 /// Allocates the arena, initializes string literals, and dispatches the CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = mpview_init_strings(b) in

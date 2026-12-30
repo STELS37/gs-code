@@ -1209,16 +1209,16 @@ fn ta_put(g:int, s:int, n:int) -> int =
     wr64le(g, 120, p + n) + (_c & 0)));
 
 // I/O write_all
-effect(write, mmap)
 /// Native authoring P18 helper: write all step.
+effect(write, mmap)
 fn nacp18_write_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let off = rd64le(st, 24) in let tot = rd64le(st, 32) in
    (off >= tot) ? wr64le(st, 0, 1) :
    (let w = nac_fx_write(rd64le(st, 8), rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? wr64le(st, 0, 2) : wr64le(st, 24, off + w)));
-effect(write, mmap)
 /// Native authoring P18 helper: w all.
+effect(write, mmap)
 fn nacp18_w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (rd64le(iterate(nacp18_write_all_step, 1024, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
@@ -2320,8 +2320,8 @@ fn format_ce1line(dst:int, act_s:int, cl_s:int, raw:int, sp:int, scr:int) -> int
    let _t = (bslice_copy_n(dst + 99, 0, raw + (rlen - 61), 0, 61) + (scr & 0)) in
    160 + ((_h + _d1 + _d2 + _d3 + _t) & 0));
 
-effect(read, mmap)
 /// Execute one read(2) loop step loading input file bytes.
+effect(read, mmap)
 fn nac_read_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let got = rd64le(st, 24) in let cap = rd64le(st, 32) in
@@ -2329,8 +2329,8 @@ fn nac_read_all_step(st:int, _i:int) -> int =
    (let r = nac_fx_read(rd64le(st, 8), rd64le(st, 16) + got, cap - got) in
     (r <= 0) ? wr64le(st, 0, (r == 0) ? 1 : 2) : wr64le(st, 24, got + r)));
 
-effect(openat, read, close, fstat, mmap)
 /// Read an entire input source file into the authoring core arena buffer.
+effect(openat, read, close, fstat, mmap)
 fn nac_read_input_file(path:int, buf:int, stat_buf:int, len_out:int, scr:int) -> int =
   let is_stdin = (bslice_ub(path, 0) == 45 && bslice_ub(path, 1) == 0) ? 1 : 0 in
   let fd = (is_stdin != 0) ? 0 : nac_fx_openat(0 - 100, path, 655360, 0) in
@@ -2370,8 +2370,8 @@ fn emit_fix_step(st:int, i:int) -> int =
    let _o10 = nac_out_putc(g, 125) in
    st + ((_o0 + _o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _o10) & 0));
 
-effect(write, mmap)
 /// Emit the structured JSON report of applied fixes and diagnostics.
+effect(write, mmap)
 fn run_json_output(g:int, sha:int, err_id:int, af_used:int, elapsed_us:int, det_mode:int) -> int =
   let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   let hex = sha + 640 in
@@ -2422,8 +2422,8 @@ fn load_test_src(g:int, src_p:int, slen:int) -> int =
   let _z = bslice_wr_b(g_cur(g), slen, 0) in
   wr64le(g, 16, slen) + ((_c + _z) & 0);
 
-effect(write, mmap)
 /// Run built-in native authoring core self-tests and verify expected fixes.
+effect(write, mmap)
 fn nac_run_selftest(g:int, ce_buf:int, ce_raw:int) -> int =
   let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   // T1
@@ -2487,8 +2487,8 @@ fn nacp18_parse_args_step(st:int, _k:int) -> int =
     (rd64le(st, 80) != 0) ? wr64le(st, 104, 3) :
       wr64le(wr64le(st, 80, a), 0, i + 1)));
 
-effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
 /// Native authoring core CLI entrypoint initializing buffers, parsing flags, and running autofix/selftest.
+effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
 fn main() -> int =
   let mem = nac_fx_mmap(524288) in
   (mem < 0) ? sys_exit(3) :

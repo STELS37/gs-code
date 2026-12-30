@@ -7,8 +7,8 @@
 //   - Cold-restart WAL receipt chain replay (4/4) + mid-journal corruption fail-closed
 import "std/arena.gs"
 
-effect(mmap)
 /// Derives the per-epoch signing key constant for epoch.
+effect(mmap)
 fn mpm_epoch_key(epoch:int) -> int =
   epoch == 1 ? 1511506913 :
   epoch == 2 ? 2805830069 :
@@ -30,8 +30,8 @@ fn mpm_key_status(epoch:int, cur_epoch:int, grace_prev:int, revoked_epoch:int) -
   epoch == cur_epoch ? 0 :
   (grace_prev != 0 && epoch == grace_prev) ? 0 : 401;
 
-effect(mmap)
 /// Verifies receipt signature, epoch validity, and chain linkage in vctx.
+effect(mmap)
 fn mpm_verify_ctx(vctx:int) -> int =
   let epoch = k_get_u32_le(vctx, 0) in
   let cur_e = k_get_u32_le(vctx, 4) in
@@ -51,8 +51,8 @@ fn mpm_verify_ctx(vctx:int) -> int =
   exp_d != got_d ? 422 :
   mpm_sign_receipt(epoch, exp_p, task_h, wid, got_d, lease) != got_m ? 401 : 0;
 
-effect(mmap)
 /// Appends a framed multiproc WAL receipt record to buffer wal at offset off.
+effect(mmap)
 fn mpm_wal_append_out(wal:int, off_seq:int, prev_r:int, task_delta:int, outp:int, fctx:int) -> int =
   let off = off_seq & 4294967295 in
   let seq = (off_seq >> 32) & 4294967295 in
@@ -71,8 +71,8 @@ fn mpm_wal_append_out(wal:int, off_seq:int, prev_r:int, task_delta:int, outp:int
   let _10 = buf_set_u64(wal, off + 40, (crc & 4294967295) | 0) in
   off + 48 + ((_0 + _2 + _4 + _6 + _8 + _10) & 0);
 
-effect(mmap)
 /// Replays and validates one multiproc WAL entry during iterate.
+effect(mmap)
 fn mpm_wal_replay_step(count:int, i:int, rctx:int) -> int =
   let err = k_get_u32_le(rctx, 24) in
   let off = k_get_u32_le(rctx, 12) in
@@ -98,8 +98,8 @@ fn mpm_wal_replay_step(count:int, i:int, rctx:int) -> int =
   let _nr = k_put_u32_le(rctx, 28, rec_root) in
   (count + 1) + ((_no + _nr) & 0);
 
-effect(mmap)
 /// Replays all WAL entries in wal[0..sz) and verifies receipt chain continuity.
+effect(mmap)
 fn mpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal) in
   let _1 = buf_set_u64(rctx, 8, (sz & 4294967295) | 0) in
@@ -107,8 +107,8 @@ fn mpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _4 = buf_set_u64(rctx, 24, 0) in
   iterate(mpm_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _3 + _4) & 0);
 
-effect(mmap, net_tcp, write, read, close)
 /// Executes one simulated worker task step inside the multiproc pool test.
+effect(mmap, net_tcp, write, read, close)
 fn mpm_worker_step(acc:int, i:int, wctx:int) -> int =
   let drained = k_get_u32_le(wctx, 8) in
   let err = k_get_u32_le(wctx, 12) in
@@ -144,8 +144,8 @@ fn mpm_worker_step(acc:int, i:int, wctx:int) -> int =
   let _ew = wn != 20 ? k_put_u32_le(wctx, 12, 2) : 0 in
   (acc + 1) + ((_r0 + _r2 + _r4 + _ca + _dr + _ew) & 0);
 
-effect(mmap, net_tcp, write, read, close, exit_group)
 /// Runs the child worker process loop issuing RPC requests over socket srv.
+effect(mmap, net_tcp, write, read, close, exit_group)
 fn mpm_child_run(srv:int, other_srv:int, wid_lim:int, buf:int, ioctx:int, wctx:int) -> int =
   let wid = wid_lim & 4294967295 in
   let limit = (wid_lim >> 32) & 4294967295 in
@@ -161,8 +161,8 @@ fn mpm_child_run(srv:int, other_srv:int, wid_lim:int, buf:int, ioctx:int, wctx:i
   let ex = sys_exit(rc) in
   ex + ((_0 + _2 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
 
-effect(mmap)
 /// Packs a framed compute pool RPC request into buffer cbuf.
+effect(mmap)
 fn mpm_pack_req(cbuf:int, cmd_task:int, delta_h:int, ep_lease:int, prev_r:int) -> int =
   let cmd = cmd_task & 4294967295 in
   let task_h = (cmd_task >> 32) & 4294967295 in
@@ -176,8 +176,8 @@ fn mpm_pack_req(cbuf:int, cmd_task:int, delta_h:int, ep_lease:int, prev_r:int) -
   let _5 = k_put_u32_le(cbuf, 20, prev_r) in
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
 
-effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Persists, reloads, and verifies the WAL file for cold restart parity.
+effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn mpm_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 655937, 420) in
@@ -190,8 +190,8 @@ fn mpm_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 0) in
   (fdw >= 0 && wn == sz && fs == 0 && cw == 0 && fdr >= 0 && rn == sz && cr == 0) ? 1 + ((_u0 + _u1) & 0) : 0;
 
-effect(mmap)
 /// Populates epoch and chain expectation fields in verification context vctx.
+effect(mmap)
 fn mpm_fill_vctx(vctx:int, cur_grace:int, rev_e:int, exp_cur_r:int, outp:int) -> int =
   let cur_e = cur_grace & 4294967295 in
   let grace_e = (cur_grace >> 32) & 4294967295 in
@@ -208,16 +208,16 @@ fn mpm_fill_vctx(vctx:int, cur_grace:int, rev_e:int, exp_cur_r:int, outp:int) ->
   let _8 = k_put_u32_le(vctx, 44, k_get_u32_le(outp, 12)) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0;
 
-effect(mmap)
 /// Populates task hash and expected/actual delta hashes in vctx.
+effect(mmap)
 fn mpm_fill_vctx_task(vctx:int, task_h:int, exp_d:int, got_d:int) -> int =
   let _0 = k_put_u32_le(vctx, 24, task_h) in
   let _1 = k_put_u32_le(vctx, 32, exp_d) in
   let _2 = k_put_u32_le(vctx, 36, got_d) in
   (_0 + _1 + _2) & 0;
 
-effect(mmap, fork, wait4, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// Runs the end-to-end multiproc compute pool and WAL recovery verification suite.
+effect(mmap, fork, wait4, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
