@@ -22122,23 +22122,23 @@ tests/std/gs_ir_abi_target_profile_gate.gs:40	main	() -> int	pure	Run all GS-IR-
 tests/std/gs_ir_abi_union_geometry_gate.gs:5	eb4_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_abi_union_geometry_gate.gs:11	eb4_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_abi_union_geometry_gate.gs:15	eb4_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_abi_union_geometry_gate.gs:19	main	() -> int	-	Run all GS-IR-ABI-UNION-GEOMETRY contract checks.
+tests/std/gs_ir_abi_union_geometry_gate.gs:19	main	() -> int	pure	Run all GS-IR-ABI-UNION-GEOMETRY contract checks.
 tests/std/gs_ir_callabi_classification_gate.gs:5	eb9_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_callabi_classification_gate.gs:11	eb9_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_callabi_classification_gate.gs:15	eb9_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_callabi_classification_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-CLASSIFICATION contract checks.
+tests/std/gs_ir_callabi_classification_gate.gs:19	main	() -> int	pure	Run all GS-IR-CALLABI-CLASSIFICATION contract checks.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:5	eb12_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:11	eb12_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_callabi_pinned_receipt_gate.gs:15	eb12_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_callabi_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-PINNED-RECEIPT contract checks.
+tests/std/gs_ir_callabi_pinned_receipt_gate.gs:19	main	() -> int	pure	Run all GS-IR-CALLABI-PINNED-RECEIPT contract checks.
 tests/std/gs_ir_callabi_placement_gate.gs:5	eb9_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_callabi_placement_gate.gs:11	eb9_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_callabi_placement_gate.gs:15	eb9_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_callabi_placement_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-PLACEMENT contract checks.
+tests/std/gs_ir_callabi_placement_gate.gs:19	main	() -> int	pure	Run all GS-IR-CALLABI-PLACEMENT contract checks.
 tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:5	eb12_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:11	eb12_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:15	eb12_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:19	main	() -> int	-	Run all GS-IR-CALLABI-STAGE-ARITHMETIC contract checks.
+tests/std/gs_ir_callabi_stage_arithmetic_gate.gs:19	main	() -> int	pure	Run all GS-IR-CALLABI-STAGE-ARITHMETIC contract checks.
 tests/std/gs_ir_callabi_target_profile_gate.gs:5	eb7_4_valid	(confirmed: int, prof_id: int, max_prof: int) -> int	-	Validate explicit confirmation and bounded target call-ABI profile index.
 tests/std/gs_ir_callabi_target_profile_gate.gs:11	eb7_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic target call-ABI epoch progression.
 tests/std/gs_ir_callabi_target_profile_gate.gs:15	eb7_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched target call-ABI profile digests.
