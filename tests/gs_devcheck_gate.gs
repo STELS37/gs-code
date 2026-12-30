@@ -62,17 +62,20 @@ effect(mmap, fork, execve, wait4, exit_group) fn dg_run(mem:int, bin:int, a1:int
     )
   );
 
+/// Return standard stderr file descriptor (2) for diagnostic writes.
+effect(pure) fn dg_stderr_fd() -> int = 2;
+
 /// Return 0 if got == want else print test number and return 1.
 effect(write) fn dg_check(got:int, want:int, code:int) -> int =
   got == want ? 0 : (
-    let _w = sys_write(2, "FAIL\n", 5) in
+    let _w = sys_write(dg_stderr_fd(), "FAIL\n", 5) in
     1 + ((_w + code) & 0)
   );
 
 /// Entry point: argv[1] = path to gs_devcheck.elf, argv[2] = valid repo root.
 effect(mmap, write, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
-  argc < 3 ? (let _w = sys_write(2, "USAGE: gs_devcheck_gate.elf <bin> <repo>\n", 41) in 2 + (_w & 0)) : (
+  argc < 3 ? (let _w = sys_write(dg_stderr_fd(), "USAGE: gs_devcheck_gate.elf <bin> <repo>\n", 41) in 2 + (_w & 0)) : (
     let mem = sys_mmap_rw(4096) in
     let _ia = dg_init_args(mem) in
     let bin = cli_argv_ptr(1) in
@@ -88,5 +91,5 @@ effect(mmap, write, fork, execve, wait4, exit_group) fn main() -> int =
     let f7 = dg_check((rc_ok >= 10 ? 1 : 0), 0, 7) in
     let fails = f1 + f2 + f3 + f4 + f5 + f6 + f7 + (_ia & 0) in
     fails == 0 ? (let _o = sys_write(1, "GS_DEVCHECK_GATE=PASS tests=7\n", 30) in 0 + (_o & 0)) :
-                 (let _o = sys_write(2, "GS_DEVCHECK_GATE=FAIL\n", 22) in 1 + (_o & 0))
+                 (let _o = sys_write(dg_stderr_fd(), "GS_DEVCHECK_GATE=FAIL\n", 22) in 1 + (_o & 0))
   );

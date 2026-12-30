@@ -21717,8 +21717,9 @@ tests/gs-atlas/host_edge_scan_gate.gs:67	main	() -> int	mmap	Gate entrypoint: ve
 tests/gs_devcheck_gate.gs:5	dg_put4	(buf:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int	buf	Write 4-byte ASCII literal word into buf at offset off.
 tests/gs_devcheck_gate.gs:13	dg_init_args	(mem:int) -> int	buf	Initialize NUL-terminated test argument strings in mem[512..1024].
 tests/gs_devcheck_gate.gs:43	dg_run	(mem:int, bin:int, a1:int, a2:int, a3:int) -> int	buf, fork, execve, wait4, exit_group	Spawn target binary with up to 3 argv pointers (0 = omitted); return exit code.
-tests/gs_devcheck_gate.gs:66	dg_check	(got:int, want:int, code:int) -> int	write	Return 0 if got == want else print test number and return 1.
-tests/gs_devcheck_gate.gs:73	main	() -> int	mmap, write, fork, execve, wait4, exit_group	Entry point: argv[1] = path to gs_devcheck.elf, argv[2] = valid repo root.
+tests/gs_devcheck_gate.gs:66	dg_stderr_fd	() -> int	pure	Return standard stderr file descriptor (2) for diagnostic writes.
+tests/gs_devcheck_gate.gs:69	dg_check	(got:int, want:int, code:int) -> int	write	Return 0 if got == want else print test number and return 1.
+tests/gs_devcheck_gate.gs:76	main	() -> int	mmap, write, fork, execve, wait4, exit_group	Entry point: argv[1] = path to gs_devcheck.elf, argv[2] = valid repo root.
 tests/multiarch_emit_harness.gs:10	mh_u8	(b:int, o:int) -> int	buf	Read unsigned byte from multiarch emit harness buffer at offset.
 tests/multiarch_emit_harness.gs:12	mh_sb	(b:int, o:int, v:int) -> int	buf	Write unsigned byte into multiarch emit harness buffer at offset.
 tests/multiarch_emit_harness.gs:16	mh_u16le	(b:int, o:int) -> int	buf	Reads a 16-bit little-endian integer from buffer b at offset o.
