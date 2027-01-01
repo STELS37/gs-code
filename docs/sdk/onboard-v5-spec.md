@@ -26,3 +26,23 @@
 ## Security & Portability
 - Strictly zero internal hostnames, absolute server paths, or fleet identifiers.
 - Reproducible byte-identical output across repeated builds (`DET=2/2`).
+
+## Canonical Pure-GS Starter Template (`gs_starter_canon.gs`)
+
+New projects onboarded via `sdk-onboard` should copy `docs/sdk/templates/gs_starter_canon.gs` as the default pure-GS zero-libc starter. It includes:
+
+- `///` doc comments and explicit `effect(...)` annotations on every function (`PRECHECK_OK rules=9`).
+- Scoped `sys_openat`/`sys_read`/`sys_close` helper (`gsst_with_ro_fd`) guaranteeing `FD_DELTA=0`.
+- Canonical strict CLI dispatch (`-h`, `--help`, `--selftest` -> exit `0`; no-arg, extra arg, unknown flag -> exit `2`, trailing LF).
+
+Verify any copy or derivative template before commit with:
+
+- `gs-autofix --dry-run <file.gs>` (expected: `changes=0 warnings=0`, `RC=0`).
+- `gs-check <file.gs>` (expected: `GS_CHECK PASS`, `DET=2/2`, strict W^X, `FD_DELTA=0`, `RC=0`).
+
+## Live Atlas & Native Fastpath Loop
+
+- Boot context: `/usr/local/bin/gs-atlas boot` (read-only).
+- Open roadmap items: `/usr/local/bin/gs-atlas roadmap --open`.
+- Fast compile & verify: `/usr/local/bin/gs-o32-auto <file.gs> <out.elf>` (native O32 fastpath with warm cache hit, `DET=2/2`, strict W^X).
+- `sdk-onboard connect --state-dir <dir>` emits `starter/gs_starter_canon.gs` (`0644`) automatically when absent.

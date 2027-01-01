@@ -91,6 +91,10 @@
     [
       "Execution and artifact discipline",
       "Avoid redundant narrative audits, checklists, or intermediate status documents; keep diffs minimal and tied to runnable gates or Atlas task closure. Verified promotions run autonomously under backup+SHA256+hook+rollback safeguards and store mode-0600 artifacts under 0700 /var/lib/gsd/releases/."
+    ],
+    [
+      "Continuous GS self-improvement (owner mandate)",
+      "Alongside development, always upgrade GS itself so agents make fewer errors and deliver faster and more efficiently: safe primitives, precise diagnostics with actionable fix hints (WHAT|WHY|FIX), fast checks, and 0 bytes runtime overhead."
     ]
   ],
   "metrics": [
