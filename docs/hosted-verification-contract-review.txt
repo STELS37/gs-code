@@ -1,0 +1,85 @@
+HOSTED VERIFICATION CONTRACT — MANUAL REVIEW CHECKLIST
+Scope: static read-only audit of historical workflow contracts. This is a review
+artifact, not a dispatcher, runnable recipe, authorization to execute excluded
+checks, or evidence that the full release is green.
+
+OBSERVED HOSTED EVIDENCE (reported from actual logs)
+- Release Seal before canonical CLI provision: rc127; exact earlier run ID and
+  failing command not supplied to this audit.
+- After commit 7820a8dc521e911891f477dab6ce1027409701be provisions a clean
+  deterministic CLI: rc2, "Unknown command: verify-all". The executable exists;
+  the old dispatcher verb does not. Seal/master steps are not demonstrated.
+- Normal CI run 52360171913 at 42c3c7c6e7d2b3a752c3301f68b69e0e45a58405:
+  "Control-plane graph & smart verify" exits rc201. Graph stdout is discarded;
+  log does not establish exact failing command. Static route explains rc201 if
+  graph --json reached the selected impact helper; do not assert execution
+  path as a confirmed hosted fact. The subsequent verify mode is separately
+  incompatible even if graph succeeds.
+- No runner command, dispatcher, agent, fleet, daemon, network check, or
+  operational gate was executed as part of this audit. No canonical/GitHub
+  changes made.
+
+WHY 7 VS 16 MATTERS
+L7 invokes seven checks fail-fast in the displayed order (bootstrap, test,
+contracts, bench, apps, verify-std-imports, doctor). The file at L16 declares
+TOTAL=16 and includes all seven plus nine more. Workflow title still says 7/7.
+At RETIRE the shell pipeline was deleted in favor of a native wrapper;
+UNTRACK removed derived ELFs; REMOVE later deleted wrapper source. Therefore
+a stale 7/7 label is not an authoritative current completeness inventory.
+Do not collapse back to seven or call a reduced successor "full verify-all"
+without explicit, reviewed coverage mapping of the last sixteen obligations.
+
+SOURCE REFERENCE KEY (exact revisions)
+L7     ba9d0dcce37cc933c4180a13de0ffb12366ae7b3 — scripts/gs-verify-all.sh and scripts/gs
+L16    44a70c6022e1c17ab9c6ba22fe36d767a94695e5 — scripts/gs-verify-all.sh immediately before retirement
+RETIRE 064bac105412748b8bf9ad6f877f11ee7d696ddc — retired shell pipeline
+UNTRACK 0eead8dc35fd6dd837fcffd714271d3f8893db5b — derived ELF retirement
+REMOVE eeaf9b7a97b0fe9a064bab0fb181b6c4427bb077 — deleted gs_verify_all.gs
+REL    79d3ac2bb0856ad50a50d5780b1aa225d0300984 — original release workflow and scripts/gs-release-check.sh
+R      7820a8dc521e911891f477dab6ce1027409701be — audited hosted release workflow/code/catalog
+C      42c3c7c6e7d2b3a752c3301f68b69e0e45a58405 — audited normal CI workflow/code
+PACK   49133b8f6c664282234129d4b39d7deaf279c803 — source archive packing commit
+CP     21050fc6d7e3ff0bdcfab6a52aae2248134025af — historical docs/GS_CONTROL_PLANE_GUIDE.md
+CAT    d5f1845a0f891a217477fa1573e50f4644d0e51b — pure catalog-validator replacement, remaining scope explicitly follow-up
+
+STATUS LEGEND
+DIRECT-SOURCE: confirmed documented ordinary replacement source and matching
+root-mode CI catalog entry; newly tested runtime equivalence is NOT implied.
+PARTIAL: relevant source or related gate exists, but same contract/counts/
+artifacts have not been independently demonstrated.
+MISSING-PLAIN-ARTIFACT: historical executable/runner/manifest absent as plain
+tracked file; an archived source may exist. Absence of a plain file is not
+proof of absence in an archive. Bundle path strings are not verified extraction.
+UNKNOWN: evidence insufficient to establish the corresponding current check.
+EXCLUDED-UNKNOWN: outside ordinary compiler QA; retained as unresolved.
+MISMATCH: static current route is not the documented legacy contract.
+No status here is an actual hosted PASS result.
+
+ATLAS MANUAL ACCEPTANCE CRITERIA (OPEN UNTIL VERIFIED)
+1. Review the 20-row companion TSV. Confirm which original 7/final 16 and
+   subsequent checks are required for current release scope. Do not silently
+   drop, skip, or mark unknown/excluded rows PASS.
+2. Establish equivalence at the contract level: expected mode, exact required
+   input/manifest inventory, checks/counts, output/return-code criteria and
+   fail-closed negative examples. A source comment or similarly named
+   checker is not enough.
+3. For an ordinary replacement, establish clean tracked or authenticated
+   bundle input provenance, deterministic independent builds and zero-libc
+   evidence; keep actual per-check results visible. Archive member presence
+   must be verified, not inferred from path strings or local cached ELFs.
+4. Aggregate seal means full root-mode verification over approved original
+   digest/manifest inputs plus reported counts and aggregate digest. A seed
+   hash or selftest alone is not equivalent. Never regenerate expected pins
+   from candidate bytes just to obtain a pass.
+5. Master gate means complete currently approved gate inventory with all
+   results; stale 41/41/evolution 6/6 label alone is insufficient. Verify
+   archived source parts and dependencies; missing obligations remain OPEN.
+6. Graph and changed-file verification each require their own documented
+   equivalent contract, positive/negative fixture evidence and visible
+   independent hosted result. Neither impact scan nor catalog check alone
+   is a substitute. Explicitly classify unknown exact rc201 source until
+   logs prove it.
+7. Only claim release/verify-all completed once every required row has
+   reviewed equivalent evidence and actual complete hosted success.
+   This checklist itself does not close any gate, implement a dispatcher,
+   authorize operational actions, or modify workflows.

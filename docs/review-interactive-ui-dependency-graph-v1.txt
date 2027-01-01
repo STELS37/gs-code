@@ -1,0 +1,11 @@
+Bounded shared-project review.
+Offline render-command example recovered from historical source, adapted to current
+canonical session loop with documented functions. Existing verify-session-loop-all-contexts
+gate extended, no duplicate application project or shared Atlas readiness ID.
+Render-command behavior only; no device/display/accessibility or networking claim.
+Read-only dependency graph source and synthetic fixtures recovered from cached origin;
+full current std manifest sweep checks source import paths, not execution or package installation.
+Existing GS-APP-READINESS-MILESTONE-V1 and dependency graph tasks remain subject to shared
+roadmap reconciliation. Explicit supplied-byte roadmap structural validation separates declared counts from authority checks.
+Existing live guard and all prior regressions retained; no task-status promotion.
+No deployment, source-import binding into the installed seed or release asserted.

@@ -1,0 +1,9 @@
+Bounded shared-project review: varint streaming cursor and passive package lock.
+
+Source parent 08ef27eb948429c5169392dce1b6e57cf828e7fc, cached origin d8ed968c8a77b9514fb34de58bfc543f3d21f4d8.
+Current pinned seed and stage manifest unchanged; manifest 131c8f601933894dd80c6840cfa6ace5585de31545472d4ef9c5cd525f886665.
+Existing upstream Atlas tasks GS-STD-VARINT-STREAM-CURSOR and GS-APP-LOCAL-PACKAGE-LOCK-CONTRACT
+are reserved; no new duplicate task or status promotion. The first is scoped to the cursor,
+not sequence/framed migration. The second is PASSIVE_DATA_ONLY; actual source-import/toolchain
+binding, installed package, release, deployment and production behavior are not asserted.
+The original passive validator passport and all five source fixtures are retained exactly.

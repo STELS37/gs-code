@@ -1,0 +1,151 @@
+Ordinary source integration: quality-preserving throughput pilot
+
+Purpose: reduce duplicate engineering and build work while preserving every
+approved test obligation. This is a source review and measurement plan, not a
+release or deployment mechanism. Current evidence does not establish production
+performance, service fault causes, leak freedom or remote data integrity.
+
+Ordinary source references (static contract, data only)
+----------------------------------------------------
+REF	ci/checks.tsv
+REF	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
+REF	tools/gs-typed-ir/gs_typed_ir_compiler.gs
+REF	std/slice.gs
+REF	examples/pure-gs/language_learn_exec.gs
+REF	examples/pure-gs/language_learn_surface.gs.txt
+REF	tests/vectors/surface_typed_enum_match.tsv
+
+These are the concrete ordinary inputs and coverage-reference files for the
+source review pilot, not commands, eligibility claims, or proof of a measured
+throughput result. A static metadata check verifies reference presence and
+summary/roadmap/boot count consistency only. It does not certify publication,
+snapshot identity, live state, task readiness, or execution of a referenced gate.
+
+P0 — One reviewed source candidate per compatible batch
+Record exact base commit, ordered source-patch hashes, final tree identity,
+source ownership (paths and contracts), read dependencies and affected test
+obligations. Deduplicate equal effects by linking the retained patch and prior
+review evidence; do not delete or overwrite historical work. Review same-file
+or shared-contract changes together; order dependencies explicitly. Hold or
+split unresolved conflicts, ABI changes and high-fanout bootstrap changes.
+Scope and dependency uncertainty expands coverage, not permission to skip it.
+Test focused positive and negative cases per patch, then mandatory, affected
+and neighboring gate union on the exact immutable integrated candidate.
+An evidence-bearing candidate is distinct from a published artifact. Independent
+review and existing release evidence requirements remain mandatory. Candidate-specific
+agent review roles are temporary; no permanent individual integration owner is
+required. A source acceptance record is not authorization for a live operation.
+
+P1 — Prove identical ordinary tool-build reuse
+A static review of 12 ordinary Surface/TIR/learning gates found equivalent
+visible compiler build flags for two tools. Subject to complete key equality,
+24 declared tool-build invocations could become four (two independent builds
+of each tool), 20 fewer or 83.3% of these invocations only. This is a
+conditional work model, not a measured total CI speedup. Exclude recipes with
+unproven inputs or an intentional fresh-build obligation.
+The full build identity includes transitive sources, dependency order, seed,
+manifest and stage bytes, exact recipe and flags, host/target/ABI, and relevant
+environment inputs. Unknown or changed input invalidates reuse. Compare full
+artifact bytes from two independent scratch builds; preserve both receipts.
+Compare fresh and shared-tool results for all 12 gates, preserving all positive,
+negative, mutation, target, optimization and neighboring behavior obligations.
+Record negative invalidation controls and reject stale or missing evidence.
+
+P2 — Measure actual throughput under controlled ordinary workload
+Compare at least ten matched batch cases with identical obligation inventories,
+all attempts and retry work recorded. Measure wall and CPU time, successful
+throughput, median and p95, and peak memory; other resource counters only when
+observed in the authorized controlled environment. Pilot workload of 12 ordinary
+jobs at 1/2/4/6 local verification slots with at least ten matched repetitions
+per level. Six engineers need not all perform resource-heavy builds at once.
+Require 100% obligations represented, exact expected behavior and artifact
+parity except intended reviewed changes, zero new failed jobs, bounded resource
+budget and no p95 regression. Target >=25% median wall improvement; it remains
+an objective until measured. A failed or incomplete pilot remains OPEN.
+
+Product service latency, resource pressure, recovery and persistence are separate
+acceptance domains. Source integration timing cannot establish their causes.
+Use existing product obligations and separately verified evidence; do not infer
+live system status, change infrastructure, or declare a release from this plan.
+
+Queue governance: evidence, not an arbitrary accumulation window
+A system-readable record identifies every proposed unique patch and review,
+its candidate-specific integration and independent-review roles, eligibility,
+ordered dependencies, overlap/duplicate decision, readiness and hold reason.
+Suggested review states: proposed, needs-evidence, review-pending, ready,
+frozen, source-accepted, release-evidence-pending, observed, or hold. A ready
+compatible slice may contain one patch; never wait just to fill a batch. Give
+review a finite timebox ending in either recorded evidence or explicit hold;
+no timeout may bypass gates. Freeze exact manifest/tree identity before final
+checks; any material change creates a new identity with affected revalidation.
+Record ready-to-freeze and ready-to-accept median/p95, hold age/reason, overlap
+and duplicate counts, unique accepted patches per time, and all changed paths
+mapped or held. Require documentation for material changed contracts and a full
+approved mandatory/affected/neighbor obligation union. Compare source, CI,
+artifact and observed status separately; unresolved required contracts or
+unmapped changes remain held rather than declared green. A source-only review
+never establishes operational release or rollback. Retain reviewed prior
+artifact identity and format compatibility as distinct handoff evidence.
+
+Initial bounded evidence (not the full pilot)
+At an exact ordinary source snapshot, three matched build-only comparisons
+alternated order: 24 fresh tool invocations versus four independent paired
+invocations. Median build-phase wall time 32.729 s versus 5.648 s (82.74%
+reduction); median child CPU 26.095 s versus 4.039 s (84.52% reduction). All
+84 explicit tool builds matched expected complete bytes and ELF checks. These
+are tool-build-phase measurements only. Full gate-body equivalence, matched
+integration batches, p95 and resource limits remain acceptance work.
+
+Scale-independent coordination criteria
+The identity, conflict and review contract does not depend on the number of
+contributors. Independent ordinary source work is grouped by dependency and
+changed contracts rather than requiring all-to-all review. Keep evidence
+bounded per candidate and retain explicit shared-dependency review; the same
+source identity and gate obligations apply at every team size. Measure unique
+accepted changes, queue age, overlap/rework and resource concurrency separately
+from active contributor count. This is an acceptance model, not agent control
+or live operational orchestration.
+
+One canonical file version
+Contributions to a common file use reviewed disjoint symbol/contract ownership
+or one composed source patch. Do not permit concurrent mutable writes to the
+same file. Temporary exact-pinned build/test snapshots have a bounded review
+lifetime and are never alternate sources of truth; retain necessary patch,
+hash and receipt evidence instead of persistent competing source copies.
+
+Additional bounded pilot evidence
+Three representative gate bodies out of the 12-gate cohort passed fresh versus
+same-key paired-tool comparison: 216 runtime cases and 17 expected negatives
+per method, 322 emitted file-map entries exactly equal. Body wall time did not
+improve (74.260 s fresh vs 76.770 s paired); only repeated tool-build work did.
+An independent two-build replay at another scratch root yielded identical tool
+artifacts on the tested pinned seed/host. Remaining nine gate bodies, actual
+changed-input invalidation and matched whole-integration measurements remain
+OPEN. Neither active contributor count nor a local test result proves
+publication, installed state or live release readiness.
+
+Shared visible editing concept (source collaboration only)
+A proposed interface presents one accepted file at an exact revision and
+separate attributed function-level change proposals, their intent, affected
+contract and evidence/conflict state. A reader can distinguish a proposal from
+accepted code. The review pilot compares at least ten paired disjoint ordinary
+same-file changes against both serial orders, checking exact composed output,
+behavior and two deterministic builds. At least eight dependency/overlap/stale
+negative controls must be held or reviewed, with zero false acceptances or lost
+changes. Record elapsed time, conflict/rework and review cost. Do not infer speed
+from concurrent editor count, or write concurrently to accepted mutable files.
+This is a proposed collaboration and acceptance model, not an implementation of
+an automated agent coordinator, merge service, or deployment system.
+
+Measure the wait after evidence becomes ready
+Start each latency record when exact focused and independent evidence is
+complete, not when work is proposed. Record ready-to-candidate freeze and
+freeze-to-first-required-gate intervals, source acceptance latency, median,
+p95, maximum and all unresolved ready/held items with reason and age. Evaluate
+an eligible ready candidate at the next available authorized verification
+slot; do not make a compatible single change wait just to fill a batch. The
+separate code-collaboration view and same-file pilot milestones provide their
+relevant evidence once, rather than repeating the same acceptance tests in two
+milestones. Preserve full gate obligations, resource/permission limits and
+explicit source acceptance, verified artifact and actual release evidence
+states. This criterion does not define or authorize automatic live release.

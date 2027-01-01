@@ -1,0 +1,75 @@
+GSPA1 LOCAL ARTIFACT PROVENANCE — offline scratch pilot, not an installer
+
+Native candidate: tools/gs-canon/gs_local_artifact_manifest.gs.
+A 512-byte manifest header encodes one exact offered artifact identity:
+0..3 magic GSPA; byte4 manifest format1; byte5 nonzero app data schema;
+byte6 profile1=x86-64 Linux ELF64 LE; byte7 zero.
+8..11 artifact bytes u32LE, 64..131072; 12..23 release major/minor/patch
+u32LE (each <=999999999; not data schema).
+24..55 lowercase application ID and 56..87 artifact role ID, zero padded.
+88..127 base source review git commit lowercase hex40; exact checkout source
+closure is bound independently below (including staged candidate content).
+128..191 exact compiler seed SHA-256; 192..255 stage manifest SHA-256;
+256..319 normalized source path/size/SHA-256 set digest;
+320..383 exact normalized compile recipe digest;
+384..447 offered artifact payload SHA-256. All SHA-256 lower hex64.
+448..511 reserved zero. The native tool receives expected header + offered
+header + exact payload on bounded stdin, rejects mismatches, rejects malformed
+header/size/profile, then recomputes payload hash using the canonical SHA API.
+Only a full success write gives rc0. No file names opened or code executed;
+metadata identities require a separately trustworthy reference. Data-only
+equality does not authenticate origin, signatures, package safety or runtime.
+
+The retained synthetic reading-log fixture materializes its reference from
+exact git archive review 46cac539de64ba389f0ce6c46a60af8d8732b639 and
+approved seed/stage manifest. Both offered app versions are built from the
+same review as distinct data schema entry artifacts, not historical releases.
+All six entry programs (validator plus five app roles) built twice, byte equal,
+zero-libc static ELF64. Each named package manifest.tsv enumerates the exact
+role/payload/closure/recipe/GSPA header identity. Only validated exact benign
+reading-log copies enter the unique private local prefix. No arbitrary
+package execution, system install, service, dependency registry, signing,
+device, external network, deployment, update supervision or release.
+The versioned prefix has explicit active version + selected synthetic data
+marker. Version change and rollback replace that marker only; prior data are
+unchanged. Native tampered/stale/malformed payload controls reject before
+prefix changes. The shell/Python fixture is scratch evidence, not a production
+installer or power-loss/durability proof. R5/GS-RELEASE-CHANNEL-POLICY remain
+OPEN for actual published artifact/target installation compatibility.
+
+ACTIVE ACCEPTANCE
+  CI gate gs-app-local-artifact-prefix-reference runs two fixed independent
+  benign application fixtures from the current checkout, not a historical snapshot.
+  The recipe checks the tracked seed checksum and all tracked stage checksums;
+  the fixture records the actual seed and stage-manifest digest and the base
+  git commit, plus exact source closure and recipe hashes for all artifacts.
+  New candidate source need not yet exist in the base commit: actual source
+  content is covered by each closure hash. It consumes no external supplied
+  program, package, prefix, or data. It executes only the fixed Reading Log
+  and Text Metrics binaries independently built by that gate and compared
+  byte-for-byte before launch.
+  The pinned evidence above remains a historical receipt, not an active pin.
+  Existing roadmap GS-APP-READINESS-MILESTONE-V1 and
+  GS-RELEASE-CHANNEL-POLICY record only OFFLINE_SCRATCH_FIXTURE scope; both
+  remain OPEN for an actual distribution, installer or live release.
+
+TWO-PROJECT REUSE
+  Reading Log and Text Metrics use identical GSPA1 header and package index
+  formats, without project-specific verifier branches. Each builds five fixed
+  entry roles for data schema1/2, including the explicit migrator; the verifier
+  is built once in the same gate. Eleven native programs build twice each,
+  exact DET11/11 and static zero-libc ELF64. All twenty offer/installed
+  artifact receipts and eighteen inert negative frames are accounted.
+  Both app definitions and synthetic input bytes are fixed in the fixture;
+  no external program, arbitrary offer or prefix is accepted. In each
+  project, a valid independently built other-project inspector offer is
+  rejected by native exact manifest identity before prefix changes. Then
+  both fixed legacy inspectors reject the other project's persisted binary
+  data with rc10 and no success stdout; both entire prefixes are unchanged.
+  Text Metrics uses the ten-byte synthetic UTF-8 sample C3A920D0B620F09F9880,
+  documented in examples/pure-gs/local_text_metrics.txt. Schema1 output and
+  explicit migrated UNKNOWN schema2 are checked exactly, migration is
+  idempotent, rollback restores the exact old selected bytes. Reading Log
+  retains its original acceptance controls. The two distinct versioned
+  prefixes are local scratch only; this is not a general installer, live
+  update, compatibility across different compiler cohorts, or release.

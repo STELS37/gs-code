@@ -1,0 +1,43 @@
+Native static metadata projection (ordinary source QA, prototype)
+
+scope=STATIC_METADATA_PROJECTION_ONLY
+inventory_identity=SUPPLIED_UNVERIFIED_DATA
+direct_recipe=NOT_REGISTERED
+input_paths=4
+file_bytes_max=262144
+line_bytes_max=8192
+rc_pass=0
+rc_data=1
+rc_io_limit=2
+
+This native checker accepts exactly four explicit local data input paths:
+summary TSV, roadmap TSV, boot text, and a tracked-file inventory as data.
+It checks static cross-projection counts, the displayed roadmap tuple
+references and supplied-inventory file/directory membership. It never opens
+any source reference listed inside those files, interprets a gate string as
+a command, decides task readiness, reads live state, or authenticates the
+provided inventory. An apparently complete inventory is not proof of the
+source snapshot, actual tracked bytes, CI execution, or release.
+
+Input/read bounds: each file at most 262144 bytes with complete EOF; line
+at most 8192 bytes; roadmap at most 1024 rows, boot at most 2048 lines and
+supplied inventory at most 4096 lines. Missing input, unsupported bounds or
+failure to emit a success line returns rc2, not PASS; malformed/mismatched
+data returns rc1. A successful static result returns rc0. The independent
+synthetic case corpus includes explicit byte blobs, status/diagnostic
+expectations and no executable commands. Ordinary QA compares exact stdout,
+stderr and rc on two independently built ELF64 artifacts and verifies the
+input blobs remain unchanged; actual metadata and explicitly supplied
+local inventory are separately checked.
+
+The native check is a bounded counterpart of the reviewed static metadata
+projection tests, not the separate ordinary review-plan document validator.
+The 18 reviewed cases and 45 expanded actual-data variants at the tested
+source snapshots matched the existing static reference exactly. Synthetic
+regular cases are independent static data, not observations of a real
+project's provenance. Unsupported native bounds and some combinations of
+multiple malformed fields can differ in classification/validation scope from
+the unbounded reference; do not infer universal equivalence. In particular
+a malformed asserted pseudo-directory without a tracked descendant is
+conservatively rejected. Independent source/inventory identity proof and
+complete direct-test equivalence remain required before any broader claim.

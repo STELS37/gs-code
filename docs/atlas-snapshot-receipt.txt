@@ -1,0 +1,127 @@
+Atlas snapshot receipt v1 — declared-reference consistency only
+
+Purpose: distinguish coherent metadata from freshness and from operational
+observations. The ordinary read-only validator consumes a single explicitly
+supplied static receipt + caller-declared comparison revision/generation.
+It does not read a Git ref, infer HEAD/current, access a daemon or queue,
+inspect an installed binary, execute CI or verify publication. It cannot
+authenticate an asserted Git commit, file digest, counter or external receipt.
+Use an independently verified export of the exact source revision and its
+metadata; the actual metadata-file consistency check and existing QA evidence
+receipts remain separate responsibilities.
+
+Machine-checked normative receipt output table (TSV rows; the static fixture
+gate consumes the actual rows as its exact rc/stream/message oracle). This
+table does not authenticate any revision or verify a live observation.
+CONTRACT_SCHEMA	gs-atlas-snapshot-receipt/v1	one_header_one_row	28_fields
+CONTRACT_SCOPE	receipt_only=1	current=NOT_ASSERTED	authority=NOT_VERIFIED
+CONTRACT_PASS_WRITE_ERROR	2	NO_SUCCESS_OUTPUT
+CONTRACT_RESULT	MATCH	0	stdout	GS_ATLAS_VIEW_RECEIPT=PASS relation=MATCH_DECLARED_REFERENCE receipt_only=1 current=NOT_ASSERTED
+CONTRACT_RESULT	reference_mismatch	1	stderr	GS_ATLAS_VIEW_RECEIPT=HOLD reason=reference_mismatch receipt_only=1 current=NOT_ASSERTED
+CONTRACT_RESULT	target_not_observed	1	stderr	GS_ATLAS_VIEW_RECEIPT=HOLD reason=target_not_observed receipt_only=1 current=NOT_ASSERTED
+CONTRACT_RESULT	shape	1	stderr	GS_ATLAS_VIEW_RECEIPT=FAIL reason=shape
+CONTRACT_RESULT	hash	1	stderr	GS_ATLAS_VIEW_RECEIPT=FAIL reason=hash
+CONTRACT_RESULT	generation	1	stderr	GS_ATLAS_VIEW_RECEIPT=FAIL reason=generation
+CONTRACT_RESULT	count	1	stderr	GS_ATLAS_VIEW_RECEIPT=FAIL reason=count
+CONTRACT_RESULT	evidence_reference	1	stderr	GS_ATLAS_VIEW_RECEIPT=FAIL reason=evidence_reference
+CONTRACT_RESULT	io_or_usage	2	stderr	GS_ATLAS_VIEW_RECEIPT=FAIL reason=io_or_usage
+
+Input format: one exact header "#gs-atlas-snapshot-receipt/v1" followed by LF,
+then exactly one 28-field TSV data row with LF. No blank, extra, control or
+non-ASCII fields; max 4096 bytes. No implicit defaults or case conversion.
+Ordered data fields (1-based):
+ 1 snapshot_revision (40 lowercase hex)
+ 2 generation_sha256 (64 lowercase hex; recipe below)
+ 3 roadmap_sha256 (64 lowercase hex, actual atlas-roadmap.tsv bytes)
+ 4 summary_sha256 (64 lowercase hex, actual atlas-summary.tsv bytes)
+ 5 boot_sha256 (64 lowercase hex, actual atlas-boot.txt bytes)
+ 6 symbols_sha256 (64 lowercase hex, actual atlas-symbols.tsv bytes)
+ 7 roadmap_done
+ 8 roadmap_in_progress
+ 9 roadmap_review
+10 roadmap_blocked
+11 roadmap_open
+12 roadmap_total
+13 summary_roadmap_done
+14 summary_roadmap_open
+15 boot_roadmap_done
+16 boot_roadmap_in_progress
+17 boot_roadmap_review
+18 boot_roadmap_blocked
+19 boot_roadmap_open
+20 ci_reference_state
+21 ci_reference_revision
+22 ci_reference_receipt_sha256
+23 artifact_reference_state
+24 artifact_reference_revision
+25 artifact_reference_receipt_sha256
+26 observation_reference_state
+27 observation_reference_revision
+28 observation_reference_receipt_sha256
+
+All counts are canonical unsigned decimal strings 0..1000000; zero is
+allowed, other leading zeros rejected. This is a bounded receipt format,
+not a new roadmap limit. Roadmap total equals sum of five statuses; summary
+has only declared done/open fields, matched exactly; boot has all five
+statuses, matched exactly. The validator checks asserted counts, not actual
+roadmap/summary/boot contents. Those actual files must first be verified by
+a separate static metadata check. It does not duplicate the existing
+ROADMAP_CONVERGENCE_GUARD schema/ID/reference validation.
+
+Generation recipe: SHA256 of ASCII "GS_ATLAS_VIEW_V1" + LF +
+fixed-width lowercase hex strings roadmap, summary, boot, symbols in that
+order, concatenated without separators + LF + the five canonical roadmap
+status counts in the declared order DONE, IN_PROGRESS, REVIEW, BLOCKED,
+OPEN joined by TAB + LF. This binds the projected counts to the supplied
+artifact hash tuple. It is not a Git object hash or authentication signature.
+Recomputing a different projection yields a different declared generation;
+actual source-byte verification remains a distinct requirement.
+
+Evidence state for each of CI/artifact/observation is NOT_OBSERVED (both
+reference fields UNKNOWN) or SEPARATE_RECEIPT (revision 40 lowercase hex
+and receipt hash 64 lowercase hex; observation revision may be UNKNOWN).
+These are references only, not success/result states. An observation can
+belong to an older or unrelated source; do not infer equality with a
+roadmap count. No queue size, service-running state, PASS, release or live
+claims are permitted as evidence state tokens. Use the existing dedicated
+CI, build/artifact, release and observed-state receipts to verify such
+references separately.
+
+Invoke exact static validator as:
+  gs_atlas_snapshot_receipt <receipt_path> <declared_revision> <declared_generation_sha256>
+or both declared reference arguments UNKNOWN if unavailable. The binary
+reads only this receipt path. A declared reference should be obtained
+independently from the intended immutable source identity, not from a
+self-declared current label. An exact declared revision and generation
+match returns 0 with:
+  GS_ATLAS_VIEW_RECEIPT=PASS relation=MATCH_DECLARED_REFERENCE receipt_only=1 current=NOT_ASSERTED
+A mismatched revision or generation returns 1 HOLD reason=reference_mismatch;
+a valid receipt with undeclared target (both UNKNOWN) returns 1 HOLD
+reason=target_not_observed. Both explicitly retain current=NOT_ASSERTED.
+Malformed/contradictory receipt returns 1 FAIL reason=shape/hash/generation/
+count/evidence_reference; bad reference/usage/input access returns 2
+FAIL reason=io_or_usage. If the successful report write returns short or an
+error, the validator returns 2 rather than reporting a successful receipt.
+No automatic fallback or acceptance/deployment
+operation. Matching a deliberately old reference is still never current.
+
+Pinned explanatory examples (local Git objects, not a live/hosted observation):
+9202d292fd0c91b24b1c04c35a3fb31088b87cc7 -> DONE=81, IN_PROGRESS=2,
+REVIEW=0, BLOCKED=0, OPEN=71; generation
+b6a29c56d94136151f303f5d07ff7ecdabce8b8b1af1edc3eb45540a4e02a214.
+70a01b23d1594dafa61172b8ef6b3be5701f588d -> DONE=121, IN_PROGRESS=2,
+REVIEW=0, BLOCKED=0, OPEN=100; generation
+d1b22a71eed432a1aedbc2456faf1e9c4efc6e4b91dd35265feb526bf304ae2a.
+Both tracked views internally agree in their own snapshot. Comparing older
+receipt to newer declared reference HOLDs: different revision/metadata
+generation. No server queue/service observation is inferred. A synthetic
+receipt can itself be fabricated, including an independently supplied
+declared comparison: the validator deliberately reports receipt-only
+coherence and NEVER authenticates the source revision or asserts current.
+
+Proposed Atlas scope GS-ATLAS-SNAPSHOT-RECEIPT-REFERENCE-CONSISTENCY.
+Static shape/identity/coherence/reference tests only. Existing source-byte
+metadata validation, actual identity export, CI coverage and publication
+evidence remain their own obligations. The fixture gate tests this receipt
+validator, not actual evolution/atlas-summary.tsv input; do not map actual
+metadata files to this gate as if it verified their content.

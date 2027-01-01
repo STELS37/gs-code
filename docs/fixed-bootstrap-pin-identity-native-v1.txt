@@ -1,0 +1,80 @@
+GS FIXED BOOTSTRAP PIN IDENTITY — native supplied-byte witness
+
+Existing scope GS-PROJECT-TOOLCHAIN-PIN, whose historical task row still
+contains actual_proof=OPEN. This is a fixed data-only native proof, not
+completion of the wider project-pin, compiler rebuild, installed toolchain,
+target compatibility, or release contract. No new roadmap goal.
+
+Existing data-only snapshot and source provenance:
+docs/toolchain-offline-pin-snapshot-6ac4ff-v1.txt
+Snapshot identity SHA-256:
+30b03a65bd5d9f306411d68aa6abbaa008e008759e25d66bc991d4b3b8f5fca2
+Snapshot packet seal:
+b8f5187dad9883cdaa98fb912c05713dfbbbe6f65aaef5e2dddb68cca5985166
+Exact fixed test-only frame: existing 2529-byte IDENTITY.tsv followed
+by the ten known payload slots in its exact retained order:
+1,038,540 total bytes, SHA-256
+1f827eecbb939e28c58bc15ee481efdb4642efa8c729c2a06710e27667ddceb0.
+No generic path or package frame parser. Metadata values cannot select
+paths, offsets, sizes, accepted roles, or trusted expected digest bytes.
+Independent fixed slot offsets, lengths, and SHA-256 values are pinned in
+the source; caller-supplied metadata is checked as inert data. Eleven
+separate hash comparisons and exact EOF all precede any PASS.
+
+One source-only proof on accepted
+7b8aea86fe04df9992e18e029bf08a733c1ca2a1,
+tree ab83663e4c815394c864a272e2075cca6266250e.
+Source SHA-256 ad1f032af9dd51fcc81fc3bde9c25984e400149be03472ffcd40f3824b97428b
+(7491 bytes); independent source-first build uses only approved pinned seed
+and five existing pure hash/compare import sources. Two byte-identical
+59502-byte x86-64 verifier ELF artifacts:
+8ab87dedebd9738908e63832458e33e76504d4a8e49999f3ddbfd6c8c9fa9f51.
+Both actual compiler JSON results status PASS, zero_libc=1, artifact
+SHA-256 exact, empty compiler stderr, and seed checker
+ELF64_ZERO_LIBC=PASS, empty checker stderr. Each native witness ran
+with PATH empty. This is DET2 for the new verifier only, not for the
+copied seed or stage payloads.
+
+Actual finite fixture: two exact positives (complete/fragmented writes)
+and eighteen expected rejects, each on both verifier copies (40 native
+runs); malformed size, trailing byte, metadata identity, joint offered
+digest and payload change, swapped slots and one inert byte changed in
+each of ten slots. Frame byte count and expected refusal code/slot are
+exact; negative stdout is empty, positive stderr empty. Fragmented
+writes are not a claim about exact kernel read-call segmentation.
+Outer gate rc0/empty stderr, wall 4242ms, stdout 5238B SHA-256
+14a0d400807bfb1e54549bd1556bcd28e1e1d9c600c14226e26992c045b96805.
+Proof packet gs-dot-native-fixed-pin-verifier.MpN5OZQu, seal
+8be360198c2f62a498ab1b8f72bd170bde7bd9000eb21df85fcc24958c1ce537.
+All eighteen actual watched file identities before/after match; pins and
+stage manifest unchanged. Temporary build/input work removed.
+
+Selected native root static lexical reachability is 52 functions, only
+sys_mmap_rw, sys_read, sys_write, sys_exit. This is source inspection,
+not a dynamic syscall trace. The actual verifier only consumes fixed
+supplied data bytes and never opens a path or executes a payload. The
+source uses a separate bounded input area, hash context and trusted
+digest buffer, and does not accept arbitrary frame sizes, paths, roles,
+or artifact sets. Actual copied filesystem mode/table values from the
+earlier snapshot proof remain independent; no install/authentication
+state is inferred from matching supplied data.
+
+No payload or stage was executed, no signing, network, system install,
+release, stage replacement, source-to-shipped equality or canonical pin
+change. Existing GSPA1 app fixture remains separate. This explanatory
+document is not a runtime input; the proposed active source gate
+declares all eighteen actual source/fixture/helper/pin input paths.
+
+Atlas documentation correction: the first fresh Atlas check on the first
+frozen source candidate rejected 15 declarations lacking immediately attached
+grounded documentation (failure receipt seal
+17beb7868002fa03313db8bd81be843e34cd4b8d16c2857c38a9a11aa6e7f33a).
+The prior native proof above is retained under its original exact source
+hash. The corrected source adds only fifteen /// comments immediately
+above those same declarations; removing those exact insertions restores
+the original source byte-for-byte. All noncomment source lines and
+declaration syntax remain identical. Annotated source:
+7b00574f7e6fb4bb2bd2076e719350c5f09dbc4fc3b26017478b2558fa350557 (8886 bytes).
+The active fixed-source gate requires a new exact receipt for the annotated
+source hash before acceptance; do not transfer the earlier source-hash
+receipt. The installed pin and scope remain unchanged.

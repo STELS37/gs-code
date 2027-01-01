@@ -1,0 +1,50 @@
+GS TSV cache identity v2 - passive source prerequisite, not cache reuse
+
+The legacy --tsv-run-cached planner and pre-commit hook remain unchanged.
+The review61af source-built legacy planner was shown to omit watched input
+bytes on a two-input fixture; it also reads a bounded primary prefix,
+does not bind all seed/stage files or prerequisite proof identity, and
+accepts an existence marker. Legacy MISS/HIT is not release evidence.
+
+This standalone pure-GS helper takes two root-relative files under the
+current immutable checkout: one byte-exact extracted eight-field catalog
+row (without LF), and an independently defined runner-profile file.
+It does not select gates or execute their command. It emits only
+GS_TSV_CACHE_ID_V2|<64 lowercase hex> on rc0. Any unsupported path/shape,
+missing/read error/nonregular/oversized file, or nonempty depends_on
+returns rc1 with no key. Wrong arity returns rc2. No marker is created.
+Row cap 65536; source/input/profile/mandatory pin file cap 524288 bytes;
+canonical relative path cap 511, component cap255. No leaf or ancestor
+symlinks. Complete size, EOF, regular type and stable fstat are checked.
+The component-open/read pattern is adapted from gs_dep_graph.gs at
+61af6243. Numeric literal path bytes reflect installed compiler literal
+argument limitations; independent gate oracle enumerates the ten paths.
+
+Key format: SHA256 of length-prefixed ASCII GS_TSV_CACHE_ID_V2 and exact
+row, followed by framed file records in source, declared input order,
+runner profile, fixed mandatory toolchain order. Length/mode/size/role
+words are unsigned 64-bit little endian. Record fields: role (1 source,
+2 input,4 profile,3 toolchain), path length+bytes, st_mode, bytes length,
+length+ASCII lowercase SHA256 of all bytes. Mandatory pins are the seed,
+seed sha256 file, stage SHA256SUMS, launcher, linker, emitter, instruction
+atlas, projector, source inventory builder and resolver, in that order.
+
+Identity is NOT eligibility. The helper hashes observed pin bytes; the
+caller must independently verify the authorized seed/stage manifest and
+actual stage digests before any proof issuance. A changed pin yields a
+new key, not authorization. Unproven input closure, dynamic/external
+runtime, nonempty dependencies or unsupported shape means no reuse. A
+future receipt consumer must bind the actual trusted runner/profile,
+immutable complete source closure, exact row, validated dependencies,
+before/after same identity and actual exit/result/stdout/stderr evidence.
+The helper never makes a PASS receipt. Do not replace the hook or accept
+legacy markers based on this gate. Existing normal checks remain mandatory.
+
+Gate: gs-catalog-cache-identity-v2-source-passive. Runs only synthetic
+local fixture files. Builds two identical zero-libc x86_64 helpers from
+approved seed/stages; 51 cases / 102 launches against an independent host
+byte oracle, including changed input bytes, path/length partition,
+missing and nonregular inputs, ancestor symlink, over-cap, mode and
+runner profile changes, all ten mandatory pin mutations, prerequisite
+no-reuse. No command/recipe/real cache/service is invoked. Source only;
+no installed seed/stage promotion.
