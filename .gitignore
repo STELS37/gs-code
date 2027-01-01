@@ -18,3 +18,12 @@ selfhost-pure-gs/runtime/*.o
 # Local build cache .gs-cache/cas/*.elf remains allowed on disk and git-ignored via .gs-cache/.
 .mldsa87.pub.pem
 .mldsa87.sig
+# Canonical ML-DSA-87 public key / signature artifacts (underscore form)
+.ml_dsa_87.pub.pem
+.ml_dsa_87.sig
+# Generated wasm, roadmap lock, and atlas project-index artifacts
+gs_exec_slic1.wasm
+gs_exec_slic2.wasm
+gs_mlkem768_w32.wasm
+evolution/.atlas-roadmap.lock
+.gs-atlas/project-index.json
