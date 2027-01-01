@@ -1,0 +1,2 @@
+rule_id	binary	metric	threshold	fail_rc	fail_closed_rc	default_enabled	grounded_site
+OPT01_AUTO_OPT_LOOP	rule_auto_opt_gate.elf	opt_regressions	>0	16	20	1	canon:131c8f60:pin:266ad9d6:pkg:gs_auto_opt_loop_v1

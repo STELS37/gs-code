@@ -1,0 +1,11 @@
+# field	type	required	constraint	description
+pkg_id	str	1	nonempty	Stable turnkey package identifier (e.g. gs-code)
+version	uint	1	monotonic	Strictly increasing integer release sequence
+channel	str	1	stable|rc	Signed release channel (no per-host branches)
+artifact_url	str	1	https_only	Direct HTTPS packaged release URL (zero tunnels)
+sha256	hex64	1	64_hex	Lowercase SHA-256 digest of release archive
+sig_ed25519	str	1	verified	Detached release signature verified by gs-box-update-sig-guard
+tunnel_dep	int	1	must_be_0	Forbidden custom VPN/WireGuard/SSH tunnel dependency
+manual_sync	int	1	must_be_0	Forbidden manual per-host sync script dependency
+swap_mode	str	1	atomic_symlink	Atomic current/previous slot symlink swap via rename(2)
+rollback_ready	int	1	must_be_1	Previous verified slot retained for instant rollback
