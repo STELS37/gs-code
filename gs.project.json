@@ -1,0 +1,38 @@
+{
+  "schema": "gs-project-passport/v1",
+  "id": "gs-code-live",
+  "title": "GS-Code Self-Hosted Pure-GS Core Runtime",
+  "kind": "runtime",
+  "version": "v1",
+  "source": "tools/gs-gso-linker/gs_o32_backend.gs",
+  "entry_fn": "main",
+  "targets": {
+    "x86_64-linux-elf64": "verified",
+    "aarch64-linux-elf64": "emit_only",
+    "wasm32-mvp": "emit_only"
+  },
+  "capabilities": [
+    "compute",
+    "fs_ro"
+  ],
+  "state_schema": {
+    "version": "gs-code/v1",
+    "format": "zero-libc-elf64-le64",
+    "deterministic": true
+  },
+  "migration": {
+    "policy": "strict_schema_match",
+    "from_versions": [
+      "v1"
+    ],
+    "rule": "Verify SHA256SUMS, zero-libc ELF64 headers (PT_INTERP=0, PT_DYNAMIC=0), and gs_canon_precheck_canon.elf on every update."
+  },
+  "exam": {
+    "path": "/usr/local/libexec/gs/gs_canon_precheck_canon.elf",
+    "cmd": [
+      "/usr/local/libexec/gs/gs_canon_precheck_canon.elf",
+      "--version"
+    ],
+    "independent": true
+  }
+}
